@@ -64,7 +64,7 @@ func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomac
 	columns.add_child(_people)
 	column.add_child(columns)
 	add_child(column)
-	position = Vector2(10, 122)  # left side, clear of the minimap and centre
+	position = Vector2(10, TopBar.HEIGHT + 10.0)  # left side, clear of the minimap and centre
 	custom_minimum_size.x = 340.0
 	hide()
 
@@ -130,6 +130,7 @@ func _refresh() -> void:
 		s.status_text(_link),
 		"Population: " + Settlement.commas(s.population),
 		"Farmland: %s hectares" % Settlement.commas(s.farmland_hectares),
+		"Fertility: %.2f (%s)" % [s.fertility, Fertility.describe(s.fertility)],
 		"",
 		_head("Religion"),
 		"%s %s" % [faith[0], faith[1].to_lower()],

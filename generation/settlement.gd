@@ -8,6 +8,8 @@ enum Status { CITY_STATE, COLONY, OCCUPIED_CITY_STATE, OCCUPIED_COLONY,
 	SATELLITE, OCCUPIED_SATELLITE, FEDERATED_ALLY, MUNICIPAL, INDEPENDENT }
 
 var title: String
+var set_culture := ""  # given by a map file, or empty to be decided
+var set_mother := ""   # the city a map file says this is a colony of
 var type: int
 var pos: Vector2i
 var population: int       # always the total of the pops
@@ -110,6 +112,15 @@ func food_need() -> float:
 		if item != "Wine":
 			kg += Config.WEEKLY_NEEDS[item][0]
 	return population * kg / 1000.0
+
+# The culture most of its people share.
+func main_culture() -> String:
+	var totals := breakdown("culture")
+	var best := ""
+	for culture: String in totals:
+		if best == "" or totals[culture] > totals[best]:
+			best = culture
+	return best
 
 func total_animals() -> int:
 	var total := 0

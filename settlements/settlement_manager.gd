@@ -109,6 +109,7 @@ func set_status(s: Settlement, status: Settlement.Status, parent: Settlement = n
 # Gives every settlement its standing, religion, people, stores and herds.
 func fill_starting_values(rng: RandomNumberGenerator) -> void:
 	_assign_standing(rng)
+	_apply_mothers()
 	for s in list:
 		_make_pops(s, rng)
 
@@ -120,6 +121,21 @@ func fill_starting_values(rng: RandomNumberGenerator) -> void:
 		var herd := {"Sheep": 0.6, "Goats": 0.25, "Cattle": 0.08, "Pigs": 0.12}
 		for kind in herd:
 			s.farm_animals[kind] = roundi(people * herd[kind] * rng.randf_range(0.6, 1.4) * (0.2 if outpost else 1.0))
+
+# Colonies named by a map file.
+func _apply_mothers() -> void:
+	for s in list:
+		if s.set_mother == "":
+			continue
+		for mother in list:
+			if mother.title == s.set_mother and mother != s:
+				s.status = Settlement.Status.COLONY
+				s.parent = mother
+				s.holder = null
+
+# Only Greek and Roman gods are written so far; others share the Greek ones.
+func _worship(culture: String) -> String:
+	return "Roman" if culture == "Roman" else "Hellenic"
 
 # ---------- Starting standing and religion ----------
 
@@ -139,7 +155,7 @@ func _assign_standing(rng: RandomNumberGenerator) -> void:
 			continue
 		var mother: Settlement = null
 		var bigger := states.filter(func(c: Settlement) -> bool: return c.type > s.type and c.status != Settlement.Status.COLONY)
-		if s.type >= Config.TOWN_TYPE and s.type < Config.CITY_STATE_TYPE \
+		if s.set_culture == "" and s.type >= Config.TOWN_TYPE and s.type < Config.CITY_STATE_TYPE \
 				and not bigger.is_empty() and rng.randf() < Config.DISTANT_COLONY_CHANCE:
 			mother = _nearest(s, bigger)
 		if mother != null:
@@ -154,6 +170,8 @@ func _assign_standing(rng: RandomNumberGenerator) -> void:
 				s.religion = near.religion
 			else:
 				s.religion = cults[rng.randi() % cults.size()]
+			if s.set_culture != "":
+				s.religion = _cult_for(_worship(s.set_culture), s.religion, rng)
 		states.append(s)
 
 	# Towns inside another's zone.
@@ -166,7 +184,14 @@ func _assign_standing(rng: RandomNumberGenerator) -> void:
 		var culture := same
 		var roll := rng.randf()
 		s.parent = leader
-		if roll < 0.35:
+		if s.set_culture != "":  # a map file has settled who they are
+			culture = _worship(s.set_culture)
+			var theirs := leader.set_culture if leader.set_culture != "" else same
+			if s.set_culture == theirs:
+				s.status = Settlement.Status.COLONY
+			else:
+				s.status = Settlement.Status.MUNICIPAL if roll < 0.6 else Settlement.Status.FEDERATED_ALLY
+		elif roll < 0.35:
 			s.status = Settlement.Status.COLONY
 		elif roll < 0.6:
 			s.status = Settlement.Status.FEDERATED_ALLY
@@ -208,6 +233,8 @@ func _assign_standing(rng: RandomNumberGenerator) -> void:
 			s.status = Settlement.Status.OCCUPIED_SATELLITE
 			s.holder = home.holder
 		s.religion = _cult_for(_culture_of(home.religion), home.religion, rng)
+		if s.set_culture == "":
+			s.set_culture = home.set_culture
 
 # True for villages and towns outside every other zone.
 func _heads_zone(s: Settlement) -> bool:
@@ -254,7 +281,7 @@ func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 	count[Pop.SocialClass.LOW] = left  # everyone else
 
 	var cults := Religion.all_cults()
-	var home := _culture_of(s.religion)
+	var home := s.set_culture if s.set_culture != "" else _culture_of(s.religion)
 	s.pops.clear()
 	# The most free people who may be foreign. Refugees count first.
 	var allowed := int((s.population - count[Pop.SocialClass.SLAVE]) * Config.MAX_MINORITY_SHARE)

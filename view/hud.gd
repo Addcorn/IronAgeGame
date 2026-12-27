@@ -1,15 +1,14 @@
 class_name Hud
 extends CanvasLayer
-# Everything drawn on top of the map: minimap, world map, names, list and info.
+# Everything drawn on top of the map: the top bar and its screens, minimap,
+# world map, names, list and info.
 
 var world_map := TextureRect.new()
 var world_name := ""
 var game: TerrainGame
 var _minimap := Control.new()
-var _info := PanelContainer.new()  # top left
-var _world_title := Label.new()
-var _facts := Label.new()
-var _fps := Label.new()
+var top_bar := TopBar.new()
+var screens := Screens.new()
 var _hover := PanelContainer.new()  # under the minimap
 var _hover_text := Label.new()
 var _markers := Control.new()     # settlement names over the main view
@@ -34,12 +33,21 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(world_map)
 	world_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	world_map.offset_top = TopBar.HEIGHT
 	_make_minimap()
-	_make_info()
+	_make_hover()
 	_make_settlement_ui()
 	add_child(panel)
 	panel.setup(game.manager, game.influence, game.diplomacy)
 	panel.name_clicked.connect(game.focus_on)
+	add_child(screens)  # over the map and panels, under the bar
+	screens.setup(game)
+	add_child(top_bar)
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_bar.custom_minimum_size.y = TopBar.HEIGHT
+	top_bar.screen_pressed.connect(toggle_screen)
+	screens.changed.connect(top_bar.mark)
+	screens.show_on_map.connect(game.focus_on)
 	for child in get_children():
 		if child is Control:
 			child.theme = UiTheme.theme()
@@ -52,23 +60,32 @@ func settlement_at_screen(point: Vector2) -> Settlement:
 			return hits[i][1]
 	return null
 
+func toggle_screen(screen: int) -> void:
+	_list.visible = false
+	panel.hide()
+	screens.toggle(screen)
+	top_bar.mark(screens.current)
+
 func toggle_world_map() -> void:
+	screens.close()
 	world_map.visible = not world_map.visible
 
 func toggle_list() -> void:
+	screens.close()
 	_list.visible = not _list.visible
 	if _list.visible:
 		_fill_list()
 		panel.hide()  # they share the same corner
 
 func show_settlement(s: Settlement) -> void:
+	screens.close()
 	_list.visible = false
 	panel.open(s)
 
 # Called every frame.
 func refresh() -> void:
 	_backdrop.visible = world_map.visible
-	_minimap.visible = not world_map.visible
+	_minimap.visible = not world_map.visible and screens.current < 0
 	_markers.visible = not world_map.visible
 	_update_info()
 
@@ -82,9 +99,9 @@ func _make_minimap() -> void:
 	add_child(_minimap)
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_minimap.offset_left = -Config.MINIMAP_SIZE - 10.0
-	_minimap.offset_top = 10.0
+	_minimap.offset_top = TopBar.HEIGHT + 10.0
 	_minimap.offset_right = -10.0
-	_minimap.offset_bottom = Config.MINIMAP_SIZE + 10.0
+	_minimap.offset_bottom = TopBar.HEIGHT + Config.MINIMAP_SIZE + 10.0
 	_minimap.draw.connect(_draw_minimap)
 	_minimap.gui_input.connect(_on_minimap_input)
 
@@ -125,7 +142,7 @@ func _make_settlement_ui() -> void:
 	_list_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list_text)
 	_list.add_child(scroll)
-	_list.position = Vector2(10, 122)
+	_list.position = Vector2(10, TopBar.HEIGHT + 10.0)
 	_list.visible = false
 	add_child(_list)
 
@@ -181,26 +198,7 @@ func _draw_world_marks() -> void:
 		var named := s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
 
-func _make_info() -> void:
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 16)
-	UiTheme.heading(_world_title, 19)
-	_world_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fps.add_theme_font_size_override("font_size", 12)
-	_fps.add_theme_color_override("font_color", UiTheme.FADED)
-	top.add_child(_world_title)
-	top.add_child(_fps)
-	column.add_child(top)
-	column.add_child(HSeparator.new())
-	column.add_child(_facts)
-	_info.add_child(column)
-	_info.position = Vector2(10, 10)
-	_info.custom_minimum_size.x = 340.0
-	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_info)
-
+func _make_hover() -> void:
 	_hover.add_child(_hover_text)
 	_hover_text.add_theme_font_size_override("font_size", 13)
 	_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -209,21 +207,21 @@ func _make_info() -> void:
 	_hover.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hover.offset_right = -10.0
 	_hover.offset_left = -10.0
-	_hover.offset_top = Config.MINIMAP_SIZE + 20.0
+	_hover.offset_top = TopBar.HEIGHT + Config.MINIMAP_SIZE + 20.0
 
-# The world's totals top left, and what is under the mouse top right.
+# Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
-	_world_title.text = world_name
-	_fps.text = "%d FPS" % Engine.get_frames_per_second()
 	var vassals := 0
 	for s in game.settlements:
 		if s.suzerain != null:
 			vassals += 1
-	_facts.text = "People %s     Hungry %d     Vassals %d\nMap %d: %s" % [
-		Settlement.commas(game.manager.total_population()), game.economy.short_count, vassals,
-		game.renderer.mode + 1, MapRenderer.MODE_NAMES[game.renderer.mode]]
+	if game.family != null:
+		top_bar.house.text = "%s of %s" % [game.family.title(), game.family.home.title]
+	top_bar.totals.text = "People %s    Hungry %d    Vassals %d" % [
+		Settlement.commas(game.manager.total_population()), game.economy.short_count, vassals]
 
-	var lines := PackedStringArray()
+	var lines := PackedStringArray(["%s    %d FPS" % [world_name, Engine.get_frames_per_second()],
+		"Map %d: %s" % [game.renderer.mode + 1, MapRenderer.MODE_NAMES[game.renderer.mode]]])
 	if game.renderer.mode != 0:
 		lines.append(MapRenderer.MODE_KEYS[game.renderer.mode])
 	if game.map.has_cell(game.hovered) and not world_map.visible:
@@ -234,6 +232,8 @@ func _update_info() -> void:
 		lines.append("Tile %d, %d   %.2f km from your unit" % [game.hovered.x, game.hovered.y, km])
 		lines.append("height %.2f  temp %.2f  moisture %.2f  cost %s" % [
 			game.world.elevation[i], game.world.temperature[i], game.world.moisture[i], cost])
+		var rich := game.world.fertility[i] / 100.0
+		lines.append("fertility %.2f (%s)" % [rich, Fertility.describe(rich)] if rich > 0.0 else "nothing grows here")
 		if game.renderer.mode == 5:
 			var centre := game.influence.centre_at(game.hovered, game.settlements)
 			lines.append("Zone of " + (centre.full_name() if centre != null else "no one"))
@@ -242,5 +242,5 @@ func _update_info() -> void:
 			lines.append("%s: %s, population %s" % [town.full_name(), town.type_name(),
 				Settlement.commas(town.population)])
 	_hover_text.text = "\n".join(lines)
-	_hover.visible = not lines.is_empty() and not world_map.visible
+	_hover.visible = not world_map.visible and screens.current < 0
 	_hover.reset_size()

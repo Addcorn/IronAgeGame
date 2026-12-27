@@ -11,17 +11,25 @@ var river_barrier := PackedByteArray()  # 1 on medium and large rivers
 var navigable := PackedByteArray()  # 1 where a river is wide enough for barges
 var hills := PackedByteArray()  # 1 where the ground is hilly
 var settings: Dictionary  # the chosen map type (see map_types.gd)
+var fertility := PackedByteArray()  # hundredths (see fertility.gd)
 var _carve := PackedFloat32Array()
 
-func _init(p_size: Vector2i, world_seed: int, map_type := 0) -> void:
+# Give custom (the contents of a map file) to build that instead of a map type.
+func _init(p_size: Vector2i, world_seed: int, map_type := 0, custom := {}) -> void:
 	size = p_size
-	settings = MapTypes.settings(map_type)
+	settings = MapTypes.settings(map_type) if custom.is_empty() else CustomMap.settings(custom)
 	if world_seed == 0:
 		rng.randomize()
 	else:
 		rng.seed = world_seed
 
 func generate() -> PackedByteArray:
+	if settings.has("custom"):
+		CustomMap.build(self)
+		var drawn := _assign_biomes()
+		for i in Config.SMOOTHING_PASSES:
+			drawn = _smooth(drawn)
+		return CustomMap.paint_regions(self, drawn)
 	_make_elevation()   # steps 1 and 2
 	_raise_ranges()
 	_raise_hills()
@@ -462,6 +470,8 @@ func _assign_biomes() -> PackedByteArray:
 			var row := 0 if t < 0.35 else (1 if t < 0.65 else 2)
 			var col := 0 if m < 0.38 else (1 if m < 0.62 else 2)
 			id = matrix[row][col]
+			if id == TerrainData.DESERT and m > Config.DESERT_MOISTURE:
+				id = TerrainData.SAVANNA  # dry scrub rather than bare sand
 			if e < Config.SWAMP_MAX_HEIGHT and m > Config.SWAMP_MIN_MOISTURE and t >= 0.35:
 				var pool := pools.get_noise_2d(i % size.x, i / size.x)
 				id = TerrainData.BOG_WATER if pool > 0.25 else TerrainData.SWAMP

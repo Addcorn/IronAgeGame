@@ -3,10 +3,11 @@ extends RefCounted
 # Draws the tiles near the camera, the hill shading and the map modes.
 
 # Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility"]
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
-	"one colour per centre, grey = out of reach"]
+	"one colour per centre, grey = out of reach",
+	"brown = poor, green = rich, dark = nothing grows"]
 const RAMPS := [
 	[],
 	["101820", "4f7f4a", "b09060", "ffffff"],
@@ -21,6 +22,7 @@ var settlements: Array[Settlement]
 var overview_texture: ImageTexture  # one pixel per coarse cell
 var mode_layer := Sprite2D.new()
 var _overview_image: Image
+var _fertility_image: Image
 var _layer: TileMapLayer
 var _camera: Camera2D
 var _map: GridMap2D
@@ -40,6 +42,7 @@ func prepare(map: GridMap2D, overview: GridMap2D, world: WorldGenerator,
 	_terrains = terrains
 	_detail_relief.frequency = 0.12
 	_build_overview()
+	_build_fertility()  # here, so opening that map doesn't pause the game
 
 func setup(layer: TileMapLayer, camera: Camera2D) -> void:
 	_layer = layer
@@ -47,6 +50,7 @@ func setup(layer: TileMapLayer, camera: Camera2D) -> void:
 	overview_texture = ImageTexture.create_from_image(_overview_image)
 	_layer.tile_set = TileArt.build(_terrains)
 	_mode_textures[0] = overview_texture
+	_mode_textures[6] = ImageTexture.create_from_image(_fertility_image)
 	# One pixel per coarse cell, stretched over the map, so switching is quick.
 	mode_layer.centered = false
 	mode_layer.scale = Vector2(Config.TILE, Config.TILE) * Config.DETAIL
@@ -103,6 +107,29 @@ func _build_overview() -> void:
 	for part in parts:
 		bytes.append_array(part)
 	_overview_image = Image.create_from_data(w, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, bytes)
+
+func _build_fertility() -> void:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.35, 0.65, 1.0])
+	gradient.colors = PackedColorArray([Color("7a5236"), Color("d6b25e"), Color("8fbf4a"), Color("17662b")])
+	var lookup := PackedColorArray()  # one for each hundredth, up to 2.0
+	for i in 201:
+		lookup.append(gradient.sample(clampf((i / 100.0 - 0.3) / 1.3, 0.0, 1.0)))
+	var barren := Color("2a2d36")
+	var sea := Color("14233b")
+	var data := PackedByteArray()
+	data.resize(_overview.tiles.size() * 3)
+	for i in _overview.tiles.size():
+		var value := _world.fertility[i]
+		var c := lookup[value] if value > 0 else barren
+		if _overview.tiles[i] <= TerrainData.SHALLOW_WATER:
+			c = sea
+		elif _overview.tiles[i] == TerrainData.RIVER or _overview.tiles[i] == TerrainData.LAKE:
+			c = Color("2f6fc0")
+		data[i * 3] = c.r8
+		data[i * 3 + 1] = c.g8
+		data[i * 3 + 2] = c.b8
+	_fertility_image = Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
 # The colour of one coarse cell in the zoomed-out picture and minimap.
 func _overview_colour(id: int, pos: Vector2i) -> Color:

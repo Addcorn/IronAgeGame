@@ -20,7 +20,9 @@ func _init(p_map: GridMap2D, p_rng: RandomNumberGenerator, p_all_islands := fals
 	rng = p_rng
 	all_islands = p_all_islands
 
-func build() -> Array[Settlement]:
+# custom is the contents of a map file, if the map came from one. Places it
+# lists go exactly there; only hamlets, villages and outposts are added.
+func build(custom := {}) -> Array[Settlement]:
 	var land := _settled_land()
 	var riverside: Array[Vector2i] = []
 	var coast: Array[Vector2i] = []
@@ -40,10 +42,17 @@ func build() -> Array[Settlement]:
 		if foothills.size() < 800 and _near(p, 4, [TerrainData.ROCK, TerrainData.SNOW_PEAK]):
 			foothills.append(p)
 
+	var listed: Array = custom.get("settlements", [])
+	for wanted: Dictionary in listed:
+		_place_listed(custom, wanted)
+	var fill: bool = custom.get("fill_villages", true)
+
 	var total := 0
 	# Biggest first, so smaller places can gather around them.
 	for type in range(Config.SETTLEMENT_TYPES.size() - 1, -1, -1):
 		var info: Array = Config.SETTLEMENT_TYPES[type]
+		if not listed.is_empty() and (type >= Config.TOWN_TYPE or not fill):
+			continue
 		for n in info[1]:
 			var population := rng.randi_range(info[2], info[3])
 			if total + population >= Config.POPULATION_CAP:
@@ -69,10 +78,30 @@ func build() -> Array[Settlement]:
 			s.title = _make_name()
 			list.append(s)
 			total += population
+	if not listed.is_empty():  # the rest of the game expects biggest first
+		list.sort_custom(func(a: Settlement, c: Settlement) -> bool: return a.population > c.population)
 	_build_roads()
 	for s in list:
 		s.island = _island[s.pos.y * map.size.x + s.pos.x]
 	return list
+
+func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
+	var spot := CustomMap.nearest_land(map, CustomMap.to_cell(custom, wanted.at, map.size))
+	if spot.x < 0 or list.any(func(o: Settlement) -> bool: return o.pos == spot):
+		return
+	var s := Settlement.new()
+	s.population = int(wanted.population)
+	s.type = 1
+	while s.type < Config.PROMOTE_AT.size() - 1 and s.population >= Config.PROMOTE_AT[s.type + 1]:
+		s.type += 1
+	var metres := sqrt(float(s.population) / Config.DENSITY[s.type] / PI) * 1000.0
+	s.radius = maxi(roundi(metres / Config.TILE_METRES), Config.SETTLEMENT_TYPES[s.type][4])
+	s.pos = spot
+	s.title = wanted.name
+	s.set_culture = wanted.get("culture", "")
+	s.set_mother = wanted.get("colony_of", "")
+	_names[s.title] = true
+	list.append(s)
 
 # The land to build on: the biggest landmass, or every sizeable island.
 # Rivers count as land because they can be bridged.

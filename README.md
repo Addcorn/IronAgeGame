@@ -7,6 +7,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 1. Install [Godot 4.8](https://godotengine.org/download).
 2. In Godot's Project Manager choose **Import** and pick `project.godot`.
 3. Press **F5** (or the play button). Pick a world type, and type a seed if you want a particular world again.
+4. Choose your home city, then one of its five notable families.
 
 ## Controls
 
@@ -18,12 +19,15 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | Click a settlement or its name | Show its information |
 | M | World map |
 | L | List of settlements |
-| 1 to 6 | Map modes (6 is zones of influence) |
+| F | Your family's screen |
+| 1 to 7 | Map modes (6 is zones of influence, 7 is fertility) |
 | Space | Pause or resume time |
 | + and - | Faster or slower |
 | F5 / F9 | Save / load |
 | F10 | Back to the start screen |
-| Esc | Close the panel, then quit |
+| Esc | Close the screen or panel, then quit |
+
+The bar along the top opens five screens: Family, City, Holdings, Finances and Diplomacy. Holdings and Finances are empty for now.
 
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
 
@@ -34,6 +38,7 @@ In the Godot editor, F5 starts the project; once the game window has focus, F5 s
 - **Trade**: places in the same zone of influence share surplus by cart and barge; zone centres on a coast ship food by sea. Some is lost on the way.
 - **Population** grows where stores are full and falls where people go hungry. Places change size class, and zones are redrawn, to match.
 - **Vassals**: a zone touching a more populous one may submit to it. It takes a shade of its leader's colour, starts paying tribute (food and luxury goods) after half a year, and has a loyalty score. If loyalty falls low it can break away.
+- **Families**: you lead one of five households in your home city: a male head, a female head and up to five children of their own. Ages advance with the clock. What a house is known for is only a description so far.
 - **Saving** keeps the seed, the world type and everything that has changed. There is one save slot.
 
 The numbers behind all this are in `config.gd`. World types are in `generation/map_types.gd`.
@@ -45,5 +50,8 @@ The numbers behind all this are in `config.gd`. World types are in `generation/m
 | `generation/` | Building the world |
 | `sim/` | Clock, food and trade, saving |
 | `settlements/` | Populations, religion, zones of influence |
+| `maps/` | Map files, and MAP_GUIDE.md on how to make them |
+| `tools/` | check_map.gd checks a map file |
+| `family/` | People and households |
 | `movement/` | Paths on land and sea |
 | `view/` | Drawing and interface |

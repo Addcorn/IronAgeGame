@@ -57,6 +57,14 @@ const TOWN_TYPE := 3
 const CITY_STATE_TYPE := 5           # 4 would make large towns city states too
 const DISTANT_COLONY_CHANCE := 0.15  # a free town that is a colony
 
+# Desert needs heat and very little rain (moisture runs 0 to 1).
+const DESERT_MOISTURE := 0.2
+
+# ---------- Farming ----------
+const FLOOD_PLAIN_CELLS := 10    # how far (x100 m) rivers and lakes enrich land
+const FLOOD_PLAIN_BONUS := 0.4   # added right beside the water
+const FERTILITY_SCALE := 1.0     # turns land quality into harvest
+
 # ---------- Time and food ----------
 const SECONDS_PER_WEEK := 2.0   # at 1x speed
 const START_WEEK := 26          # early autumn of year 1, just after harvest
@@ -78,6 +86,14 @@ const OCCUPATION_UNREST := 15.0
 # Population at which a settlement becomes each type (hamlet upwards).
 const PROMOTE_AT := [0, 20, 200, 1500, 20000, 100000]
 const SEA_TILES_PER_STEP := 3   # how much faster a boat is than walking
+
+# The player's family and the notable houses of their city.
+const START_CITY_TYPE := 3     # smallest home on offer: small town
+const NOTABLE_FAMILIES := 5
+const MAX_CHILDREN := 5
+const OLDEST_CHILD := 35
+const PARENT_GAP := 16         # years, at least, between a parent and a child
+const ADULT_AGE := 18          # youngest head of a house
 
 # Vassals. A zone touching a more populous one may become its vassal.
 const VASSAL_CHANCE := 0.015      # a month, when the neighbour is twice the size

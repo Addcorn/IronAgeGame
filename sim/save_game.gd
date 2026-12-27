@@ -25,9 +25,12 @@ static func save(game: TerrainGame) -> bool:
 			"vassal_since": s.vassal_since, "free_after": s.free_after,
 		})
 	var data := {
-		"version": VERSION, "map_type": game.map_type, "seed": game.world_seed,
+		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
 		"week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
 	}
+	if game.family != null:
+		data["families"] = game.families.map(func(f: Family) -> Dictionary: return f.to_data(list))
+		data["player"] = game.families.find(game.family)
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -78,5 +81,11 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 			s.pops.append(Pop.new(int(p[0]) as Pop.SocialClass, p[1], p[2], p[3], int(p[4]), p[5]))
 		s.recount()
 	game.clock.week = int(data.week)
+	game.families.clear()
+	game.family = null
+	for f in data.get("families", []):  # older saves have none
+		game.families.append(Family.from_data(f, list))
+	if not game.families.is_empty():
+		game.family = game.families[int(data.player)]
 	game.move_unit(Vector2i(int(data.unit[0]), int(data.unit[1])))
 	return true

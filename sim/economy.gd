@@ -15,22 +15,6 @@ func _init(manager: SettlementManager, world_seed: int, lanes: SeaLanes) -> void
 	_seed = world_seed
 	sea_lanes = lanes
 
-# How good the farming is around each settlement: warmth, rain and rivers.
-func survey_land(world: WorldGenerator) -> void:
-	for s in _list:
-		var total := 0.0
-		var river := false
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				var c := (s.pos / Config.DETAIL + Vector2i(dx, dy) * 10).clamp(Vector2i.ZERO, world.size - Vector2i.ONE)
-				var i := c.y * world.size.x + c.x
-				var warmth := clampf(1.15 - absf(world.temperature[i] - 0.6) * 0.8, 0.7, 1.15)
-				var rain := clampf(0.75 + world.moisture[i] * 0.55, 0.75, 1.15)
-				var height := 1.0 - clampf(world.elevation[i] - 0.55, 0.0, 0.25)
-				total += warmth * rain * height
-				river = river or world.water[i] == TerrainData.RIVER
-		s.fertility = total / 9.0 + (0.12 if river else 0.0)
-
 func tick(week: int) -> void:
 	var produced := _harvest_share(week % 52)
 	var season := week % 52 / 13

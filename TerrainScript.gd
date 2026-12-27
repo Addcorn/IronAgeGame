@@ -1,10 +1,13 @@
 # TerrainScript.gd - attach to a TileMapLayer node, then run the scene.
 # WASD/arrows scroll, wheel zooms, left click moves, click or drag the minimap
 # to jump around, M shows the world map, Esc quits.
-# L lists every settlement and its population.
+# L lists every settlement and its population, F opens your family's screen.
+# The bar along the top opens the family, city, holdings, finance and
+# diplomacy screens.
 # Space pauses or resumes time, + and - change its speed.
 # F5 saves, F9 loads, F10 goes back to the start screen.
-# Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost.
+# Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost,
+# 6 zones of influence, 7 fertility.
 class_name TerrainGame
 extends TileMapLayer
 # Ties the parts together and handles input and unit movement.
@@ -26,7 +29,11 @@ var economy: Economy
 var diplomacy: Diplomacy
 var sea_lanes: SeaLanes
 var toolbar: Toolbar
+var families: Array[Family] = []  # the notable houses of the player's city
+var family: Family                # the one the player leads
+var chooser: StartChooser
 var map_type := 0
+var map_file := ""  # set instead of map_type for a map loaded from a file
 var world_seed := 0
 var ready_to_play := false
 var hovered := Vector2i(-1, -1)
@@ -54,17 +61,26 @@ func _ready() -> void:
 	if not _pending.is_empty():
 		var data := _pending
 		_pending = {}
+		map_file = data.get("map_file", "")
 		begin_loading(int(data.map_type), int(data.seed), data)
 		return
 	var menu := MapMenu.new()
 	menu.chosen.connect(func(index: int, chosen_seed: int) -> void:
 		menu.queue_free()
 		begin_loading(index, chosen_seed))
+	menu.chosen_file.connect(func(path_to_map: String, chosen_seed: int) -> void:
+		menu.queue_free()
+		map_file = path_to_map
+		begin_loading(-1, chosen_seed))
 	menu.continue_saved.connect(func() -> void:
 		var data := SaveGame.read()
 		if data.is_empty():
 			return
+		var saved_map: String = data.get("map_file", "")
+		if saved_map != "" and CustomMap.read(saved_map).error != "":
+			return  # the map file has gone or is broken
 		menu.queue_free()
+		map_file = saved_map
 		begin_loading(int(data.map_type), int(data.seed), data))
 	add_child(menu)
 
@@ -89,6 +105,39 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 			toolbar.say("That save doesn't match this version, so a fresh world was made.")
 		focus_camera(unit.pos)
 	_loading.queue_free()
+	if family == null:  # a new game, or a save from before there were families
+		choose_start()
+
+# ---------- Your family ----------
+
+# Stops the game until a home city and a family have been picked.
+func choose_start() -> void:
+	_set_playing(false)
+	chooser = StartChooser.new()
+	add_child(chooser)
+	chooser.setup(self)
+	chooser.chosen.connect(start_as)
+	chooser.back_to_menu.connect(open_menu)
+
+func start_as(houses: Array[Family], index: int) -> void:
+	families = houses
+	family = houses[index]
+	if chooser != null:
+		chooser.queue_free()
+		chooser = null
+	_set_playing(true)
+	path.clear()
+	move_unit(family.home.pos)
+	focus_on(family.home)
+	hud.panel.hide()  # start on a clear map
+	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
+
+func _set_playing(playing: bool) -> void:
+	hud.visible = playing
+	toolbar.visible = playing
+	set_process(playing)
+	set_process_input(playing)
+	set_process_unhandled_input(playing)
 
 # Builds everything at once. (The loading screen uses begin_loading instead.)
 func start_game(type: int, chosen_seed: int) -> void:
@@ -106,15 +155,17 @@ func _generate(type: int, chosen_seed: int) -> void:
 	for id in TerrainData.TERRAIN_DATA.size():
 		terrains.append(TerrainType.new(id, TerrainData.TERRAIN_DATA[id][0], Color(TerrainData.TERRAIN_DATA[id][1])))
 	_report("Raising the land...", 0.02)
-	world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, type)
+	var custom: Dictionary = {} if map_file == "" else CustomMap.read(map_file).data
+	world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, maxi(type, 0), custom)
 	overview.tiles = world.generate()
+	world.fertility = Fertility.survey(world, overview.tiles)
 	_report("Founding settlements and roads...", 0.3)
 	var builder := SettlementBuilder.new(overview, world.rng, world.settings.all_islands)
-	settlements = builder.build()
+	settlements = builder.build(custom)
 	_islands = builder.islands
 	_report("Laying out towns and fields...", 0.6)
 	Townscape.lay_out(overview, builder, world.elevation, world.river_barrier)
-	Farmland.lay_out(overview, builder, world.river_barrier)
+	Farmland.lay_out(overview, builder, world.river_barrier, world.fertility)
 	_report("Filling in the detail...", 0.72)
 	Expander.expand(overview, builder, map, world.rng)
 	_report("Working out zones of influence...", 0.84)
@@ -129,7 +180,6 @@ func _generate(type: int, chosen_seed: int) -> void:
 	manager.fill_starting_values(stores)
 	sea_lanes = SeaLanes.new(overview)
 	economy = Economy.new(manager, chosen_seed, sea_lanes)
-	economy.survey_land(world)
 	diplomacy = Diplomacy.new(manager, chosen_seed)
 	pathfinder = Pathfinder.new(map, terrains)
 	_report("Drawing the map...", 0.95)
@@ -179,6 +229,7 @@ func _on_week() -> void:
 	if clock.week % 4 == 0 and economy.reclassify():
 		_zones_dirty = true
 	hud.panel.refresh_if_open(clock.week)
+	hud.screens.refresh()
 	_last_view = []  # names and numbers on the map may have changed
 
 func _vassals_changed() -> void:
@@ -284,7 +335,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_world_map()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L:
 		hud.toggle_list()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_6:
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
+		hud.toggle_screen(Screens.FAMILY)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
 		set_mode(event.physical_keycode - KEY_1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		clock.toggle_pause()
@@ -328,7 +381,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # Esc closes the panel, then quits
-		if hud.panel.visible:
+		if hud.screens.current >= 0:
+			hud.screens.close()
+		elif hud.panel.visible:
 			hud.panel.hide()
 		else:
 			get_tree().quit()

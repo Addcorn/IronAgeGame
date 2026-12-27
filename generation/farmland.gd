@@ -9,7 +9,7 @@ const FARMABLE := [TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.SAVANN
 	TerrainData.DENSE_FOREST, TerrainData.RAINFOREST]  # forests are cleared
 
 static func lay_out(map: GridMap2D, builder: SettlementBuilder,
-		river_barrier: PackedByteArray) -> void:
+		river_barrier: PackedByteArray, fertility: PackedByteArray) -> void:
 	var noise := FastNoiseLite.new()  # ragged edges (uses no world randomness)
 	noise.seed = hash(builder.list.map(func(s: Settlement) -> Vector2i: return s.pos))
 	noise.frequency = 0.05
@@ -40,6 +40,7 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 			rings[mini(int(away.length()), limit)].append(i)
 			visited[i] = n + 1
 		var got := 0
+		var quality := 0  # fertility of every field added up, in hundredths
 		for ring in limit + 1:
 			var head := 0
 			while head < rings[ring].size() and got < wanted:
@@ -53,6 +54,7 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 					else:
 						map.tiles[i] = TerrainData.FARMLAND
 					got += 1
+					quality += fertility[i]
 				for o in offsets:
 					var next := i + o
 					if next < 0 or next >= map.tiles.size() or visited[next] == n + 1 or (absi(o) == 1 and next / w != i / w):
@@ -67,6 +69,8 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 			if got >= wanted:
 				break
 		s.farmland_hectares = got
+		if got > 0:  # harvests depend on the ground the fields actually cover
+			s.fertility = quality * 0.01 / got * Config.FERTILITY_SCALE
 
 # Fields can't spread across these.
 static func _blocked(map: GridMap2D, river_barrier: PackedByteArray, i: int) -> bool:
