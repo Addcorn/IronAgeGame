@@ -45,6 +45,18 @@ const WEEKLY_NEEDS := {
 	"Meat and cheese": [0.25, "kg"],
 }
 
+# At the start, no more than this share of a settlement's free people may be
+# of a different culture from the rest.
+const MAX_MINORITY_SHARE := 0.1
+
+# Political standing at the start, by settlement type. Towns can be colonies,
+# allies and so on. A village or town outside anyone else's zone is
+# independent, unless it is big enough to be a city state.
+const VILLAGE_TYPE := 2
+const TOWN_TYPE := 3
+const CITY_STATE_TYPE := 5           # 4 would make large towns city states too
+const DISTANT_COLONY_CHANCE := 0.15  # a free town that is a colony
+
 # Zones of influence. How far goods can be hauled before it stops paying, by
 # settlement type, in km over flat open ground. Roads and barges stretch it.
 const ZONE_RANGE_KM := [4.0, 4.0, 7.0, 10.0, 12.0, 14.0, 16.0, 18.0]
@@ -65,15 +77,15 @@ const RIVER_SHARE := 0.6   # the rest of them go on the coast
 const MIN_ISLAND_CELLS := 1500  # smallest island settled (15 km2)
 
 # Settlements. The total population is kept under this limit.
-const POPULATION_CAP := 500000
+const POPULATION_CAP := 1000000
 # name, how many, population range, smallest radius, spacing, marker colour.
-# A metropolis or megalopolis needs 1,000,000+, so the cap rules them out.
+# A metropolis or megalopolis needs 1,000,000+, so none are generated.
 const SETTLEMENT_TYPES := [
 	["Resource outpost", 40, 12, 100, 1, 25, "9aa0a6"],
 	["Hamlet", 200, 20, 99, 1, 12, "ffffff"],
 	["Village", 60, 200, 1000, 2, 20, "ffe08a"],
-	["Small town", 10, 1500, 12000, 4, 50, "ffa040"],
-	["Large town", 3, 20000, 45000, 6, 100, "ff6040"],
+	["Small town", 20, 1500, 12000, 4, 50, "ffa040"],
+	["Large town", 6, 20000, 45000, 6, 100, "ff6040"],
 	["City", 1, 100000, 130000, 9, 150, "e040fb"],
 	["Metropolis", 0, 1000000, 2000000, 14, 300, "e040fb"],
 	["Megalopolis", 0, 3000000, 10000000, 20, 500, "e040fb"],

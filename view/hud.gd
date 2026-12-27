@@ -31,6 +31,7 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_make_settlement_ui()
 	add_child(panel)
 	panel.setup(game.manager, game.influence)
+	panel.name_clicked.connect(game.focus_on)
 
 # The settlement whose dot or name is at this point on screen, or null.
 func settlement_at_screen(point: Vector2) -> Settlement:

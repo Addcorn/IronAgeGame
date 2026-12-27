@@ -3,20 +3,51 @@ extends RefCounted
 # Everything we know about one settlement. To change these during play,
 # go through SettlementManager so the screen hears about it.
 
+# Where a settlement stands politically.
+enum Status { CITY_STATE, COLONY, OCCUPIED_CITY_STATE, OCCUPIED_COLONY,
+	SATELLITE, OCCUPIED_SATELLITE, FEDERATED_ALLY, MUNICIPAL, INDEPENDENT }
+
 var title: String
 var type: int
 var pos: Vector2i
-var population: int
+var population: int       # always the total of the pops
+var pops: Array[Pop] = []  # who lives here
 var radius: int  # size of the built-up area: that of a circle this wide, in tiles
 var cells := PackedInt32Array()  # coarse cells it covers, centre outwards
 
-var religion: String            # a cult name from Religion.TREE
+var religion: String            # the official cult; each pop has its own
 var food: int                   # tonnes of grain and other stores
 var construction_materials: int # cartloads of timber, stone and clay
 var luxury_goods: int           # crates of wine, oil, dyed cloth, silver
 var farm_animals := {"Sheep": 0, "Goats": 0, "Cattle": 0, "Pigs": 0}
 var farmland_hectares: int
 var overlord: Settlement  # the larger centre whose zone this joins, or null
+var status := Status.CITY_STATE
+var parent: Settlement    # the city named in the status, or null for a city state
+var holder: Settlement    # who has subjugated it, if occupied
+
+# For example "Colony of Ashford". "show" can change how the other
+# settlements' names are written, e.g. to turn them into links.
+func status_text(show := Callable()) -> String:
+	var of := ""
+	var by := ""
+	if parent != null:
+		of = show.call(parent) if show.is_valid() else parent.title
+	if holder != null:
+		by = show.call(holder) if show.is_valid() else holder.title
+	match status:
+		Status.COLONY: return "Colony of " + of
+		Status.OCCUPIED_CITY_STATE: return "Occupied city state, held by " + by
+		Status.OCCUPIED_COLONY: return "Occupied colony of %s, held by %s" % [of, by]
+		Status.SATELLITE: return "Satellite of " + of
+		Status.OCCUPIED_SATELLITE: return "Occupied satellite of " + of
+		Status.FEDERATED_ALLY: return "Federated ally of " + of
+		Status.MUNICIPAL: return "Municipal of " + of
+		Status.INDEPENDENT: return "Independent " + ("village" if type < Config.TOWN_TYPE else "town")
+	return "City state"
+
+func is_occupied() -> bool:
+	return status in [Status.OCCUPIED_CITY_STATE, Status.OCCUPIED_COLONY, Status.OCCUPIED_SATELLITE]
 
 func type_name() -> String:
 	return Config.SETTLEMENT_TYPES[type][0]
@@ -28,6 +59,37 @@ func weekly_needs() -> Dictionary:
 	for item in Config.WEEKLY_NEEDS:
 		needs[item] = floori(population * Config.WEEKLY_NEEDS[item][0] + 0.000001)
 	return needs
+
+# Sets population to the number of people in the pops.
+func recount() -> void:
+	population = 0
+	for p in pops:
+		population += p.number
+
+func class_total(social_class: Pop.SocialClass) -> int:
+	var total := 0
+	for p in pops:
+		if p.social_class == social_class:
+			total += p.number
+	return total
+
+# Average mood, weighted by group size. Give a class to ask about it alone.
+func satisfaction(social_class := -1) -> float:
+	var sum := 0.0
+	var people := 0
+	for p in pops:
+		if social_class < 0 or p.social_class == social_class:
+			sum += p.satisfaction * p.number
+			people += p.number
+	return sum / people if people > 0 else 0.0
+
+# How many people share each value of "culture", "race" or "religion".
+func breakdown(key: String) -> Dictionary:
+	var totals := {}
+	for p in pops:
+		var value: String = p.get(key)
+		totals[value] = totals.get(value, 0) + p.number
+	return totals
 
 func total_animals() -> int:
 	var total := 0

@@ -30,8 +30,47 @@ func total_population() -> int:
 
 # ---------- Changing things ----------
 
+# Grows or shrinks every pop by the same proportion.
 func set_population(s: Settlement, people: int) -> void:
-	s.population = maxi(people, 0)
+	people = maxi(people, 0)
+	if s.pops.is_empty():
+		s.pops.append(Pop.new(Pop.SocialClass.LOW, _culture_of(s.religion), "Human", s.religion, people))
+	else:
+		var old := maxi(s.population, 1)
+		var given := 0
+		for p in s.pops:
+			p.number = int(float(p.number) * people / old)
+			given += p.number
+		s.pops[0].number += people - given  # what rounding left over
+	_after_pop_change(s)
+
+# New arrivals join a matching group if there is one.
+func add_pop(s: Settlement, newcomers: Pop) -> void:
+	for p in s.pops:
+		if p.same_kind(newcomers):
+			var total := p.number + newcomers.number
+			if total > 0:
+				p.satisfaction = (p.satisfaction * p.number + newcomers.satisfaction * newcomers.number) / total
+			p.number = total
+			_after_pop_change(s)
+			return
+	s.pops.append(newcomers)
+	_after_pop_change(s)
+
+# A negative amount removes people; an emptied group disappears.
+func change_pop(s: Settlement, p: Pop, amount: int) -> void:
+	assert(p in s.pops, "That pop does not live here")
+	p.number = maxi(p.number + amount, 0)
+	if p.number == 0:
+		s.pops.erase(p)
+	_after_pop_change(s)
+
+func change_satisfaction(s: Settlement, p: Pop, amount: float) -> void:
+	p.satisfaction = clampf(p.satisfaction + amount, 0.0, 100.0)
+	changed.emit(s)
+
+func _after_pop_change(s: Settlement) -> void:
+	s.recount()
 	changed.emit(s)
 
 # stock is one of STOCKS. A negative amount uses it up; it stops at zero.
@@ -50,26 +89,20 @@ func set_religion(s: Settlement, cult: String) -> void:
 	s.religion = cult
 	changed.emit(s)
 
+func set_status(s: Settlement, status: Settlement.Status, parent: Settlement = null,
+		holder: Settlement = null) -> void:
+	s.status = status
+	s.parent = parent
+	s.holder = holder
+	changed.emit(s)
+
 # ---------- A new world ----------
 
-# Gives every settlement its starting religion, stores and herds.
+# Gives every settlement its standing, religion, people, stores and herds.
 func fill_starting_values(rng: RandomNumberGenerator) -> void:
-	var cults := Religion.all_cults()
-	var biggest_first := list.duplicate()
-	biggest_first.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
-	var centres: Array[Settlement] = []  # towns and cities already given a religion
-	for s: Settlement in biggest_first:
-		# Smaller places usually follow the nearest town.
-		var nearest: Settlement = null
-		for c in centres:
-			if nearest == null or Vector2(s.pos - c.pos).length() < Vector2(s.pos - nearest.pos).length():
-				nearest = c
-		if nearest != null and rng.randf() < 0.7:
-			s.religion = nearest.religion
-		else:
-			s.religion = cults[rng.randi() % cults.size()]
-		if s.type >= 3:
-			centres.append(s)
+	_assign_standing(rng)
+	for s in list:
+		_make_pops(s, rng)
 
 		var people := float(s.population)
 		var outpost := s.type == 0
@@ -79,3 +112,165 @@ func fill_starting_values(rng: RandomNumberGenerator) -> void:
 		var herd := {"Sheep": 0.6, "Goats": 0.25, "Cattle": 0.08, "Pigs": 0.12}
 		for kind in herd:
 			s.farm_animals[kind] = roundi(people * herd[kind] * rng.randf_range(0.6, 1.4) * (0.2 if outpost else 1.0))
+
+# ---------- Starting standing and religion ----------
+
+# Cities are city states. Other villages and towns are independent, unless they
+# are tied to someone. Everything else is a satellite of a town or village.
+# Religion (and so culture) follows from that.
+func _assign_standing(rng: RandomNumberGenerator) -> void:
+	var biggest_first := list.duplicate()
+	biggest_first.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
+	var towns := biggest_first.filter(func(s: Settlement) -> bool: return s.type >= Config.TOWN_TYPE)
+	var cults := Religion.all_cults()
+	var states: Array[Settlement] = []  # places answering to no zone but their own
+
+	# Villages and towns that head their own zone.
+	for s: Settlement in biggest_first:
+		if not _heads_zone(s):
+			continue
+		var mother: Settlement = null
+		var bigger := states.filter(func(c: Settlement) -> bool: return c.type > s.type and c.status != Settlement.Status.COLONY)
+		if s.type >= Config.TOWN_TYPE and s.type < Config.CITY_STATE_TYPE \
+				and not bigger.is_empty() and rng.randf() < Config.DISTANT_COLONY_CHANCE:
+			mother = _nearest(s, bigger)
+		if mother != null:
+			s.status = Settlement.Status.COLONY
+			s.parent = mother
+			s.religion = _cult_for(_culture_of(mother.religion), mother.religion, rng)
+		else:
+			s.status = Settlement.Status.CITY_STATE if s.type >= Config.CITY_STATE_TYPE \
+				else Settlement.Status.INDEPENDENT
+			var near := _nearest(s, states)
+			if near != null and rng.randf() < 0.5:
+				s.religion = near.religion
+			else:
+				s.religion = cults[rng.randi() % cults.size()]
+		states.append(s)
+
+	# Towns inside another's zone.
+	for s: Settlement in towns:
+		if s.overlord == null:
+			continue
+		var leader := s.overlord
+		var same := _culture_of(leader.religion)
+		var other := "Roman" if same == "Hellenic" else "Hellenic"
+		var culture := same
+		var roll := rng.randf()
+		s.parent = leader
+		if roll < 0.35:
+			s.status = Settlement.Status.COLONY
+		elif roll < 0.6:
+			s.status = Settlement.Status.FEDERATED_ALLY
+			culture = other
+		elif roll < 0.85:
+			s.status = Settlement.Status.MUNICIPAL
+			culture = other
+		else:
+			culture = other
+			s.holder = leader
+			s.status = Settlement.Status.OCCUPIED_CITY_STATE
+			# It may have been some other city's colony before it was taken.
+			var mothers := states.filter(func(c: Settlement) -> bool:
+				return c != leader and c.type > s.type and _culture_of(c.religion) == other)
+			if not mothers.is_empty() and rng.randf() < 0.4:
+				s.status = Settlement.Status.OCCUPIED_COLONY
+				s.parent = _nearest(s, mothers)
+		s.religion = _cult_for(culture, leader.religion, rng)
+
+	# The rest are satellites of the nearest town in their zone, or of the
+	# village that heads it. Places in no zone look to the nearest free town or village.
+	for s: Settlement in biggest_first:
+		if s.type >= Config.TOWN_TYPE or _heads_zone(s):
+			continue
+		var centre := s.overlord if s.overlord != null else s
+		var local := towns.filter(func(t: Settlement) -> bool: return t == centre or t.overlord == centre)
+		var home: Settlement = s.overlord
+		if not local.is_empty():
+			home = _nearest(s, local)
+		elif home == null:
+			home = _nearest(s, states)
+		if home == null:  # a world with no villages or towns at all
+			s.status = Settlement.Status.INDEPENDENT
+			s.religion = cults[rng.randi() % cults.size()]
+			continue
+		s.parent = home
+		s.status = Settlement.Status.SATELLITE
+		if home.is_occupied():
+			s.status = Settlement.Status.OCCUPIED_SATELLITE
+			s.holder = home.holder
+		s.religion = _cult_for(_culture_of(home.religion), home.religion, rng)
+
+# True for villages and towns outside every other zone.
+func _heads_zone(s: Settlement) -> bool:
+	return s.overlord == null and s.type >= Config.VILLAGE_TYPE
+
+func _nearest(s: Settlement, others: Array) -> Settlement:
+	var best: Settlement = null
+	for c: Settlement in others:
+		if best == null or Vector2(s.pos - c.pos).length_squared() < Vector2(s.pos - best.pos).length_squared():
+			best = c
+	return best
+
+# Usually the preferred cult, otherwise another from the culture's tradition.
+func _cult_for(culture: String, preferred: String, rng: RandomNumberGenerator) -> String:
+	if _culture_of(preferred) == culture and rng.randf() < 0.7:
+		return preferred
+	var fitting := Array(Religion.all_cults()).filter(func(c: String) -> bool: return _culture_of(c) == culture)
+	return fitting[rng.randi() % fitting.size()]
+
+# ---------- Starting pops ----------
+
+func _culture_of(cult: String) -> String:
+	return "Roman" if Religion.belongs_to(cult, "Roman") else "Hellenic"
+
+# Splits the people into classes. At least 90% of the free people share the
+# settlement's culture; slaves may come from anywhere.
+func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
+	var town := s.type >= 3
+	var outpost := s.type == 0
+	var share := {
+		Pop.SocialClass.HIGH: 0.01 if outpost else rng.randf_range(0.02, 0.05),
+		Pop.SocialClass.MIDDLE: rng.randf_range(0.15, 0.25) if town else rng.randf_range(0.05, 0.15),
+		Pop.SocialClass.SLAVE: rng.randf_range(0.3, 0.5) if outpost  # mines and quarries
+			else (rng.randf_range(0.15, 0.3) if town else rng.randf_range(0.03, 0.12)),
+		Pop.SocialClass.REFUGEE: rng.randf_range(0.01, 0.05) if rng.randf() < 0.1 else 0.0,
+	}
+	var mood := {Pop.SocialClass.HIGH: 70.0, Pop.SocialClass.MIDDLE: 62.0, Pop.SocialClass.LOW: 50.0,
+		Pop.SocialClass.SLAVE: 25.0, Pop.SocialClass.REFUGEE: 30.0}
+	var count := {}
+	var left := s.population
+	for c in share:
+		count[c] = int(s.population * share[c])
+		left -= count[c]
+	count[Pop.SocialClass.LOW] = left  # everyone else
+
+	var cults := Religion.all_cults()
+	var home := _culture_of(s.religion)
+	s.pops.clear()
+	# The most free people who may be foreign. Refugees count first.
+	var allowed := int((s.population - count[Pop.SocialClass.SLAVE]) * Config.MAX_MINORITY_SHARE)
+	var refugees := mini(count[Pop.SocialClass.REFUGEE], allowed)
+	count[Pop.SocialClass.LOW] += count[Pop.SocialClass.REFUGEE] - refugees
+	count[Pop.SocialClass.REFUGEE] = refugees
+	allowed -= refugees
+	for c in Pop.SocialClass.values():
+		var strangers := 0
+		match c:
+			Pop.SocialClass.SLAVE, Pop.SocialClass.REFUGEE:
+				strangers = count[c]
+			Pop.SocialClass.LOW, Pop.SocialClass.MIDDLE:
+				if town:
+					strangers = mini(int(count[c] * rng.randf_range(0.0, 0.1)), allowed)
+					allowed -= strangers
+		var locals: int = count[c] - strangers
+		var feeling: float = mood[c] + rng.randf_range(-10.0, 10.0)
+		if locals > 0:
+			s.pops.append(Pop.new(c, home, "Human", s.religion, locals, feeling))
+		if strangers > 0:
+			var culture: String = Pop.CULTURES[rng.randi() % Pop.CULTURES.size()]
+			while culture == home:
+				culture = Pop.CULTURES[rng.randi() % Pop.CULTURES.size()]
+			# Foreigners keep a faith of their own.
+			var faith: String = cults[rng.randi() % cults.size()]
+			s.pops.append(Pop.new(c, culture, "Human", faith, strangers, feeling - 5.0))

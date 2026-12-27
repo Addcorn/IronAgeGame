@@ -2,12 +2,15 @@ class_name SettlementPanel
 extends PanelContainer
 # The information box for the settlement that was clicked.
 
+signal name_clicked(settlement: Settlement)  # a settlement's name in the text
+
 var _manager: SettlementManager
 var _shown: Settlement
 var _influence: Influence
 var _title := Label.new()
-var _body := Label.new()
-var _needs := Label.new()  # second column
+var _body := RichTextLabel.new()   # these two can hold clickable names
+var _needs := RichTextLabel.new()  # second column
+var _people := Label.new()  # third column
 
 func setup(manager: SettlementManager, influence: Influence) -> void:
 	_manager = manager
@@ -29,9 +32,18 @@ func setup(manager: SettlementManager, influence: Influence) -> void:
 	column.add_child(top)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 30)
+	for text: RichTextLabel in [_body, _needs]:
+		text.bbcode_enabled = true
+		text.fit_content = true
+		text.autowrap_mode = TextServer.AUTOWRAP_OFF
+		text.focus_mode = Control.FOCUS_NONE
+		text.meta_clicked.connect(_on_name_clicked)
+	_body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	columns.add_child(_body)
 	_needs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	columns.add_child(_needs)
+	_people.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	columns.add_child(_people)
 	column.add_child(columns)
 	margin.add_child(column)
 	add_child(margin)
@@ -44,6 +56,13 @@ func open(s: Settlement) -> void:
 	_refresh()
 	show()
 
+# A settlement's name written as a link.
+func _link(s: Settlement) -> String:
+	return "[url=%d][color=#8ecbff]%s[/color][/url]" % [_manager.list.find(s), s.title]
+
+func _on_name_clicked(meta: Variant) -> void:
+	name_clicked.emit(_manager.list[int(str(meta))])
+
 func _on_changed(s: Settlement) -> void:
 	if s == _shown:
 		_refresh()
@@ -54,6 +73,7 @@ func _refresh() -> void:
 	_title.text = s.title
 	var lines := PackedStringArray([
 		s.type_name(),
+		s.status_text(_link),
 		"Population: " + Settlement.commas(s.population),
 		"Farmland: %s hectares" % Settlement.commas(s.farmland_hectares),
 		"",
@@ -75,7 +95,7 @@ func _refresh() -> void:
 		weekly.append("%s: %s %s" % [item, Settlement.commas(needs[item]), Config.WEEKLY_NEEDS[item][1]])
 	weekly.append("")
 	if s.overlord != null:
-		weekly.append("In the zone of " + s.overlord.title)
+		weekly.append("In the zone of " + _link(s.overlord))
 	elif s.type < Config.ZONE_MIN_TYPE:
 		weekly.append("No zone of control")
 	else:
@@ -91,3 +111,24 @@ func _refresh() -> void:
 		weekly.append("Settlements: %d" % members)
 		weekly.append("People: " + Settlement.commas(people))
 	_needs.text = "\n".join(weekly)
+	_people.text = _describe_people(s)
+	reset_size()  # shrink again after a longer entry
+
+# Classes with their mood, then the mix of cultures, races and faiths.
+func _describe_people(s: Settlement) -> String:
+	var lines := PackedStringArray(["Satisfaction: %d%%" % roundi(s.satisfaction()), "", "Classes:"])
+	for c in Pop.SocialClass.values():
+		var number := s.class_total(c)
+		if number > 0:
+			lines.append("    %s: %s (%d%%)" % [Pop.CLASS_NAMES[c], Settlement.commas(number),
+				roundi(s.satisfaction(c))])
+	for group in [["Cultures:", "culture"], ["Races:", "race"], ["Faiths:", "religion"]]:
+		lines.append(group[0])
+		var totals := s.breakdown(group[1])
+		var names := totals.keys()
+		names.sort_custom(func(a: String, b: String) -> bool: return totals[a] > totals[b])
+		for i in mini(names.size(), 4):
+			lines.append("    %s: %s" % [names[i], Settlement.commas(totals[names[i]])])
+		if names.size() > 4:
+			lines.append("    and %d more" % (names.size() - 4))
+	return "\n".join(lines)

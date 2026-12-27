@@ -137,6 +137,16 @@ func _input(event: InputEvent) -> void:
 		else:
 			get_tree().quit()
 
+# Takes the camera to a settlement and shows its information.
+func focus_on(s: Settlement) -> void:
+	hud.world_map.hide()
+	# Close enough to see the streets, far enough to fit a bigger town.
+	var fit := get_viewport_rect().size.y / (s.radius * 2.5 * Config.TILE)
+	var z := clampf(fit, Config.TILE_ZOOM, 1.0)
+	_camera.zoom = Vector2(z, z)
+	move_camera(map_to_local(s.pos))
+	hud.show_settlement(s)
+
 # Keeps the view inside the map.
 func move_camera(target: Vector2) -> void:
 	var half := get_viewport_rect().size / (2.0 * _camera.zoom.x)
