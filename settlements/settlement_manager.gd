@@ -36,12 +36,20 @@ func set_population(s: Settlement, people: int) -> void:
 	if s.pops.is_empty():
 		s.pops.append(Pop.new(Pop.SocialClass.LOW, _culture_of(s.religion), "Human", s.religion, people))
 	else:
-		var old := maxi(s.population, 1)
-		var given := 0
+		var old := 0
 		for p in s.pops:
-			p.number = int(float(p.number) * people / old)
-			given += p.number
-		s.pops[0].number += people - given  # what rounding left over
+			old += p.number
+		if old == 0:
+			s.pops[0].number = people
+		else:
+			# Rounding the running total keeps any one group from gaining over time.
+			var seen := 0
+			var given := 0
+			for p in s.pops:
+				seen += p.number
+				var up_to := int(float(seen) * people / old)
+				p.number = up_to - given
+				given = up_to
 	_after_pop_change(s)
 
 # New arrivals join a matching group if there is one.
@@ -76,7 +84,7 @@ func _after_pop_change(s: Settlement) -> void:
 # stock is one of STOCKS. A negative amount uses it up; it stops at zero.
 func add_stock(s: Settlement, stock: String, amount: int) -> void:
 	assert(stock in STOCKS, "Unknown stock: " + stock)
-	s.set(stock, maxi(int(s.get(stock)) + amount, 0))
+	s.set(stock, maxi(int(s.get(stock)) + amount, 0))  # whole units
 	changed.emit(s)
 
 func add_animals(s: Settlement, kind: String, amount: int) -> void:
@@ -106,7 +114,7 @@ func fill_starting_values(rng: RandomNumberGenerator) -> void:
 
 		var people := float(s.population)
 		var outpost := s.type == 0
-		s.food = roundi(people * 0.25 * rng.randf_range(0.3, 0.9))
+		s.food = s.food_need() * rng.randf_range(44.0, 60.0)  # lasts to next harvest
 		s.construction_materials = roundi(people * (0.5 if outpost else 0.05) * rng.randf_range(0.6, 1.4))
 		s.luxury_goods = roundi(people * (0.012 if s.type >= 3 else 0.003) * rng.randf_range(0.3, 1.7))
 		var herd := {"Sheep": 0.6, "Goats": 0.25, "Cattle": 0.08, "Pigs": 0.12}

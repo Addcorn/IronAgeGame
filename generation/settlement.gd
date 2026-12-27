@@ -16,7 +16,7 @@ var radius: int  # size of the built-up area: that of a circle this wide, in til
 var cells := PackedInt32Array()  # coarse cells it covers, centre outwards
 
 var religion: String            # the official cult; each pop has its own
-var food: int                   # tonnes of grain and other stores
+var food: float                 # tonnes of grain and other stores
 var construction_materials: int # cartloads of timber, stone and clay
 var luxury_goods: int           # crates of wine, oil, dyed cloth, silver
 var farm_animals := {"Sheep": 0, "Goats": 0, "Cattle": 0, "Pigs": 0}
@@ -25,6 +25,13 @@ var overlord: Settlement  # the larger centre whose zone this joins, or null
 var status := Status.CITY_STATE
 var parent: Settlement    # the city named in the status, or null for a city state
 var holder: Settlement    # who has subjugated it, if occupied
+var island := 0           # which landmass it stands on
+var fertility := 1.0      # how good the farming is here
+var hunger := 0.0         # share of last week's food that was missing
+var produced := 0.0       # tonnes made last week
+var traded := 0.0         # tonnes received (or sent, if negative) last week
+var by_sea := 0.0         # tonnes ever landed here from ships
+var growth := 0.0         # fraction of a person waiting to be added or lost
 
 # For example "Colony of Ashford". "show" can change how the other
 # settlements' names are written, e.g. to turn them into links.
@@ -90,6 +97,14 @@ func breakdown(key: String) -> Dictionary:
 		var value: String = p.get(key)
 		totals[value] = totals.get(value, 0) + p.number
 	return totals
+
+# Tonnes of food eaten each week (everything on the list except wine).
+func food_need() -> float:
+	var kg := 0.0
+	for item in Config.WEEKLY_NEEDS:
+		if item != "Wine":
+			kg += Config.WEEKLY_NEEDS[item][0]
+	return population * kg / 1000.0
 
 func total_animals() -> int:
 	var total := 0

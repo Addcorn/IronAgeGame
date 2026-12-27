@@ -20,6 +20,7 @@ var influence: Influence
 var settlements: Array[Settlement]
 var overview_texture: ImageTexture  # one pixel per coarse cell
 var mode_layer := Sprite2D.new()
+var _overview_image: Image
 var _layer: TileMapLayer
 var _camera: Camera2D
 var _map: GridMap2D
@@ -30,17 +31,21 @@ var _chunks := {}                   # chunks currently drawn
 var _mode_textures := {}            # built the first time each mode is used
 var _detail_relief := FastNoiseLite.new()  # small gullies and spurs
 
-func setup(layer: TileMapLayer, camera: Camera2D, map: GridMap2D, overview: GridMap2D,
-		world: WorldGenerator, terrains: Array[TerrainType]) -> void:
-	_layer = layer
-	_camera = camera
+# The zoomed-out picture. Needs no nodes, so it can be made on another thread.
+func prepare(map: GridMap2D, overview: GridMap2D, world: WorldGenerator,
+		terrains: Array[TerrainType]) -> void:
 	_map = map
 	_overview = overview
 	_world = world
 	_terrains = terrains
 	_detail_relief.frequency = 0.12
-	_layer.tile_set = TileArt.build(_terrains)
 	_build_overview()
+
+func setup(layer: TileMapLayer, camera: Camera2D) -> void:
+	_layer = layer
+	_camera = camera
+	overview_texture = ImageTexture.create_from_image(_overview_image)
+	_layer.tile_set = TileArt.build(_terrains)
 	_mode_textures[0] = overview_texture
 	# One pixel per coarse cell, stretched over the map, so switching is quick.
 	mode_layer.centered = false
@@ -49,6 +54,13 @@ func setup(layer: TileMapLayer, camera: Camera2D, map: GridMap2D, overview: Grid
 	mode_layer.z_index = -1  # behind the tiles in terrain mode
 	mode_layer.texture = overview_texture
 	_layer.add_child(mode_layer)
+
+# Zones have changed, so that picture must be drawn again.
+func refresh_zones(zones: Influence) -> void:
+	influence = zones
+	_mode_textures.erase(5)
+	if mode == 5:
+		set_mode(5)
 
 func set_mode(new_mode: int) -> Texture2D:
 	mode = new_mode
@@ -62,12 +74,23 @@ func set_mode(new_mode: int) -> Texture2D:
 	return _mode_textures[mode]
 
 func _build_overview() -> void:
-	var image := Image.create_empty(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8)
-	for y in Config.COARSE_SIZE.y:
-		for x in Config.COARSE_SIZE.x:
-			var id := _overview.get_terrain(Vector2i(x, y))
-			image.set_pixel(x, y, _overview_colour(id, Vector2i(x, y)))
-	overview_texture = ImageTexture.create_from_image(image)
+	var w := Config.COARSE_SIZE.x
+	var parts := Parallel.rows(Config.COARSE_SIZE.y, func(first: int, end: int) -> PackedByteArray:
+		var data := PackedByteArray()
+		data.resize((end - first) * w * 3)
+		var k := 0
+		for y in range(first, end):
+			for x in w:
+				var c := _overview_colour(_overview.tiles[y * w + x], Vector2i(x, y))
+				data[k] = c.r8
+				data[k + 1] = c.g8
+				data[k + 2] = c.b8
+				k += 3
+		return data)
+	var bytes := PackedByteArray()
+	for part in parts:
+		bytes.append_array(part)
+	_overview_image = Image.create_from_data(w, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, bytes)
 
 # The colour of one coarse cell in the zoomed-out picture and minimap.
 func _overview_colour(id: int, pos: Vector2i) -> Color:

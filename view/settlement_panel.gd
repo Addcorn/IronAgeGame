@@ -47,7 +47,7 @@ func setup(manager: SettlementManager, influence: Influence) -> void:
 	column.add_child(columns)
 	margin.add_child(column)
 	add_child(margin)
-	position = Vector2(10, 140)  # left side, clear of the minimap and centre
+	position = Vector2(10, 124)  # left side, clear of the minimap and centre
 	custom_minimum_size.x = 340.0
 	hide()
 
@@ -59,6 +59,22 @@ func open(s: Settlement) -> void:
 # A settlement's name written as a link.
 func _link(s: Settlement) -> String:
 	return "[url=%d][color=#8ecbff]%s[/color][/url]" % [_manager.list.find(s), s.title]
+
+func _tonnes(amount: float) -> String:
+	if amount < 10.0:
+		return "%.1f t" % amount
+	return Settlement.commas(roundi(amount)) + " t"
+
+func _weeks(s: Settlement) -> String:
+	if s.hunger > 0.01:
+		return "[color=#ff8a70]going hungry[/color]"
+	return "%d weeks" % roundi(s.food / maxf(s.food_need(), 0.000001))
+
+# Point at the newest zones after they have been worked out again.
+func use_zones(zones: Influence) -> void:
+	_influence = zones
+	if _shown != null and visible:
+		_refresh()
 
 func _on_name_clicked(meta: Variant) -> void:
 	name_clicked.emit(_manager.list[int(str(meta))])
@@ -80,7 +96,9 @@ func _refresh() -> void:
 		"Religion: %s %s" % [faith[0], faith[1].to_lower()],
 		"    " + faith[2],
 		"",
-		"Food: %s tonnes" % Settlement.commas(s.food),
+		"Food: %s (%s)" % [_tonnes(s.food), _weeks(s)],
+		"Made last week: " + _tonnes(s.produced),
+		("Received: " if s.traded >= 0.0 else "Sent away: ") + _tonnes(absf(s.traded)),
 		"Construction materials: %s cartloads" % Settlement.commas(s.construction_materials),
 		"Luxury goods: %s crates" % Settlement.commas(s.luxury_goods),
 		"",

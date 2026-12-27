@@ -8,6 +8,8 @@ var map: GridMap2D
 var rng: RandomNumberGenerator
 var list: Array[Settlement] = []
 var _names := {}
+var islands: PackedInt32Array:
+	get: return _island
 var roads: Array = []        # each road as a list of coarse cells
 var under: Dictionary = {}   # terrain hidden beneath a coarse road
 var all_islands := false
@@ -24,18 +26,18 @@ func build() -> Array[Settlement]:
 	var coast: Array[Vector2i] = []
 	var foothills: Array[Vector2i] = []
 	for attempt in 400000:
-		if riverside.size() >= 12000 and coast.size() >= 12000 and foothills.size() >= 1500:
+		if riverside.size() >= 5000 and coast.size() >= 5000 and foothills.size() >= 800:
 			break
 		var i: int = land[rng.randi_range(0, land.size() - 1)]
 		if map.tiles[i] not in BUILDABLE:
 			continue
 		var p := Vector2i(i % map.size.x, i / map.size.x)
-		if riverside.size() < 12000 and _near(p, Config.WATERSIDE_CELLS, [TerrainData.RIVER]):
+		if riverside.size() < 5000 and _near(p, Config.WATERSIDE_CELLS, [TerrainData.RIVER]):
 			riverside.append(p)
-		if coast.size() < 12000 and _near(p, Config.WATERSIDE_CELLS,
+		if coast.size() < 5000 and _near(p, Config.WATERSIDE_CELLS,
 				[TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER]):
 			coast.append(p)
-		if foothills.size() < 1500 and _near(p, 4, [TerrainData.ROCK, TerrainData.SNOW_PEAK]):
+		if foothills.size() < 800 and _near(p, 4, [TerrainData.ROCK, TerrainData.SNOW_PEAK]):
 			foothills.append(p)
 
 	var total := 0
@@ -68,6 +70,8 @@ func build() -> Array[Settlement]:
 			list.append(s)
 			total += population
 	_build_roads()
+	for s in list:
+		s.island = _island[s.pos.y * map.size.x + s.pos.x]
 	return list
 
 # The land to build on: the biggest landmass, or every sizeable island.

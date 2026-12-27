@@ -2,6 +2,8 @@
 # WASD/arrows scroll, wheel zooms, left click moves, click or drag the minimap
 # to jump around, M shows the world map, Esc quits.
 # L lists every settlement and its population.
+# Space pauses or resumes time, + and - change its speed.
+# F5 saves, F9 loads, F10 goes back to the start screen.
 # Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost.
 class_name TerrainGame
 extends TileMapLayer
@@ -19,48 +21,121 @@ var influence: Influence
 var renderer := MapRenderer.new()
 var hud := Hud.new()
 var unit := Unit.new()
+var clock := GameClock.new()
+var economy: Economy
+var sea_lanes: SeaLanes
+var toolbar: Toolbar
+var map_type := 0
+var world_seed := 0
+var ready_to_play := false
 var hovered := Vector2i(-1, -1)
 var path: Array[Vector2i] = []
 var _timer := 0.0
 var _last_view := []                        # what was on screen last redraw
 var _overlay := Node2D.new()
 var _camera := Camera2D.new()
+var _islands := PackedInt32Array()          # landmass of each coarse cell
+var _zone_thread: Thread
+var _next_zones: Influence
+var _zones_dirty := false
+var _load_thread: Thread
+var _loading: LoadingScreen
+var _stage := ""
+var _share := 0.0
+
+# A saved game waiting to be put back once the scene has restarted.
+static var _pending: Dictionary = {}
 
 func _ready() -> void:
 	set_process(false)
 	set_process_input(false)
 	set_process_unhandled_input(false)
+	if not _pending.is_empty():
+		var data := _pending
+		_pending = {}
+		begin_loading(int(data.map_type), int(data.seed), data)
+		return
 	var menu := MapMenu.new()
-	menu.chosen.connect(func(index: int, world_seed: int) -> void:
-		start_game(index, world_seed)
-		menu.queue_free())
+	menu.chosen.connect(func(index: int, chosen_seed: int) -> void:
+		menu.queue_free()
+		begin_loading(index, chosen_seed))
+	menu.continue_saved.connect(func() -> void:
+		var data := SaveGame.read()
+		if data.is_empty():
+			return
+		menu.queue_free()
+		begin_loading(int(data.map_type), int(data.seed), data))
 	add_child(menu)
 
-# Builds the world once a map type has been picked.
-func start_game(map_type: int, world_seed: int) -> void:
+# Builds the world on another thread, so the progress bar can move.
+func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
+	_loading = LoadingScreen.new()
+	add_child(_loading)
+	_load_thread = Thread.new()
+	_load_thread.start(_generate.bind(type, chosen_seed))
+	while _load_thread.is_alive():
+		_loading.show_progress(_stage, _share)
+		await get_tree().process_frame
+	_load_thread.wait_to_finish()
+	_load_thread = null
+	_finish_setup()
+	if not saved.is_empty():
+		if SaveGame.apply(self, saved):
+			_recalculate_zones_now()
+			toolbar.say("Game loaded.")
+		else:
+			toolbar.say("That save doesn't match this version, so a fresh world was made.")
+		focus_camera(unit.pos)
+	_loading.queue_free()
+
+# Builds everything at once. (The loading screen uses begin_loading instead.)
+func start_game(type: int, chosen_seed: int) -> void:
+	_generate(type, chosen_seed)
+	_finish_setup()
+
+func _report(stage: String, share: float) -> void:
+	_stage = stage
+	_share = share
+
+# All the slow work. Touches nothing on screen.
+func _generate(type: int, chosen_seed: int) -> void:
+	map_type = type
+	world_seed = chosen_seed
 	for id in TerrainData.TERRAIN_DATA.size():
 		terrains.append(TerrainType.new(id, TerrainData.TERRAIN_DATA[id][0], Color(TerrainData.TERRAIN_DATA[id][1])))
-	world = WorldGenerator.new(Config.COARSE_SIZE, world_seed, map_type)
-	hud.world_name = "%s, seed %d" % [world.settings.name, world_seed]
+	_report("Raising the land...", 0.02)
+	world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, type)
 	overview.tiles = world.generate()
+	_report("Founding settlements and roads...", 0.3)
 	var builder := SettlementBuilder.new(overview, world.rng, world.settings.all_islands)
 	settlements = builder.build()
+	_islands = builder.islands
+	_report("Laying out towns and fields...", 0.6)
 	Townscape.lay_out(overview, builder, world.elevation, world.river_barrier)
 	Farmland.lay_out(overview, builder, world.river_barrier)
+	_report("Filling in the detail...", 0.72)
 	Expander.expand(overview, builder, map, world.rng)
+	_report("Working out zones of influence...", 0.84)
 	influence = Influence.new(overview, builder.under, world, settlements)
 	for s in settlements:  # show the town shapes in the zoomed-out picture
 		for i in s.cells:
 			overview.tiles[i] = TerrainData.BUILDING
+	_report("Peopling the world...", 0.9)
 	manager = SettlementManager.new(settlements)
 	var stores := RandomNumberGenerator.new()
 	stores.seed = world.rng.seed
 	manager.fill_starting_values(stores)
+	sea_lanes = SeaLanes.new(overview)
+	economy = Economy.new(manager, chosen_seed, sea_lanes)
+	economy.survey_land(world)
 	pathfinder = Pathfinder.new(map, terrains)
+	_report("Drawing the map...", 0.95)
+	renderer.prepare(map, overview, world, terrains)
+
+func _finish_setup() -> void:
 	unit.pos = settlements[0].pos if not settlements.is_empty() else _find_start()
 	map.occupants[unit.pos] = unit
-
-	renderer.setup(self, _camera, map, overview, world, terrains)
+	renderer.setup(self, _camera)
 	renderer.influence = influence
 	renderer.settlements = settlements
 	map.cell_changed.connect(renderer.on_cell_changed)
@@ -75,10 +150,98 @@ func start_game(map_type: int, world_seed: int) -> void:
 	add_child(_camera)
 	_camera.make_current()
 	add_child(hud)
+	hud.world_name = "%s, seed %d" % [world.settings.name, world_seed]
 	hud.setup(self, renderer.overview_texture)
+	toolbar = Toolbar.new()
+	toolbar.layer = 2
+	add_child(toolbar)
+	toolbar.setup(self)
+	clock.week_passed.connect(_on_week)
+	ready_to_play = true
 	set_process(true)
 	set_process_input(true)
 	set_process_unhandled_input(true)
+
+# ---------- Time ----------
+
+func _on_week() -> void:
+	economy.tick(clock.week)
+	# Once a month, see whether any place has changed size.
+	if clock.week % 4 == 0 and economy.reclassify():
+		_zones_dirty = true
+	_last_view = []  # names and numbers on the map may have changed
+
+# Call after changing roads or settlement sizes; zones follow shortly.
+func mark_zones_dirty() -> void:
+	_zones_dirty = true
+
+func _update_zones() -> void:
+	if _zone_thread != null:
+		if _zone_thread.is_alive():
+			return
+		_zone_thread.wait_to_finish()
+		_zone_thread = null
+		_use_zones(_next_zones)
+	elif _zones_dirty:
+		_zones_dirty = false
+		_zone_thread = Thread.new()
+		_zone_thread.start(func() -> void: _next_zones = influence.recalculated(settlements))
+
+func _recalculate_zones_now() -> void:
+	_use_zones(influence.recalculated(settlements))
+
+func _use_zones(zones: Influence) -> void:
+	influence = zones
+	influence.apply(settlements)
+	sea_lanes.forget_partners()
+	renderer.refresh_zones(influence)
+	hud.world_map.texture = renderer.set_mode(renderer.mode)
+	hud.panel.use_zones(influence)
+
+func _exit_tree() -> void:
+	for thread in [_load_thread, _zone_thread]:
+		if thread != null and thread.is_started():
+			thread.wait_to_finish()
+
+# ---------- Saving and the start screen ----------
+
+func save_game() -> void:
+	toolbar.say("Game saved." if SaveGame.save(self) else "The game could not be saved.")
+
+func load_game() -> void:
+	var data := SaveGame.read()
+	if data.is_empty():
+		toolbar.say("There is no saved game yet.")
+		return
+	_pending = data
+	get_tree().reload_current_scene()
+
+func open_menu() -> void:
+	get_tree().reload_current_scene()
+
+# ---------- The sea ----------
+
+func is_sea(tile: Vector2i) -> bool:
+	return map.get_terrain(tile) <= TerrainData.SHALLOW_WATER
+
+func island_at(tile: Vector2i) -> int:
+	var cell := tile / Config.DETAIL
+	return _islands[cell.y * Config.COARSE_SIZE.x + cell.x]
+
+# The route from the unit to a tile: on foot if it can be, otherwise by boat.
+func route_to(target: Vector2i) -> Array[Vector2i]:
+	var here := island_at(unit.pos)
+	var there := island_at(target)
+	var by_boat := is_sea(unit.pos) or map.get_terrain(target) == TerrainData.DEEP_WATER \
+		or (here > 0 and there > 0 and here != there)
+	if not by_boat:
+		var walk := pathfinder.find_path(unit.pos, target)
+		if not walk.is_empty():
+			walk.pop_front()  # the tile we're already on
+			return walk
+		if not is_sea(target):
+			return walk
+	return Voyage.plan(self, unit.pos, target)
 
 # The land tile nearest the middle of the map.
 func _find_start() -> Vector2i:
@@ -102,6 +265,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_list()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_6:
 		set_mode(event.physical_keycode - KEY_1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
+		clock.toggle_pause()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_EQUAL, KEY_KP_ADD]:
+		clock.set_speed(clock.speed + 1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+		clock.set_speed(clock.speed - 1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F5:
+		save_game()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9:
+		load_game()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F10:
+		open_menu()
 	elif event is InputEventMouseMotion:
 		hovered = local_to_map(get_local_mouse_position())
 		_overlay.queue_redraw()
@@ -124,10 +299,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if town != null:
 				hud.show_settlement(town)
 			if map.has_cell(target):
-				path = pathfinder.find_path(unit.pos, target)
-				if not path.is_empty():
-					path.pop_front()  # the tile we're already on
-					path.reverse()    # next step last: removing from the end is cheap
+				path = route_to(target)
+				path.reverse()    # next step last: removing from the end is cheap
+				if path.is_empty() and target != unit.pos:
+					toolbar.say("There is no way there.")
 				_overlay.queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -136,6 +311,9 @@ func _input(event: InputEvent) -> void:
 			hud.panel.hide()
 		else:
 			get_tree().quit()
+
+func focus_camera(tile: Vector2i) -> void:
+	move_camera(map_to_local(tile))
 
 # Takes the camera to a settlement and shows its information.
 func focus_on(s: Settlement) -> void:
@@ -169,6 +347,9 @@ func _zoom_camera(factor: float) -> void:
 
 func _process(delta: float) -> void:
 	_pan_camera(delta)
+	clock.advance(delta)
+	_update_zones()
+	toolbar.refresh(delta)
 	renderer.update_chunks()
 	hud.refresh()
 	var state := [_camera.position, _camera.zoom, unit.pos, get_viewport_rect().size]
@@ -181,9 +362,14 @@ func _process(delta: float) -> void:
 	_timer += delta
 	if _timer >= Config.STEP_TIME:
 		_timer = 0.0
-		_move_unit(path.pop_back())
+		var next: Vector2i = path.pop_back()
+		# Boats cover more ground with each step.
+		for i in Config.SEA_TILES_PER_STEP - 1:
+			if is_sea(next) and not path.is_empty() and is_sea(path.back()):
+				next = path.pop_back()
+		move_unit(next)
 
-func _move_unit(to: Vector2i) -> void:
+func move_unit(to: Vector2i) -> void:
 	map.occupants.erase(unit.pos)
 	unit.pos = to
 	map.occupants[to] = unit
@@ -200,7 +386,17 @@ func _draw_overlay() -> void:
 		var at := map_to_local(path[i])
 		if screen.has_point(at):
 			_overlay.draw_rect(Rect2(at - dot / 2.0, dot), Color(1, 1, 1, 0.7))
-	_overlay.draw_circle(map_to_local(unit.pos), Config.TILE * 0.4, Color.RED)
+	var at_unit := map_to_local(unit.pos)
+	if is_sea(unit.pos):  # aboard a boat: a hull and a sail
+		# Drawn at a small size and scaled up: polygons at map coordinates can fail to draw.
+		var u := Config.TILE * maxf(1.0, stride * 0.5)
+		_overlay.draw_set_transform(at_unit, 0.0, Vector2(u, u))
+		_overlay.draw_colored_polygon(PackedVector2Array([Vector2(-0.8, 0.0), Vector2(0.8, 0.0),
+			Vector2(0.45, 0.45), Vector2(-0.45, 0.45)]), Color("8b5a2b"))
+		_overlay.draw_colored_polygon(PackedVector2Array([Vector2(0.0, -0.9), Vector2(0.55, -0.1),
+			Vector2(0.0, -0.1)]), Color.WHITE)
+		_overlay.draw_set_transform(Vector2.ZERO)
+	_overlay.draw_circle(at_unit, Config.TILE * 0.3, Color.RED)
 	if map.has_cell(hovered):
 		var corner := map_to_local(hovered) - Vector2(Config.TILE, Config.TILE) / 2.0
 		_overlay.draw_rect(Rect2(corner, Vector2(Config.TILE, Config.TILE)), Color.WHITE, false, 3.0)

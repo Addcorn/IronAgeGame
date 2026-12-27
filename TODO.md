@@ -40,28 +40,28 @@
 ## Claude's suggestions
 
 ### Next: make the world tick
-- [ ] A game clock: pause, speed controls, weeks and seasons
-- [ ] Settlements eat their weekly needs from their stores
-- [ ] Farmland and animals produce food, with harvests depending on season and terrain
-- [ ] Shortages and surpluses change population over time
+- [x] A game clock: pause, speed controls, weeks and seasons
+- [x] Settlements eat their weekly needs from their stores
+- [x] Farmland and animals produce food, with harvests depending on season and terrain
+- [x] Shortages and surpluses change population over time
 
 ### Then: connect the settlements
-- [ ] Trade within a zone of influence: surplus moves by ox cart, barge and road
-- [ ] Recalculate zones when settlements grow, shrink or roads change
-- [ ] Boats and sea routes, so units and goods can reach other islands
+- [x] Trade within a zone of influence: surplus moves by ox cart, barge and road
+- [x] Recalculate zones when settlements grow, shrink or roads change
+- [x] Boats and sea routes, so units and goods can reach other islands
 
 ### Quality of life
-- [ ] Save and load a game (seed, map type and everything that has changed)
-- [ ] Return to the start screen without restarting
-- [ ] Loading bar, with world generation on a separate thread
-- [ ] Shorten loading (about 25-35 seconds in testing)
+- [x] Save and load a game (seed, map type and everything that has changed)
+- [x] Return to the start screen without restarting
+- [x] Loading bar, with world generation on a separate thread
+- [x] Shorten loading (about 25-35 seconds in testing)
 
 ### Polish
-- [ ] Rivers on flat ground sometimes run in straight parallel lines
-- [ ] In world map view, the zoomed view shows at the sides of the map: add a solid backdrop
+- [x] Rivers on flat ground sometimes run in straight parallel lines
+- [x] In world map view, the zoomed view shows at the sides of the map: add a solid backdrop
 - [ ] Give the project a real name (it is still "New Game Project")
-- [ ] Replace the short README with how to run the game and its controls
-- [ ] Delete the unused new_script.gd template
+- [x] Replace the short README with how to run the game and its controls
+- [x] Delete the unused new_script.gd template
 
 ### Decide early
 - [ ] What the player does: ruler, trader, general or something else?

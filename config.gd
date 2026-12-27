@@ -57,6 +57,28 @@ const TOWN_TYPE := 3
 const CITY_STATE_TYPE := 5           # 4 would make large towns city states too
 const DISTANT_COLONY_CHANCE := 0.15  # a free town that is a colony
 
+# ---------- Time and food ----------
+const SECONDS_PER_WEEK := 2.0   # at 1x speed
+const START_WEEK := 26          # early autumn of year 1, just after harvest
+const FARM_TONNES_PER_HECTARE := 0.7    # a year, after seed, on average land
+const HECTARES_ONE_PERSON_CAN_WORK := 0.6
+# Food each animal gives in a year, in kg.
+const ANIMAL_FOOD_KG := {"Sheep": 15.0, "Goats": 20.0, "Cattle": 150.0, "Pigs": 40.0}
+const TRADE_TOP_UP_WEEKS := 4   # carts bring stores up to this...
+const TRADE_KEEP_WEEKS := 12    # ...from those with more than this
+const SEA_KEEP_WEEKS := 20      # ships only take from comfortable zones
+const CART_LOSS_PER_KM := 0.012  # eaten by oxen and drivers on the way
+const SHIP_LOSS_PER_KM := 0.0015
+const MAX_STORE_WEEKS := 80     # anything above this spoils
+const GROWTH_STORE_WEEKS := 10  # people only multiply with food in store
+const GROWTH_RATE := 0.00025    # a week, about 1.3% a year
+const STARVATION_RATE := 0.012  # a week, when there is nothing to eat
+const USUAL_SATISFACTION := [70.0, 62.0, 50.0, 25.0, 35.0]  # High ... Refugee
+const OCCUPATION_UNREST := 15.0
+# Population at which a settlement becomes each type (hamlet upwards).
+const PROMOTE_AT := [0, 20, 200, 1500, 20000, 100000]
+const SEA_TILES_PER_STEP := 3   # how much faster a boat is than walking
+
 # Zones of influence. How far goods can be hauled before it stops paying, by
 # settlement type, in km over flat open ground. Roads and barges stretch it.
 const ZONE_RANGE_KM := [4.0, 4.0, 7.0, 10.0, 12.0, 14.0, 16.0, 18.0]

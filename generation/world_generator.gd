@@ -66,22 +66,32 @@ func _make_elevation() -> void:
 			high = maxf(high, v)
 	var half := Vector2(size) / 2.0
 	var roughness: float = settings.roughness
-	for y in size.y:
-		for x in size.x:
-			var i := y * size.x + x
-			var rank := (elevation[i] - low) / (high - low)  # 0 to 1
-			var e: float
-			if settings.classic:
-				e = pow(rank, Config.REDISTRIBUTION)
-				e = e * 1.4 + 0.04  # stretch so there's enough land and mountain
-			else:
-				e = shaped[i] + (rank - 0.5) * roughness * 2.0
-			if e > 0.75:  # ease off near the top so peaks don't turn flat
-				e = 0.75 + (e - 0.75) * 0.45
-			if settings.classic and settings.island_mask:
-				var d := ((Vector2(x, y) - half) / half).length()
-				e -= smoothstep(0.55, 1.05, d) * 0.7
-			elevation[i] = clampf(e, 0.0, 1.0)
+	var classic: bool = settings.classic
+	var masked: bool = settings.classic and settings.island_mask
+	var raw := elevation
+	var parts := Parallel.rows(size.y, func(first: int, end: int) -> PackedFloat32Array:
+		var out := PackedFloat32Array()
+		out.resize((end - first) * size.x)
+		for y in range(first, end):
+			for x in size.x:
+				var i := y * size.x + x
+				var rank := (raw[i] - low) / (high - low)  # 0 to 1
+				var e: float
+				if classic:
+					e = pow(rank, Config.REDISTRIBUTION)
+					e = e * 1.4 + 0.04  # stretch so there's enough land and mountain
+				else:
+					e = shaped[i] + (rank - 0.5) * roughness * 2.0
+				if e > 0.75:  # ease off near the top so peaks don't turn flat
+					e = 0.75 + (e - 0.75) * 0.45
+				if masked:
+					var d := ((Vector2(x, y) - half) / half).length()
+					e -= smoothstep(0.55, 1.05, d) * 0.7
+				out[(y - first) * size.x + x] = clampf(e, 0.0, 1.0)
+		return out)
+	elevation = PackedFloat32Array()
+	for part in parts:
+		elevation.append_array(part)
 	_apply_carving()
 
 # Sea channels: straits, fjords and reef openings.
@@ -93,17 +103,24 @@ func _apply_carving() -> void:
 # Large rivers a map type places by hand, such as the arms of a delta.
 func _add_rivers() -> void:
 	var unit := size.x / 100.0
+	var bends := _noise(0.011, 3)
+	var branch := 0.0
 	for river in settings.rivers:
 		for k in river.size() - 1:
 			var a := Vector2(river[k][0], river[k][1]) * unit
 			var b := Vector2(river[k + 1][0], river[k + 1][1]) * unit
 			var side := (b - a).orthogonal().normalized()
-			var pieces := maxi(int(a.distance_to(b) / 25.0), 1)
+			var pieces := maxi(int(a.distance_to(b) / 6.0), 1)
 			var last := a
+			branch += 137.0  # so no two arms bend alike
 			for j in range(1, pieces + 1):
-				var p := a.lerp(b, float(j) / pieces)
+				var along := float(j) / pieces
+				var p := a.lerp(b, along)
+				# Long loops with small kinks on them, dying away at each end.
+				var bend := bends.get_noise_2d(along * a.distance_to(b), branch)
+				p += side * bend * 45.0 * minf(1.0, sin(PI * along) * 2.0)
 				if j < pieces:
-					p += side * rng.randf_range(-9.0, 9.0)  # meander
+					p += side * rng.randf_range(-2.0, 2.0)
 				_paint_stream(_index(last), _index(p), settings.river_width, true)
 				last = p
 
@@ -294,7 +311,11 @@ func _flow_water() -> void:
 	for b in 4097:
 		var head := 0
 		while head < buckets[b].size():
-			var i: int = buckets[b][head]
+			# Take cells of the same height in random order, so water crossing
+			# flat ground finds a crooked way rather than a straight one.
+			var pick := rng.randi_range(head, buckets[b].size() - 1)
+			var i: int = buckets[b][pick]
+			buckets[b][pick] = buckets[b][head]
 			head += 1
 			state[i] = 2
 			order.append(i)
@@ -307,13 +328,18 @@ func _flow_water() -> void:
 						continue
 					var n := i + dy * grid.x + dx
 					if state[n] == 2:
-						var drop := (filled[i] - filled[n]) / (1.414 if dx != 0 and dy != 0 else 1.0)
+						# Weighted by chance: always taking the steepest way gives
+						# long, ruler-straight rivers.
+						var drop := (filled[i] - filled[n]) / (1.414 if dx != 0 and dy != 0 else 1.0) \
+							* rng.randf_range(0.15, 1.0)
 						if height[i] >= 0.3 and drop > steepest:
 							steepest = drop
 							down[i] = n
 					elif state[n] == 0:
 						state[n] = 1
-						filled[n] = maxf(height[n], filled[i] + 0.00002)
+						# A random step, so water on flat ground wanders instead of
+						# running in straight lines.
+						filled[n] = maxf(height[n], filled[i] + 0.000002 + 0.00006 * rng.randf())
 						buckets[int(clampf(filled[n], 0.0, 1.0) * 4096)].append(n)
 
 	for k in range(order.size() - 1, -1, -1):
@@ -455,29 +481,34 @@ func _group(id: int) -> int:
 	return 1 if id <= TerrainData.SHALLOW_WATER else 2
 
 func _smooth(src: PackedByteArray) -> PackedByteArray:
-	var out := src.duplicate()
 	var w := size.x
 	var offsets := PackedInt32Array([-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1])
-	var counts := PackedByteArray()
-	counts.resize(TerrainData.TERRAIN_DATA.size())
-	for y in range(1, size.y - 1):
-		for x in range(1, w - 1):
-			var i := y * w + x
-			var mine := src[i]
-			var group := _group(mine)
-			if group == 0:
-				continue
-			var same := 0
-			for o in offsets:
-				if src[i + o] == mine:
-					same += 1
-			if same > 3:
-				continue  # can't have 5 of any other type
-			counts.fill(0)
-			for o in offsets:
-				var other := src[i + o]
-				if other != mine and _group(other) == group:
-					counts[other] += 1
-					if counts[other] >= 5:
-						out[i] = other
-	return out
+	var parts := Parallel.rows(size.y, func(first: int, end: int) -> PackedByteArray:
+		var out := src.slice(first * w, end * w)
+		var counts := PackedByteArray()
+		counts.resize(TerrainData.TERRAIN_DATA.size())
+		for y in range(maxi(first, 1), mini(end, size.y - 1)):
+			for x in range(1, w - 1):
+				var i := y * w + x
+				var mine := src[i]
+				var group := _group(mine)
+				if group == 0:
+					continue
+				var same := 0
+				for o in offsets:
+					if src[i + o] == mine:
+						same += 1
+				if same > 3:
+					continue  # can't have 5 of any other type
+				counts.fill(0)
+				for o in offsets:
+					var other := src[i + o]
+					if other != mine and _group(other) == group:
+						counts[other] += 1
+						if counts[other] >= 5:
+							out[i - first * w] = other
+		return out)
+	var smoothed := PackedByteArray()
+	for part in parts:
+		smoothed.append_array(part)
+	return smoothed

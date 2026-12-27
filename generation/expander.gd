@@ -28,13 +28,21 @@ static func expand(coarse: GridMap2D, builder: SettlementBuilder,
 				var j := i + dy * cw + dx
 				if j >= 0 and j < source.size():
 					steady[j] = 1
-	for y in full.size.y:
-		for x in w:
-			var k := ((y & 255) << 8) | (x & 255)
-			var cx := clampi((x + (wobble_x[k] - 128) / 24) / Config.DETAIL, 0, cw - 1)
-			var cy := clampi((y + (wobble_y[k] - 128) / 24) / Config.DETAIL, 0, coarse.size.y - 1)
-			var here := (y / Config.DETAIL) * cw + x / Config.DETAIL
-			full.tiles[y * w + x] = source[here] if steady[here] else source[cy * cw + cx]
+	var parts := Parallel.rows(full.size.y, func(first: int, end: int) -> PackedByteArray:
+		var out := PackedByteArray()
+		out.resize((end - first) * w)
+		for y in range(first, end):
+			for x in w:
+				var k := ((y & 255) << 8) | (x & 255)
+				var cx := clampi((x + (wobble_x[k] - 128) / 24) / Config.DETAIL, 0, cw - 1)
+				var cy := clampi((y + (wobble_y[k] - 128) / 24) / Config.DETAIL, 0, coarse.size.y - 1)
+				var here := (y / Config.DETAIL) * cw + x / Config.DETAIL
+				out[(y - first) * w + x] = source[here] if steady[here] else source[cy * cw + cx]
+		return out)
+	var tiles := PackedByteArray()
+	for part in parts:
+		tiles.append_array(part)
+	full.tiles = tiles
 
 	for route in builder.roads:
 		for n in range(1, route.size()):

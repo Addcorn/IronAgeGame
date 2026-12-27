@@ -27,10 +27,31 @@ var _effort := PackedFloat32Array()
 var _rise := PackedFloat32Array()  # height of each cell, for slopes
 var _river := PackedByteArray()    # 1 where barges can go
 
-func _init(map: GridMap2D, under: Dictionary, world: WorldGenerator,
-		settlements: Array[Settlement]) -> void:
-	_survey(map, under, world)
-	_spread(settlements)
+func _init(map: GridMap2D = null, under: Dictionary = {}, world: WorldGenerator = null,
+		settlements: Array[Settlement] = []) -> void:
+	if map != null:
+		_survey(map, under, world)
+		_spread(settlements)
+		apply(settlements)
+
+# A fresh set of zones over the same ground. Safe to run on another thread:
+# call apply() on the result afterwards.
+func recalculated(settlements: Array[Settlement]) -> Influence:
+	var next := Influence.new()
+	next.width = width
+	next.height = height
+	next._kind = _kind
+	next._effort = _effort
+	next._rise = _rise
+	next._river = _river
+	next._spread(settlements)
+	return next
+
+# Tells each settlement whose zone it is now in.
+func apply(settlements: Array[Settlement]) -> void:
+	for n in settlements.size():
+		var r := roots[n]
+		settlements[n].overlord = settlements[r] if r != n else null
 
 # The centre whose zone covers this map tile, or null.
 func centre_at(tile: Vector2i, settlements: Array[Settlement]) -> Settlement:
@@ -114,7 +135,12 @@ func _spread(settlements: Array[Settlement]) -> void:
 	const BUCKETS := 10.0  # queue buckets per effort km
 	# The list runs from the largest type to the smallest, so by the time we get
 	# to a settlement we know whether something larger has taken it in.
-	for n in count:
+	var order := []
+	for type in range(Config.SETTLEMENT_TYPES.size() - 1, -1, -1):
+		for n in count:
+			if settlements[n].type == type:
+				order.append(n)
+	for n: int in order:
 		if settlements[n].type < Config.ZONE_MIN_TYPE and parent[n] < 0:
 			continue
 		var budget: float = Config.ZONE_RANGE_KM[settlements[n].type]
@@ -172,7 +198,6 @@ func _spread(settlements: Array[Settlement]) -> void:
 		while parent[r] >= 0:
 			r = parent[r]
 		roots[n] = r
-		settlements[n].overlord = settlements[r] if r != n else null
 	var cell_area := cell_km * cell_km
 	for i in size:
 		if owner[i] >= 0:

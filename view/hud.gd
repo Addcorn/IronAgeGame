@@ -11,6 +11,8 @@ var _markers := Control.new()     # settlement names over the main view
 var _world_marks := Control.new() # settlement names over the world map
 var _list := PanelContainer.new()
 var panel := SettlementPanel.new()
+var _backdrop := ColorRect.new()  # behind the world map
+var _list_text := Label.new()
 var _hits: Array = []             # clickable [area, settlement] on the main view
 var _world_hits: Array = []       # the same on the world map
 
@@ -21,6 +23,10 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	world_map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	world_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	world_map.visible = false
+	_backdrop.color = Color("0d1b2a")
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_backdrop)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(world_map)
 	world_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_make_minimap()
@@ -47,6 +53,7 @@ func toggle_world_map() -> void:
 func toggle_list() -> void:
 	_list.visible = not _list.visible
 	if _list.visible:
+		_fill_list()
 		panel.hide()  # they share the same corner
 
 func show_settlement(s: Settlement) -> void:
@@ -55,6 +62,7 @@ func show_settlement(s: Settlement) -> void:
 
 # Called every frame.
 func refresh() -> void:
+	_backdrop.visible = world_map.visible
 	_minimap.visible = not world_map.visible
 	_markers.visible = not world_map.visible
 	_update_info()
@@ -107,21 +115,24 @@ func _make_settlement_ui() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(420, 460)
-	var text := Label.new()
+	scroll.add_child(_list_text)
+	_list.add_child(scroll)
+	_list.position = Vector2(10, 124)
+	_list.visible = false
+	add_child(_list)
+
+# Every settlement, largest first.
+func _fill_list() -> void:
 	var total := 0
 	var lines: PackedStringArray = []
 	var sorted := game.settlements.duplicate()
 	sorted.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	for s in sorted:
 		total += s.population
-		lines.append("%s - %s - %s" % [s.title, Config.SETTLEMENT_TYPES[s.type][0], Settlement.commas(s.population)])
-	text.text = "Total population: %s in %d settlements\n\n%s" % [
+		lines.append("%s - %s - %s%s" % [s.title, s.type_name(), Settlement.commas(s.population),
+			" - hungry" if s.hunger > 0.01 else ""])
+	_list_text.text = "Total population: %s in %d settlements\n\n%s" % [
 		Settlement.commas(total), sorted.size(), "\n".join(lines)]
-	scroll.add_child(text)
-	_list.add_child(scroll)
-	_list.position = Vector2(10, 140)
-	_list.visible = false
-	add_child(_list)
 
 func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, hits: Array) -> void:
 	var colour := Color(Config.SETTLEMENT_TYPES[s.type][6])
@@ -176,4 +187,6 @@ func _update_info() -> void:
 		var town := game.manager.at(game.hovered)
 		if town != null:
 			text += "\n%s: %s, population %s" % [town.title, town.type_name(), Settlement.commas(town.population)]
-	_info.text = "FPS: %d\n%s\n%s" % [Engine.get_frames_per_second(), world_name, text]
+	var people := "People: %s   Hungry settlements: %d" % [
+		Settlement.commas(game.manager.total_population()), game.economy.short_count]
+	_info.text = "FPS: %d\n%s\n%s\n%s" % [Engine.get_frames_per_second(), world_name, people, text]

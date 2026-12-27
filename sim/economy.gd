@@ -1,0 +1,204 @@
+class_name Economy
+extends RefCounted
+# Runs one week at a time: farms and herds produce food, surplus is carried to
+# those who are short, people eat, and populations grow or shrink.
+
+var short_count := 0      # settlements that went hungry last week
+var sea_lanes: SeaLanes
+var _manager: SettlementManager
+var _list: Array[Settlement]
+var _seed: int
+
+func _init(manager: SettlementManager, world_seed: int, lanes: SeaLanes) -> void:
+	_manager = manager
+	_list = manager.list
+	_seed = world_seed
+	sea_lanes = lanes
+
+# How good the farming is around each settlement: warmth, rain and rivers.
+func survey_land(world: WorldGenerator) -> void:
+	for s in _list:
+		var total := 0.0
+		var river := false
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var c := (s.pos / Config.DETAIL + Vector2i(dx, dy) * 10).clamp(Vector2i.ZERO, world.size - Vector2i.ONE)
+				var i := c.y * world.size.x + c.x
+				var warmth := clampf(1.15 - absf(world.temperature[i] - 0.6) * 0.8, 0.7, 1.15)
+				var rain := clampf(0.75 + world.moisture[i] * 0.55, 0.75, 1.15)
+				var height := 1.0 - clampf(world.elevation[i] - 0.55, 0.0, 0.25)
+				total += warmth * rain * height
+				river = river or world.water[i] == TerrainData.RIVER
+		s.fertility = total / 9.0 + (0.12 if river else 0.0)
+
+func tick(week: int) -> void:
+	var produced := _harvest_share(week % 52)
+	var season := week % 52 / 13
+	for n in _list.size():
+		var s := _list[n]
+		s.traded = 0.0
+		var crop := 0.0
+		if produced > 0.0:
+			# Fields with nobody to work them yield nothing.
+			var hectares := minf(s.farmland_hectares, s.population * Config.HECTARES_ONE_PERSON_CAN_WORK)
+			crop = hectares * Config.FARM_TONNES_PER_HECTARE * s.fertility * produced * _luck(week / 52, n)
+		var herds := 0.0
+		for kind in s.farm_animals:
+			herds += s.farm_animals[kind] * Config.ANIMAL_FOOD_KG[kind]
+		# Never more beasts than there are people to tend them.
+		herds = minf(herds, s.population * 60.0) / 52000.0 * (1.2 if season < 2 else 0.8)
+		s.produced = crop + herds
+		s.food += s.produced
+	_trade_over_land()
+	_trade_by_sea()
+	_eat_and_grow()
+
+# The share of the year's crop brought in during this week.
+func _harvest_share(week: int) -> float:
+	if week < 13:
+		return 0.05 / 13.0       # early greens
+	if week >= 16 and week < 26:
+		return 0.7 / 10.0        # the grain harvest
+	if week >= 26 and week < 33:
+		return 0.25 / 7.0        # olives and vines
+	return 0.0
+
+# Good and bad years: the same for a given world, so saves replay the same.
+func _luck(year: int, n: int) -> float:
+	var everyone := absi(hash([_seed, year])) % 1000 / 999.0
+	var local := absi(hash([_seed, year, n])) % 1000 / 999.0
+	return lerpf(0.82, 1.18, everyone) * lerpf(0.92, 1.08, local)
+
+# ---------- Trade ----------
+
+# Settlements that share carts: a zone, plus the outlying places supplied by
+# one of its towns. Keys are the zone centres.
+func trade_groups() -> Dictionary:
+	var groups := {}
+	for s in _list:
+		var centre := s.overlord if s.overlord != null else s
+		if s.overlord == null and s.type < Config.ZONE_MIN_TYPE and s.parent != null and s.parent.island == s.island:
+			centre = s.parent.overlord if s.parent.overlord != null else s.parent
+		if not groups.has(centre):
+			groups[centre] = []
+		groups[centre].append(s)
+	return groups
+
+func _wanted(s: Settlement) -> float:
+	return maxf(s.food_need() * Config.TRADE_TOP_UP_WEEKS - s.food, 0.0)
+
+func _spare(s: Settlement) -> float:
+	return maxf(s.food - s.food_need() * Config.TRADE_KEEP_WEEKS, 0.0)
+
+# Surplus moves by ox cart, barge and road. Some is eaten on the way.
+func _trade_over_land() -> void:
+	var groups := trade_groups()
+	for centre: Settlement in groups:
+		var members: Array = groups[centre]
+		var wanted := 0.0
+		var spare := 0.0
+		for s: Settlement in members:
+			wanted += _wanted(s)
+			spare += _spare(s)
+		var sent := minf(wanted, spare)
+		if sent <= 0.0:
+			continue
+		for s: Settlement in members:
+			var want := _wanted(s)
+			var give := _spare(s)
+			if want > 0.0:
+				var km := Vector2(s.pos - centre.pos).length() * Config.TILE_METRES / 1000.0
+				var arrives := sent * want / wanted * (1.0 - minf(km * Config.CART_LOSS_PER_KM, 0.6))
+				s.food += arrives
+				s.traded += arrives
+			elif give > 0.0:
+				var taken := sent * give / spare
+				s.food -= taken
+				s.traded -= taken
+
+# Coastal zones that are still short buy from other coasts, islands included.
+func _trade_by_sea() -> void:
+	if sea_lanes == null:
+		return
+	var groups := trade_groups()
+	var ports := sea_lanes.ports_of(groups)
+	for centre: Settlement in ports:
+		var wanted := 0.0
+		for s: Settlement in groups[centre]:
+			wanted += _wanted(s)
+		if wanted <= 0.0:
+			continue
+		for partner in sea_lanes.partners(centre, ports):
+			var other: Settlement = partner[0]
+			var spare := 0.0
+			for s: Settlement in groups[other]:
+				spare += maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0)
+			var sent := minf(wanted, spare)
+			if sent <= 0.0:
+				continue
+			for s: Settlement in groups[other]:
+				var taken := sent * maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0) / spare
+				s.food -= taken
+				s.traded -= taken
+			var arrives := sent * (1.0 - minf(partner[1] * Config.SHIP_LOSS_PER_KM, 0.5))
+			var still := 0.0
+			for s: Settlement in groups[centre]:
+				still += _wanted(s)
+			for s: Settlement in groups[centre]:
+				var share := arrives * _wanted(s) / still if still > 0.0 else 0.0
+				s.food += share
+				s.traded += share
+				s.by_sea += share
+			wanted -= sent
+			if wanted <= 0.001:
+				break
+
+# ---------- People ----------
+
+func _eat_and_grow() -> void:
+	short_count = 0
+	for s in _list:
+		var need := s.food_need()
+		var eaten := minf(s.food, need)
+		s.food -= eaten
+		s.food = minf(s.food, need * Config.MAX_STORE_WEEKS)  # the rest spoils
+		s.hunger = 1.0 - eaten / need if need > 0.0 else 0.0
+		var change := 0.0
+		if s.hunger > 0.01:
+			short_count += 1
+			change = -Config.STARVATION_RATE * s.hunger
+		elif s.food > need * Config.GROWTH_STORE_WEEKS:
+			change = Config.GROWTH_RATE * clampf(s.satisfaction() / 50.0, 0.2, 1.5)
+		for p in s.pops:
+			if s.hunger > 0.01:
+				p.satisfaction = maxf(p.satisfaction - 6.0 * s.hunger, 0.0)
+			else:  # slowly back to what is usual for their place in life
+				var usual: float = Config.USUAL_SATISFACTION[p.social_class]
+				if s.is_occupied():
+					usual -= Config.OCCUPATION_UNREST
+				p.satisfaction = move_toward(p.satisfaction, usual, 0.5)
+		# Fractions of a person are carried over until they add up.
+		s.growth += s.population * change
+		var whole := int(s.growth)
+		if whole != 0:
+			s.growth -= whole
+			_manager.set_population(s, s.population + whole)
+		else:
+			_manager.changed.emit(s)
+
+# Moves settlements up or down a size as they grow or shrink. True if any did.
+func reclassify() -> bool:
+	var any := false
+	for s in _list:
+		if s.type == 0:
+			continue
+		var old := s.type
+		# A bit of slack on the way down, so places don't flicker between sizes.
+		while s.type < 5 and s.population >= Config.PROMOTE_AT[s.type + 1]:
+			s.type += 1
+		while s.type > 1 and s.population < Config.PROMOTE_AT[s.type] * 0.8:
+			s.type -= 1
+		if s.type != old:
+			any = true
+			_manager.changed.emit(s)
+	return any

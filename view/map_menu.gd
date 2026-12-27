@@ -3,10 +3,10 @@ extends CanvasLayer
 # The start screen: pick a map type, and optionally a seed to repeat a world.
 
 signal chosen(index: int, world_seed: int)
+signal continue_saved
 
 var _seed := LineEdit.new()
 var _buttons := GridContainer.new()
-var _busy := Label.new()
 
 func _ready() -> void:
 	var back := ColorRect.new()
@@ -30,6 +30,13 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	column.add_child(title)
 
+	if SaveGame.exists():
+		var resume := Button.new()
+		resume.text = "Continue saved game"
+		resume.custom_minimum_size.y = 40.0
+		resume.pressed.connect(continue_saved.emit)
+		column.add_child(resume)
+
 	_buttons.columns = 2
 	_buttons.add_theme_constant_override("h_separation", 12)
 	_buttons.add_theme_constant_override("v_separation", 10)
@@ -46,9 +53,6 @@ func _ready() -> void:
 	if Config.WORLD_SEED != 0:
 		_seed.text = str(Config.WORLD_SEED)
 	column.add_child(_seed)
-	_busy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_busy.text = " "
-	column.add_child(_busy)
 
 func _pick(index: int) -> void:
 	var text := _seed.text.strip_edges()
@@ -57,9 +61,4 @@ func _pick(index: int) -> void:
 		world_seed = text.to_int()
 	elif not text.is_empty():
 		world_seed = hash(text)  # words work as seeds too
-	for button in _buttons.get_children():
-		button.disabled = true
-	_busy.text = "Creating %s (seed %d)... this takes a little while." % [MapTypes.LIST[index].name, world_seed]
-	await get_tree().process_frame
-	await get_tree().process_frame  # let the message appear first
 	chosen.emit(index, world_seed)
