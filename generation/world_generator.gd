@@ -1,0 +1,409 @@
+class_name WorldGenerator
+extends RefCounted
+
+var size: Vector2i
+var rng := RandomNumberGenerator.new()
+var elevation := PackedFloat32Array()
+var temperature := PackedFloat32Array()
+var moisture := PackedFloat32Array()
+var water := PackedByteArray()  # 0 none, RIVER or LAKE
+var river_barrier := PackedByteArray()  # 1 on medium and large rivers
+var hills := PackedByteArray()  # 1 where the ground is hilly
+
+func _init(p_size: Vector2i, world_seed: int) -> void:
+	size = p_size
+	if world_seed == 0:
+		rng.randomize()
+	else:
+		rng.seed = world_seed
+
+func generate() -> PackedByteArray:
+	_make_elevation()   # steps 1 and 2
+	_raise_ranges()
+	_raise_hills()
+	water.resize(size.x * size.y)
+	river_barrier.resize(size.x * size.y)
+	_drain_enclosed_basins()
+	_make_climate()     # step 3
+	_flow_water()       # step 5 (before biomes, so riverbanks get wetter)
+	var tiles := _assign_biomes()  # step 4
+	for i in Config.SMOOTHING_PASSES:     # step 6
+		tiles = _smooth(tiles)
+	return tiles
+
+func _noise(frequency: float, octaves: int) -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.seed = rng.randi()
+	n.frequency = frequency
+	n.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n.fractal_octaves = octaves
+	n.fractal_gain = 0.5
+	return n
+
+func _make_elevation() -> void:
+	var noise := _noise(0.003, 6)
+	elevation.resize(size.x * size.y)
+	var low := INF
+	var high := -INF
+	for y in size.y:
+		for x in size.x:
+			var v := noise.get_noise_2d(x, y)
+			elevation[y * size.x + x] = v
+			low = minf(low, v)
+			high = maxf(high, v)
+	var half := Vector2(size) / 2.0
+	for y in size.y:
+		for x in size.x:
+			var i := y * size.x + x
+			var e := pow((elevation[i] - low) / (high - low), Config.REDISTRIBUTION)
+			e = e * 1.4 + 0.04  # stretch so there's enough land and mountain
+			if e > 0.75:  # ease off near the top so peaks don't turn flat
+				e = 0.75 + (e - 0.75) * 0.45
+			if Config.ISLAND_MASK:
+				var d := ((Vector2(x, y) - half) / half).length()
+				e -= smoothstep(0.55, 1.05, d) * 0.7
+			elevation[i] = clampf(e, 0.0, 1.0)
+
+func _make_climate() -> void:
+	var t_noise := _noise(0.002, 3)
+	var m_noise := _noise(0.003, 3)
+	temperature.resize(size.x * size.y)
+	moisture.resize(size.x * size.y)
+	for y in size.y:
+		var latitude := 1.0 - absf(2.0 * y / (size.y - 1) - 1.0)  # 0 edge, 1 middle
+		var shadow := 0.0  # wind blows west to east
+		for x in size.x:
+			var i := y * size.x + x
+			var e := elevation[i]
+			var t := latitude * 0.75 + 0.125 + t_noise.get_noise_2d(x, y) * 0.45
+			temperature[i] = clampf(t - maxf(e - 0.5, 0.0) * 0.7, 0.0, 1.0)
+			shadow = maxf(shadow * 0.97, maxf(e - 0.65, 0.0))
+			var m := 0.5 + m_noise.get_noise_2d(x, y) * 0.9 - shadow * 0.8
+			moisture[i] = clampf(m, 0.0, 1.0)
+
+# Mountains follow a few long, wandering spines instead of random blobs.
+func _raise_ranges() -> void:
+	var spines: Array = []  # [start, end, width] in coarse cells
+	var made := 0
+	for attempt in 2000:
+		if made >= Config.RANGE_COUNT:
+			break
+		var p := Vector2(rng.randf_range(0.15, 0.85) * size.x, rng.randf_range(0.15, 0.85) * size.y)
+		if elevation[int(p.y) * size.x + int(p.x)] < 0.42:
+			continue
+		made += 1
+		var heading := rng.randf() * TAU
+		var segments := rng.randi_range(9, 15)
+		for k in segments:
+			heading += rng.randf_range(-0.45, 0.45)
+			var q := p + Vector2.from_angle(heading) * 40.0
+			var taper := 0.45 + 0.55 * sin(PI * (k + 0.5) / segments)  # narrow ends
+			spines.append([p, q, Config.RANGE_HALF_WIDTH * taper])
+			p = q
+
+	# Work out the uplift on a small grid, then smoothly enlarge it.
+	var small := 8
+	var grid := size / small + Vector2i.ONE
+	var uplift := PackedFloat32Array()
+	uplift.resize(grid.x * grid.y)
+	for spine in spines:
+		var a: Vector2 = spine[0]
+		var b: Vector2 = spine[1]
+		var width: float = spine[2]
+		var box := Rect2(a, Vector2.ZERO).expand(b).grow(width)
+		for gy in range(maxi(int(box.position.y) / small, 0), mini(int(box.end.y) / small + 1, grid.y)):
+			for gx in range(maxi(int(box.position.x) / small, 0), mini(int(box.end.x) / small + 1, grid.x)):
+				var at := Vector2(gx, gy) * small
+				var d := at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b))
+				var j := gy * grid.x + gx
+				uplift[j] = maxf(uplift[j], 1.0 - d / width)
+	var image := Image.create_from_data(grid.x, grid.y, false, Image.FORMAT_RF, uplift.to_byte_array())
+	image.resize(grid.x * small, grid.y * small, Image.INTERPOLATE_BILINEAR)
+	var full := image.get_data().to_float32_array()
+
+	var ridge := _noise(0.018, 4)
+	ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	for y in size.y:
+		for x in size.x:
+			var i := y * size.x + x
+			var e := elevation[i]
+			if e > 0.6:
+				e = 0.6 + (e - 0.6) * 0.3  # high peaks only come from ranges
+			var f := full[y * grid.x * small + x]
+			if f > 0.0 and e > 0.3:
+				var rough := clampf((ridge.get_noise_2d(x, y) + 1.0) * 0.5, 0.0, 1.0)
+				var coast := clampf((e - 0.3) / 0.12, 0.0, 1.0)
+				e += pow(f, 1.3) * Config.RANGE_HEIGHT * (0.45 + 0.75 * rough) * coast
+			elevation[i] = minf(e, 1.0)
+
+# Hills wrap the foot of each range, plus scattered patches of hill country.
+func _raise_hills() -> void:
+	hills.resize(size.x * size.y)
+	var region := _noise(0.008, 3)   # where hill country is
+	var bumps := _noise(0.045, 3)    # individual hills
+	for y in size.y:
+		for x in size.x:
+			var i := y * size.x + x
+			var e := elevation[i]
+			if e < 0.34 or e > 0.8:
+				continue
+			var strength := clampf((region.get_noise_2d(x, y) - Config.HILL_AMOUNT) * 4.0, 0.0, 1.0)
+			strength = maxf(strength, smoothstep(0.6, 0.72, e))  # foothills
+			var bump := clampf(bumps.get_noise_2d(x, y) * 1.5 + 0.35, 0.0, 1.0)
+			if strength * bump > 0.2:
+				hills[i] = 1
+			elevation[i] = minf(e + strength * bump * 0.08, 0.8)
+
+# Only water connected to the map edge is sea. Low ground inland is raised,
+# so any lake there comes from the water flow below (and obeys the limit).
+func _drain_enclosed_basins() -> void:
+	var sea := PackedByteArray()
+	sea.resize(elevation.size())
+	var queue := PackedInt32Array()
+	for i in elevation.size():
+		var x := i % size.x
+		var y := i / size.x
+		if (x == 0 or y == 0 or x == size.x - 1 or y == size.y - 1) and elevation[i] < 0.3:
+			sea[i] = 1
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var x := i % size.x
+		for n in [i - 1 if x > 0 else -1, i + 1 if x < size.x - 1 else -1, i - size.x, i + size.x]:
+			if n >= 0 and n < elevation.size() and not sea[n] and elevation[n] < 0.3:
+				sea[n] = 1
+				queue.append(n)
+	for i in elevation.size():
+		if elevation[i] < 0.3 and not sea[i]:
+			elevation[i] = 0.33
+
+# Every patch of land drains downhill to the sea. Streams join into rivers,
+# hollows fill into lakes, and wetter ground sheds more water.
+func _flow_water() -> void:
+	var grid := size / Config.HYDRO
+	var count := grid.x * grid.y
+	var height := PackedFloat32Array()
+	var filled := PackedFloat32Array()
+	var down := PackedInt32Array()
+	var flow := PackedFloat32Array()
+	var state := PackedByteArray()  # 0 untouched, 1 queued, 2 settled
+	var spot := PackedInt32Array()  # the coarse cell each one flows through
+	height.resize(count)
+	filled.resize(count)
+	down.resize(count)
+	flow.resize(count)
+	state.resize(count)
+	spot.resize(count)
+	down.fill(-1)
+
+	var meander := _noise(0.02, 3)
+	var buckets: Array = []
+	for b in 4097:
+		buckets.append(PackedInt32Array())
+	for gy in grid.y:
+		for gx in grid.x:
+			var i := gy * grid.x + gx
+			var x := gx * Config.HYDRO + rng.randi_range(0, Config.HYDRO - 1)
+			var y := gy * Config.HYDRO + rng.randi_range(0, Config.HYDRO - 1)
+			spot[i] = y * size.x + x
+			var e := elevation[spot[i]]
+			flow[i] = 0.3 + moisture[spot[i]] * 1.4
+			height[i] = e if e < 0.3 else maxf(e + meander.get_noise_2d(x, y) * 0.025, 0.3)
+			if e < 0.3 or gx == 0 or gy == 0 or gx == grid.x - 1 or gy == grid.y - 1:
+				filled[i] = height[i]
+				state[i] = 1
+				buckets[int(clampf(height[i], 0.0, 1.0) * 4096)].append(i)
+
+	# Priority flood: work inland from the sea, always from the lowest edge.
+	var order := PackedInt32Array()
+	for b in 4097:
+		var head := 0
+		while head < buckets[b].size():
+			var i: int = buckets[b][head]
+			head += 1
+			state[i] = 2
+			order.append(i)
+			var gx := i % grid.x
+			var gy := i / grid.x
+			var steepest := 0.0
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					if (dx == 0 and dy == 0) or gx + dx < 0 or gy + dy < 0 or gx + dx >= grid.x or gy + dy >= grid.y:
+						continue
+					var n := i + dy * grid.x + dx
+					if state[n] == 2:
+						var drop := (filled[i] - filled[n]) / (1.414 if dx != 0 and dy != 0 else 1.0)
+						if height[i] >= 0.3 and drop > steepest:
+							steepest = drop
+							down[i] = n
+					elif state[n] == 0:
+						state[n] = 1
+						filled[n] = maxf(height[n], filled[i] + 0.00002)
+						buckets[int(clampf(filled[n], 0.0, 1.0) * 4096)].append(n)
+
+	for k in range(order.size() - 1, -1, -1):
+		var i := order[k]
+		if down[i] >= 0:
+			flow[down[i]] += flow[i]
+
+	# Lakes: hollows that had to be filled to overflow.
+	for i in count:
+		if filled[i] - height[i] < 0.012 or height[i] < 0.3:
+			continue
+		var gx := i % grid.x
+		var gy := i / grid.x
+		for y in range(gy * Config.HYDRO, (gy + 1) * Config.HYDRO):
+			for x in range(gx * Config.HYDRO, (gx + 1) * Config.HYDRO):
+				var j := y * size.x + x
+				if elevation[j] >= 0.3 and elevation[j] < filled[i]:
+					water[j] = TerrainData.LAKE
+	_limit_lakes()
+
+	# A medium or large river also divides the land along the main channel
+	# above it, so fields can't slip round where it is still narrow.
+	var main_source := PackedInt32Array()  # the biggest stream feeding each one
+	main_source.resize(count)
+	main_source.fill(-1)
+	for i in count:
+		var d := down[i]
+		if d >= 0 and (main_source[d] < 0 or flow[i] > flow[main_source[d]]):
+			main_source[d] = i
+	var divides := PackedByteArray()
+	divides.resize(count)
+	for i in order:  # from the sea upwards
+		if down[i] >= 0 and flow[i] >= Config.RIVER_THRESHOLD:
+			var width := 1 if flow[i] < 1200.0 else (2 if flow[i] < 5000.0 else 3)
+			if width > 1 or (divides[down[i]] and main_source[down[i]] == i):
+				divides[i] = 1
+	for i in count:
+		if down[i] >= 0 and flow[i] >= Config.RIVER_THRESHOLD:
+			var width := 1 if flow[i] < 1200.0 else (2 if flow[i] < 5000.0 else 3)
+			_paint_stream(spot[i], spot[down[i]], width, divides[i] == 1)
+
+func _paint_stream(from: int, to: int, width: int, barrier: bool) -> void:
+	var p := Vector2i(from % size.x, from / size.x)
+	var end := Vector2i(to % size.x, to / size.x)
+	while true:
+		for dy in width:
+			for dx in width:
+				var x := mini(p.x + dx, size.x - 1)
+				var y := mini(p.y + dy, size.y - 1)
+				var j := y * size.x + x
+				if elevation[j] >= 0.3 and water[j] != TerrainData.LAKE:
+					water[j] = TerrainData.RIVER
+					if barrier:
+						river_barrier[j] = 1
+		if p == end:
+			break
+		# One step at a time, never diagonally, so rivers have no gaps.
+		if absi(end.x - p.x) >= absi(end.y - p.y):
+			p.x += signi(end.x - p.x)
+		else:
+			p.y += signi(end.y - p.y)
+	for by in range(maxi(p.y - 4, 0), mini(p.y + 5, size.y), 2):  # fertile banks
+		for bx in range(maxi(p.x - 4, 0), mini(p.x + 5, size.x), 2):
+			var j := by * size.x + bx
+			moisture[j] = minf(moisture[j] + 0.03, 1.0)
+
+# Any lake over the limit keeps only its deepest part.
+func _limit_lakes() -> void:
+	var limit := int(Config.MAX_LAKE_KM2 * 1000000.0 / pow(Config.TILE_METRES * Config.DETAIL, 2))
+	var seen := PackedByteArray()
+	seen.resize(water.size())
+	for start in water.size():
+		if water[start] != TerrainData.LAKE or seen[start]:
+			continue
+		var lake := PackedInt32Array([start])
+		seen[start] = 1
+		var head := 0
+		while head < lake.size():
+			var i := lake[head]
+			head += 1
+			var x := i % size.x
+			for n in [i - 1 if x > 0 else -1, i + 1 if x < size.x - 1 else -1, i - size.x, i + size.x]:
+				if n >= 0 and n < water.size() and water[n] == TerrainData.LAKE and not seen[n]:
+					seen[n] = 1
+					lake.append(n)
+		if lake.size() <= limit:
+			continue
+		var deepest: Array = []
+		for i in lake:
+			deepest.append(Vector2(elevation[i], i))
+		deepest.sort()
+		for k in range(limit, deepest.size()):
+			water[int(deepest[k].y)] = 0
+
+func _assign_biomes() -> PackedByteArray:
+	# Rows: cold, temperate, hot. Columns: dry, medium, wet.
+	var matrix := [
+		[TerrainData.TUNDRA, TerrainData.TAIGA, TerrainData.ICE],
+		[TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.DENSE_FOREST],
+		[TerrainData.DESERT, TerrainData.SAVANNA, TerrainData.RAINFOREST],
+	]
+	var pools := _noise(0.06, 2)  # patches of standing water in swamps
+	var tiles := PackedByteArray()
+	tiles.resize(size.x * size.y)
+	for i in tiles.size():
+		var e := elevation[i]
+		var id: int
+		if e < 0.24: id = TerrainData.DEEP_WATER
+		elif e < 0.3: id = TerrainData.SHALLOW_WATER
+		elif water[i] != 0: id = water[i]
+		elif e < 0.32 and _by_sea(i): id = TerrainData.BEACH
+		elif e > 0.87: id = TerrainData.SNOW_PEAK
+		elif e > 0.8: id = TerrainData.ROCK
+		elif hills[i]: id = TerrainData.HILLS
+		else:
+			var t := temperature[i]
+			var m := moisture[i]
+			var row := 0 if t < 0.35 else (1 if t < 0.65 else 2)
+			var col := 0 if m < 0.38 else (1 if m < 0.62 else 2)
+			id = matrix[row][col]
+			if e < Config.SWAMP_MAX_HEIGHT and m > Config.SWAMP_MIN_MOISTURE and t >= 0.35:
+				var pool := pools.get_noise_2d(i % size.x, i / size.x)
+				id = TerrainData.BOG_WATER if pool > 0.25 else TerrainData.SWAMP
+		tiles[i] = id
+	return tiles
+
+func _by_sea(i: int) -> bool:
+	for offset in [-4, 4, -4 * size.x, 4 * size.x]:
+		var j: int = i + offset
+		if j >= 0 and j < elevation.size() and elevation[j] < 0.3:
+			return true
+	return false
+
+# Water only swaps with water and land with land. Rivers and lakes are kept.
+func _group(id: int) -> int:
+	if id == TerrainData.RIVER or id == TerrainData.LAKE: return 0
+	return 1 if id <= TerrainData.SHALLOW_WATER else 2
+
+func _smooth(src: PackedByteArray) -> PackedByteArray:
+	var out := src.duplicate()
+	var w := size.x
+	var offsets := PackedInt32Array([-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1])
+	var counts := PackedByteArray()
+	counts.resize(TerrainData.TERRAIN_DATA.size())
+	for y in range(1, size.y - 1):
+		for x in range(1, w - 1):
+			var i := y * w + x
+			var mine := src[i]
+			var group := _group(mine)
+			if group == 0:
+				continue
+			var same := 0
+			for o in offsets:
+				if src[i + o] == mine:
+					same += 1
+			if same > 3:
+				continue  # can't have 5 of any other type
+			counts.fill(0)
+			for o in offsets:
+				var other := src[i + o]
+				if other != mine and _group(other) == group:
+					counts[other] += 1
+					if counts[other] >= 5:
+						out[i] = other
+	return out

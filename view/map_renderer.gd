@@ -1,0 +1,198 @@
+class_name MapRenderer
+extends RefCounted
+# Draws the tiles near the camera, the hill shading and the map modes.
+
+# Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost"]
+const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
+	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked"]
+const RAMPS := [
+	[],
+	["101820", "4f7f4a", "b09060", "ffffff"],
+	["2c4bd0", "7fd0e8", "f2e26a", "d8382c"],
+	["c9a66b", "d9e0b0", "4fb0b8", "17408f"],
+	["3fa34d", "e8d44d", "d8382c"],
+]
+
+var mode := 0
+var overview_texture: ImageTexture  # one pixel per coarse cell
+var mode_layer := Sprite2D.new()
+var _layer: TileMapLayer
+var _camera: Camera2D
+var _map: GridMap2D
+var _overview: GridMap2D
+var _world: WorldGenerator
+var _terrains: Array[TerrainType]
+var _chunks := {}                   # chunks currently drawn
+var _mode_textures := {}            # built the first time each mode is used
+var _detail_relief := FastNoiseLite.new()  # small gullies and spurs
+
+func setup(layer: TileMapLayer, camera: Camera2D, map: GridMap2D, overview: GridMap2D,
+		world: WorldGenerator, terrains: Array[TerrainType]) -> void:
+	_layer = layer
+	_camera = camera
+	_map = map
+	_overview = overview
+	_world = world
+	_terrains = terrains
+	_detail_relief.frequency = 0.12
+	_layer.tile_set = TileArt.build(_terrains)
+	_build_overview()
+	_mode_textures[0] = overview_texture
+	# One pixel per coarse cell, stretched over the map, so switching is quick.
+	mode_layer.centered = false
+	mode_layer.scale = Vector2(Config.TILE, Config.TILE) * Config.DETAIL
+	mode_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mode_layer.z_index = -1  # behind the tiles in terrain mode
+	mode_layer.texture = overview_texture
+	_layer.add_child(mode_layer)
+
+func set_mode(new_mode: int) -> Texture2D:
+	mode = new_mode
+	if not _mode_textures.has(mode):
+		_mode_textures[mode] = _build_mode_texture(mode)
+	mode_layer.texture = _mode_textures[mode]
+	mode_layer.z_index = -1 if mode == 0 else 1
+	return _mode_textures[mode]
+
+func _build_overview() -> void:
+	var image := Image.create_empty(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8)
+	for y in Config.COARSE_SIZE.y:
+		for x in Config.COARSE_SIZE.x:
+			var id := _overview.get_terrain(Vector2i(x, y))
+			image.set_pixel(x, y, _overview_colour(id, Vector2i(x, y)))
+	overview_texture = ImageTexture.create_from_image(image)
+
+# The colour of one coarse cell in the zoomed-out picture and minimap.
+func _overview_colour(id: int, pos: Vector2i) -> Color:
+	var colour := _terrains[id].colour
+	var grain := 0.0
+	match id:
+		TerrainData.HILLS, TerrainData.ROCK, TerrainData.SNOW_PEAK:
+			return TileArt.shaded(colour, _shade_at(Vector2(pos)))
+		TerrainData.DEEP_WATER:  # darker the deeper it is
+			var depth := clampf((0.3 - _world.elevation[pos.y * Config.COARSE_SIZE.x + pos.x]) / 0.3, 0.0, 1.0)
+			return colour.lightened(0.08).lerp(colour.darkened(0.3), depth)
+		TerrainData.BUILDING:  # rooftops and bare ground
+			colour = Color("a9604c")
+			grain = 0.16
+		TerrainData.FARMLAND:  # a patchwork of fields
+			return Color(TileArt.FIELDS[TileArt.variant_at(pos / 3) % TileArt.FIELDS.size()])
+		TerrainData.DENSE_FOREST, TerrainData.RAINFOREST, TerrainData.TAIGA:
+			grain = 0.14  # clumps of trees
+		TerrainData.DESERT:  # rows of dunes
+			var wave := sin((pos.x + pos.y * 2) * 0.55 + _detail_relief.get_noise_2d(pos.x, pos.y) * 6.0)
+			grain = 0.05
+			colour = colour.lightened(wave * 0.09) if wave > 0.0 else colour.darkened(-wave * 0.09)
+		TerrainData.SAVANNA, TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.TUNDRA, TerrainData.SWAMP, TerrainData.BOG_WATER:
+			grain = 0.08
+		TerrainData.ICE, TerrainData.BEACH:
+			grain = 0.04
+	if grain > 0.0:
+		var v := (TileArt.variant_at(pos) / float(TileArt.VARIANTS - 1) - 0.5) * grain * 2.0
+		colour = colour.lightened(v) if v > 0.0 else colour.darkened(-v)
+	return colour
+
+# The 0 to 1 value a map mode shows for tile number i (-1 = blocked).
+func _mode_value(which: int, i: int) -> float:
+	match which:
+		1: return _world.elevation[i]
+		2: return _world.temperature[i]
+		3: return _world.moisture[i]
+	var terrain := _terrains[_overview.tiles[i]]
+	return maxf(terrain.move_cost - 1.0, 0.0) / 7.0 if terrain.passable else -1.0
+
+func _build_mode_texture(which: int) -> ImageTexture:
+	var ramp: Array = RAMPS[which]
+	var gradient := Gradient.new()
+	var offsets := PackedFloat32Array()
+	var colours := PackedColorArray()
+	for i in ramp.size():
+		offsets.append(float(i) / (ramp.size() - 1))
+		colours.append(Color(ramp[i]))
+	gradient.offsets = offsets
+	gradient.colors = colours
+	var lookup := PackedColorArray()  # 256 steps is plenty
+	for i in 256:
+		lookup.append(gradient.sample(i / 255.0))
+
+	var data := PackedByteArray()
+	data.resize(_overview.tiles.size() * 3)
+	for i in _overview.tiles.size():
+		var value := _mode_value(which, i)
+		var c := Color.BLACK if value < 0.0 else lookup[clampi(int(value * 255.0), 0, 255)]
+		# Darken the sea so coastlines stay readable.
+		if which != 4 and _overview.tiles[i] <= TerrainData.SHALLOW_WATER:
+			c = c.darkened(0.35)
+		data[i * 3] = c.r8
+		data[i * 3 + 1] = c.g8
+		data[i * 3 + 2] = c.b8
+	return ImageTexture.create_from_image(
+		Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data))
+
+# Height at any point, blended between the coarse cells around it.
+func _height_at(p: Vector2) -> float:
+	var q := p.clamp(Vector2.ZERO, Vector2(Config.COARSE_SIZE) - Vector2(1.001, 1.001))
+	var x := int(q.x)
+	var y := int(q.y)
+	var i := y * Config.COARSE_SIZE.x + x
+	var top := lerpf(_world.elevation[i], _world.elevation[i + 1], q.x - x)
+	var bottom := lerpf(_world.elevation[i + Config.COARSE_SIZE.x], _world.elevation[i + Config.COARSE_SIZE.x + 1], q.x - x)
+	return lerpf(top, bottom, q.y - y) + _detail_relief.get_noise_2dv(p) * 0.012
+
+# Sunlight from the north-west: slopes facing it are bright, the far side dark.
+func _shade_at(p: Vector2) -> int:
+	var rise := _height_at(p + Vector2.ONE) - _height_at(p - Vector2.ONE)
+	return clampi(Config.SHADES / 2 + roundi(rise * Config.SHADE_STRENGTH), 0, Config.SHADES - 1)
+
+# Draws only the chunks near the camera, a few per frame.
+func update_chunks() -> void:
+	if _camera.zoom.x < Config.TILE_ZOOM:
+		if not _chunks.is_empty():
+			_layer.clear()
+			_chunks.clear()
+		return
+	var view := _layer.get_viewport_rect().size / _camera.zoom.x
+	var centre := _camera.get_screen_center_position()
+	var last := (Config.MAP_SIZE - Vector2i.ONE) / Config.CHUNK
+	var from := Vector2i((centre - view / 2.0) / (Config.TILE * Config.CHUNK)).clamp(Vector2i.ZERO, last)
+	var to := Vector2i((centre + view / 2.0) / (Config.TILE * Config.CHUNK)).clamp(Vector2i.ZERO, last)
+
+	var wanted := Rect2i(from, to - from + Vector2i.ONE)
+	var keep := wanted.grow(2)
+	for chunk in _chunks.keys():
+		if not keep.has_point(chunk):
+			_draw_chunk(chunk, false)
+			_chunks.erase(chunk)
+
+	var drawn := 0
+	for cy in range(wanted.position.y, wanted.end.y):
+		for cx in range(wanted.position.x, wanted.end.x):
+			var chunk := Vector2i(cx, cy)
+			if drawn < Config.CHUNKS_PER_FRAME and not _chunks.has(chunk):
+				_draw_chunk(chunk, true)
+				_chunks[chunk] = true
+				drawn += 1
+
+func _draw_chunk(chunk: Vector2i, show_tiles: bool) -> void:
+	for y in range(chunk.y * Config.CHUNK, mini((chunk.y + 1) * Config.CHUNK, Config.MAP_SIZE.y)):
+		for x in range(chunk.x * Config.CHUNK, mini((chunk.x + 1) * Config.CHUNK, Config.MAP_SIZE.x)):
+			if show_tiles:
+				_redraw_cell(Vector2i(x, y))
+			else:
+				_layer.erase_cell(Vector2i(x, y))
+
+func _redraw_cell(pos: Vector2i) -> void:
+	var id := _map.get_terrain(pos)
+	var row: int
+	if TileArt.has_relief(id):
+		row = _shade_at((Vector2(pos) + Vector2(0.5, 0.5)) / Config.DETAIL - Vector2(0.5, 0.5))
+	elif id == TerrainData.FARMLAND:
+		row = TileArt.variant_at(pos / 4)  # one crop across a whole field
+	else:
+		row = TileArt.variant_at(pos)
+	_layer.set_cell(pos, 0, Vector2i(id, row))
+
+func on_cell_changed(pos: Vector2i) -> void:
+	if _chunks.has(pos / Config.CHUNK):
+		_redraw_cell(pos)

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://myf7ejjuhnu4"]
+
+[ext_resource type="Script" uid="uid://bqqe37qehqfjk" path="res://TerrainScript.gd" id="1_0ugm7"]
+
+[node name="TileMapLayer" type="TileMapLayer" unique_id=1430931696]
+script = ExtResource("1_0ugm7")

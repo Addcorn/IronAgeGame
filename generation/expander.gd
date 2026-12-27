@@ -1,0 +1,66 @@
+# Turns the coarse plan into full-size tiles, then adds roads and buildings.
+class_name Expander
+extends RefCounted
+
+static func expand(coarse: GridMap2D, builder: SettlementBuilder,
+		full: GridMap2D, rng: RandomNumberGenerator) -> void:
+	# A wobble, so edges aren't made of obvious 2 x 2 blocks.
+	var noise := FastNoiseLite.new()
+	noise.seed = rng.randi()
+	noise.frequency = 0.12
+	var wobble_x := noise.get_seamless_image(256, 256).get_data()
+	noise.seed = rng.randi()
+	var wobble_y := noise.get_seamless_image(256, 256).get_data()
+
+	var source := coarse.tiles.duplicate()
+	for i in builder.under:
+		source[i] = builder.under[i]  # roads are redrawn thinner below
+	var w := full.size.x
+	var cw := coarse.size.x
+	# No wobble on or beside a river, so it can't be snapped in two.
+	var steady := PackedByteArray()
+	steady.resize(source.size())
+	for i in source.size():
+		if source[i] != TerrainData.RIVER:
+			continue
+		for dy in range(-3, 4):
+			for dx in range(-3, 4):
+				var j := i + dy * cw + dx
+				if j >= 0 and j < source.size():
+					steady[j] = 1
+	for y in full.size.y:
+		for x in w:
+			var k := ((y & 255) << 8) | (x & 255)
+			var cx := clampi((x + (wobble_x[k] - 128) / 24) / Config.DETAIL, 0, cw - 1)
+			var cy := clampi((y + (wobble_y[k] - 128) / 24) / Config.DETAIL, 0, coarse.size.y - 1)
+			var here := (y / Config.DETAIL) * cw + x / Config.DETAIL
+			full.tiles[y * w + x] = source[here] if steady[here] else source[cy * cw + cx]
+
+	for route in builder.roads:
+		for n in range(1, route.size()):
+			var from: Vector2i = route[n - 1] * Config.DETAIL
+			var step: Vector2i = route[n] - route[n - 1]
+			for k in Config.DETAIL + 1:
+				var p := from + step * k
+				var i := p.y * w + p.x
+				var id := full.tiles[i]
+				var wet := id == TerrainData.RIVER or id == TerrainData.BRIDGE or id == TerrainData.LAKE or id <= TerrainData.SHALLOW_WATER
+				full.tiles[i] = TerrainData.BRIDGE if wet else TerrainData.ROAD
+
+	for s in builder.list:
+		s.pos *= Config.DETAIL
+		_footprint(full, s, cw, rng)
+
+# Scatters buildings over the town's shape, thicker towards the middle.
+static func _footprint(map: GridMap2D, s: Settlement, coarse_width: int,
+		rng: RandomNumberGenerator) -> void:
+	for n in s.cells.size():
+		var density := 0.8 if n < s.cells.size() / 2 else 0.5
+		var corner := Vector2i(s.cells[n] % coarse_width, s.cells[n] / coarse_width) * Config.DETAIL
+		for dy in Config.DETAIL:
+			for dx in Config.DETAIL:
+				var p := corner + Vector2i(dx, dy)
+				var ground := map.get_terrain(p)
+				if (ground in SettlementBuilder.BUILDABLE or ground == TerrainData.FARMLAND) and rng.randf() < density:
+					map.tiles[p.y * map.size.x + p.x] = TerrainData.BUILDING
+	map.tiles[s.pos.y * map.size.x + s.pos.x] = TerrainData.MINE if s.type == 0 else TerrainData.BUILDING
