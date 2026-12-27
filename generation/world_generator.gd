@@ -8,10 +8,14 @@ var temperature := PackedFloat32Array()
 var moisture := PackedFloat32Array()
 var water := PackedByteArray()  # 0 none, RIVER or LAKE
 var river_barrier := PackedByteArray()  # 1 on medium and large rivers
+var navigable := PackedByteArray()  # 1 where a river is wide enough for barges
 var hills := PackedByteArray()  # 1 where the ground is hilly
+var settings: Dictionary  # the chosen map type (see map_types.gd)
+var _carve := PackedFloat32Array()
 
-func _init(p_size: Vector2i, world_seed: int) -> void:
+func _init(p_size: Vector2i, world_seed: int, map_type := 0) -> void:
 	size = p_size
+	settings = MapTypes.settings(map_type)
 	if world_seed == 0:
 		rng.randomize()
 	else:
@@ -23,9 +27,11 @@ func generate() -> PackedByteArray:
 	_raise_hills()
 	water.resize(size.x * size.y)
 	river_barrier.resize(size.x * size.y)
+	navigable.resize(size.x * size.y)
 	_drain_enclosed_basins()
 	_make_climate()     # step 3
 	_flow_water()       # step 5 (before biomes, so riverbanks get wetter)
+	_add_rivers()
 	var tiles := _assign_biomes()  # step 4
 	for i in Config.SMOOTHING_PASSES:     # step 6
 		tiles = _smooth(tiles)
@@ -43,6 +49,12 @@ func _noise(frequency: float, octaves: int) -> FastNoiseLite:
 
 func _make_elevation() -> void:
 	var noise := _noise(0.003, 6)
+	var shaper := LandShaper.new(size, rng)
+	var shaped := PackedFloat32Array()
+	if not settings.classic:
+		shaped = shaper.heights(settings)
+	if not settings.carve.is_empty():
+		_carve = shaper.carving(settings)
 	elevation.resize(size.x * size.y)
 	var low := INF
 	var high := -INF
@@ -53,17 +65,50 @@ func _make_elevation() -> void:
 			low = minf(low, v)
 			high = maxf(high, v)
 	var half := Vector2(size) / 2.0
+	var roughness: float = settings.roughness
 	for y in size.y:
 		for x in size.x:
 			var i := y * size.x + x
-			var e := pow((elevation[i] - low) / (high - low), Config.REDISTRIBUTION)
-			e = e * 1.4 + 0.04  # stretch so there's enough land and mountain
+			var rank := (elevation[i] - low) / (high - low)  # 0 to 1
+			var e: float
+			if settings.classic:
+				e = pow(rank, Config.REDISTRIBUTION)
+				e = e * 1.4 + 0.04  # stretch so there's enough land and mountain
+			else:
+				e = shaped[i] + (rank - 0.5) * roughness * 2.0
 			if e > 0.75:  # ease off near the top so peaks don't turn flat
 				e = 0.75 + (e - 0.75) * 0.45
-			if Config.ISLAND_MASK:
+			if settings.classic and settings.island_mask:
 				var d := ((Vector2(x, y) - half) / half).length()
 				e -= smoothstep(0.55, 1.05, d) * 0.7
 			elevation[i] = clampf(e, 0.0, 1.0)
+	_apply_carving()
+
+# Sea channels: straits, fjords and reef openings.
+func _apply_carving() -> void:
+	for i in _carve.size():
+		if _carve[i] > 0.0:
+			elevation[i] = minf(elevation[i], lerpf(elevation[i], 0.2, minf(_carve[i] * 1.5, 1.0)))
+
+# Large rivers a map type places by hand, such as the arms of a delta.
+func _add_rivers() -> void:
+	var unit := size.x / 100.0
+	for river in settings.rivers:
+		for k in river.size() - 1:
+			var a := Vector2(river[k][0], river[k][1]) * unit
+			var b := Vector2(river[k + 1][0], river[k + 1][1]) * unit
+			var side := (b - a).orthogonal().normalized()
+			var pieces := maxi(int(a.distance_to(b) / 25.0), 1)
+			var last := a
+			for j in range(1, pieces + 1):
+				var p := a.lerp(b, float(j) / pieces)
+				if j < pieces:
+					p += side * rng.randf_range(-9.0, 9.0)  # meander
+				_paint_stream(_index(last), _index(p), settings.river_width, true)
+				last = p
+
+func _index(p: Vector2) -> int:
+	return clampi(int(p.y), 0, size.y - 1) * size.x + clampi(int(p.x), 0, size.x - 1)
 
 func _make_climate() -> void:
 	var t_noise := _noise(0.002, 3)
@@ -76,18 +121,18 @@ func _make_climate() -> void:
 		for x in size.x:
 			var i := y * size.x + x
 			var e := elevation[i]
-			var t := latitude * 0.75 + 0.125 + t_noise.get_noise_2d(x, y) * 0.45
+			var t: float = latitude * 0.75 + 0.125 + t_noise.get_noise_2d(x, y) * 0.45 + settings.warmth
 			temperature[i] = clampf(t - maxf(e - 0.5, 0.0) * 0.7, 0.0, 1.0)
 			shadow = maxf(shadow * 0.97, maxf(e - 0.65, 0.0))
-			var m := 0.5 + m_noise.get_noise_2d(x, y) * 0.9 - shadow * 0.8
+			var m: float = 0.5 + m_noise.get_noise_2d(x, y) * 0.9 - shadow * 0.8 + settings.wetness
 			moisture[i] = clampf(m, 0.0, 1.0)
 
 # Mountains follow a few long, wandering spines instead of random blobs.
 func _raise_ranges() -> void:
-	var spines: Array = []  # [start, end, width] in coarse cells
+	var spines: Array = _placed_ridges()  # [start, end, width, height] in coarse cells
 	var made := 0
 	for attempt in 2000:
-		if made >= Config.RANGE_COUNT:
+		if made >= settings.ranges:
 			break
 		var p := Vector2(rng.randf_range(0.15, 0.85) * size.x, rng.randf_range(0.15, 0.85) * size.y)
 		if elevation[int(p.y) * size.x + int(p.x)] < 0.42:
@@ -99,7 +144,7 @@ func _raise_ranges() -> void:
 			heading += rng.randf_range(-0.45, 0.45)
 			var q := p + Vector2.from_angle(heading) * 40.0
 			var taper := 0.45 + 0.55 * sin(PI * (k + 0.5) / segments)  # narrow ends
-			spines.append([p, q, Config.RANGE_HALF_WIDTH * taper])
+			spines.append([p, q, Config.RANGE_HALF_WIDTH * taper, 1.0])
 			p = q
 
 	# Work out the uplift on a small grid, then smoothly enlarge it.
@@ -117,7 +162,7 @@ func _raise_ranges() -> void:
 				var at := Vector2(gx, gy) * small
 				var d := at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b))
 				var j := gy * grid.x + gx
-				uplift[j] = maxf(uplift[j], 1.0 - d / width)
+				uplift[j] = maxf(uplift[j], (1.0 - d / width) * spine[3])
 	var image := Image.create_from_data(grid.x, grid.y, false, Image.FORMAT_RF, uplift.to_byte_array())
 	image.resize(grid.x * small, grid.y * small, Image.INTERPOLATE_BILINEAR)
 	var full := image.get_data().to_float32_array()
@@ -136,6 +181,33 @@ func _raise_ranges() -> void:
 				var coast := clampf((e - 0.3) / 0.12, 0.0, 1.0)
 				e += pow(f, 1.3) * Config.RANGE_HEIGHT * (0.45 + 0.75 * rough) * coast
 			elevation[i] = minf(e, 1.0)
+
+# The mountains a map type places by hand.
+func _placed_ridges() -> Array:
+	var unit := size.x / 100.0
+	var spines: Array = []
+	for ridge in settings.ridges:
+		var points: Array[Vector2] = []
+		var skip := {}
+		if ridge.has("ring"):
+			var centre := Vector2(ridge.ring[0], ridge.ring[1])
+			for k in 33:
+				var out: float = ridge.radius * (1.0 + rng.randf_range(-0.07, 0.07))
+				points.append(centre + Vector2.from_angle(TAU * k / 32.0) * out)
+			points[32] = points[0]
+			for angle in ridge.get("gap_at", []):
+				var at := roundi(angle / 360.0 * 32.0)
+				for k in range(at - 2, at + 2):
+					skip[posmod(k, 32)] = true
+		else:
+			for p in ridge.points:
+				points.append(Vector2(p[0], p[1]))
+			if points.size() == 1:
+				points.append(points[0])
+		for k in points.size() - 1:
+			if not skip.has(k):
+				spines.append([points[k] * unit, points[k + 1] * unit, ridge.width * unit, ridge.tall])
+	return spines
 
 # Hills wrap the foot of each range, plus scattered patches of hill country.
 func _raise_hills() -> void:
@@ -294,6 +366,8 @@ func _paint_stream(from: int, to: int, width: int, barrier: bool) -> void:
 				var j := y * size.x + x
 				if elevation[j] >= 0.3 and water[j] != TerrainData.LAKE:
 					water[j] = TerrainData.RIVER
+					if width > 1:
+						navigable[j] = 1
 					if barrier:
 						river_barrier[j] = 1
 		if p == end:
@@ -310,7 +384,7 @@ func _paint_stream(from: int, to: int, width: int, barrier: bool) -> void:
 
 # Any lake over the limit keeps only its deepest part.
 func _limit_lakes() -> void:
-	var limit := int(Config.MAX_LAKE_KM2 * 1000000.0 / pow(Config.TILE_METRES * Config.DETAIL, 2))
+	var limit := int(settings.max_lake_km2 * 1000000.0 / pow(Config.TILE_METRES * Config.DETAIL, 2))
 	var seen := PackedByteArray()
 	seen.resize(water.size())
 	for start in water.size():

@@ -1,4 +1,4 @@
-# Places settlements by water (outposts by mountains), then joins them by road.
+# Places settlements on rivers and the coast (outposts by mountains), then joins them by road.
 class_name SettlementBuilder
 extends RefCounted
 
@@ -10,24 +10,31 @@ var list: Array[Settlement] = []
 var _names := {}
 var roads: Array = []        # each road as a list of coarse cells
 var under: Dictionary = {}   # terrain hidden beneath a coarse road
+var all_islands := false
+var _island := PackedInt32Array()  # which landmass each cell is on
 
-func _init(p_map: GridMap2D, p_rng: RandomNumberGenerator) -> void:
+func _init(p_map: GridMap2D, p_rng: RandomNumberGenerator, p_all_islands := false) -> void:
 	map = p_map
 	rng = p_rng
+	all_islands = p_all_islands
 
 func build() -> Array[Settlement]:
-	var land := _largest_landmass()
-	var waterside: Array[Vector2i] = []
+	var land := _settled_land()
+	var riverside: Array[Vector2i] = []
+	var coast: Array[Vector2i] = []
 	var foothills: Array[Vector2i] = []
 	for attempt in 400000:
-		if waterside.size() >= 6000 and foothills.size() >= 1500:
+		if riverside.size() >= 12000 and coast.size() >= 12000 and foothills.size() >= 1500:
 			break
 		var i: int = land[rng.randi_range(0, land.size() - 1)]
 		if map.tiles[i] not in BUILDABLE:
 			continue
 		var p := Vector2i(i % map.size.x, i / map.size.x)
-		if waterside.size() < 6000 and _near(p, 6, [TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER, TerrainData.RIVER, TerrainData.LAKE]):
-			waterside.append(p)
+		if riverside.size() < 12000 and _near(p, Config.WATERSIDE_CELLS, [TerrainData.RIVER]):
+			riverside.append(p)
+		if coast.size() < 12000 and _near(p, Config.WATERSIDE_CELLS,
+				[TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER]):
+			coast.append(p)
 		if foothills.size() < 1500 and _near(p, 4, [TerrainData.ROCK, TerrainData.SNOW_PEAK]):
 			foothills.append(p)
 
@@ -42,7 +49,14 @@ func build() -> Array[Settlement]:
 			var square_km: float = float(population) / Config.DENSITY[type]
 			var metres := sqrt(square_km / PI) * 1000.0
 			var radius := maxi(roundi(metres / Config.TILE_METRES), Config.SETTLEMENT_TYPES[type][4])
-			var spot := _pick(foothills if type == 0 else waterside, type, radius)
+			var sites := foothills
+			if type > 0:
+				sites = riverside if rng.randf() < Config.RIVER_SHARE else coast
+			if sites.is_empty():  # e.g. no mountains on an atoll, no sea inland
+				sites = coast if not coast.is_empty() else riverside
+			var spot := _pick(sites, type, radius)
+			if spot.x < 0:  # no room there: use the other kind of waterside
+				spot = _pick(coast if sites == riverside else riverside, type, radius)
 			if spot.x < 0:
 				continue
 			var s := Settlement.new()
@@ -56,18 +70,21 @@ func build() -> Array[Settlement]:
 	_build_roads()
 	return list
 
-# Every land tile of the biggest landmass (rivers can be bridged).
-func _largest_landmass() -> PackedInt32Array:
+# The land to build on: the biggest landmass, or every sizeable island.
+# Rivers count as land because they can be bridged.
+func _settled_land() -> PackedInt32Array:
 	var w := map.size.x
-	var seen := PackedByteArray()
-	seen.resize(map.tiles.size())
+	_island.resize(map.tiles.size())
 	var best := PackedInt32Array()
+	var every := PackedInt32Array()
+	var count := 0
 	var offsets := PackedInt32Array([-1, 1, -w, w])
 	for start in map.tiles.size():
-		if seen[start] or not _is_land(map.tiles[start]):
+		if _island[start] or not _is_land(map.tiles[start]):
 			continue
+		count += 1
 		var found := PackedInt32Array([start])
-		seen[start] = 1
+		_island[start] = count
 		var head := 0
 		while head < found.size():
 			var i := found[head]
@@ -76,19 +93,21 @@ func _largest_landmass() -> PackedInt32Array:
 				var n := i + o
 				if n < 0 or n >= map.tiles.size() or (absi(o) == 1 and n / w != i / w):
 					continue
-				if not seen[n] and _is_land(map.tiles[n]):
-					seen[n] = 1
+				if not _island[n] and _is_land(map.tiles[n]):
+					_island[n] = count
 					found.append(n)
 		if found.size() > best.size():
 			best = found
-	return best
+		if found.size() >= Config.MIN_ISLAND_CELLS:
+			every.append_array(found)
+	return every if all_islands and not every.is_empty() else best
 
 func _is_land(id: int) -> bool:
 	return id > TerrainData.SHALLOW_WATER and id != TerrainData.LAKE and id != TerrainData.BOG_WATER
 
 func _near(p: Vector2i, radius: int, ids: Array) -> bool:
-	for dy in range(-radius, radius + 1, 2):
-		for dx in range(-radius, radius + 1, 2):
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
 			var q := p + Vector2i(dx, dy)
 			if map.has_cell(q) and map.get_terrain(q) in ids:
 				return true
@@ -143,19 +162,26 @@ func _build_roads() -> void:
 			else:
 				astar.set_point_solid(p)
 
-	var linked: Array[Settlement] = [list[0]]
-	var waiting := list.slice(1)
+	var waiting: Array[Settlement] = []
+	var nearest := {}  # each unlinked place -> the closest linked one
+	var first := {}    # the biggest settlement on each island starts its roads
+	for s in list:
+		var island := _island[s.pos.y * map.size.x + s.pos.x]
+		if first.has(island):
+			waiting.append(s)
+			nearest[s] = first[island]
+		else:
+			first[island] = s
 	while not waiting.is_empty():
 		var from: Settlement
 		var to: Settlement
 		var best := INF
 		for a in waiting:
-			for b in linked:
-				var d := Vector2(a.pos - b.pos).length_squared()
-				if d < best:
-					best = d
-					from = a
-					to = b
+			var d := Vector2(a.pos - nearest[a].pos).length_squared()
+			if d < best:
+				best = d
+				from = a
+				to = nearest[a]
 		var route := astar.get_id_path(from.pos, to.pos)
 		roads.append(route)
 		for p in route:
@@ -165,14 +191,20 @@ func _build_roads() -> void:
 			map.tiles[p.y * map.size.x + p.x] = TerrainData.BRIDGE if id == TerrainData.RIVER or id == TerrainData.BRIDGE else TerrainData.ROAD
 			astar.set_point_weight_scale(p, 1.0)
 		waiting.erase(from)
-		linked.append(from)
+		for a in waiting:
+			if _island[a.pos.y * map.size.x + a.pos.x] != _island[from.pos.y * map.size.x + from.pos.x]:
+				continue
+			if Vector2(a.pos - from.pos).length_squared() < Vector2(a.pos - nearest[a].pos).length_squared():
+				nearest[a] = from
 
 func _make_name() -> String:
 	var first := ["Ash", "Oak", "Elm", "Stone", "Red", "North", "South", "Wolf",
 		"Raven", "Iron", "Silver", "Green", "Black", "White", "Fern", "Mill",
-		"Salt", "Copper", "Thorn", "Amber", "High", "Frost", "Otter", "Heron"]
+		"Salt", "Copper", "Thorn", "Amber", "High", "Frost", "Otter", "Heron",
+		"Birch", "Crow", "Gold", "Deer"]
 	var last := ["ford", "ton", "bury", "wick", "vale", "haven", "field", "stead",
-		"brook", "port", "moor", "crest", "cliff", "wood", "gate", "bridge"]
+		"brook", "port", "moor", "crest", "cliff", "wood", "gate", "bridge",
+		"mouth", "shore"]
 	var title: String = first[rng.randi() % first.size()] + last[rng.randi() % last.size()]
 	while _names.has(title):
 		title = first[rng.randi() % first.size()] + last[rng.randi() % last.size()]

@@ -3,9 +3,10 @@ extends RefCounted
 # Draws the tiles near the camera, the hill shading and the map modes.
 
 # Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence"]
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
-	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked"]
+	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
+	"one colour per centre, grey = out of reach"]
 const RAMPS := [
 	[],
 	["101820", "4f7f4a", "b09060", "ffffff"],
@@ -15,6 +16,8 @@ const RAMPS := [
 ]
 
 var mode := 0
+var influence: Influence
+var settlements: Array[Settlement]
 var overview_texture: ImageTexture  # one pixel per coarse cell
 var mode_layer := Sprite2D.new()
 var _layer: TileMapLayer
@@ -52,6 +55,9 @@ func set_mode(new_mode: int) -> Texture2D:
 	if not _mode_textures.has(mode):
 		_mode_textures[mode] = _build_mode_texture(mode)
 	mode_layer.texture = _mode_textures[mode]
+	# Zone pictures are coarser, so they're stretched further.
+	var cells := Influence.CELL if mode == 5 else 1
+	mode_layer.scale = Vector2(Config.TILE, Config.TILE) * Config.DETAIL * cells
 	mode_layer.z_index = -1 if mode == 0 else 1
 	return _mode_textures[mode]
 
@@ -103,6 +109,8 @@ func _mode_value(which: int, i: int) -> float:
 	return maxf(terrain.move_cost - 1.0, 0.0) / 7.0 if terrain.passable else -1.0
 
 func _build_mode_texture(which: int) -> ImageTexture:
+	if which == 5:
+		return ImageTexture.create_from_image(influence.picture(settlements, overview_texture.get_image()))
 	var ramp: Array = RAMPS[which]
 	var gradient := Gradient.new()
 	var offsets := PackedFloat32Array()

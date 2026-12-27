@@ -3,6 +3,7 @@ extends CanvasLayer
 # Everything drawn on top of the map: minimap, world map, names, list and info.
 
 var world_map := TextureRect.new()
+var world_name := ""
 var game: TerrainGame
 var _minimap := Control.new()
 var _info := Label.new()
@@ -29,7 +30,7 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_info.add_theme_constant_override("outline_size", 6)
 	_make_settlement_ui()
 	add_child(panel)
-	panel.setup(game.manager)
+	panel.setup(game.manager, game.influence)
 
 # The settlement whose dot or name is at this point on screen, or null.
 func settlement_at_screen(point: Vector2) -> Settlement:
@@ -157,7 +158,7 @@ func _draw_world_marks() -> void:
 
 # Top left: the current mode and the values under the mouse.
 func _update_info() -> void:
-	var text := "[1-5] Map mode: %s" % MapRenderer.MODE_NAMES[game.renderer.mode]
+	var text := "[1-6] Map mode: %s" % MapRenderer.MODE_NAMES[game.renderer.mode]
 	if game.renderer.mode != 0:
 		text += "  (%s)" % MapRenderer.MODE_KEYS[game.renderer.mode]
 	if game.map.has_cell(game.hovered) and not world_map.visible:
@@ -168,7 +169,10 @@ func _update_info() -> void:
 			game.hovered.x, game.hovered.y, game.world.elevation[i], game.world.temperature[i], game.world.moisture[i], cost]
 		var km := Vector2(game.hovered - game.unit.pos).length() * Config.TILE_METRES / 1000.0
 		text += "\n%.2f km from your unit (straight line)" % km
+		if game.renderer.mode == 5:
+			var centre := game.influence.centre_at(game.hovered, game.settlements)
+			text += "\nZone of " + (centre.title if centre != null else "no one")
 		var town := game.manager.at(game.hovered)
 		if town != null:
 			text += "\n%s: %s, population %s" % [town.title, town.type_name(), Settlement.commas(town.population)]
-	_info.text = "FPS: %d\n%s" % [Engine.get_frames_per_second(), text]
+	_info.text = "FPS: %d\n%s\n%s" % [Engine.get_frames_per_second(), world_name, text]

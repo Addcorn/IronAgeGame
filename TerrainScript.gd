@@ -15,6 +15,7 @@ var world: WorldGenerator                   # keeps the height and climate data
 var settlements: Array[Settlement] = []
 var pathfinder: Pathfinder
 var manager: SettlementManager
+var influence: Influence
 var renderer := MapRenderer.new()
 var hud := Hud.new()
 var unit := Unit.new()
@@ -26,15 +27,28 @@ var _overlay := Node2D.new()
 var _camera := Camera2D.new()
 
 func _ready() -> void:
+	set_process(false)
+	set_process_input(false)
+	set_process_unhandled_input(false)
+	var menu := MapMenu.new()
+	menu.chosen.connect(func(index: int, world_seed: int) -> void:
+		start_game(index, world_seed)
+		menu.queue_free())
+	add_child(menu)
+
+# Builds the world once a map type has been picked.
+func start_game(map_type: int, world_seed: int) -> void:
 	for id in TerrainData.TERRAIN_DATA.size():
 		terrains.append(TerrainType.new(id, TerrainData.TERRAIN_DATA[id][0], Color(TerrainData.TERRAIN_DATA[id][1])))
-	world = WorldGenerator.new(Config.COARSE_SIZE, Config.WORLD_SEED)
+	world = WorldGenerator.new(Config.COARSE_SIZE, world_seed, map_type)
+	hud.world_name = "%s, seed %d" % [world.settings.name, world_seed]
 	overview.tiles = world.generate()
-	var builder := SettlementBuilder.new(overview, world.rng)
+	var builder := SettlementBuilder.new(overview, world.rng, world.settings.all_islands)
 	settlements = builder.build()
 	Townscape.lay_out(overview, builder, world.elevation, world.river_barrier)
 	Farmland.lay_out(overview, builder, world.river_barrier)
 	Expander.expand(overview, builder, map, world.rng)
+	influence = Influence.new(overview, builder.under, world, settlements)
 	for s in settlements:  # show the town shapes in the zoomed-out picture
 		for i in s.cells:
 			overview.tiles[i] = TerrainData.BUILDING
@@ -47,6 +61,8 @@ func _ready() -> void:
 	map.occupants[unit.pos] = unit
 
 	renderer.setup(self, _camera, map, overview, world, terrains)
+	renderer.influence = influence
+	renderer.settlements = settlements
 	map.cell_changed.connect(renderer.on_cell_changed)
 	_overlay.z_index = 2
 	_overlay.draw.connect(_draw_overlay)
@@ -60,6 +76,9 @@ func _ready() -> void:
 	_camera.make_current()
 	add_child(hud)
 	hud.setup(self, renderer.overview_texture)
+	set_process(true)
+	set_process_input(true)
+	set_process_unhandled_input(true)
 
 # The land tile nearest the middle of the map.
 func _find_start() -> Vector2i:
@@ -81,7 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_world_map()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L:
 		hud.toggle_list()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_5:
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_6:
 		set_mode(event.physical_keycode - KEY_1)
 	elif event is InputEventMouseMotion:
 		hovered = local_to_map(get_local_mouse_position())

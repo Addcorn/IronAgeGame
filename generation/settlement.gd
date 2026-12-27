@@ -16,6 +16,7 @@ var construction_materials: int # cartloads of timber, stone and clay
 var luxury_goods: int           # crates of wine, oil, dyed cloth, silver
 var farm_animals := {"Sheep": 0, "Goats": 0, "Cattle": 0, "Pigs": 0}
 var farmland_hectares: int
+var overlord: Settlement  # the larger centre whose zone this joins, or null
 
 func type_name() -> String:
 	return Config.SETTLEMENT_TYPES[type][0]

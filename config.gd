@@ -2,6 +2,8 @@ class_name Config
 extends RefCounted
 # Every setting you might want to tune lives here.
 
+# Map types (and their lakes and mountains) are in generation/map_types.gd.
+
 # The world is planned on a coarse grid, then expanded into full detail.
 const COARSE_SIZE := Vector2i(1581, 1581)
 const DETAIL := 2                        # tiles per coarse cell, each way
@@ -9,13 +11,10 @@ const MAP_SIZE := COARSE_SIZE * DETAIL   # 3162 x 3162 = about 25,000 km2
 const CHUNK := 32                        # tiles are drawn in 32 x 32 blocks
 const CHUNKS_PER_FRAME := 6
 const TILE_ZOOM := 0.25                  # below this, show a picture instead
-const WORLD_SEED := 0            # 0 = new world each run
-const ISLAND_MASK := true        # false = land can run off the map edges
+const WORLD_SEED := 0            # pre-fills the start screen; 0 = leave blank
 const REDISTRIBUTION := 1.5      # higher = flatter lowlands, rarer peaks
-const MAX_LAKE_KM2 := 15.0
 const RIVER_THRESHOLD := 150.0   # lower = more rivers and streams
 const HYDRO := 3                 # water flow is worked out on 300 m cells
-const RANGE_COUNT := 6           # mountain ranges
 const RANGE_HALF_WIDTH := 55.0   # coarse cells (100 m each)
 const RANGE_HEIGHT := 0.4
 const HILL_AMOUNT := 0.35       # lower = more rolling hill country
@@ -46,14 +45,33 @@ const WEEKLY_NEEDS := {
 	"Meat and cheese": [0.25, "kg"],
 }
 
+# Zones of influence. How far goods can be hauled before it stops paying, by
+# settlement type, in km over flat open ground. Roads and barges stretch it.
+const ZONE_RANGE_KM := [4.0, 4.0, 7.0, 10.0, 12.0, 14.0, 16.0, 18.0]
+const ZONE_MIN_TYPE := 2     # smaller places (hamlets, outposts) have no zone of their own
+const ROAD_EFFORT := 0.7    # a road makes the ground this much easier
+# Effort along medium and large rivers, by settlement type (lower = further).
+# Outposts and hamlets go no further than by road; villages and small towns
+# get half the barge reach of large towns and cities.
+const RIVER_EFFORT := [ROAD_EFFORT, ROAD_EFFORT, 0.4, 0.4, 0.2, 0.2, 0.2, 0.2]
+const LAKE_EFFORT := 0.25
+const LOADING_KM := 1.0     # effort to load a barge (half as much to unload)
+const SLOPE_EFFORT := 8.0    # extra effort for climbing
+
+# Everything but outposts is built this close to a river or the sea, in coarse
+# cells of 100 m.
+const WATERSIDE_CELLS := 2
+const RIVER_SHARE := 0.6   # the rest of them go on the coast
+const MIN_ISLAND_CELLS := 1500  # smallest island settled (15 km2)
+
 # Settlements. The total population is kept under this limit.
 const POPULATION_CAP := 500000
 # name, how many, population range, smallest radius, spacing, marker colour.
 # A metropolis or megalopolis needs 1,000,000+, so the cap rules them out.
 const SETTLEMENT_TYPES := [
-	["Resource outpost", 20, 12, 100, 1, 25, "9aa0a6"],
-	["Hamlet", 50, 20, 99, 1, 12, "ffffff"],
-	["Village", 30, 200, 1000, 2, 20, "ffe08a"],
+	["Resource outpost", 40, 12, 100, 1, 25, "9aa0a6"],
+	["Hamlet", 200, 20, 99, 1, 12, "ffffff"],
+	["Village", 60, 200, 1000, 2, 20, "ffe08a"],
 	["Small town", 10, 1500, 12000, 4, 50, "ffa040"],
 	["Large town", 3, 20000, 45000, 6, 100, "ff6040"],
 	["City", 1, 100000, 130000, 9, 150, "e040fb"],

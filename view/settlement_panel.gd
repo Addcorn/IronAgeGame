@@ -4,12 +4,14 @@ extends PanelContainer
 
 var _manager: SettlementManager
 var _shown: Settlement
+var _influence: Influence
 var _title := Label.new()
 var _body := Label.new()
 var _needs := Label.new()  # second column
 
-func setup(manager: SettlementManager) -> void:
+func setup(manager: SettlementManager, influence: Influence) -> void:
 	_manager = manager
+	_influence = influence
 	_manager.changed.connect(_on_changed)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -71,4 +73,21 @@ func _refresh() -> void:
 	var needs := s.weekly_needs()
 	for item in needs:
 		weekly.append("%s: %s %s" % [item, Settlement.commas(needs[item]), Config.WEEKLY_NEEDS[item][1]])
+	weekly.append("")
+	if s.overlord != null:
+		weekly.append("In the zone of " + s.overlord.title)
+	elif s.type < Config.ZONE_MIN_TYPE:
+		weekly.append("No zone of control")
+	else:
+		var n := _manager.list.find(s)
+		var members := 0
+		var people := 0
+		for other in _manager.list:
+			if other == s or other.overlord == s:
+				members += 1
+				people += other.population
+		weekly.append("Centre of its own zone")
+		weekly.append("Area: %s km²" % Settlement.commas(roundi(_influence.area_km2.get(n, 0.0))))
+		weekly.append("Settlements: %d" % members)
+		weekly.append("People: " + Settlement.commas(people))
 	_needs.text = "\n".join(weekly)
