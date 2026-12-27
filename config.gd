@@ -79,6 +79,15 @@ const OCCUPATION_UNREST := 15.0
 const PROMOTE_AT := [0, 20, 200, 1500, 20000, 100000]
 const SEA_TILES_PER_STEP := 3   # how much faster a boat is than walking
 
+# Vassals. A zone touching a more populous one may become its vassal.
+const VASSAL_CHANCE := 0.015      # a month, when the neighbour is twice the size
+const TRIBUTE_AFTER_WEEKS := 26   # grace before the first payment
+const TRIBUTE_SHARE := 0.1        # of the food the vassal zone makes
+const TRIBUTE_LUXURY_SHARE := 0.02  # of its luxury goods, each month
+const REVOLT_BELOW := 35.0        # loyalty under this risks a break...
+const REVOLT_CHANCE := 0.1        # ...this often each month (0 = never)
+const REVOLT_PEACE_WEEKS := 104   # before a freed zone can submit again
+
 # Zones of influence. How far goods can be hauled before it stops paying, by
 # settlement type, in km over flat open ground. Roads and barges stretch it.
 const ZONE_RANGE_KM := [4.0, 4.0, 7.0, 10.0, 12.0, 14.0, 16.0, 18.0]

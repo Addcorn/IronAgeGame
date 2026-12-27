@@ -6,7 +6,12 @@ var world_map := TextureRect.new()
 var world_name := ""
 var game: TerrainGame
 var _minimap := Control.new()
-var _info := Label.new()
+var _info := PanelContainer.new()  # top left
+var _world_title := Label.new()
+var _facts := Label.new()
+var _fps := Label.new()
+var _hover := PanelContainer.new()  # under the minimap
+var _hover_text := Label.new()
 var _markers := Control.new()     # settlement names over the main view
 var _world_marks := Control.new() # settlement names over the world map
 var _list := PanelContainer.new()
@@ -23,21 +28,21 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	world_map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	world_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	world_map.visible = false
-	_backdrop.color = Color("0d1b2a")
+	_backdrop.color = UiTheme.BACKDROP
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_backdrop)
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(world_map)
 	world_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_make_minimap()
-	add_child(_info)
-	_info.position = Vector2(10, 10)
-	_info.add_theme_color_override("font_outline_color", Color.BLACK)
-	_info.add_theme_constant_override("outline_size", 6)
+	_make_info()
 	_make_settlement_ui()
 	add_child(panel)
-	panel.setup(game.manager, game.influence)
+	panel.setup(game.manager, game.influence, game.diplomacy)
 	panel.name_clicked.connect(game.focus_on)
+	for child in get_children():
+		if child is Control:
+			child.theme = UiTheme.theme()
 
 # The settlement whose dot or name is at this point on screen, or null.
 func settlement_at_screen(point: Vector2) -> Settlement:
@@ -94,7 +99,8 @@ func _draw_minimap() -> void:
 		if s.type >= 3:
 			_minimap.draw_circle(game.map_to_local(s.pos) * to_minimap, 2.0, Color(Config.SETTLEMENT_TYPES[s.type][6]))
 	_minimap.draw_circle(game.map_to_local(game.unit.pos) * to_minimap, 3.0, Color.RED)
-	_minimap.draw_rect(area, Color.BLACK, false, 2.0)
+	_minimap.draw_rect(area, UiTheme.INK, false, 6.0)
+	_minimap.draw_rect(area, UiTheme.GOLD, false, 2.0)
 
 func _on_minimap_input(event: InputEvent) -> void:
 	var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
@@ -114,10 +120,12 @@ func _make_settlement_ui() -> void:
 	_world_marks.draw.connect(_draw_world_marks)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(420, 460)
+	scroll.custom_minimum_size = Vector2(580, 460)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_list_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list_text)
 	_list.add_child(scroll)
-	_list.position = Vector2(10, 124)
+	_list.position = Vector2(10, 122)
 	_list.visible = false
 	add_child(_list)
 
@@ -129,8 +137,11 @@ func _fill_list() -> void:
 	sorted.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	for s in sorted:
 		total += s.population
-		lines.append("%s - %s - %s%s" % [s.title, s.type_name(), Settlement.commas(s.population),
-			" - hungry" if s.hunger > 0.01 else ""])
+		var extra := " - hungry" if s.hunger > 0.01 else ""
+		if s.suzerain != null:
+			extra += " - loyalty %d%%" % roundi(s.loyalty)
+		lines.append("%s - %s - %s%s" % [s.full_name(), s.type_name(),
+			Settlement.commas(s.population), extra])
 	_list_text.text = "Total population: %s in %d settlements\n\n%s" % [
 		Settlement.commas(total), sorted.size(), "\n".join(lines)]
 
@@ -141,9 +152,9 @@ func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, h
 	var reach := Vector2.ONE * (6.0 + s.type)
 	hits.append([Rect2(at - reach, reach * 2.0), s])
 	if labelled:
-		var font := ThemeDB.fallback_font
+		var font := UiTheme.font()
 		var where := at + Vector2(8, 4)
-		canvas.draw_string_outline(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
+		canvas.draw_string_outline(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, UiTheme.INK)
 		canvas.draw_string(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, colour)
 		var text_size := font.get_string_size(s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 		hits.append([Rect2(where - Vector2(0, 13), Vector2(text_size.x, 18)), s])
@@ -166,27 +177,70 @@ func _draw_world_marks() -> void:
 	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
 	for s in game.settlements:
 		var at := corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
-		_draw_marker(_world_marks, at, s, s.type >= 3, _world_hits)
+		# The zone map also names every vassal, however small.
+		var named := s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
+		_draw_marker(_world_marks, at, s, named, _world_hits)
 
-# Top left: the current mode and the values under the mouse.
+func _make_info() -> void:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 2)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	UiTheme.heading(_world_title, 19)
+	_world_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fps.add_theme_font_size_override("font_size", 12)
+	_fps.add_theme_color_override("font_color", UiTheme.FADED)
+	top.add_child(_world_title)
+	top.add_child(_fps)
+	column.add_child(top)
+	column.add_child(HSeparator.new())
+	column.add_child(_facts)
+	_info.add_child(column)
+	_info.position = Vector2(10, 10)
+	_info.custom_minimum_size.x = 340.0
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_info)
+
+	_hover.add_child(_hover_text)
+	_hover_text.add_theme_font_size_override("font_size", 13)
+	_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hover)
+	_hover.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_hover.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hover.offset_right = -10.0
+	_hover.offset_left = -10.0
+	_hover.offset_top = Config.MINIMAP_SIZE + 20.0
+
+# The world's totals top left, and what is under the mouse top right.
 func _update_info() -> void:
-	var text := "[1-6] Map mode: %s" % MapRenderer.MODE_NAMES[game.renderer.mode]
+	_world_title.text = world_name
+	_fps.text = "%d FPS" % Engine.get_frames_per_second()
+	var vassals := 0
+	for s in game.settlements:
+		if s.suzerain != null:
+			vassals += 1
+	_facts.text = "People %s     Hungry %d     Vassals %d\nMap %d: %s" % [
+		Settlement.commas(game.manager.total_population()), game.economy.short_count, vassals,
+		game.renderer.mode + 1, MapRenderer.MODE_NAMES[game.renderer.mode]]
+
+	var lines := PackedStringArray()
 	if game.renderer.mode != 0:
-		text += "  (%s)" % MapRenderer.MODE_KEYS[game.renderer.mode]
+		lines.append(MapRenderer.MODE_KEYS[game.renderer.mode])
 	if game.map.has_cell(game.hovered) and not world_map.visible:
 		var i := (game.hovered.y / Config.DETAIL) * Config.COARSE_SIZE.x + game.hovered.x / Config.DETAIL
 		var terrain := game.terrains[game.map.get_terrain(game.hovered)]
 		var cost := str(terrain.move_cost) if terrain.passable else "blocked"
-		text += "\nTile %d, %d   height %.2f   temp %.2f   moisture %.2f   cost %s" % [
-			game.hovered.x, game.hovered.y, game.world.elevation[i], game.world.temperature[i], game.world.moisture[i], cost]
 		var km := Vector2(game.hovered - game.unit.pos).length() * Config.TILE_METRES / 1000.0
-		text += "\n%.2f km from your unit (straight line)" % km
+		lines.append("Tile %d, %d   %.2f km from your unit" % [game.hovered.x, game.hovered.y, km])
+		lines.append("height %.2f  temp %.2f  moisture %.2f  cost %s" % [
+			game.world.elevation[i], game.world.temperature[i], game.world.moisture[i], cost])
 		if game.renderer.mode == 5:
 			var centre := game.influence.centre_at(game.hovered, game.settlements)
-			text += "\nZone of " + (centre.title if centre != null else "no one")
+			lines.append("Zone of " + (centre.full_name() if centre != null else "no one"))
 		var town := game.manager.at(game.hovered)
 		if town != null:
-			text += "\n%s: %s, population %s" % [town.title, town.type_name(), Settlement.commas(town.population)]
-	var people := "People: %s   Hungry settlements: %d" % [
-		Settlement.commas(game.manager.total_population()), game.economy.short_count]
-	_info.text = "FPS: %d\n%s\n%s\n%s" % [Engine.get_frames_per_second(), world_name, people, text]
+			lines.append("%s: %s, population %s" % [town.full_name(), town.type_name(),
+				Settlement.commas(town.population)])
+	_hover_text.text = "\n".join(lines)
+	_hover.visible = not lines.is_empty() and not world_map.visible
+	_hover.reset_size()

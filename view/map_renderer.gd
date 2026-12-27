@@ -55,6 +55,18 @@ func setup(layer: TileMapLayer, camera: Camera2D) -> void:
 	mode_layer.texture = overview_texture
 	_layer.add_child(mode_layer)
 
+# Vassals have changed: recolour the zone picture, if it has been made.
+func recolour_zones() -> void:
+	if _mode_textures.has(5) and influence.repaint(settlements):
+		_mode_textures[5].update(influence.image)
+
+# Has the zone map been looked at yet?
+func zones_painted() -> bool:
+	return _mode_textures.has(5)
+
+func land_picture() -> Image:
+	return _overview_image
+
 # Zones have changed, so that picture must be drawn again.
 func refresh_zones(zones: Influence) -> void:
 	influence = zones
@@ -133,7 +145,11 @@ func _mode_value(which: int, i: int) -> float:
 
 func _build_mode_texture(which: int) -> ImageTexture:
 	if which == 5:
-		return ImageTexture.create_from_image(influence.picture(settlements, overview_texture.get_image()))
+		if influence.image == null:
+			influence.paint(settlements, _overview_image)
+		else:
+			influence.repaint(settlements)
+		return ImageTexture.create_from_image(influence.image)
 	var ramp: Array = RAMPS[which]
 	var gradient := Gradient.new()
 	var offsets := PackedFloat32Array()

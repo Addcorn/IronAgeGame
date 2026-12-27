@@ -32,6 +32,11 @@ var produced := 0.0       # tonnes made last week
 var traded := 0.0         # tonnes received (or sent, if negative) last week
 var by_sea := 0.0         # tonnes ever landed here from ships
 var growth := 0.0         # fraction of a person waiting to be added or lost
+var suzerain: Settlement  # the centre this zone is a vassal of, or null
+var loyalty := 0.0        # a vassal's goodwill towards it, 0 to 100
+var vassal_since := 0     # week it submitted
+var free_after := 0       # week it can next be made a vassal
+var tribute := 0.0        # tonnes its zone sent last week
 
 # For example "Colony of Ashford". "show" can change how the other
 # settlements' names are written, e.g. to turn them into links.
@@ -112,8 +117,14 @@ func total_animals() -> int:
 		total += farm_animals[kind]
 	return total
 
+# The name, with who it answers to if it is a vassal.
+func full_name() -> String:
+	return title if suzerain == null else "%s (vassal of %s)" % [title, suzerain.title]
+
 func label() -> String:
-	return "%s (%s)" % [title, commas(population)]
+	if suzerain == null:
+		return "%s (%s)" % [title, commas(population)]
+	return "%s  %s" % [full_name(), commas(population)]
 
 static func commas(n: int) -> String:
 	var text := str(n)

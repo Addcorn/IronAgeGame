@@ -23,6 +23,7 @@ var hud := Hud.new()
 var unit := Unit.new()
 var clock := GameClock.new()
 var economy: Economy
+var diplomacy: Diplomacy
 var sea_lanes: SeaLanes
 var toolbar: Toolbar
 var map_type := 0
@@ -82,6 +83,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	if not saved.is_empty():
 		if SaveGame.apply(self, saved):
 			_recalculate_zones_now()
+			hud.panel.refresh_if_open(clock.week)
 			toolbar.say("Game loaded.")
 		else:
 			toolbar.say("That save doesn't match this version, so a fresh world was made.")
@@ -128,6 +130,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 	sea_lanes = SeaLanes.new(overview)
 	economy = Economy.new(manager, chosen_seed, sea_lanes)
 	economy.survey_land(world)
+	diplomacy = Diplomacy.new(manager, chosen_seed)
 	pathfinder = Pathfinder.new(map, terrains)
 	_report("Drawing the map...", 0.95)
 	renderer.prepare(map, overview, world, terrains)
@@ -157,6 +160,7 @@ func _finish_setup() -> void:
 	add_child(toolbar)
 	toolbar.setup(self)
 	clock.week_passed.connect(_on_week)
+	hud.panel.refresh_if_open(clock.week)
 	ready_to_play = true
 	set_process(true)
 	set_process_input(true)
@@ -166,10 +170,20 @@ func _finish_setup() -> void:
 
 func _on_week() -> void:
 	economy.tick(clock.week)
+	var news := diplomacy.tick(clock.week, influence)
+	if not news.is_empty():
+		var more := "" if news.size() == 1 else "  (and %d more)" % (news.size() - 1)
+		toolbar.say(news[0] + more)
+		_vassals_changed()
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0 and economy.reclassify():
 		_zones_dirty = true
+	hud.panel.refresh_if_open(clock.week)
 	_last_view = []  # names and numbers on the map may have changed
+
+func _vassals_changed() -> void:
+	renderer.recolour_zones()
+	hud.redraw()
 
 # Call after changing roads or settlement sizes; zones follow shortly.
 func mark_zones_dirty() -> void:
@@ -185,7 +199,12 @@ func _update_zones() -> void:
 	elif _zones_dirty:
 		_zones_dirty = false
 		_zone_thread = Thread.new()
-		_zone_thread.start(func() -> void: _next_zones = influence.recalculated(settlements))
+		var repaint := renderer.zones_painted()
+		_zone_thread.start(func() -> void:
+			var next := influence.recalculated(settlements)
+			if repaint:  # paint it here too, so the game doesn't stall
+				next.paint(settlements, renderer.land_picture())
+			_next_zones = next)
 
 func _recalculate_zones_now() -> void:
 	_use_zones(influence.recalculated(settlements))
@@ -193,10 +212,12 @@ func _recalculate_zones_now() -> void:
 func _use_zones(zones: Influence) -> void:
 	influence = zones
 	influence.apply(settlements)
+	diplomacy.prune()
 	sea_lanes.forget_partners()
 	renderer.refresh_zones(influence)
 	hud.world_map.texture = renderer.set_mode(renderer.mode)
 	hud.panel.use_zones(influence)
+	hud.redraw()
 
 func _exit_tree() -> void:
 	for thread in [_load_thread, _zone_thread]:

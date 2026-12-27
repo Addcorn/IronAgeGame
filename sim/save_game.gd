@@ -21,6 +21,8 @@ static func save(game: TerrainGame) -> bool:
 			"parent": list.find(s.parent), "holder": list.find(s.holder),
 			"food": s.food, "materials": s.construction_materials, "luxury": s.luxury_goods,
 			"animals": s.farm_animals, "growth": s.growth, "hunger": s.hunger, "pops": pops,
+			"suzerain": list.find(s.suzerain), "loyalty": s.loyalty,
+			"vassal_since": s.vassal_since, "free_after": s.free_after,
 		})
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "seed": game.world_seed,
@@ -66,6 +68,11 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 			s.farm_animals[kind] = int(d.animals[kind])
 		s.growth = d.growth
 		s.hunger = d.hunger
+		var lord := int(d.get("suzerain", -1))  # older saves have no vassals
+		s.suzerain = null if lord < 0 else list[lord]
+		s.loyalty = d.get("loyalty", 0.0)
+		s.vassal_since = int(d.get("vassal_since", 0))
+		s.free_after = int(d.get("free_after", 0))
 		s.pops.clear()
 		for p in d.pops:
 			s.pops.append(Pop.new(int(p[0]) as Pop.SocialClass, p[1], p[2], p[3], int(p[4]), p[5]))

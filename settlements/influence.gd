@@ -22,6 +22,11 @@ var height: int
 var owner := PackedInt32Array()  # settlement number reaching each cell, or -1
 var roots := PackedInt32Array()  # settlement number -> the centre it belongs to
 var area_km2 := {}               # centre's number -> size of its whole zone
+var borders := {}                # Vector2i(a, b): the zones of these centres touch
+var image: Image                 # the zone map, once it has been painted
+var _cells := {}                 # centre's number -> the pixels of its zone
+var _painted := {}               # centre's number -> the colour it was given
+var _land: Image
 var _kind := PackedByteArray()
 var _effort := PackedFloat32Array()
 var _rise := PackedFloat32Array()  # height of each cell, for slopes
@@ -203,10 +208,29 @@ func _spread(settlements: Array[Settlement]) -> void:
 		if owner[i] >= 0:
 			var r := roots[owner[i]]
 			area_km2[r] = area_km2.get(r, 0.0) + cell_area
+			# Note which zones lie against each other (looking right and down).
+			for j: int in [i + 1 if i % width < width - 1 else -1, i + width]:
+				if j >= 0 and j < size and owner[j] >= 0:
+					var q := roots[owner[j]]
+					if q != r:
+						borders[Vector2i(mini(r, q), maxi(r, q))] = true
+
+# A centre's colour. Vassals take a paler or deeper shade of their leader's.
+func colour_of(r: int, settlements: Array[Settlement]) -> Color:
+	var lord := settlements[r].suzerain
+	if lord == null:
+		return Color.from_hsv(fmod(r * 0.618034, 1.0), 0.75, 0.95)
+	var hue := fmod(settlements.find(lord) * 0.618034, 1.0)
+	if r % 2 == 0:
+		return Color.from_hsv(hue, 0.36, 1.0)
+	return Color.from_hsv(hue, 0.9, 0.55)
 
 # One pixel per zone cell: a colour for each centre, with dark borders.
-func picture(settlements: Array[Settlement], overview: Image) -> Image:
-	var image := Image.create_empty(width, height, false, Image.FORMAT_RGB8)
+func paint(settlements: Array[Settlement], overview: Image) -> Image:
+	_land = overview
+	_cells.clear()
+	_painted.clear()
+	image = Image.create_empty(width, height, false, Image.FORMAT_RGB8)
 	for y in height:
 		for x in width:
 			var i := y * width + x
@@ -214,12 +238,12 @@ func picture(settlements: Array[Settlement], overview: Image) -> Image:
 			if _kind[i] == BLOCKED:
 				image.set_pixel(x, y, under_colour.darkened(0.35))
 				continue
-			var grey := Color.from_hsv(0.0, 0.0, under_colour.get_luminance() * 0.7)
 			if owner[i] < 0:
-				image.set_pixel(x, y, grey)
+				image.set_pixel(x, y, Color.from_hsv(0.0, 0.0, under_colour.get_luminance() * 0.7))
 				continue
 			var r := roots[owner[i]]
-			var colour := Color.from_hsv(fmod(r * 0.618034, 1.0), 0.75, 0.95)
+			if not _cells.has(r):
+				_cells[r] = PackedInt32Array()
 			var edge := false
 			for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var q := Vector2i(x, y) + o
@@ -227,11 +251,31 @@ func picture(settlements: Array[Settlement], overview: Image) -> Image:
 					var j := q.y * width + q.x
 					if _kind[j] != BLOCKED and (owner[j] < 0 or roots[owner[j]] != r):
 						edge = true
-			if edge:
-				image.set_pixel(x, y, colour.darkened(0.65))
-			else:  # tinted, so the land still shows through
-				var tint := grey.lerp(colour, 0.6)
-				if _kind[i] == WATER:
-					tint = under_colour.lerp(colour, 0.25)
-				image.set_pixel(x, y, tint)
+			_cells[r].append(-i - 1 if edge else i)  # negative marks a border pixel
+	repaint(settlements)
 	return image
+
+# Recolours only the zones whose colour has changed. True if any did.
+func repaint(settlements: Array[Settlement]) -> bool:
+	var changed := false
+	for r: int in _cells:
+		var colour := colour_of(r, settlements)
+		if _painted.get(r) == colour:
+			continue
+		_painted[r] = colour
+		changed = true
+		var border := colour.darkened(0.65)
+		for code: int in _cells[r]:
+			var i := code if code >= 0 else -code - 1
+			var x := i % width
+			var y := i / width
+			if code < 0:
+				image.set_pixel(x, y, border)
+				continue
+			var under_colour := _land.get_pixel(x * CELL, y * CELL)
+			if _kind[i] == WATER:
+				image.set_pixel(x, y, under_colour.lerp(colour, 0.25))
+			else:  # tinted, so the land still shows through
+				var grey := Color.from_hsv(0.0, 0.0, under_colour.get_luminance() * 0.7)
+				image.set_pixel(x, y, grey.lerp(colour, 0.6))
+	return changed

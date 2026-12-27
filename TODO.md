@@ -17,7 +17,7 @@
 - [ ] Allies and allied settlements
 - [ ] Allies drifting between factions
 - [ ] Punish allies who don't help
-- [ ] Vassal states
+- [x] Vassal states
 - [ ] Hostages
 
 ### Economy

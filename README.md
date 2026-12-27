@@ -33,6 +33,7 @@ In the Godot editor, F5 starts the project; once the game window has focus, F5 s
 - **Food**: fields yield at harvest (mostly summer), herds all year. Settlements eat from their stores each week.
 - **Trade**: places in the same zone of influence share surplus by cart and barge; zone centres on a coast ship food by sea. Some is lost on the way.
 - **Population** grows where stores are full and falls where people go hungry. Places change size class, and zones are redrawn, to match.
+- **Vassals**: a zone touching a more populous one may submit to it. It takes a shade of its leader's colour, starts paying tribute (food and luxury goods) after half a year, and has a loyalty score. If loyalty falls low it can break away.
 - **Saving** keeps the seed, the world type and everything that has changed. There is one save slot.
 
 The numbers behind all this are in `config.gd`. World types are in `generation/map_types.gd`.

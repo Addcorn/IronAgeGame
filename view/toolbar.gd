@@ -12,13 +12,15 @@ func setup(game: TerrainGame) -> void:
 	_game = game
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_END
+	column.theme = UiTheme.theme()
 	add_child(column)
 	column.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	column.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	column.offset_bottom = -8.0
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_note.add_theme_color_override("font_outline_color", Color.BLACK)
+	_note.add_theme_color_override("font_outline_color", UiTheme.INK)
+	_note.add_theme_font_size_override("font_size", 17)
 	_note.add_theme_constant_override("outline_size", 6)
 	column.add_child(_note)
 	var box := PanelContainer.new()
@@ -27,6 +29,7 @@ func setup(game: TerrainGame) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	box.add_child(row)
+	UiTheme.heading(_date, 16)
 	_date.custom_minimum_size.x = 230.0
 	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(_date)

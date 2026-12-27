@@ -10,10 +10,11 @@ var _buttons := GridContainer.new()
 
 func _ready() -> void:
 	var back := ColorRect.new()
-	back.color = Color("14283c")
+	back.color = UiTheme.BACKDROP
 	add_child(back)
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var scroll := ScrollContainer.new()
+	scroll.theme = UiTheme.theme()
 	add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var centre := CenterContainer.new()
@@ -27,7 +28,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "Choose your world"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
+	UiTheme.heading(title, 36)
 	column.add_child(title)
 
 	if SaveGame.exists():
