@@ -6,6 +6,7 @@
 # diplomacy screens.
 # Space pauses or resumes time, + and - change its speed.
 # F5 saves, F9 loads, F10 goes back to the start screen.
+# P runs the performance test. Logs are written to the logs folder.
 # Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost,
 # 6 zones of influence, 7 fertility.
 class_name TerrainGame
@@ -36,6 +37,8 @@ var map_type := 0
 var map_file := ""  # set instead of map_type for a map loaded from a file
 var world_seed := 0
 var ready_to_play := false
+var testing := false  # the performance test has the camera
+var perf := PerfMonitor.new()
 var hovered := Vector2i(-1, -1)
 var path: Array[Vector2i] = []
 var _timer := 0.0
@@ -50,11 +53,15 @@ var _load_thread: Thread
 var _loading: LoadingScreen
 var _stage := ""
 var _share := 0.0
+var _stage_start := 0
+var _load_start := 0
+var _zone_start := 0
 
 # A saved game waiting to be put back once the scene has restarted.
 static var _pending: Dictionary = {}
 
 func _ready() -> void:
+	GameLog.start()
 	set_process(false)
 	set_process_input(false)
 	set_process_unhandled_input(false)
@@ -86,6 +93,13 @@ func _ready() -> void:
 
 # Builds the world on another thread, so the progress bar can move.
 func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
+	# A save keeps its size; saves from before there was a choice are Standard.
+	var side: int = MapMenu.side
+	if not saved.is_empty():
+		side = int(saved.get("size", Config.STANDARD_SIDE))
+	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" else side)
+	GameLog.write("GAME", "%s: %s, seed %d, %d x %d tiles" % ["New world" if saved.is_empty() else "Loading a save",
+		map_file if map_file != "" else MapTypes.LIST[type].name, chosen_seed, Config.MAP_SIZE.x, Config.MAP_SIZE.y])
 	_loading = LoadingScreen.new()
 	add_child(_loading)
 	_load_thread = Thread.new()
@@ -101,7 +115,9 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 			_recalculate_zones_now()
 			hud.panel.refresh_if_open(clock.week)
 			toolbar.say("Game loaded.")
+			GameLog.write("GAME", "Save loaded at week %d" % clock.week)
 		else:
+			GameLog.write("GAME", "The save did not match this world")
 			toolbar.say("That save doesn't match this version, so a fresh world was made.")
 		focus_camera(unit.pos)
 	_loading.queue_free()
@@ -122,6 +138,7 @@ func choose_start() -> void:
 func start_as(houses: Array[Family], index: int) -> void:
 	families = houses
 	family = houses[index]
+	GameLog.write("GAME", "Playing the %s of %s" % [family.name, family.home.title])
 	if chooser != null:
 		chooser.queue_free()
 		chooser = null
@@ -145,13 +162,26 @@ func start_game(type: int, chosen_seed: int) -> void:
 	_finish_setup()
 
 func _report(stage: String, share: float) -> void:
+	_end_stage()
 	_stage = stage
 	_share = share
+
+# Notes how long the stage of loading just finished took.
+func _end_stage() -> void:
+	var now := Time.get_ticks_usec()
+	if _stage_start > 0:
+		GameLog.write("LOAD", "%-34s %6.2f s" % [_stage, (now - _stage_start) / 1000000.0])
+	else:
+		_load_start = now
+	_stage_start = now
 
 # All the slow work. Touches nothing on screen.
 func _generate(type: int, chosen_seed: int) -> void:
 	map_type = type
 	world_seed = chosen_seed
+	if map.size != Config.MAP_SIZE:
+		map = GridMap2D.new(Config.MAP_SIZE)
+		overview = GridMap2D.new(Config.COARSE_SIZE)
 	for id in TerrainData.TERRAIN_DATA.size():
 		terrains.append(TerrainType.new(id, TerrainData.TERRAIN_DATA[id][0], Color(TerrainData.TERRAIN_DATA[id][1])))
 	_report("Raising the land...", 0.02)
@@ -184,6 +214,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 	pathfinder = Pathfinder.new(map, terrains)
 	_report("Drawing the map...", 0.95)
 	renderer.prepare(map, overview, world, terrains)
+	_end_stage()
 
 func _finish_setup() -> void:
 	unit.pos = settlements[0].pos if not settlements.is_empty() else _find_start()
@@ -215,12 +246,22 @@ func _finish_setup() -> void:
 	set_process(true)
 	set_process_input(true)
 	set_process_unhandled_input(true)
+	perf.setup(self)
+	add_child(perf)
+	GameLog.write("LOAD", "Ready after %.2f s, %d settlements" % [
+		(Time.get_ticks_usec() - _load_start) / 1000000.0, settlements.size()])
 
 # ---------- Time ----------
 
 func _on_week() -> void:
+	var started := Time.get_ticks_usec()
 	economy.tick(clock.week)
+	var after_economy := Time.get_ticks_usec()
 	var news := diplomacy.tick(clock.week, influence)
+	perf.add_time("Weekly economy", (after_economy - started) / 1000.0)
+	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
+	for item in news:
+		GameLog.write("NEWS", "week %d: %s" % [clock.week, item])
 	if not news.is_empty():
 		var more := "" if news.size() == 1 else "  (and %d more)" % (news.size() - 1)
 		toolbar.say(news[0] + more)
@@ -231,6 +272,7 @@ func _on_week() -> void:
 	hud.panel.refresh_if_open(clock.week)
 	hud.screens.refresh()
 	_last_view = []  # names and numbers on the map may have changed
+	perf.add_time("Whole weekly update", (Time.get_ticks_usec() - started) / 1000.0)
 
 func _vassals_changed() -> void:
 	renderer.recolour_zones()
@@ -246,10 +288,14 @@ func _update_zones() -> void:
 			return
 		_zone_thread.wait_to_finish()
 		_zone_thread = null
+		var ready := Time.get_ticks_usec()
 		_use_zones(_next_zones)
+		GameLog.write("TIME", "Zones reworked: %.2f s in the background, then %.0f ms to show them" % [
+			(ready - _zone_start) / 1000000.0, (Time.get_ticks_usec() - ready) / 1000.0])
 	elif _zones_dirty:
 		_zones_dirty = false
 		_zone_thread = Thread.new()
+		_zone_start = Time.get_ticks_usec()
 		var repaint := renderer.zones_painted()
 		_zone_thread.start(func() -> void:
 			var next := influence.recalculated(settlements)
@@ -278,7 +324,11 @@ func _exit_tree() -> void:
 # ---------- Saving and the start screen ----------
 
 func save_game() -> void:
-	toolbar.say("Game saved." if SaveGame.save(self) else "The game could not be saved.")
+	var started := Time.get_ticks_usec()
+	var done := SaveGame.save(self)
+	GameLog.write("GAME", "%s at week %d (%.0f ms)" % ["Saved" if done else "Save FAILED", clock.week,
+		(Time.get_ticks_usec() - started) / 1000.0])
+	toolbar.say("Game saved." if done else "The game could not be saved.")
 
 func load_game() -> void:
 	var data := SaveGame.read()
@@ -290,6 +340,13 @@ func load_game() -> void:
 
 func open_menu() -> void:
 	get_tree().reload_current_scene()
+
+func run_performance_test() -> void:
+	if testing or not is_processing():
+		return
+	var test := PerfTest.new()
+	add_child(test)
+	test.setup(self)
 
 # ---------- The sea ----------
 
@@ -347,6 +404,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		clock.set_speed(clock.speed - 1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F5:
 		save_game()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_P:
+		run_performance_test()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9:
 		load_game()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F10:

@@ -4,7 +4,7 @@ extends RefCounted
 # rename it and change the numbers; it appears in the menu by itself.
 #
 # Positions and sizes are percentages of the map: [0, 0] is the top left and
-# [100, 100] the bottom right (the map is about 158 km across).
+# [100, 100] the bottom right (a Standard world is about 158 km across).
 # Heights run from 0 to 1. Below 0.30 is sea, about 0.31-0.34 is low ground,
 # 0.45 is ordinary land. Mountains come from "ridges" and "ranges".
 #

@@ -127,7 +127,8 @@ func _spread(settlements: Array[Settlement]) -> void:
 	mark.resize(size)
 	var home := PackedInt32Array()
 	for s in settlements:
-		var cell := s.pos / (Config.DETAIL * CELL)
+		# The last row or column of tiles can fall just outside the zone grid.
+		var cell := (s.pos / (Config.DETAIL * CELL)).mini(mini(width, height) - 1)
 		home.append(cell.y * width + cell.x)
 	var parent := PackedInt32Array()
 	parent.resize(count)

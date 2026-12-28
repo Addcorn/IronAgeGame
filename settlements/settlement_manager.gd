@@ -108,6 +108,11 @@ func set_status(s: Settlement, status: Settlement.Status, parent: Settlement = n
 
 # Gives every settlement its standing, religion, people, stores and herds.
 func fill_starting_values(rng: RandomNumberGenerator) -> void:
+	# Places outside any zone are whoever lives in that region. Those inside
+	# one take after their zone, unless the map says otherwise.
+	for s in list:
+		if s.set_culture == "" and s.overlord == null:
+			s.set_culture = s.area_culture
 	_assign_standing(rng)
 	_apply_mothers()
 	for s in list:

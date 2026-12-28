@@ -156,8 +156,9 @@ func _make_climate() -> void:
 func _raise_ranges() -> void:
 	var spines: Array = _placed_ridges()  # [start, end, width, height] in coarse cells
 	var made := 0
+	var wanted := Config.scaled(settings.ranges)
 	for attempt in 2000:
-		if made >= settings.ranges:
+		if made >= wanted:
 			break
 		var p := Vector2(rng.randf_range(0.15, 0.85) * size.x, rng.randf_range(0.15, 0.85) * size.y)
 		if elevation[int(p.y) * size.x + int(p.x)] < 0.42:
@@ -472,7 +473,8 @@ func _assign_biomes() -> PackedByteArray:
 			id = matrix[row][col]
 			if id == TerrainData.DESERT and m > Config.DESERT_MOISTURE:
 				id = TerrainData.SAVANNA  # dry scrub rather than bare sand
-			if e < Config.SWAMP_MAX_HEIGHT and m > Config.SWAMP_MIN_MOISTURE and t >= 0.35:
+			if e < Config.SWAMP_MAX_HEIGHT and m > Config.SWAMP_MIN_MOISTURE and t >= 0.35 \
+					and not settings.has("custom"):
 				var pool := pools.get_noise_2d(i % size.x, i / size.x)
 				id = TerrainData.BOG_WATER if pool > 0.25 else TerrainData.SWAMP
 		tiles[i] = id

@@ -66,3 +66,75 @@
 ### Decide early
 - [ ] What the player does: ruler, trader, general or something else?
 - [ ] Real time with pause, or turns?
+
+## Itemised list
+
+### Decide first
+- [ ] 1. Choose your role: ruler (my pick), trader or general.
+- [ ] 2. Define winning and losing, or keep it an open sandbox.
+- [ ] 3. Name the game.
+
+### Player and core loop
+- [x] 4. Pick your starting city on the world map.
+- [ ] 5. Add a treasury with coin, income and spending.
+- [ ] 6. Add orders for your city: build, recruit, trade and set tax.
+- [ ] 7. Replace the single red dot with envoys, traders and armies.
+- [ ] 8. Add fog of war and scouting.
+- [ ] 9. Add an event log, so news doesn't vanish after a few seconds.
+- [ ] 10. Auto-pause on important events, with your choice of which.
+
+### Economy
+- [ ] 11. Make wine, oil and luxuries matter to satisfaction.
+- [ ] 12. Produce timber, stone, ore and salt from the right terrain.
+- [ ] 13. Add iron smelting, textiles and other workshops.
+- [ ] 14. Give construction materials a use.
+- [ ] 15. Set prices by supply and demand.
+- [ ] 16. Show trade routes on the map, with what moves along them.
+- [ ] 17. Add off-map trade through ports and map edges.
+- [ ] 18. Add buildings: granaries, harbours, markets, walls and temples.
+
+### Politics and diplomacy
+- [ ] 19. Set tribute rates, with higher demands costing loyalty.
+- [ ] 20. Let vassals send soldiers, and punish those that don't.
+- [ ] 21. Win loyalty with gifts, festivals, marriages or hostages.
+- [ ] 22. Add alliances, and let allies drift between factions.
+- [ ] 23. Offer, demand or refuse vassalage yourself.
+- [ ] 24. Make revolts organised, with vassals rising together against a weak leader.
+- [ ] 25. Add named rulers with traits and succession.
+
+### War
+- [ ] 26. Raise armies from population classes, so war costs workers.
+- [ ] 27. Feed armies from supply lines.
+- [ ] 28. Add marching, battles and sieges.
+- [ ] 29. Add navies, blockades and piracy.
+- [ ] 30. Handle conquest, occupation, enslavement and refugees.
+
+### People and world
+- [ ] 31. Let culture and faith spread slowly through trade and rule.
+- [ ] 32. Let people migrate away from hunger and war.
+- [ ] 33. Add weather, droughts, floods and disease.
+- [ ] 34. Add gods' favour, holy sites and festivals.
+- [ ] 35. Grow and shrink towns visibly on the map.
+- [ ] 36. Build new roads and found new colonies during play.
+- [ ] 37. Add races, if you still want a fantasy element.
+- [ ] 38. Add technology.
+
+### Interface
+- [ ] 39. Stop names overlapping on the world map.
+- [ ] 40. Add a map legend and a relationship view showing who serves whom.
+- [ ] 41. Split the settlement panel into tabs, as it's getting crowded.
+- [ ] 42. Make the settlement list sortable and searchable.
+- [ ] 43. Add graphs of population, food and loyalty over time.
+- [ ] 44. Add tooltips explaining why a number is rising or falling.
+- [ ] 45. Add a settings screen for interface size, key bindings and sound.
+- [ ] 46. Add a short tutorial.
+- [ ] 47. Add sound and music.
+
+### Fixes and foundations
+- [ ] 48. Balance poor maps, where population fell by up to about a fifth in my tests.
+- [ ] 49. Add several save slots and autosave.
+- [ ] 50. Keep old saves working when world generation changes. At present they can fail to load.
+- [ ] 51. Shorten loading further from about 20 seconds.
+- [ ] 52. Add automated tests to the project, so new features don't quietly break old ones.
+- [ ] 53. Make zone recalculation work from a copy of the data, to avoid rare glitches from its background thread.
+- [ ] 54. Test properly on your Windows PC, including frame rate.

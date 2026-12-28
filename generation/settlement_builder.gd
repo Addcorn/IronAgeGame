@@ -14,6 +14,11 @@ var roads: Array = []        # each road as a list of coarse cells
 var under: Dictionary = {}   # terrain hidden beneath a coarse road
 var all_islands := false
 var _island := PackedInt32Array()  # which landmass each cell is on
+# Places filed by where they are, so finding room doesn't check all of them.
+const BUCKET := 64                  # cells each way
+var _nearby := {}                   # bucket -> settlements in it
+var _towns: Array[Settlement] = []  # small towns and bigger
+var _widest := 0                    # largest radius so far
 
 func _init(p_map: GridMap2D, p_rng: RandomNumberGenerator, p_all_islands := false) -> void:
 	map = p_map
@@ -27,19 +32,23 @@ func build(custom := {}) -> Array[Settlement]:
 	var riverside: Array[Vector2i] = []
 	var coast: Array[Vector2i] = []
 	var foothills: Array[Vector2i] = []
-	for attempt in 400000:
-		if riverside.size() >= 5000 and coast.size() >= 5000 and foothills.size() >= 800:
+	# Bigger worlds need more sites to choose from, or placing them crawls.
+	var more := maxf(Config.area_share(), 1.0)
+	var waterside_sites := roundi(5000 * more)
+	var hill_sites := roundi(800 * more)
+	for attempt in roundi(400000 * more):
+		if riverside.size() >= waterside_sites and coast.size() >= waterside_sites and foothills.size() >= hill_sites:
 			break
 		var i: int = land[rng.randi_range(0, land.size() - 1)]
 		if map.tiles[i] not in BUILDABLE:
 			continue
 		var p := Vector2i(i % map.size.x, i / map.size.x)
-		if riverside.size() < 5000 and _near(p, Config.WATERSIDE_CELLS, [TerrainData.RIVER]):
+		if riverside.size() < waterside_sites and _near(p, Config.WATERSIDE_CELLS, [TerrainData.RIVER]):
 			riverside.append(p)
-		if coast.size() < 5000 and _near(p, Config.WATERSIDE_CELLS,
+		if coast.size() < waterside_sites and _near(p, Config.WATERSIDE_CELLS,
 				[TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER]):
 			coast.append(p)
-		if foothills.size() < 800 and _near(p, 4, [TerrainData.ROCK, TerrainData.SNOW_PEAK]):
+		if foothills.size() < hill_sites and _near(p, 4, [TerrainData.ROCK, TerrainData.SNOW_PEAK]):
 			foothills.append(p)
 
 	var listed: Array = custom.get("settlements", [])
@@ -48,14 +57,17 @@ func build(custom := {}) -> Array[Settlement]:
 	var fill: bool = custom.get("fill_villages", true)
 
 	var total := 0
+	# Eased on small worlds, or one city would leave no room for the villages.
+	var share := Config.area_share()
+	var cap := roundi(Config.POPULATION_CAP * (sqrt(share) if share < 1.0 else share))
 	# Biggest first, so smaller places can gather around them.
 	for type in range(Config.SETTLEMENT_TYPES.size() - 1, -1, -1):
 		var info: Array = Config.SETTLEMENT_TYPES[type]
 		if not listed.is_empty() and (type >= Config.TOWN_TYPE or not fill):
 			continue
-		for n in info[1]:
+		for n in Config.scaled(info[1]):
 			var population := rng.randi_range(info[2], info[3])
-			if total + population >= Config.POPULATION_CAP:
+			if total + population >= cap:
 				continue
 			var square_km: float = float(population) / Config.DENSITY[type]
 			var metres := sqrt(square_km / PI) * 1000.0
@@ -76,12 +88,14 @@ func build(custom := {}) -> Array[Settlement]:
 			s.population = population
 			s.radius = radius
 			s.title = _make_name()
-			list.append(s)
+			_add(s)
 			total += population
 	if not listed.is_empty():  # the rest of the game expects biggest first
 		list.sort_custom(func(a: Settlement, c: Settlement) -> bool: return a.population > c.population)
 	_build_roads()
 	for s in list:
+		if not custom.is_empty():
+			s.area_culture = CustomMap.culture_at(custom, Vector2(s.pos), map.size)
 		s.island = _island[s.pos.y * map.size.x + s.pos.x]
 	return list
 
@@ -101,7 +115,37 @@ func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	s.set_culture = wanted.get("culture", "")
 	s.set_mother = wanted.get("colony_of", "")
 	_names[s.title] = true
+	_add(s)
+
+func _add(s: Settlement) -> void:
 	list.append(s)
+	var at := s.pos / BUCKET
+	if not _nearby.has(at):
+		_nearby[at] = []
+	_nearby[at].append(s)
+	if s.type >= 3:
+		_towns.append(s)
+	_widest = maxi(_widest, s.radius)
+
+# Whether there is room for a place of this type and size here.
+func _clear(p: Vector2i, type: int, radius: int) -> bool:
+	var spacing: int = Config.SETTLEMENT_TYPES[type][5]
+	var reach := maxi((radius + _widest) / Config.DETAIL + 4, spacing)
+	var from := (p - Vector2i(reach, reach)).maxi(0) / BUCKET
+	var to := (p + Vector2i(reach, reach)) / BUCKET
+	for by in range(from.y, to.y + 1):
+		for bx in range(from.x, to.x + 1):
+			for s: Settlement in _nearby.get(Vector2i(bx, by), []):
+				var gap: int = (radius + s.radius) / Config.DETAIL + 4
+				if Vector2(p - s.pos).length() < maxi(gap, spacing):
+					return false
+	return true
+
+func _near_town(p: Vector2i, type: int, radius: int) -> bool:
+	for s in _towns:
+		if s.type > type and Vector2(p - s.pos).length() < (radius + s.radius) / Config.DETAIL + 104:
+			return true
+	return false
 
 # The land to build on: the biggest landmass, or every sizeable island.
 # Rivers count as land because they can be bridged.
@@ -153,18 +197,8 @@ func _pick(candidates: Array[Vector2i], type: int, radius: int) -> Vector2i:
 	var cluster := type in [1, 2, 3] and rng.randf() < 0.75
 	for attempt in 3000:
 		var p := candidates[rng.randi_range(0, candidates.size() - 1)]
-		var clear := true
-		var near_town := false
-		for s in list:
-			var d := Vector2(p - s.pos).length()
-			var gap: int = (radius + s.radius) / Config.DETAIL + 4
-			if d < maxi(gap, Config.SETTLEMENT_TYPES[type][5]):
-				clear = false
-				break
-			if s.type > type and s.type >= 3 and d < gap + 100:
-				near_town = true
 		# Stop insisting on a cluster if there's no room left in one.
-		if clear and (near_town or not cluster or attempt > 1500):
+		if _clear(p, type, radius) and (not cluster or attempt > 1500 or _near_town(p, type, radius)):
 			return p
 	return Vector2i(-1, -1)
 
@@ -239,7 +273,11 @@ func _make_name() -> String:
 		"brook", "port", "moor", "crest", "cliff", "wood", "gate", "bridge",
 		"mouth", "shore"]
 	var title: String = first[rng.randi() % first.size()] + last[rng.randi() % last.size()]
+	var tries := 0
 	while _names.has(title):
 		title = first[rng.randi() % first.size()] + last[rng.randi() % last.size()]
+		tries += 1
+		if tries > 100:  # big worlds use nearly every plain name (504 of them)
+			title = ["Upper ", "Lower ", "Little ", "Old ", "New "][rng.randi() % 5] + title
 	_names[title] = true
 	return title

@@ -8,7 +8,7 @@ const CLASS_NAMES := ["High", "Middle", "Low", "Slave", "Refugee"]
 
 # Add to these lists as the world grows.
 const CULTURES := ["Hellenic", "Roman", "Etruscan", "Thracian", "Phoenician",
-	"Celtic", "Illyrian", "Egyptian"]
+	"Celtic", "Illyrian", "Egyptian", "Germanic", "Nuragic", "Corsican"]
 const RACES := ["Human"]
 
 var social_class: SocialClass

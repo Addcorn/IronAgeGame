@@ -42,6 +42,8 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Save (F5)", _game.save_game)
 	_button(row, "Load (F9)", _game.load_game)
 	_button(row, "Main menu (F10)", _game.open_menu)
+	row.add_child(VSeparator.new())
+	_button(row, "Performance test (P)", _game.run_performance_test)
 
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
 	var button := Button.new()

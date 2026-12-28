@@ -1,0 +1,79 @@
+class_name PerfMonitor
+extends Node
+# While you play, notes the frame rate every few seconds and any stutters.
+
+const EVERY := 10.0     # seconds between summaries
+const STUTTER_MS := 100.0
+
+var _game: TerrainGame
+var _last := 0
+var _frames := PackedFloat32Array()
+var _span := 0.0
+var _times := {}        # what was timed -> [count, total ms, worst ms]
+var _last_stutter := -10000
+
+func setup(game: TerrainGame) -> void:
+	_game = game
+
+# Adds to the running figures for something that happens often.
+func add_time(what: String, ms: float) -> void:
+	var t: Array = _times.get(what, [0, 0.0, 0.0])
+	_times[what] = [t[0] + 1, t[1] + ms, maxf(t[2], ms)]
+
+# What the player is looking at, to go with the numbers.
+func context() -> String:
+	var parts := PackedStringArray()
+	parts.append("zoom %.2f" % _game._camera.zoom.x)
+	parts.append(MapRenderer.MODE_NAMES[_game.renderer.mode])
+	parts.append(["paused", "1x", "2x", "4x"][_game.clock.speed])
+	if _game.hud.world_map.visible:
+		parts.append("world map open")
+	if _game.hud.screens.current >= 0:
+		parts.append("a full screen page open")
+	if not _game.path.is_empty():
+		parts.append("unit moving")
+	if not DisplayServer.window_is_focused():
+		parts.append("window not focused")
+	return ", ".join(parts)
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var ms := (now - _last) / 1000.0
+	var first := _last == 0
+	_last = now
+	# Not while choosing a family, or during the performance test.
+	if first or not _game.is_processing() or _game.testing:
+		_last = 0
+		return
+	_frames.append(ms)
+	_span += ms / 1000.0
+	if ms > STUTTER_MS and Time.get_ticks_msec() - _last_stutter > 1000:
+		_last_stutter = Time.get_ticks_msec()
+		GameLog.write("STUTTER", "%d ms frame (%s)" % [roundi(ms), context()])
+	if _span >= EVERY:
+		GameLog.write("FPS", "%s (%s)" % [summary(_frames), context()])
+		for what in _times:
+			var t: Array = _times[what]
+			GameLog.write("TIME", "%s: %d times, average %.1f ms, worst %.1f ms" % [what, t[0], t[1] / t[0], t[2]])
+		_times.clear()
+		_frames.clear()
+		_span = 0.0
+
+# Average, median, the slowest 1 in 100 and the worst of some frame times.
+static func figures(frames: PackedFloat32Array) -> Dictionary:
+	var sorted := frames.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for ms in sorted:
+		total += ms
+	var slow := maxi(sorted.size() / 100, 1)
+	var slow_total := 0.0
+	for i in range(sorted.size() - slow, sorted.size()):
+		slow_total += sorted[i]
+	return {"fps": sorted.size() * 1000.0 / total, "median": sorted[sorted.size() / 2],
+		"slow": slow_total / slow, "worst": sorted[sorted.size() - 1]}
+
+static func summary(frames: PackedFloat32Array) -> String:
+	var f := figures(frames)
+	return "average %d fps, median %.1f ms, slowest 1%% %.1f ms, worst %.1f ms" % [
+		roundi(f.fps), f.median, f.slow, f.worst]

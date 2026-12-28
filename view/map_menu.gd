@@ -6,6 +6,9 @@ signal chosen(index: int, world_seed: int)
 signal chosen_file(path: String, world_seed: int)
 signal continue_saved
 
+# The size picked last time, kept while the game is running.
+static var side := Config.STANDARD_SIDE
+
 var _seed := LineEdit.new()
 var _buttons := GridContainer.new()
 
@@ -38,6 +41,27 @@ func _ready() -> void:
 		resume.custom_minimum_size.y = 40.0
 		resume.pressed.connect(continue_saved.emit)
 		column.add_child(resume)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	column.add_child(row)
+	var label := Label.new()
+	label.text = "World size"
+	row.add_child(label)
+	var sizes := OptionButton.new()
+	for i in Config.WORLD_SIZES.size():
+		var cells: int = Config.WORLD_SIZES[i][1]
+		var km := cells * Config.DETAIL * Config.TILE_METRES / 1000.0
+		sizes.add_item("%s - %d km across, %s km2" % [Config.WORLD_SIZES[i][0], roundi(km),
+			Settlement.commas(roundi(km * km / 100.0) * 100)])
+		if cells == side:
+			sizes.select(i)
+	sizes.item_selected.connect(func(i: int) -> void: side = Config.WORLD_SIZES[i][1])
+	row.add_child(sizes)
+	var note := Label.new()
+	note.text = "(map files are always Standard)"
+	row.add_child(note)
 
 	_buttons.columns = 2
 	_buttons.add_theme_constant_override("h_separation", 12)

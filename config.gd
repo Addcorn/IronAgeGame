@@ -5,9 +5,31 @@ extends RefCounted
 # Map types (and their lakes and mountains) are in generation/map_types.gd.
 
 # The world is planned on a coarse grid, then expanded into full detail.
-const COARSE_SIZE := Vector2i(1581, 1581)
 const DETAIL := 2                        # tiles per coarse cell, each way
-const MAP_SIZE := COARSE_SIZE * DETAIL   # 3162 x 3162 = about 25,000 km2
+
+# World sizes offered on the start screen: name, coarse cells each way (100 m
+# each, so 1581 is 158 km). Use multiples of 3. Map files are always Standard.
+const WORLD_SIZES := [
+	["Tiny", 792], ["Small", 1119], ["Standard", 1581], ["Large", 1938], ["Huge", 2235],
+]
+const STANDARD_SIDE := 1581
+
+# Set by set_world_side() before a world is built.
+static var COARSE_SIZE := Vector2i(STANDARD_SIDE, STANDARD_SIDE)
+static var MAP_SIZE := COARSE_SIZE * DETAIL  # in tiles
+
+static func set_world_side(side: int) -> void:
+	COARSE_SIZE = Vector2i(side, side)
+	MAP_SIZE = COARSE_SIZE * DETAIL
+
+# This world's area compared with a Standard one. Numbers of settlements,
+# people and mountain ranges are multiplied by it.
+static func area_share() -> float:
+	return pow(float(COARSE_SIZE.x) / STANDARD_SIDE, 2)
+
+static func scaled(count: int) -> int:
+	return maxi(roundi(count * area_share()), 1) if count > 0 else 0
+
 const CHUNK := 32                        # tiles are drawn in 32 x 32 blocks
 const CHUNKS_PER_FRAME := 6
 const TILE_ZOOM := 0.25                  # below this, show a picture instead

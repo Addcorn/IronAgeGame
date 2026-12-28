@@ -1,0 +1,70 @@
+{
+  "format": "ironage-map",
+  "name": "Corsica and Sardinia",
+  "about": "The two great islands around 400 BC: Punic ports and native uplands.",
+  "bounds": {"west": 7.95, "east": 10.05, "south": 38.75, "north": 43.1},
+  "warmth": 0.08,
+  "wetness": -0.02,
+  "base_height_m": 250,
+  "culture": "Nuragic",
+  "cultures": [{"culture": "Corsican", "polygon": [[8.4, 41.35], [9.65, 41.35], [9.65, 43.05], [8.4, 43.05]]}],
+  "land": [
+    [[9.35, 43.01], [9.46, 42.95], [9.45, 42.7], [9.54, 42.55], [9.55, 42.1], [9.4, 41.95], [9.4, 41.7], [9.37, 41.6], [9.28, 41.51], [9.22, 41.37], [9.08, 41.46], [8.9, 41.5], [8.79, 41.56], [8.9, 41.68], [8.65, 41.75], [8.77, 41.9], [8.6, 41.96], [8.57, 42.09], [8.69, 42.11], [8.55, 42.24], [8.66, 42.27], [8.57, 42.38], [8.73, 42.57], [8.94, 42.64], [9.1, 42.72], [9.3, 42.7], [9.34, 42.79]],
+    [[9.16, 41.25], [9.28, 41.2], [9.45, 41.15], [9.55, 41.12], [9.53, 41.0], [9.62, 40.92], [9.73, 40.82], [9.66, 40.7], [9.83, 40.53], [9.62, 40.28], [9.7, 40.08], [9.73, 39.93], [9.63, 39.75], [9.65, 39.45], [9.57, 39.2], [9.52, 39.11], [9.35, 39.22], [9.17, 39.2], [9.03, 39.15], [9.02, 38.99], [8.88, 38.87], [8.65, 38.89], [8.6, 38.96], [8.41, 39.07], [8.37, 39.22], [8.4, 39.38], [8.45, 39.55], [8.53, 39.7], [8.55, 39.87], [8.4, 39.9], [8.39, 40.05], [8.48, 40.3], [8.38, 40.45], [8.16, 40.57], [8.13, 40.75], [8.23, 40.9], [8.21, 40.97], [8.42, 40.84], [8.7, 40.91], [8.88, 41.02], [9.05, 41.12]],
+    [[8.22, 39.11], [8.31, 39.12], [8.31, 39.01], [8.24, 38.99]]
+  ],
+  "ridges": [
+    {
+      "name": "Corsican spine",
+      "points": [[9.0, 42.55], [8.9, 42.38], [9.05, 42.2], [9.1, 42.0], [9.15, 41.8], [9.12, 41.65]],
+      "width_km": 30,
+      "height_m": 2300
+    },
+    {"name": "Cap Corse", "points": [[9.38, 42.95], [9.37, 42.68]], "width_km": 10, "height_m": 1100},
+    {"name": "Gennargentu", "points": [[9.4, 40.2], [9.32, 39.99], [9.38, 39.75]], "width_km": 34, "height_m": 1800},
+    {"name": "Limbara", "points": [[9.05, 40.87], [9.3, 40.83]], "width_km": 18, "height_m": 1300},
+    {"name": "Iglesiente", "points": [[8.55, 39.45], [8.62, 39.28]], "width_km": 18, "height_m": 1150},
+    {"name": "Sarrabus", "points": [[9.35, 39.38], [9.45, 39.28]], "width_km": 16, "height_m": 950}
+  ],
+  "peaks": [
+    {"name": "Monte Cinto", "at": [8.95, 42.38], "radius_km": 14, "height_m": 2700},
+    {"name": "Monte d'Oro", "at": [9.11, 42.14], "radius_km": 12, "height_m": 2400},
+    {"name": "Marghine", "at": [8.8, 40.25], "radius_km": 16, "height_m": 1100},
+    {"name": "Supramonte", "at": [9.45, 40.25], "radius_km": 12, "height_m": 1400}
+  ],
+  "rivers": [
+    {"name": "Golo", "size": "medium", "points": [[8.95, 42.4], [9.2, 42.47], [9.4, 42.52], [9.54, 42.52]]},
+    {"name": "Tavignano", "size": "medium", "points": [[9.0, 42.25], [9.2, 42.2], [9.4, 42.1], [9.55, 42.1]]},
+    {"name": "Tirso", "size": "large", "points": [[9.15, 40.4], [9.02, 40.15], [8.8, 40.02], [8.65, 39.92], [8.52, 39.9]]},
+    {"name": "Flumendosa", "size": "medium", "points": [[9.32, 39.95], [9.4, 39.7], [9.45, 39.55], [9.65, 39.43]]},
+    {"name": "Coghinas", "size": "medium", "points": [[9.0, 40.6], [8.95, 40.8], [8.82, 40.94]]},
+    {"name": "Mannu", "size": "small", "points": [[8.95, 39.55], [9.02, 39.35], [9.08, 39.22]]}
+  ],
+  "regions": [
+    {"type": "grassland", "polygon": [[8.55, 39.75], [9.05, 39.45], [9.1, 39.25], [8.75, 39.35], [8.5, 39.65]]},
+    {"type": "marsh", "polygon": [[9.45, 42.2], [9.53, 42.22], [9.53, 42.05], [9.45, 42.05]]},
+    {"type": "forest", "polygon": [[8.8, 42.2], [9.1, 42.2], [9.2, 41.75], [8.9, 41.8]]}
+  ],
+  "settlements": [
+    {"name": "Karalis", "at": [9.11, 39.23], "population": 20000, "culture": "Phoenician"},
+    {"name": "Sulci", "at": [8.45, 39.07], "population": 9000, "culture": "Phoenician"},
+    {"name": "Tharros", "at": [8.46, 39.88], "population": 8000, "culture": "Phoenician"},
+    {"name": "Nora", "at": [9.0, 39.0], "population": 4500, "culture": "Phoenician"},
+    {"name": "Bithia", "at": [8.86, 38.91], "population": 2000, "culture": "Phoenician"},
+    {"name": "Othoca", "at": [8.57, 39.85], "population": 2500, "culture": "Phoenician"},
+    {"name": "Neapolis", "at": [8.55, 39.7], "population": 3000, "culture": "Phoenician"},
+    {"name": "Bosa", "at": [8.51, 40.3], "population": 2000, "culture": "Phoenician"},
+    {"name": "Olbia", "at": [9.49, 40.92], "population": 5000, "culture": "Phoenician"},
+    {"name": "Su Nuraxi", "at": [8.99, 39.71], "population": 900, "culture": "Nuragic"},
+    {"name": "Santu Antine", "at": [8.77, 40.49], "population": 900, "culture": "Nuragic"},
+    {"name": "Losa", "at": [8.79, 40.11], "population": 600, "culture": "Nuragic"},
+    {"name": "Serra Orrios", "at": [9.54, 40.34], "population": 500, "culture": "Nuragic"},
+    {"name": "Arrubiu", "at": [9.3, 39.66], "population": 500, "culture": "Nuragic"},
+    {"name": "Alalia", "at": [9.5, 42.1], "population": 6000, "culture": "Etruscan"},
+    {"name": "Cucuruzzu", "at": [9.12, 41.72], "population": 500, "culture": "Corsican"},
+    {"name": "Filitosa", "at": [8.87, 41.75], "population": 500, "culture": "Corsican"},
+    {"name": "Portus Syracusanus", "at": [9.27, 41.59], "population": 900, "culture": "Hellenic"},
+    {"name": "Nebbio", "at": [9.3, 42.62], "population": 500, "culture": "Corsican"},
+    {"name": "Calanque", "at": [8.75, 42.52], "population": 400, "culture": "Corsican"}
+  ]
+}

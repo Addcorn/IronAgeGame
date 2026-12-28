@@ -84,11 +84,13 @@ Required: `format`, `name`, `land`. Everything else may be left out.
 | `height_grid` | Optional, for real elevation data: rows of heights in metres, north row first, each row west to east, covering exactly the bounds. 100 x 100 is plenty. Replaces `base_height_m`. |
 | `rivers` | `points` from source to mouth; end in the sea, a lake or another river. `size`: `small` (50 m, fields cross it), `medium` or `large` (carry barges and divide farmland). Include only rivers worth seeing. |
 | `lakes` | Outlines, like `land`. |
-| `regions` | Ground cover: `type` is `forest`, `marsh`, `desert`, `grassland`, `plains` or `scrub`, plus `polygon`. Elsewhere the climate decides. |
+| `regions` | Ground cover: `type` is `forest`, `marsh`, `desert`, `grassland`, `plains` or `scrub`, plus `polygon`. Elsewhere the climate decides, except that marsh only appears where you put it. |
 | `warmth` | -0.3 cold, 0 mild (northern Italy), 0.1 Mediterranean, 0.25 hot. |
 | `wetness` | -0.2 arid, 0 ordinary, 0.15 very green. |
 | `coast_roughness` | How ragged straight coast edges become, in 100 m cells (default 5, 0 = as drawn). |
 | `settlements` | See below. |
+| `culture` | Who lives here. Applies to the places the game adds itself. |
+| `cultures` | Regions that differ: `polygon` and `culture`. Checked in order, ahead of `culture`. |
 | `fill_villages` | `true` (default) adds villages, hamlets and mining outposts around the listed places. |
 
 ### Settlements
@@ -99,13 +101,21 @@ name of another settlement on the map).
 - Size sets the type: under 20 outpost or hamlet, 200+ village, 1,500+ small
   town, 20,000+ large town, 100,000+ city.
 - Cultures: Hellenic, Roman, Etruscan, Thracian, Phoenician, Celtic, Illyrian,
-  Egyptian. Only Greek and Roman gods and family names exist so far, so other
+  Egyptian, Germanic, Nuragic, Corsican. Only Greek and Roman gods and family names exist so far, so other
   cultures use the Greek ones. Without `culture` the game picks Greek or Roman.
 - If you list any settlements, list **every town and city**; the game will only
   add smaller places. If you list none, it invents them all.
 - A place in the sea or on a mountain is moved to the nearest buildable land.
   Put coastal towns just inland of the coastline you drew.
 - Towns are joined by road automatically, each island separately.
+
+### Inland maps and places with no towns
+
+- For a region with no sea at its edges, make the bounds square in kilometres
+  (longitude span = latitude span / cos of the latitude), draw one `land`
+  outline along the edges and set `coast_roughness` to 0.
+- A region smaller than 158 km is enlarged to fill the map.
+- Where the period had no towns, list the known villages with small populations.
 
 ## Height in the game
 

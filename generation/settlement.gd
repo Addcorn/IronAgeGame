@@ -10,6 +10,7 @@ enum Status { CITY_STATE, COLONY, OCCUPIED_CITY_STATE, OCCUPIED_COLONY,
 var title: String
 var set_culture := ""  # given by a map file, or empty to be decided
 var set_mother := ""   # the city a map file says this is a colony of
+var area_culture := "" # who a map file says lives in this part of the world
 var type: int
 var pos: Vector2i
 var population: int       # always the total of the pops

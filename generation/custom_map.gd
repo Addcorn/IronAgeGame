@@ -54,7 +54,7 @@ static func check(data: Variant) -> PackedStringArray:
 			bad.append('"bounds" needs numbers west < east and south < north')
 			return bad
 		box = [b.west, b.south, b.east, b.north]
-	for key in ["land", "highlands", "ridges", "peaks", "rivers", "lakes", "regions", "settlements"]:
+	for key in ["land", "highlands", "ridges", "peaks", "rivers", "lakes", "regions", "cultures", "settlements"]:
 		if not data.get(key, []) is Array:
 			bad.append('"%s" must be a list' % key)
 			return bad
@@ -81,6 +81,14 @@ static func check(data: Variant) -> PackedStringArray:
 				bad.append(label + ': "size" must be small, medium or large')
 			if key == "regions" and not REGIONS.has(item.get("type")):
 				bad.append(label + ': "type" must be one of ' + ", ".join(PackedStringArray(REGIONS.keys())))
+	if data.has("culture") and not data.culture in Pop.CULTURES:
+		bad.append('"culture" must be one of ' + ", ".join(PackedStringArray(Pop.CULTURES)))
+	for n in data.get("cultures", []).size():
+		var area: Variant = data.cultures[n]
+		if not (area is Dictionary and area.get("culture") in Pop.CULTURES):
+			bad.append('cultures %d needs a "culture" the game knows' % (n + 1))
+			continue
+		_check_line(bad, area.get("polygon"), 3, "cultures %d" % (n + 1), box)
 	for n in data.get("peaks", []).size():
 		var p: Variant = data.peaks[n]
 		if not (p is Dictionary and _point(p.get("at"), box) and _number(p.get("height_m")) and _number(p.get("radius_km"))):
@@ -122,6 +130,13 @@ static func _check_line(bad: PackedStringArray, line: Variant, least: int, label
 		if not _point(p, box):
 			bad.append("%s has a point outside the map or badly written: %s" % [label, str(p)])
 			return
+
+# The culture a map gives to this cell, or "" to let the game decide.
+static func culture_at(data: Dictionary, cell: Vector2, size: Vector2i) -> String:
+	for area: Dictionary in data.get("cultures", []):
+		if Geometry2D.is_point_in_polygon(cell, _line(data, area.polygon, size)):
+			return area.culture
+	return data.get("culture", "")
 
 # The settings the world generator expects, in place of a map type.
 static func settings(data: Dictionary) -> Dictionary:
@@ -251,7 +266,7 @@ static func build(world: WorldGenerator) -> void:
 	var from_coast := _distance(water_mask, size, 40)  # for land
 	var from_land := _distance(land, size, 40)         # for sea
 
-	var metres := _planned_metres(data, size, km)
+	var metres := _planned_metres(data, size, km, world._noise(0.02, 4))
 	var rough := world._noise(0.02, 5)
 	var bumps := world._noise(0.045, 3)
 	var sea_floor := world._noise(0.01, 3)
@@ -305,7 +320,8 @@ static func build(world: WorldGenerator) -> void:
 			world._paint_stream(world._index(path[k]), world._index(path[k + 1]), width, width > 1)
 
 # Heights in metres as drawn in the file, before the ground is roughened.
-static func _planned_metres(data: Dictionary, size: Vector2i, km: float) -> PackedFloat32Array:
+static func _planned_metres(data: Dictionary, size: Vector2i, km: float,
+		edges: FastNoiseLite) -> PackedFloat32Array:
 	var grid := size / SMALL + Vector2i.ONE
 	var out := PackedFloat32Array()
 	out.resize(grid.x * grid.y)
@@ -328,7 +344,7 @@ static func _planned_metres(data: Dictionary, size: Vector2i, km: float) -> Pack
 				if j >= 0 and j < out.size():
 					out[j] = image.get_pixel(x, y).r
 	for area: Dictionary in data.get("highlands", []):
-		var poly := _line(data, area.polygon, size)
+		var poly := _ragged(_line(data, area.polygon, size), true, edges, 25.0)
 		for k in poly.size():
 			poly[k] /= SMALL
 		_fill(poly, grid, func(first: int, end: int) -> void:
@@ -380,10 +396,10 @@ static func _climate(world: WorldGenerator) -> void:
 # Forests, marshes and so on that the file places itself.
 static func paint_regions(world: WorldGenerator, tiles: PackedByteArray) -> PackedByteArray:
 	var data: Dictionary = world.settings.custom
-	var noise := world._noise(0.08, 3)
+	var noise := world._noise(0.025, 4)
 	var out := tiles.duplicate()
 	for region: Dictionary in data.get("regions", []):
-		var poly := _ragged(_line(data, region.polygon, world.size), true, noise, 8.0)
+		var poly := _ragged(_line(data, region.polygon, world.size), true, noise, 30.0)
 		var id: int = REGIONS[region.type]
 		_fill(poly, world.size, func(first: int, end: int) -> void:
 			for i in range(first, end):
