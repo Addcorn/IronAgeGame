@@ -54,7 +54,7 @@ static func check(data: Variant) -> PackedStringArray:
 			bad.append('"bounds" needs numbers west < east and south < north')
 			return bad
 		box = [b.west, b.south, b.east, b.north]
-	for key in ["land", "highlands", "ridges", "peaks", "rivers", "lakes", "regions", "cultures", "settlements"]:
+	for key in ["land", "highlands", "ridges", "peaks", "rivers", "lakes", "regions", "cultures", "settlements", "deposits", "no_random"]:
 		if not data.get(key, []) is Array:
 			bad.append('"%s" must be a list' % key)
 			return bad
@@ -81,6 +81,19 @@ static func check(data: Variant) -> PackedStringArray:
 				bad.append(label + ': "size" must be small, medium or large')
 			if key == "regions" and not REGIONS.has(item.get("type")):
 				bad.append(label + ': "type" must be one of ' + ", ".join(PackedStringArray(REGIONS.keys())))
+	var materials := ", ".join(PackedStringArray(Deposits.FILE_NAMES.keys()))
+	for n in data.get("deposits", []).size():
+		var d: Variant = data.deposits[n]
+		if not (d is Dictionary and Deposits.FILE_NAMES.has(d.get("type")) and _point(d.get("at"), box)):
+			bad.append('deposits %d needs "at" inside the map and a "type" from: %s' % [n + 1, materials])
+			continue
+		if not d.get("richness", "good") in ["poor", "good", "rich"]:
+			bad.append('deposits %d: "richness" must be poor, good or rich' % (n + 1))
+		if not _number(d.get("radius_km", 1.0)):
+			bad.append('deposits %d: "radius_km" must be a number' % (n + 1))
+	for name: Variant in data.get("no_random", []):
+		if not Deposits.FILE_NAMES.has(name):
+			bad.append('"no_random" may only list: ' + materials)
 	if data.has("culture") and not data.culture in Pop.CULTURES:
 		bad.append('"culture" must be one of ' + ", ".join(PackedStringArray(Pop.CULTURES)))
 	for n in data.get("cultures", []).size():
@@ -405,7 +418,8 @@ static func paint_regions(world: WorldGenerator, tiles: PackedByteArray) -> Pack
 			for i in range(first, end):
 				var here := out[i]
 				if here > TerrainData.BEACH and here != TerrainData.RIVER and here != TerrainData.LAKE \
-						and here != TerrainData.HILLS and here != TerrainData.SNOW_PEAK:
+						and here != TerrainData.HILLS and here != TerrainData.SNOW_PEAK \
+						and here != TerrainData.WOODED_HILLS and here != TerrainData.CLIFF:
 					out[i] = id)
 	return out
 

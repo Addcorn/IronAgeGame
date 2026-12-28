@@ -66,5 +66,13 @@
     {"name": "Ginnerup", "at": [10.55, 56.45], "population": 300, "culture": "Germanic"},
     {"name": "Vendsyssel", "at": [10.05, 57.3], "population": 350, "culture": "Germanic"},
     {"name": "Thy", "at": [8.55, 56.95], "population": 350, "culture": "Germanic"}
+  ],
+  "no_random": ["gold", "silver", "copper", "tin", "marble", "rock_salt", "grapes", "salt_pans"],
+  "deposits": [
+    {"type": "iron", "at": [8.75, 55.95], "radius_km": 6, "richness": "good", "note": "Bog iron of west Jutland"},
+    {"type": "iron", "at": [9.1, 56.55], "radius_km": 4, "richness": "good", "note": "Bog iron of Himmerland"},
+    {"type": "shellfish", "at": [9.2, 56.9], "radius_km": 5, "richness": "rich", "note": "Limfjord oysters"},
+    {"type": "fish", "at": [12.65, 55.95], "radius_km": 6, "richness": "rich", "note": "Herring in the Sound"},
+    {"type": "brine", "at": [11.0, 57.27], "radius_km": 3, "richness": "poor", "note": "Boiled sea water on Laeso"}
   ]
 }

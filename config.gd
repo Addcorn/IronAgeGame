@@ -136,6 +136,11 @@ const ROAD_EFFORT := 0.7    # a road makes the ground this much easier
 # get half the barge reach of large towns and cities.
 const RIVER_EFFORT := [ROAD_EFFORT, ROAD_EFFORT, 0.4, 0.4, 0.2, 0.2, 0.2, 0.2]
 const LAKE_EFFORT := 0.25
+# Effort over the open sea by settlement type (0 = they don't put to sea).
+const LAND_TRADE_KM := 45.0      # furthest overland trading partner
+const LAND_TRADE_PARTNERS := 3   # each town seeks out this many
+const SEA_ROUTES_SHOWN := 3      # nearest ports drawn for each
+const SEA_EFFORT := [0.0, 0.0, 0.85, 0.75, 0.65, 0.55, 0.55, 0.55]
 const LOADING_KM := 1.0     # effort to load a barge (half as much to unload)
 const SLOPE_EFFORT := 8.0    # extra effort for climbing
 
@@ -143,7 +148,8 @@ const SLOPE_EFFORT := 8.0    # extra effort for climbing
 # cells of 100 m.
 const WATERSIDE_CELLS := 2
 const RIVER_SHARE := 0.6   # the rest of them go on the coast
-const MIN_ISLAND_CELLS := 1500  # smallest island settled (15 km2)
+const MIN_ISLAND_CELLS := 500   # smallest island settled (5 km2)
+const BIG_ISLAND_CELLS := 4000  # these get a second, smaller place too
 
 # Settlements. The total population is kept under this limit.
 const POPULATION_CAP := 1000000

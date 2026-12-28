@@ -10,6 +10,7 @@ const EFFORT := {
 	TerrainData.BEACH: 1.3, TerrainData.DESERT: 1.4, TerrainData.TUNDRA: 1.5,
 	TerrainData.DENSE_FOREST: 2.2, TerrainData.TAIGA: 2.2, TerrainData.RAINFOREST: 2.6,
 	TerrainData.HILLS: 4.0,
+	TerrainData.WOODED_HILLS: 4.5, TerrainData.SCRUB: 1.3, TerrainData.MOUNTAIN_PASTURE: 2.0,
 }
 const STEPS := 4  # queue buckets per unit of effort
 

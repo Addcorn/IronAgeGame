@@ -9,11 +9,13 @@ var game: TerrainGame
 var _minimap := Control.new()
 var top_bar := TopBar.new()
 var screens := Screens.new()
+var page := DetailPage.new()  # full page on a city, house or person
 var _hover := PanelContainer.new()  # under the minimap
 var _hover_text := Label.new()
 var _markers := Control.new()     # settlement names over the main view
 var _world_marks := Control.new() # settlement names over the world map
 var _list := PanelContainer.new()
+var _legend := PanelContainer.new()  # the raw materials key
 var panel := SettlementPanel.new()
 var _backdrop := ColorRect.new()  # behind the world map
 var _list_text := Label.new()
@@ -36,12 +38,16 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	world_map.offset_top = TopBar.HEIGHT
 	_make_minimap()
 	_make_hover()
+	_make_legend()
 	_make_settlement_ui()
 	add_child(panel)
-	panel.setup(game.manager, game.influence, game.diplomacy)
+	panel.setup(game.manager, game.influence, game.diplomacy, game.world.deposits)
 	panel.name_clicked.connect(game.focus_on)
 	add_child(screens)  # over the map and panels, under the bar
 	screens.setup(game)
+	add_child(page)  # over the screens too
+	page.setup(game)
+	screens.subject_pressed.connect(show_page)
 	add_child(top_bar)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.custom_minimum_size.y = TopBar.HEIGHT
@@ -60,18 +66,35 @@ func settlement_at_screen(point: Vector2) -> Settlement:
 			return hits[i][1]
 	return null
 
-func toggle_screen(screen: int) -> void:
+func show_page(subject: Variant) -> void:
 	_list.visible = false
 	panel.hide()
+	game.advisor.hide()
+	page.close()
+	page.open(subject)
+
+# True while a full page is hiding the map.
+func covered() -> bool:
+	return page.visible or screens.current >= 0
+
+func toggle_screen(screen: int) -> void:
+	page.close()
+	_list.visible = false
+	panel.hide()
+	game.advisor.hide()
 	screens.toggle(screen)
 	top_bar.mark(screens.current)
 
 func toggle_world_map() -> void:
 	screens.close()
+	page.close()
+	game.advisor.hide()
 	world_map.visible = not world_map.visible
 
 func toggle_list() -> void:
 	screens.close()
+	page.close()
+	game.advisor.hide()
 	_list.visible = not _list.visible
 	if _list.visible:
 		_fill_list()
@@ -79,14 +102,19 @@ func toggle_list() -> void:
 
 func show_settlement(s: Settlement) -> void:
 	screens.close()
+	page.close()
+	game.advisor.hide()
 	_list.visible = false
 	panel.open(s)
 
 # Called every frame.
 func refresh() -> void:
-	_backdrop.visible = world_map.visible
-	_minimap.visible = not world_map.visible and screens.current < 0
+	_backdrop.visible = world_map.visible or page.visible  # a page hides the map
+	_minimap.visible = not world_map.visible and not covered()
 	_markers.visible = not world_map.visible
+	_legend.visible = game.renderer.mode == 7 and not covered() \
+		and not panel.visible and not _list.visible \
+		and not game.advisor.visible
 	_update_info()
 
 # Called when the camera or unit has moved.
@@ -195,6 +223,8 @@ func _draw_world_marks() -> void:
 	for s in game.settlements:
 		var at := corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
 		# The zone map also names every vassal, however small.
+		if game.renderer.mode >= 7 and s.type < 3:
+			continue  # small places would hide the materials and routes
 		var named := s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
 
@@ -208,6 +238,32 @@ func _make_hover() -> void:
 	_hover.offset_right = -10.0
 	_hover.offset_left = -10.0
 	_hover.offset_top = TopBar.HEIGHT + Config.MINIMAP_SIZE + 20.0
+
+# Bottom left, above the toolbar, while the raw materials map is showing.
+func _make_legend() -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	for what in range(1, Deposits.KINDS.size()):
+		var row := HBoxContainer.new()
+		var swatch := ColorRect.new()
+		swatch.color = Color(Deposits.KINDS[what][1])
+		swatch.custom_minimum_size = Vector2(12, 12)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(swatch)
+		var label := Label.new()
+		label.text = Deposits.KINDS[what][0]
+		label.add_theme_font_size_override("font_size", 13)
+		row.add_child(label)
+		grid.add_child(row)
+	_legend.add_child(grid)
+	_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_legend)
+	_legend.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_legend.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_legend.offset_left = 10.0
+	_legend.offset_top = -80.0
+	_legend.offset_bottom = -80.0
 
 # Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
@@ -230,10 +286,14 @@ func _update_info() -> void:
 		var cost := str(terrain.move_cost) if terrain.passable else "blocked"
 		var km := Vector2(game.hovered - game.unit.pos).length() * Config.TILE_METRES / 1000.0
 		lines.append("Tile %d, %d   %.2f km from your unit" % [game.hovered.x, game.hovered.y, km])
+		lines.append(TerrainData.NAMES[game.map.get_terrain(game.hovered)])
 		lines.append("height %.2f  temp %.2f  moisture %.2f  cost %s" % [
 			game.world.elevation[i], game.world.temperature[i], game.world.moisture[i], cost])
 		var rich := game.world.fertility[i] / 100.0
 		lines.append("fertility %.2f (%s)" % [rich, Fertility.describe(rich)] if rich > 0.0 else "nothing grows here")
+		var material := game.world.deposits.describe(game.hovered / Config.DETAIL)
+		if material != "":
+			lines.append(material)
 		if game.renderer.mode == 5:
 			var centre := game.influence.centre_at(game.hovered, game.settlements)
 			lines.append("Zone of " + (centre.full_name() if centre != null else "no one"))
@@ -242,5 +302,5 @@ func _update_info() -> void:
 			lines.append("%s: %s, population %s" % [town.full_name(), town.type_name(),
 				Settlement.commas(town.population)])
 	_hover_text.text = "\n".join(lines)
-	_hover.visible = not world_map.visible and screens.current < 0
+	_hover.visible = not world_map.visible and not covered()
 	_hover.reset_size()

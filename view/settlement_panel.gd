@@ -10,6 +10,8 @@ var _influence: Influence
 var _title := Label.new()
 var _subtitle := Label.new()
 var _diplomacy: Diplomacy
+var _deposits: Deposits
+var _near := {}  # settlement -> the materials within reach, worked out once
 var _diplomacy_week := 0
 var _bond := VBoxContainer.new()   # a vassal's loyalty
 var _bond_text := Label.new()
@@ -18,7 +20,8 @@ var _body := RichTextLabel.new()   # these two can hold clickable names
 var _needs := RichTextLabel.new()  # second column
 var _people := Label.new()  # third column
 
-func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomacy) -> void:
+func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomacy, deposits: Deposits) -> void:
+	_deposits = deposits
 	_diplomacy = diplomacy
 	_manager = manager
 	_influence = influence
@@ -72,6 +75,20 @@ func open(s: Settlement) -> void:
 	_shown = s
 	_refresh()
 	show()
+
+# The raw materials a settlement could work, a few to a line.
+func _materials(s: Settlement) -> String:
+	if not _near.has(s):
+		var found := _deposits.nearby(s.pos / Config.DETAIL)
+		var names := PackedStringArray()
+		for what in range(Deposits.KINDS.size() - 1, 0, -1):  # the precious first
+			if found.has(what):
+				names.append("%s (%s)" % [Deposits.KINDS[what][0], Deposits.RICHNESS[found[what][1]]])
+		var rows := PackedStringArray()
+		for k in range(0, names.size(), 2):
+			rows.append(", ".join(names.slice(k, k + 2)))
+		_near[s] = "Nothing of note" if rows.is_empty() else "\n".join(rows)
+	return _near[s]
 
 # A settlement's name written as a link.
 func _link(s: Settlement) -> String:
@@ -131,6 +148,9 @@ func _refresh() -> void:
 		"Population: " + Settlement.commas(s.population),
 		"Farmland: %s hectares" % Settlement.commas(s.farmland_hectares),
 		"Fertility: %.2f (%s)" % [s.fertility, Fertility.describe(s.fertility)],
+		"",
+		_head("Within %d km" % (Deposits.REACH / 10)),
+		_materials(s),
 		"",
 		_head("Religion"),
 		"%s %s" % [faith[0], faith[1].to_lower()],

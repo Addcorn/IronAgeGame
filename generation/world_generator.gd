@@ -12,6 +12,7 @@ var navigable := PackedByteArray()  # 1 where a river is wide enough for barges
 var hills := PackedByteArray()  # 1 where the ground is hilly
 var settings: Dictionary  # the chosen map type (see map_types.gd)
 var fertility := PackedByteArray()  # hundredths (see fertility.gd)
+var deposits := Deposits.new()      # raw materials
 var _carve := PackedFloat32Array()
 
 # Give custom (the contents of a map file) to build that instead of a map type.
@@ -30,20 +31,34 @@ func generate() -> PackedByteArray:
 		for i in Config.SMOOTHING_PASSES:
 			drawn = _smooth(drawn)
 		return CustomMap.paint_regions(self, drawn)
+	var mark := Time.get_ticks_usec()
 	_make_elevation()   # steps 1 and 2
+	mark = _lap("coast and height", mark)
 	_raise_ranges()
+	mark = _lap("mountain ranges", mark)
 	_raise_hills()
+	mark = _lap("hills", mark)
 	water.resize(size.x * size.y)
 	river_barrier.resize(size.x * size.y)
 	navigable.resize(size.x * size.y)
 	_drain_enclosed_basins()
+	mark = _lap("inland basins", mark)
 	_make_climate()     # step 3
+	mark = _lap("climate", mark)
 	_flow_water()       # step 5 (before biomes, so riverbanks get wetter)
 	_add_rivers()
+	mark = _lap("rivers and lakes", mark)
 	var tiles := _assign_biomes()  # step 4
+	mark = _lap("biomes", mark)
 	for i in Config.SMOOTHING_PASSES:     # step 6
 		tiles = _smooth(tiles)
+	_lap("smoothing", mark)
 	return tiles
+
+func _lap(what: String, since: int) -> int:
+	var now := Time.get_ticks_usec()
+	GameLog.write("LOAD", "  %-32s %6.2f s" % [what, (now - since) / 1000000.0])
+	return now
 
 func _noise(frequency: float, octaves: int) -> FastNoiseLite:
 	var n := FastNoiseLite.new()
@@ -259,21 +274,40 @@ func _drain_enclosed_basins() -> void:
 	var sea := PackedByteArray()
 	sea.resize(elevation.size())
 	var queue := PackedInt32Array()
-	for i in elevation.size():
-		var x := i % size.x
-		var y := i / size.x
-		if (x == 0 or y == 0 or x == size.x - 1 or y == size.y - 1) and elevation[i] < 0.3:
+	var w := size.x
+	var count := elevation.size()
+	var edges := PackedInt32Array()
+	for x in w:
+		edges.append(x)
+		edges.append(count - w + x)
+	for y in size.y:
+		edges.append(y * w)
+		edges.append(y * w + w - 1)
+	for i in edges:
+		if not sea[i] and elevation[i] < 0.3:
 			sea[i] = 1
 			queue.append(i)
 	var head := 0
 	while head < queue.size():
 		var i := queue[head]
 		head += 1
-		var x := i % size.x
-		for n in [i - 1 if x > 0 else -1, i + 1 if x < size.x - 1 else -1, i - size.x, i + size.x]:
-			if n >= 0 and n < elevation.size() and not sea[n] and elevation[n] < 0.3:
-				sea[n] = 1
-				queue.append(n)
+		var x := i % w
+		var n := i - 1
+		if x > 0 and not sea[n] and elevation[n] < 0.3:
+			sea[n] = 1
+			queue.append(n)
+		n = i + 1
+		if x < w - 1 and not sea[n] and elevation[n] < 0.3:
+			sea[n] = 1
+			queue.append(n)
+		n = i - w
+		if n >= 0 and not sea[n] and elevation[n] < 0.3:
+			sea[n] = 1
+			queue.append(n)
+		n = i + w
+		if n < count and not sea[n] and elevation[n] < 0.3:
+			sea[n] = 1
+			queue.append(n)
 	for i in elevation.size():
 		if elevation[i] < 0.3 and not sea[i]:
 			elevation[i] = 0.33
@@ -453,6 +487,8 @@ func _assign_biomes() -> PackedByteArray:
 		[TerrainData.DESERT, TerrainData.SAVANNA, TerrainData.RAINFOREST],
 	]
 	var pools := _noise(0.06, 2)  # patches of standing water in swamps
+	var scrub := _noise(0.02, 3)   # patches of maquis
+	var marsh := _noise(0.015, 2)  # stretches of marshy shore
 	var tiles := PackedByteArray()
 	tiles.resize(size.x * size.y)
 	for i in tiles.size():
@@ -461,10 +497,14 @@ func _assign_biomes() -> PackedByteArray:
 		if e < 0.24: id = TerrainData.DEEP_WATER
 		elif e < 0.3: id = TerrainData.SHALLOW_WATER
 		elif water[i] != 0: id = water[i]
-		elif e < 0.32 and _by_sea(i): id = TerrainData.BEACH
+		elif e < 0.325 and _by_sea(i):
+			id = TerrainData.SALT_MARSH if marsh.get_noise_2d(i % size.x, i / size.x) > 0.3 else TerrainData.BEACH
+		elif e > 0.34 and e <= 0.87 and _sea_beside(i): id = TerrainData.CLIFF
 		elif e > 0.87: id = TerrainData.SNOW_PEAK
 		elif e > 0.8: id = TerrainData.ROCK
-		elif hills[i]: id = TerrainData.HILLS
+		elif hills[i]:
+			id = TerrainData.WOODED_HILLS if moisture[i] > 0.52 else TerrainData.HILLS
+		elif e > 0.72 and temperature[i] < 0.65: id = TerrainData.MOUNTAIN_PASTURE
 		else:
 			var t := temperature[i]
 			var m := moisture[i]
@@ -473,12 +513,24 @@ func _assign_biomes() -> PackedByteArray:
 			id = matrix[row][col]
 			if id == TerrainData.DESERT and m > Config.DESERT_MOISTURE:
 				id = TerrainData.SAVANNA  # dry scrub rather than bare sand
+			# Warm, dryish country grows thorny evergreen scrub in places.
+			if t >= 0.45 and m < 0.55 and id != TerrainData.DESERT \
+					and scrub.get_noise_2d(i % size.x, i / size.x) > 0.12:
+				id = TerrainData.SCRUB
 			if e < Config.SWAMP_MAX_HEIGHT and m > Config.SWAMP_MIN_MOISTURE and t >= 0.35 \
 					and not settings.has("custom"):
 				var pool := pools.get_noise_2d(i % size.x, i / size.x)
 				id = TerrainData.BOG_WATER if pool > 0.25 else TerrainData.SWAMP
 		tiles[i] = id
 	return tiles
+
+# Sea within a couple of cells: high ground there drops straight into it.
+func _sea_beside(i: int) -> bool:
+	for offset in [-2, 2, -2 * size.x, 2 * size.x]:
+		var j: int = i + offset
+		if j >= 0 and j < elevation.size() and elevation[j] < 0.3:
+			return true
+	return false
 
 func _by_sea(i: int) -> bool:
 	for offset in [-4, 4, -4 * size.x, 4 * size.x]:

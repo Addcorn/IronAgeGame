@@ -20,12 +20,15 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | M | World map |
 | L | List of settlements |
 | F | Your family's screen |
-| 1 to 7 | Map modes (6 is zones of influence, 7 is fertility) |
+| 1 to 9 | Map modes (6 is zones of influence, 7 is fertility, 8 is raw materials, 9 is trade routes) |
+| Click a settlement | Full page with its picture, people, houses, ties and trade |
+| Ctrl + click | Small panel over the map (on its buildings, your unit also walks there) |
 | Space | Pause or resume time |
 | + and - | Faster or slower |
 | F5 / F9 | Save / load |
 | F10 | Back to the start screen |
-| P | Performance test |
+| P | Performance test (frame rate) |
+| U | Unit test (many units moving at once) |
 | Esc | Close the screen or panel, then quit |
 
 The bar along the top opens five screens: Family, City, Holdings, Finances and Diplomacy. Holdings and Finances are empty for now.
@@ -38,6 +41,7 @@ Run from the editor, the game writes to the `logs/` folder (not kept in Git), ho
 
 - `session_...log`: your PC's details, loading times, the frame rate every 10 seconds, stutters, weekly update times, saves, news and any errors.
 - `performance_...log`: made by the performance test (**P**, or the button on the bottom bar). It takes about a minute: it moves the camera through a set of views, with V-Sync off, and records the frame rate of each. Weeks pass during the test, so load your save afterwards if that matters.
+- `units_...log`: made by the unit test (**U**). It sends 1 to 100 units between settlements, orders 20 at once, then moves crowds of 500 and 2000. It reports frame rate, how long an order holds the game up and how long units wait before setting off. It takes a few minutes.
 
 ## How the world works
 
@@ -52,6 +56,16 @@ Run from the editor, the game writes to the `logs/` folder (not kept in Git), ho
 
 The numbers behind all this are in `config.gd`. World types are in `generation/map_types.gd`.
 
+Raw materials (map mode 8): salt three ways (rock salt in the hills, sea-salt pans on warm, dry, low shores, and brine boiled on cool shores or inland); timber in the forests; fish in rivers, lakes and coastal waters; shellfish in warm shallows; grapes, iron, copper, tin, silver, gold, marble and building stone in the hills and mountains. Gold also turns up in upland streams. Tin, silver, marble and gold come in only a few districts. Each settlement's panel lists what lies within 5 km. Nothing is mined or harvested yet. Map files can list historical deposits (see `maps/MAP_GUIDE.md`), and the five real-world maps do; their positions are approximate. The amounts and patch sizes are in `generation/deposits.gd`.
+
+Advisor (**I**): suggests up to three aims for your city, such as a colony at a particular harbour. "Built-in advice" uses plain rules offline. "Copy request" and "Paste reply" let you use any Claude chat. "Ask Claude" calls the API directly and works only if the `ANTHROPIC_API_KEY` environment variable is set; each question is billed to that key. Nothing acts on the aims yet: that needs the computer-run cities' own AI. The instructions Claude follows are in `advisor/ADVISOR_GUIDE.md`.
+
+Trade routes (map mode 9): orange roads between neighbouring towns, blue dashes for shipping, tan for carts within a zone. A zone short of food buys from its road and sea partners.
+
+Zones of influence now cross the sea by ship, and ground walled in by one power (a centre, its overlord and vassals) is filled in.
+
+On the Family screen and city pages, houses and family members are links to their own pages. The pictures are placeholders drawn by `view/placeholder_art.gd`.
+
 ## Layout
 
 | Folder | Contents |
@@ -62,5 +76,5 @@ The numbers behind all this are in `config.gd`. World types are in `generation/m
 | `maps/` | Map files, and MAP_GUIDE.md on how to make them |
 | `tools/` | check_map.gd checks a map file |
 | `family/` | People and households |
-| `movement/` | Paths on land and sea |
+| `movement/` | Paths on land and sea. Long trips go from settlement to settlement (`router.gd`): only the leg just ahead is planned, on other threads, and each leg is remembered |
 | `view/` | Drawing and interface |

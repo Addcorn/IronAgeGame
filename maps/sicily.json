@@ -68,5 +68,16 @@
     {"name": "Solus", "at": [13.53, 38.09], "population": 5000, "culture": "Phoenician"},
     {"name": "Motya", "at": [12.47, 37.87], "population": 12000, "culture": "Phoenician"},
     {"name": "Lipara", "at": [14.955, 38.465], "population": 5000, "culture": "Hellenic"}
+  ],
+  "no_random": ["gold", "tin", "marble"],
+  "deposits": [
+    {"type": "salt_pans", "at": [12.5, 37.89], "radius_km": 3, "richness": "rich", "note": "Motya and Drepana salt pans"},
+    {"type": "rock_salt", "at": [13.53, 37.4], "radius_km": 2, "richness": "good", "note": "Salt of Akragas"},
+    {"type": "rock_salt", "at": [14.09, 37.79], "radius_km": 2, "richness": "good", "note": "Madonie rock salt"},
+    {"type": "fish", "at": [12.33, 37.95], "radius_km": 6, "richness": "rich", "note": "Tuna grounds off the Egadi"},
+    {"type": "stone", "at": [15.28, 37.085], "radius_km": 2, "richness": "rich", "note": "Quarries of Syracuse"},
+    {"type": "copper", "at": [15.36, 38.04], "radius_km": 2, "richness": "poor", "note": "Peloritan ores"},
+    {"type": "silver", "at": [15.33, 38.0], "radius_km": 1.5, "richness": "poor", "note": "Peloritan ores"},
+    {"type": "grapes", "at": [15.1, 37.68], "radius_km": 4, "richness": "rich", "note": "Slopes of Etna"}
   ]
 }

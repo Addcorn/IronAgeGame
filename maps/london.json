@@ -58,5 +58,12 @@
     {"name": "Brentford", "at": [-0.3, 51.485], "population": 500, "culture": "Celtic"},
     {"name": "Southwark Eyots", "at": [-0.085, 51.5], "population": 250, "culture": "Celtic"},
     {"name": "Mucking", "at": [0.42, 51.5], "population": 450, "culture": "Celtic"}
+  ],
+  "no_random": ["gold", "silver", "copper", "tin", "marble", "rock_salt", "grapes", "salt_pans"],
+  "deposits": [
+    {"type": "brine", "at": [0.43, 51.49], "radius_km": 3, "richness": "rich", "note": "Thames estuary salt boiling"},
+    {"type": "iron", "at": [0.2, 51.12], "radius_km": 4, "richness": "rich", "note": "Wealden iron"},
+    {"type": "stone", "at": [0.45, 51.27], "radius_km": 3, "richness": "good", "note": "Kentish ragstone"},
+    {"type": "shellfish", "at": [0.5, 51.49], "radius_km": 4, "richness": "good", "note": "Estuary oysters"}
   ]
 }

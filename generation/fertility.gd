@@ -9,7 +9,9 @@ const GROUND := {
 	TerrainData.GRASSLAND: 1.1, TerrainData.PLAINS: 1.05, TerrainData.SAVANNA: 0.85,
 	TerrainData.DENSE_FOREST: 0.95, TerrainData.RAINFOREST: 0.8, TerrainData.HILLS: 0.65,
 	TerrainData.TAIGA: 0.6, TerrainData.SWAMP: 0.5, TerrainData.BEACH: 0.4,
-	TerrainData.TUNDRA: 0.4, TerrainData.DESERT: 0.25, TerrainData.ROCK: 0.1,
+	TerrainData.TUNDRA: 0.4, TerrainData.WOODED_HILLS: 0.65, TerrainData.SCRUB: 0.7,
+	TerrainData.MOUNTAIN_PASTURE: 0.5, TerrainData.SALT_MARSH: 0.35, TerrainData.CLIFF: 0.15,
+	TerrainData.DESERT: 0.25, TerrainData.ROCK: 0.1,
 }
 
 static func survey(world: WorldGenerator, tiles: PackedByteArray) -> PackedByteArray:

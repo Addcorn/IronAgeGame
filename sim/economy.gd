@@ -5,6 +5,7 @@ extends RefCounted
 
 var short_count := 0      # settlements that went hungry last week
 var sea_lanes: SeaLanes
+var network: TradeNetwork
 var _manager: SettlementManager
 var _list: Array[Settlement]
 var _seed: int
@@ -34,6 +35,7 @@ func tick(week: int) -> void:
 		s.produced = crop + herds
 		s.food += s.produced
 	_trade_over_land()
+	_trade_between_towns()
 	_trade_by_sea()
 	_eat_and_grow()
 
@@ -99,6 +101,34 @@ func _trade_over_land() -> void:
 				var taken := sent * give / spare
 				s.food -= taken
 				s.traded -= taken
+
+# A zone that is still short buys from a neighbouring town's zone by road.
+func _trade_between_towns() -> void:
+	if network == null:
+		return
+	var groups := trade_groups()
+	for link: Array in network.land:
+		for way: Array in [[link[0], link[1]], [link[1], link[0]]]:
+			if not groups.has(way[0]) or not groups.has(way[1]):
+				continue
+			var wanted := 0.0
+			var spare := 0.0
+			for s: Settlement in groups[way[0]]:
+				wanted += _wanted(s)
+			for s: Settlement in groups[way[1]]:
+				spare += maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0)
+			var sent := minf(wanted, spare)
+			if sent <= 0.001:
+				continue
+			for s: Settlement in groups[way[1]]:
+				var taken := sent * maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0) / spare
+				s.food -= taken
+				s.traded -= taken
+			var arrives := sent * (1.0 - minf(link[2] * Config.CART_LOSS_PER_KM, 0.6))
+			for s: Settlement in groups[way[0]]:
+				var share := arrives * _wanted(s) / wanted
+				s.food += share
+				s.traded += share
 
 # Coastal zones that are still short buy from other coasts, islands included.
 func _trade_by_sea() -> void:

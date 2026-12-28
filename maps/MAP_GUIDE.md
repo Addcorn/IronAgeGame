@@ -91,6 +91,8 @@ Required: `format`, `name`, `land`. Everything else may be left out.
 | `settlements` | See below. |
 | `culture` | Who lives here. Applies to the places the game adds itself. |
 | `cultures` | Regions that differ: `polygon` and `culture`. Checked in order, ahead of `culture`. |
+| `deposits` | Historical sources of raw materials, see below. |
+| `no_random` | Kinds of material that don't occur in this region, e.g. `["tin", "gold"]`. |
 | `fill_villages` | `true` (default) adds villages, hamlets and mining outposts around the listed places. |
 
 ### Settlements
@@ -116,6 +118,33 @@ name of another settlement on the map).
   outline along the edges and set `coast_roughness` to 0.
 - A region smaller than 158 km is enlarged to fill the map.
 - Where the period had no towns, list the known villages with small populations.
+
+### Raw materials
+
+The game scatters materials by terrain and chance. For a real place, list the
+known ancient sources instead:
+
+```json
+"no_random": ["tin", "gold"],
+"deposits": [
+  {"type": "silver", "at": [20.5, 37.6], "radius_km": 3, "richness": "rich", "note": "Old mines"}
+]
+```
+
+`type` is one of `timber`, `fish`, `shellfish`, `grapes`, `stone`, `marble`,
+`iron`, `copper`, `tin`, `silver`, `gold`, `rock_salt`, `salt_pans` (sun-dried
+sea salt, warm shores) or `brine` (salt boiled from springs or sea water).
+`radius_km` defaults to 1 (never under 500 m on the map), `richness` to
+`good`. `note` is for readers only.
+
+- `marble`, `copper`, `tin`, `silver`, `gold`, `rock_salt` and `salt_pans` are
+  **only** where you list them, if you list any. Other kinds are scattered by
+  chance as well as your sites. Nothing in `no_random` is scattered.
+- A site is put on land (fish and shellfish in water) near `at`, whatever the
+  terrain.
+- Timber and fish also appear in every forest, river and lake.
+- List only sources you have reason to believe were known by the map's date,
+  and tell the user which are uncertain.
 
 ## Height in the game
 

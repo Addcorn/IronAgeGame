@@ -9,7 +9,8 @@ const VARIANTS := 8
 const FIELDS := ["cfae4a", "8fae45", "9a7448", "a9a262"]
 
 static func has_relief(id: int) -> bool:
-	return id == TerrainData.HILLS or id == TerrainData.ROCK or id == TerrainData.SNOW_PEAK
+	return id == TerrainData.HILLS or id == TerrainData.ROCK or id == TerrainData.SNOW_PEAK \
+		or id == TerrainData.WOODED_HILLS or id == TerrainData.MOUNTAIN_PASTURE or id == TerrainData.CLIFF
 
 static func shaded(colour: Color, shade: int) -> Color:
 	var light := (shade - Config.SHADES / 2) * 0.11
@@ -59,6 +60,28 @@ static func _paint_relief(image: Image, t: TerrainType, rng: RandomNumberGenerat
 				var v := speckle[(py / 4) * 8 + px / 4]
 				var dab := colour.lightened(v) if v > 0.0 else colour.darkened(-v)
 				image.fill_rect(Rect2i(t.atlas_coords.x * Config.TILE + px, shade * Config.TILE + py, 4, 4), dab)
+		_decorate_relief(image, t.atlas_coords.x, shade, colour)
+
+# What grows or shows on top of the slope.
+static func _decorate_relief(image: Image, id: int, shade: int, colour: Color) -> void:
+	if id != TerrainData.WOODED_HILLS and id != TerrainData.MOUNTAIN_PASTURE and id != TerrainData.CLIFF:
+		return
+	var tile := Image.create_empty(Config.TILE, Config.TILE, false, Image.FORMAT_RGBA8)
+	var where := Rect2i(Vector2i(id, shade) * Config.TILE, Vector2i(Config.TILE, Config.TILE))
+	tile.blit_rect(image, where, Vector2i.ZERO)
+	if id == TerrainData.WOODED_HILLS:
+		for at: Vector2i in [Vector2i(8, 9), Vector2i(22, 6), Vector2i(17, 18), Vector2i(7, 24), Vector2i(25, 24)]:
+			_tree(tile, at, 5, shaded(Color("39602f"), shade))
+	elif id == TerrainData.MOUNTAIN_PASTURE:
+		for at: Vector2i in [Vector2i(6, 8), Vector2i(19, 13), Vector2i(10, 22), Vector2i(25, 26)]:
+			_rect(tile, at.x, at.y - 2, 1, 4, colour.darkened(0.3))
+			_rect(tile, at.x + 2, at.y - 1, 1, 3, colour.darkened(0.3))
+		_disc(tile, Vector2i(24, 7), 2, colour.lightened(0.45))
+	else:  # ledges of pale rock
+		for y in [5, 14, 23]:
+			_rect(tile, 2, y, 20, 2, colour.lightened(0.3))
+			_rect(tile, 4, y + 2, 24, 3, colour.darkened(0.35))
+	image.blit_rect(tile, Rect2i(0, 0, Config.TILE, Config.TILE), where.position)
 
 # ---------- One flat terrain tile ----------
 
@@ -147,6 +170,15 @@ static func _paint(tile: Image, id: int, v: int, base: Color, rng: RandomNumberG
 				var at := _spot(rng, 6)
 				_rect(tile, at.x, at.y - 3, 2, 6, Color("9a9a4a"))
 				_rect(tile, at.x + 3, at.y - 1, 2, 4, Color("9a9a4a"))
+		TerrainData.SCRUB:
+			_speckle(tile, rng, Color("b8a878"), 8, 3)  # bare, stony soil
+			for i in 4 + v % 3:
+				_tree(tile, _spot(rng, 5), rng.randi_range(2, 4), Color("5d6e38").lightened(rng.randf_range(-0.08, 0.1)))
+		TerrainData.SALT_MARSH:
+			for i in 2:
+				_disc(tile, _spot(rng, 6), rng.randi_range(3, 5), Color("5b8494"))
+			_tufts(tile, rng, Color("56703c"), 5)
+			_speckle(tile, rng, Color("e8e4d0"), 6, 2)  # crusts of salt
 		TerrainData.FARMLAND:
 			var crop := v % FIELDS.size()
 			var soil := Color(FIELDS[crop])

@@ -66,5 +66,15 @@
     {"name": "Portus Syracusanus", "at": [9.27, 41.59], "population": 900, "culture": "Hellenic"},
     {"name": "Nebbio", "at": [9.3, 42.62], "population": 500, "culture": "Corsican"},
     {"name": "Calanque", "at": [8.75, 42.52], "population": 400, "culture": "Corsican"}
+  ],
+  "no_random": ["gold", "tin", "marble", "rock_salt"],
+  "deposits": [
+    {"type": "silver", "at": [8.5, 39.33], "radius_km": 5, "richness": "rich", "note": "Iglesiente lead and silver"},
+    {"type": "copper", "at": [9.22, 39.93], "radius_km": 2, "richness": "good", "note": "Funtana Raminosa"},
+    {"type": "iron", "at": [8.28, 40.7], "radius_km": 3, "richness": "good", "note": "Nurra iron"},
+    {"type": "salt_pans", "at": [9.13, 39.22], "radius_km": 3, "richness": "rich", "note": "Lagoons of Karalis"},
+    {"type": "salt_pans", "at": [8.47, 39.05], "radius_km": 2, "richness": "good", "note": "Sulcis lagoons"},
+    {"type": "shellfish", "at": [9.53, 42.11], "radius_km": 3, "richness": "rich", "note": "Oyster lagoon at Alalia"},
+    {"type": "timber", "at": [9.05, 42.25], "radius_km": 8, "richness": "rich", "note": "Corsican pine"}
   ]
 }

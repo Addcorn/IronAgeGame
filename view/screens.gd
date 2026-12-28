@@ -7,6 +7,7 @@ enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY }
 
 signal changed(screen: int)  # -1 when closed
 signal show_on_map(settlement: Settlement)
+signal subject_pressed(subject: Variant)  # a house or person was clicked
 
 var current := -1
 var _game: TerrainGame
@@ -98,27 +99,31 @@ func _section(heading: String, lines: Array) -> void:
 	UiTheme.heading(title, 19)
 	column.add_child(title)
 	column.add_child(HSeparator.new())
-	var body := Label.new()
-	body.text = "\n".join(PackedStringArray(lines))
-	column.add_child(body)
+	for line: Variant in lines:
+		if line is Array:  # [text, subject]: a link to its page
+			column.add_child(DetailPage.link(line[0], subject_pressed.emit.bind(line[1])))
+		else:
+			var body := Label.new()
+			body.text = line
+			column.add_child(body)
 	_sections.add_child(box)
 
 func _family(family: Family) -> void:
 	var week := _game.clock.week
 	_title.text = "%s of %s" % [family.title(), family.home.title]
-	_section("Heads of the house", [family.standing, "",
-		"%s, %d" % [family.head.name, family.head.age(week)],
-		"%s, %d" % [family.wife.name, family.wife.age(week)]])
+	_section("Heads of the house", [[family.title(), family], family.standing, "",
+		["%s, %d" % [family.head.name, family.head.age(week)], [family.head, family]],
+		["%s, %d" % [family.wife.name, family.wife.age(week)], [family.wife, family]]])
 	var children := []
 	for child in family.children:
 		var age := child.age(week)
-		children.append("%s, %s (%s)" % [child.name, "infant" if age < 1 else str(age),
-			"daughter" if child.female else "son"])
+		children.append(["%s, %s (%s)" % [child.name, "infant" if age < 1 else str(age),
+			"daughter" if child.female else "son"], [child, family]])
 	_section("Children", children if not children.is_empty() else ["No children"])
 	var others := []
 	for other in _game.families:
 		if other != family:
-			others.append("%s: %s" % [other.title(), other.standing.to_lower()])
+			others.append(["%s: %s" % [other.title(), other.standing.to_lower()], other])
 	_section("Other notable houses", others)
 
 func _city(city: Settlement) -> void:
@@ -146,6 +151,13 @@ func _city(city: Settlement) -> void:
 		"Luxury goods: %s crates" % Settlement.commas(city.luxury_goods),
 		"Farmland: %s hectares" % Settlement.commas(city.farmland_hectares),
 		"Field fertility: %.2f (%s)" % [city.fertility, Fertility.describe(city.fertility)]])
+	var found := _game.world.deposits.nearby(city.pos / Config.DETAIL)
+	var materials := []
+	for what in range(Deposits.KINDS.size() - 1, 0, -1):
+		if found.has(what):
+			materials.append("%s: %s, %s hectares" % [Deposits.KINDS[what][0],
+				Deposits.RICHNESS[found[what][1]], Settlement.commas(found[what][0])])
+	_section("Raw materials within %d km" % (Deposits.REACH / 10), materials)
 
 func _holdings() -> void:
 	_title.text = "Holdings"

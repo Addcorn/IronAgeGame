@@ -75,5 +75,15 @@
     {"name": "Olympia", "at": [21.63, 37.64], "population": 1500, "culture": "Hellenic"},
     {"name": "Aigina", "at": [23.44, 37.745], "population": 9000, "culture": "Hellenic"},
     {"name": "Kythera", "at": [23.0, 36.23], "population": 2500, "culture": "Hellenic"}
+  ],
+  "no_random": ["gold", "silver", "tin", "copper", "rock_salt"],
+  "deposits": [
+    {"type": "iron", "at": [22.33, 36.95], "radius_km": 3, "richness": "good", "note": "Taygetos ores"},
+    {"type": "marble", "at": [22.45, 36.45], "radius_km": 2, "richness": "good", "note": "Tainaron red marble"},
+    {"type": "marble", "at": [22.5, 37.38], "radius_km": 2, "richness": "good", "note": "Doliana marble"},
+    {"type": "stone", "at": [22.55, 36.89], "radius_km": 2, "richness": "good", "note": "Krokeai green stone"},
+    {"type": "shellfish", "at": [22.57, 36.74], "radius_km": 4, "richness": "rich", "note": "Laconian purple shell, Gytheion"},
+    {"type": "shellfish", "at": [22.98, 36.16], "radius_km": 4, "richness": "rich", "note": "Purple shell, Kythera"},
+    {"type": "grapes", "at": [22.66, 37.82], "radius_km": 3, "richness": "rich", "note": "Nemea and Phlius vineyards"}
   ]
 }

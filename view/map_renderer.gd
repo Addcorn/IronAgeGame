@@ -3,11 +3,13 @@ extends RefCounted
 # Draws the tiles near the camera, the hill shading and the map modes.
 
 # Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes"]
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
 	"one colour per centre, grey = out of reach",
-	"brown = poor, green = rich, dark = nothing grows"]
+	"brown = poor, green = rich, dark = nothing grows",
+	"colours below, brighter = richer",
+	"orange = roads between towns, blue dashes = ships, tan = carts within a zone"]
 const RAMPS := [
 	[],
 	["101820", "4f7f4a", "b09060", "ffffff"],
@@ -17,6 +19,7 @@ const RAMPS := [
 ]
 
 var mode := 0
+var network: TradeNetwork
 var influence: Influence
 var settlements: Array[Settlement]
 var overview_texture: ImageTexture  # one pixel per coarse cell
@@ -32,6 +35,13 @@ var _terrains: Array[TerrainType]
 var _chunks := {}                   # chunks currently drawn
 var _mode_textures := {}            # built the first time each mode is used
 var _detail_relief := FastNoiseLite.new()  # small gullies and spurs
+var _maker: Thread          # draws the map mode pictures ahead of time
+var _made := {}             # mode -> picture, filled in by that thread
+var _guard := Mutex.new()   # for _made
+var _stop := false
+
+# Height, temperature, moisture, movement cost and raw materials.
+const PREDRAWN := [1, 2, 3, 4, 7]
 
 # The zoomed-out picture. Needs no nodes, so it can be made on another thread.
 func prepare(map: GridMap2D, overview: GridMap2D, world: WorldGenerator,
@@ -58,6 +68,29 @@ func setup(layer: TileMapLayer, camera: Camera2D) -> void:
 	mode_layer.z_index = -1  # behind the tiles in terrain mode
 	mode_layer.texture = overview_texture
 	_layer.add_child(mode_layer)
+	# Each takes a second or so, which would freeze the game if left until the
+	# map was asked for. What they show never changes.
+	_maker = Thread.new()
+	_maker.start(_predraw)
+
+func _predraw() -> void:
+	var started := Time.get_ticks_usec()
+	for which: int in PREDRAWN:
+		if _stop:
+			return
+		var picture := _build_mode_image(which)
+		_guard.lock()
+		_made[which] = picture
+		_guard.unlock()
+	GameLog.write("LOAD", "Map mode pictures drawn in the background in %.2f s" % [
+		(Time.get_ticks_usec() - started) / 1000000.0])
+
+# Stops the background drawing, before the scene goes away.
+func finish_drawing() -> void:
+	_stop = true
+	if _maker != null and _maker.is_started():
+		_maker.wait_to_finish()
+	_maker = null
 
 # Vassals have changed: recolour the zone picture, if it has been made.
 func recolour_zones() -> void:
@@ -75,11 +108,19 @@ func land_picture() -> Image:
 func refresh_zones(zones: Influence) -> void:
 	influence = zones
 	_mode_textures.erase(5)
-	if mode == 5:
-		set_mode(5)
+	_mode_textures.erase(8)
+	if mode == 5 or mode == 8:
+		set_mode(mode)
 
 func set_mode(new_mode: int) -> Texture2D:
 	mode = new_mode
+	if mode in PREDRAWN and not _mode_textures.has(mode):
+		_guard.lock()
+		var picture: Image = _made.get(mode)
+		_guard.unlock()
+		if picture == null:  # asked for before the background drawing got to it
+			picture = _build_mode_image(mode)
+		_mode_textures[mode] = ImageTexture.create_from_image(picture)
 	if not _mode_textures.has(mode):
 		_mode_textures[mode] = _build_mode_texture(mode)
 	mode_layer.texture = _mode_textures[mode]
@@ -136,8 +177,12 @@ func _overview_colour(id: int, pos: Vector2i) -> Color:
 	var colour := _terrains[id].colour
 	var grain := 0.0
 	match id:
-		TerrainData.HILLS, TerrainData.ROCK, TerrainData.SNOW_PEAK:
+		TerrainData.HILLS, TerrainData.ROCK, TerrainData.SNOW_PEAK, TerrainData.MOUNTAIN_PASTURE, TerrainData.CLIFF:
 			return TileArt.shaded(colour, _shade_at(Vector2(pos)))
+		TerrainData.WOODED_HILLS:  # shaded, with clumps of trees
+			var clump := (TileArt.variant_at(pos) / float(TileArt.VARIANTS - 1) - 0.5) * 0.28
+			var lit := TileArt.shaded(colour, _shade_at(Vector2(pos)))
+			return lit.lightened(clump) if clump > 0.0 else lit.darkened(-clump)
 		TerrainData.DEEP_WATER:  # darker the deeper it is
 			var depth := clampf((0.3 - _world.elevation[pos.y * Config.COARSE_SIZE.x + pos.x]) / 0.3, 0.0, 1.0)
 			return colour.lightened(0.08).lerp(colour.darkened(0.3), depth)
@@ -146,13 +191,13 @@ func _overview_colour(id: int, pos: Vector2i) -> Color:
 			grain = 0.16
 		TerrainData.FARMLAND:  # a patchwork of fields
 			return Color(TileArt.FIELDS[TileArt.variant_at(pos / 3) % TileArt.FIELDS.size()])
-		TerrainData.DENSE_FOREST, TerrainData.RAINFOREST, TerrainData.TAIGA:
+		TerrainData.DENSE_FOREST, TerrainData.RAINFOREST, TerrainData.TAIGA, TerrainData.SCRUB:
 			grain = 0.14  # clumps of trees
 		TerrainData.DESERT:  # rows of dunes
 			var wave := sin((pos.x + pos.y * 2) * 0.55 + _detail_relief.get_noise_2d(pos.x, pos.y) * 6.0)
 			grain = 0.05
 			colour = colour.lightened(wave * 0.09) if wave > 0.0 else colour.darkened(-wave * 0.09)
-		TerrainData.SAVANNA, TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.TUNDRA, TerrainData.SWAMP, TerrainData.BOG_WATER:
+		TerrainData.SAVANNA, TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.TUNDRA, TerrainData.SWAMP, TerrainData.BOG_WATER, TerrainData.SALT_MARSH:
 			grain = 0.08
 		TerrainData.ICE, TerrainData.BEACH:
 			grain = 0.04
@@ -170,13 +215,19 @@ func _mode_value(which: int, i: int) -> float:
 	var terrain := _terrains[_overview.tiles[i]]
 	return maxf(terrain.move_cost - 1.0, 0.0) / 7.0 if terrain.passable else -1.0
 
+# The zones of influence picture, or the trade routes.
 func _build_mode_texture(which: int) -> ImageTexture:
-	if which == 5:
-		if influence.image == null:
-			influence.paint(settlements, _overview_image)
-		else:
-			influence.repaint(settlements)
-		return ImageTexture.create_from_image(influence.image)
+	if which == 8:
+		return ImageTexture.create_from_image(network.paint(_overview_image))
+	if influence.image == null:
+		influence.paint(settlements, _overview_image)
+	else:
+		influence.repaint(settlements)
+	return ImageTexture.create_from_image(influence.image)
+
+func _build_mode_image(which: int) -> Image:
+	if which == 7:
+		return _build_resources()
 	var ramp: Array = RAMPS[which]
 	var gradient := Gradient.new()
 	var offsets := PackedFloat32Array()
@@ -201,8 +252,36 @@ func _build_mode_texture(which: int) -> ImageTexture:
 		data[i * 3] = c.r8
 		data[i * 3 + 1] = c.g8
 		data[i * 3 + 2] = c.b8
-	return ImageTexture.create_from_image(
-		Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data))
+	return Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
+
+# Each material in its own colour, over a dim grey picture of the land.
+func _build_resources() -> Image:
+	var deposits := _world.deposits
+	var lookup := PackedColorArray()  # four shades for each kind: none, poor, good, rich
+	for what: Array in Deposits.KINDS:
+		var colour := Color(what[1])
+		for grade in 4:
+			lookup.append(colour.darkened([0.0, 0.4, 0.18, 0.0][grade]))
+	var data := PackedByteArray()
+	data.resize(_overview.tiles.size() * 3)
+	for i in _overview.tiles.size():
+		var what := deposits.kind[i]
+		var c: Color
+		if what != Deposits.NONE:
+			c = lookup[what * 4 + deposits.richness[i]]
+		elif _overview.tiles[i] <= TerrainData.SHALLOW_WATER:
+			c = Color("14233b")
+		elif _overview.tiles[i] in [TerrainData.HILLS, TerrainData.ROCK, TerrainData.WOODED_HILLS,
+				TerrainData.MOUNTAIN_PASTURE, TerrainData.CLIFF]:
+			c = Color("5a564e")
+		elif _overview.tiles[i] == TerrainData.SNOW_PEAK:
+			c = Color("7c7c80")
+		else:
+			c = Color("3b3d40")
+		data[i * 3] = c.r8
+		data[i * 3 + 1] = c.g8
+		data[i * 3 + 2] = c.b8
+	return Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
 # Height at any point, blended between the coarse cells around it.
 func _height_at(p: Vector2) -> float:

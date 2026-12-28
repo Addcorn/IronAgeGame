@@ -42,7 +42,7 @@ const DEFAULTS := {
 	"warmth": 0.0,         # added to temperature (-0.3 cold ... 0.3 hot)
 	"wetness": 0.0,        # added to moisture
 	"max_lake_km2": 15.0,
-	"all_islands": false,  # true = settle every sizeable island, not just the largest
+	"all_islands": true,   # false = settle only the largest landmass
 }
 
 const LIST := [

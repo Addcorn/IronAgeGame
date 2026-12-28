@@ -27,7 +27,7 @@ static func save(game: TerrainGame) -> bool:
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
 		"size": Config.COARSE_SIZE.x,
-		"week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
+		"advice": game.director.advice, "week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
 	}
 	if game.family != null:
 		data["families"] = game.families.map(func(f: Family) -> Dictionary: return f.to_data(list))
@@ -82,6 +82,8 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 			s.pops.append(Pop.new(int(p[0]) as Pop.SocialClass, p[1], p[2], p[3], int(p[4]), p[5]))
 		s.recount()
 	game.clock.week = int(data.week)
+	var advice: Variant = data.get("advice")  # older saves have none
+	game.director.advice = advice if advice is Dictionary else {}
 	game.families.clear()
 	game.family = null
 	for f in data.get("families", []):  # older saves have none

@@ -30,7 +30,7 @@ func context() -> String:
 		parts.append("world map open")
 	if _game.hud.screens.current >= 0:
 		parts.append("a full screen page open")
-	if not _game.path.is_empty():
+	if _game.journey != null:
 		parts.append("unit moving")
 	if not DisplayServer.window_is_focused():
 		parts.append("window not focused")

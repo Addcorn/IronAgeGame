@@ -6,9 +6,9 @@
 # diplomacy screens.
 # Space pauses or resumes time, + and - change its speed.
 # F5 saves, F9 loads, F10 goes back to the start screen.
-# P runs the performance test. Logs are written to the logs folder.
+# P runs the performance test, U the unit test. Logs are written to the logs folder.
 # Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost,
-# 6 zones of influence, 7 fertility.
+# 6 zones of influence, 7 fertility, 8 raw materials.
 class_name TerrainGame
 extends TileMapLayer
 # Ties the parts together and handles input and unit movement.
@@ -20,6 +20,8 @@ var overview := GridMap2D.new(Config.COARSE_SIZE)  # coarse copy, for pictures
 var world: WorldGenerator                   # keeps the height and climate data
 var settlements: Array[Settlement] = []
 var pathfinder: Pathfinder
+var router: Router
+var journey: Journey  # where the unit is going
 var manager: SettlementManager
 var influence: Influence
 var renderer := MapRenderer.new()
@@ -28,6 +30,9 @@ var unit := Unit.new()
 var clock := GameClock.new()
 var economy: Economy
 var diplomacy: Diplomacy
+var network: TradeNetwork
+var director: Director      # advice given to cities
+var advisor := AdvisorPanel.new()
 var sea_lanes: SeaLanes
 var toolbar: Toolbar
 var families: Array[Family] = []  # the notable houses of the player's city
@@ -40,7 +45,6 @@ var ready_to_play := false
 var testing := false  # the performance test has the camera
 var perf := PerfMonitor.new()
 var hovered := Vector2i(-1, -1)
-var path: Array[Vector2i] = []
 var _timer := 0.0
 var _last_view := []                        # what was on screen last redraw
 var _overlay := Node2D.new()
@@ -143,7 +147,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 		chooser.queue_free()
 		chooser = null
 	_set_playing(true)
-	path.clear()
+	journey = null
 	move_unit(family.home.pos)
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
@@ -189,6 +193,9 @@ func _generate(type: int, chosen_seed: int) -> void:
 	world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, maxi(type, 0), custom)
 	overview.tiles = world.generate()
 	world.fertility = Fertility.survey(world, overview.tiles)
+	var mark := Time.get_ticks_usec()
+	world.deposits.survey(world, overview.tiles.duplicate())
+	GameLog.write("LOAD", "  %-32s %6.2f s" % ["raw materials", (Time.get_ticks_usec() - mark) / 1000000.0])
 	_report("Founding settlements and roads...", 0.3)
 	var builder := SettlementBuilder.new(overview, world.rng, world.settings.all_islands)
 	settlements = builder.build(custom)
@@ -203,6 +210,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 	for s in settlements:  # show the town shapes in the zoomed-out picture
 		for i in s.cells:
 			overview.tiles[i] = TerrainData.BUILDING
+	world.deposits.clear_felled(overview.tiles)
 	_report("Peopling the world...", 0.9)
 	manager = SettlementManager.new(settlements)
 	var stores := RandomNumberGenerator.new()
@@ -211,7 +219,13 @@ func _generate(type: int, chosen_seed: int) -> void:
 	sea_lanes = SeaLanes.new(overview)
 	economy = Economy.new(manager, chosen_seed, sea_lanes)
 	diplomacy = Diplomacy.new(manager, chosen_seed)
+	_report("Opening trade routes...", 0.92)
+	influence.apply(settlements)
+	network = TradeNetwork.new(influence)
+	network.update(economy.trade_groups(), sea_lanes)
+	economy.network = network
 	pathfinder = Pathfinder.new(map, terrains)
+	router = Router.new(self)
 	_report("Drawing the map...", 0.95)
 	renderer.prepare(map, overview, world, terrains)
 	_end_stage()
@@ -222,6 +236,7 @@ func _finish_setup() -> void:
 	renderer.setup(self, _camera)
 	renderer.influence = influence
 	renderer.settlements = settlements
+	renderer.network = network
 	map.cell_changed.connect(renderer.on_cell_changed)
 	_overlay.z_index = 2
 	_overlay.draw.connect(_draw_overlay)
@@ -235,7 +250,10 @@ func _finish_setup() -> void:
 	_camera.make_current()
 	add_child(hud)
 	hud.world_name = "%s, seed %d" % [world.settings.name, world_seed]
+	director = Director.new(self)
 	hud.setup(self, renderer.overview_texture)
+	hud.add_child(advisor)
+	advisor.setup(self)
 	toolbar = Toolbar.new()
 	toolbar.layer = 2
 	add_child(toolbar)
@@ -258,6 +276,7 @@ func _on_week() -> void:
 	economy.tick(clock.week)
 	var after_economy := Time.get_ticks_usec()
 	var news := diplomacy.tick(clock.week, influence)
+	director.review(clock.week)
 	perf.add_time("Weekly economy", (after_economy - started) / 1000.0)
 	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
 	for item in news:
@@ -266,11 +285,14 @@ func _on_week() -> void:
 		var more := "" if news.size() == 1 else "  (and %d more)" % (news.size() - 1)
 		toolbar.say(news[0] + more)
 		_vassals_changed()
+		_zones_dirty = true  # gaps between allies may open or close
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0 and economy.reclassify():
 		_zones_dirty = true
 	hud.panel.refresh_if_open(clock.week)
 	hud.screens.refresh()
+	if hud.page.visible:
+		hud.page.refresh()
 	_last_view = []  # names and numbers on the map may have changed
 	perf.add_time("Whole weekly update", (Time.get_ticks_usec() - started) / 1000.0)
 
@@ -311,12 +333,16 @@ func _use_zones(zones: Influence) -> void:
 	influence.apply(settlements)
 	diplomacy.prune()
 	sea_lanes.forget_partners()
+	network.update(economy.trade_groups(), sea_lanes)
 	renderer.refresh_zones(influence)
 	hud.world_map.texture = renderer.set_mode(renderer.mode)
 	hud.panel.use_zones(influence)
 	hud.redraw()
 
 func _exit_tree() -> void:
+	renderer.finish_drawing()
+	if router != null:
+		router.finish()
 	for thread in [_load_thread, _zone_thread]:
 		if thread != null and thread.is_started():
 			thread.wait_to_finish()
@@ -342,9 +368,15 @@ func open_menu() -> void:
 	get_tree().reload_current_scene()
 
 func run_performance_test() -> void:
+	_run_test(PerfTest.new())
+
+func run_unit_test() -> void:
+	_run_test(UnitTest.new())
+
+func _run_test(test: GameTest) -> void:
 	if testing or not is_processing():
+		test.free()
 		return
-	var test := PerfTest.new()
 	add_child(test)
 	test.setup(self)
 
@@ -356,21 +388,6 @@ func is_sea(tile: Vector2i) -> bool:
 func island_at(tile: Vector2i) -> int:
 	var cell := tile / Config.DETAIL
 	return _islands[cell.y * Config.COARSE_SIZE.x + cell.x]
-
-# The route from the unit to a tile: on foot if it can be, otherwise by boat.
-func route_to(target: Vector2i) -> Array[Vector2i]:
-	var here := island_at(unit.pos)
-	var there := island_at(target)
-	var by_boat := is_sea(unit.pos) or map.get_terrain(target) == TerrainData.DEEP_WATER \
-		or (here > 0 and there > 0 and here != there)
-	if not by_boat:
-		var walk := pathfinder.find_path(unit.pos, target)
-		if not walk.is_empty():
-			walk.pop_front()  # the tile we're already on
-			return walk
-		if not is_sea(target):
-			return walk
-	return Voyage.plan(self, unit.pos, target)
 
 # The land tile nearest the middle of the map.
 func _find_start() -> Vector2i:
@@ -384,6 +401,12 @@ func _find_start() -> Vector2i:
 					return p
 	return centre
 
+func toggle_advisor() -> void:
+	hud.screens.close()
+	hud.page.close()
+	hud.panel.hide()
+	advisor.toggle()
+
 func set_mode(new_mode: int) -> void:
 	hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
 
@@ -394,7 +417,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_list()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
 		hud.toggle_screen(Screens.FAMILY)
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
 		set_mode(event.physical_keycode - KEY_1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		clock.toggle_pause()
@@ -404,8 +427,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		clock.set_speed(clock.speed - 1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F5:
 		save_game()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
+		toggle_advisor()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_P:
 		run_performance_test()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_U:
+		run_unit_test()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9:
 		load_game()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F10:
@@ -419,28 +446,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_camera(1.0 / 1.1)
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			# A settlement's dot or name only opens its information.
+			if hud.covered():
+				return
+			# A click opens a settlement's full page. With Ctrl held it opens the
+			# small panel over the map instead.
+			var quick: bool = event.ctrl_pressed or event.meta_pressed
 			var clicked := hud.settlement_at_screen(event.position)
 			if clicked != null:
-				hud.show_settlement(clicked)
+				if quick:
+					hud.show_settlement(clicked)
+				else:
+					hud.show_page(clicked)
 				return
 			if hud.world_map.visible:
 				return
 			var target := local_to_map(get_local_mouse_position())
-			# Its buildings open the information too, and the unit walks there.
+			# Its buildings count as the settlement too. With Ctrl the unit also walks there.
 			var town := manager.at(target)
 			if town != null:
+				if not quick:
+					hud.show_page(town)
+					return
 				hud.show_settlement(town)
 			if map.has_cell(target):
-				path = route_to(target)
-				path.reverse()    # next step last: removing from the end is cheap
-				if path.is_empty() and target != unit.pos:
-					toolbar.say("There is no way there.")
+				journey = router.journey(unit.pos, target)
 				_overlay.queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # Esc closes the panel, then quits
-		if hud.screens.current >= 0:
+		if hud.page.visible:
+			hud.page.go_back()
+		elif hud.screens.current >= 0:
 			hud.screens.close()
 		elif hud.panel.visible:
 			hud.panel.hide()
@@ -492,8 +528,22 @@ func _process(delta: float) -> void:
 		_last_view = state
 		hud.redraw()
 		_overlay.queue_redraw()
-	if path.is_empty():
+	router.update()
+	_walk(delta)
+
+func _walk(delta: float) -> void:
+	if journey == null:
 		return
+	router.feed(journey)
+	if journey.failed:
+		toolbar.say("There is no way there.")
+	if journey.failed or journey.done():
+		journey = null
+		_overlay.queue_redraw()
+		return
+	var path := journey.steps
+	if path.is_empty():
+		return  # the way ahead is still being worked out
 	_timer += delta
 	if _timer >= Config.STEP_TIME:
 		_timer = 0.0
@@ -517,6 +567,12 @@ func _draw_overlay() -> void:
 	var screen := Rect2(centre - view / 2.0, view).grow(Config.TILE)
 	var stride := maxi(1, roundi(1.0 / _camera.zoom.x))
 	var dot := Vector2.ONE * Config.TILE * 0.3 * maxf(1.0, stride * 0.6)
+	var path: Array[Vector2i] = []
+	if journey != null:
+		path = journey.steps
+		for stage in journey.stages:  # the places still to pass
+			if screen.has_point(map_to_local(stage.to)):
+				_overlay.draw_rect(Rect2(map_to_local(stage.to) - dot, dot * 2.0), Color(1, 1, 1, 0.7), false)
 	for i in range(0, path.size(), stride):
 		var at := map_to_local(path[i])
 		if screen.has_point(at):

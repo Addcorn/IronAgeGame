@@ -13,15 +13,17 @@ const GROUND := {
 	TerrainData.BEACH: 1.2, TerrainData.TUNDRA: 1.3, TerrainData.DESERT: 1.5,
 	TerrainData.DENSE_FOREST: 2.0, TerrainData.TAIGA: 2.0, TerrainData.RAINFOREST: 3.0,
 	TerrainData.HILLS: 2.5, TerrainData.ICE: 3.0, TerrainData.SWAMP: 4.0,
-	TerrainData.BOG_WATER: 4.0, TerrainData.ROCK: 5.0, TerrainData.SNOW_PEAK: 8.0,
+	TerrainData.BOG_WATER: 4.0, TerrainData.ROCK: 5.0, TerrainData.SNOW_PEAK: 8.0, TerrainData.WOODED_HILLS: 3.0,
+	TerrainData.SCRUB: 1.4, TerrainData.MOUNTAIN_PASTURE: 1.8, TerrainData.SALT_MARSH: 3.5,
+	TerrainData.CLIFF: 4.0,
 }
-enum { BLOCKED, LAND, BRIDGE, WATER }
+enum { SEA, LAND, BRIDGE, WATER }
 
 var width: int
 var height: int
 var owner := PackedInt32Array()  # settlement number reaching each cell, or -1
 var roots := PackedInt32Array()  # settlement number -> the centre it belongs to
-var area_km2 := {}               # centre's number -> size of its whole zone
+var area_km2 := {}               # centre's number -> land in its whole zone
 var borders := {}                # Vector2i(a, b): the zones of these centres touch
 var image: Image                 # the zone map, once it has been painted
 var _cells := {}                 # centre's number -> the pixels of its zone
@@ -51,6 +53,16 @@ func recalculated(settlements: Array[Settlement]) -> Influence:
 	next._river = _river
 	next._spread(settlements)
 	return next
+
+# What each cell costs to cross by cart, or -1 for sea and open water.
+func ground_efforts() -> PackedFloat32Array:
+	var out := _effort.duplicate()
+	for i in out.size():
+		if _kind[i] == SEA:
+			out[i] = -1.0
+		elif _kind[i] == WATER:
+			out[i] = 2.0  # a ferry
+	return out
 
 # Tells each settlement whose zone it is now in.
 func apply(settlements: Array[Settlement]) -> void:
@@ -111,7 +123,8 @@ func _survey(map: GridMap2D, under: Dictionary, world: WorldGenerator) -> void:
 				_kind[c] = LAND
 				_effort[c] = land
 			else:
-				_kind[c] = BLOCKED  # open sea
+				_kind[c] = SEA
+				_effort[c] = 0.0  # depends on who is sailing
 
 func _spread(settlements: Array[Settlement]) -> void:
 	var count := settlements.size()
@@ -151,6 +164,7 @@ func _spread(settlements: Array[Settlement]) -> void:
 			continue
 		var budget: float = Config.ZONE_RANGE_KM[settlements[n].type]
 		var river_effort: float = Config.RIVER_EFFORT[settlements[n].type]
+		var sea_effort: float = Config.SEA_EFFORT[settlements[n].type]
 		var queue: Array = []
 		for b in int(budget * BUCKETS) + 1:
 			queue.append([])
@@ -169,7 +183,7 @@ func _spread(settlements: Array[Settlement]) -> void:
 					owner[i] = n
 				var x := i % width
 				var y := i / width
-				var afloat := _kind[i] == WATER
+				var afloat := _kind[i] == WATER or _kind[i] == SEA
 				for dy in range(-1, 2):
 					for dx in range(-1, 2):
 						var nx := x + dx
@@ -178,10 +192,16 @@ func _spread(settlements: Array[Settlement]) -> void:
 							continue
 						var j := ny * width + nx
 						var kind := _kind[j]
-						if kind == BLOCKED:
-							continue
 						var km := cell_km * (1.414 if dx != 0 and dy != 0 else 1.0)
-						var total := cost[i] + km * (river_effort if _river[j] == 1 else _effort[j])
+						var total := cost[i]
+						if kind == SEA:
+							if sea_effort <= 0.0:
+								continue  # no ships
+							total += km * sea_effort
+							if not afloat:
+								total += Config.LOADING_KM  # putting to sea
+						else:
+							total += km * (river_effort if _river[j] == 1 else _effort[j])
 						if kind == LAND:
 							total += absf(_rise[j] - _rise[i]) * Config.SLOPE_EFFORT
 							if afloat:
@@ -204,17 +224,80 @@ func _spread(settlements: Array[Settlement]) -> void:
 		while parent[r] >= 0:
 			r = parent[r]
 		roots[n] = r
+	_fill_enclaves(settlements)
+	# A place with no zone of its own, inside a gap just filled, joins in.
+	for n in count:
+		if parent[n] < 0 and settlements[n].type < Config.ZONE_MIN_TYPE and owner[home[n]] >= 0:
+			roots[n] = roots[owner[home[n]]]
 	var cell_area := cell_km * cell_km
 	for i in size:
 		if owner[i] >= 0:
 			var r := roots[owner[i]]
-			area_km2[r] = area_km2.get(r, 0.0) + cell_area
+			if _kind[i] != SEA:
+				area_km2[r] = area_km2.get(r, 0.0) + cell_area
 			# Note which zones lie against each other (looking right and down).
 			for j: int in [i + 1 if i % width < width - 1 else -1, i + width]:
 				if j >= 0 and j < size and owner[j] >= 0:
 					var q := roots[owner[j]]
 					if q != r:
 						borders[Vector2i(mini(r, q), maxi(r, q))] = true
+
+# Ground that no one reaches, but that is walled in by a single power (a
+# centre, its vassals and its overlord count as one) is taken to be theirs.
+func _fill_enclaves(settlements: Array[Settlement]) -> void:
+	var power := PackedInt32Array()  # settlement number -> the power it belongs to
+	var number := {}
+	for n in settlements.size():
+		number[settlements[n]] = n
+	for n in settlements.size():
+		var r := roots[n]
+		var lord := settlements[r].suzerain
+		power.append(r if lord == null else number[lord])
+	var size := width * height
+	var seen := PackedByteArray()
+	seen.resize(size)
+	for start in size:
+		if owner[start] >= 0 or seen[start]:
+			continue
+		var gap := PackedInt32Array([start])
+		var rim := PackedInt32Array()  # owned cells around it
+		var around := -1
+		var enclosed := true
+		seen[start] = 1
+		var head := 0
+		while head < gap.size():
+			var i := gap[head]
+			head += 1
+			var x := i % width
+			if x == 0 or x == width - 1 or i < width or i >= size - width:
+				enclosed = false  # open to the edge of the map
+			for j: int in [i - 1 if x > 0 else -1, i + 1 if x < width - 1 else -1, i - width, i + width]:
+				if j < 0 or j >= size:
+					continue
+				if owner[j] < 0:
+					if not seen[j]:
+						seen[j] = 1
+						gap.append(j)
+				elif enclosed:
+					rim.append(j)
+					var who := power[owner[j]]
+					if around >= 0 and who != around:
+						enclosed = false
+					around = who
+		if not enclosed or around < 0:
+			continue
+		# Each neighbour takes the ground nearest to it, in this gap only.
+		for i in gap:
+			seen[i] = 2
+		var k := 0
+		while k < rim.size():
+			var i := rim[k]
+			k += 1
+			var x := i % width
+			for j: int in [i - 1 if x > 0 else -1, i + 1 if x < width - 1 else -1, i - width, i + width]:
+				if j >= 0 and j < size and owner[j] < 0 and seen[j] == 2:
+					owner[j] = owner[i]
+					rim.append(j)
 
 # A centre's colour. Vassals take a paler or deeper shade of their leader's.
 func colour_of(r: int, settlements: Array[Settlement]) -> Color:
@@ -236,7 +319,7 @@ func paint(settlements: Array[Settlement], overview: Image) -> Image:
 		for x in width:
 			var i := y * width + x
 			var under_colour := overview.get_pixel(x * CELL, y * CELL)
-			if _kind[i] == BLOCKED:
+			if owner[i] < 0 and _kind[i] == SEA:
 				image.set_pixel(x, y, under_colour.darkened(0.35))
 				continue
 			if owner[i] < 0:
@@ -250,7 +333,9 @@ func paint(settlements: Array[Settlement], overview: Image) -> Image:
 				var q := Vector2i(x, y) + o
 				if q.x >= 0 and q.y >= 0 and q.x < width and q.y < height:
 					var j := q.y * width + q.x
-					if _kind[j] != BLOCKED and (owner[j] < 0 or roots[owner[j]] != r):
+					# A coast isn't a border; the edge of a zone on land or at sea is.
+					if (owner[j] < 0 and (_kind[j] != SEA or _kind[i] == SEA)) \
+							or (owner[j] >= 0 and roots[owner[j]] != r):
 						edge = true
 			_cells[r].append(-i - 1 if edge else i)  # negative marks a border pixel
 	repaint(settlements)
@@ -274,7 +359,9 @@ func repaint(settlements: Array[Settlement]) -> bool:
 				image.set_pixel(x, y, border)
 				continue
 			var under_colour := _land.get_pixel(x * CELL, y * CELL)
-			if _kind[i] == WATER:
+			if _kind[i] == SEA:  # only a wash of colour over the waves
+				image.set_pixel(x, y, under_colour.darkened(0.2).lerp(colour, 0.3))
+			elif _kind[i] == WATER:
 				image.set_pixel(x, y, under_colour.lerp(colour, 0.25))
 			else:  # tinted, so the land still shows through
 				var grey := Color.from_hsv(0.0, 0.0, under_colour.get_luminance() * 0.7)

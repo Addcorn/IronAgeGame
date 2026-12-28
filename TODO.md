@@ -20,6 +20,21 @@
 - [x] Vassal states
 - [ ] Hostages
 
+- [ ] Give computer-run cities an AI that carries out advisor objectives, starting with founding a colony.
+- [ ] Consult the advisor for computer-run cities every season or so, with a limit on what it may spend.
+
+### Advisor and computer-run cities (proposed, not started)
+- [ ] City AI that turns an objective into steps, starting with founding a colony (gather settlers, food and ships, sail, build).
+- [ ] Personalities for rival cities and their ruling houses (cautious, greedy, warlike, pious, trading).
+- [ ] Limited knowledge: an advisor only sees what its city has scouted or heard.
+- [ ] Objectives with stages, progress, a budget, and a way to give up.
+- [ ] Memory of past advice and what came of it, sent with the next report.
+- [ ] Grudges, debts and friendships between cities that feed into advice.
+- [ ] Consult computer cities seasonally or after big events, with a spending cap.
+- [ ] Advisor for the player's house, offering suggestions in character.
+- [ ] A log showing what each city was advised and did, for tuning.
+- [ ] A difficulty setting for how often and how well rivals are advised.
+
 ### Economy
 - [ ] Trade
 - [ ] Off-map trade
@@ -85,7 +100,7 @@
 
 ### Economy
 - [ ] 11. Make wine, oil and luxuries matter to satisfaction.
-- [ ] 12. Produce timber, stone, ore and salt from the right terrain.
+- [ ] 12. Produce timber, stone, ore and salt from the right terrain. (Deposits, salt included, are placed and mapped; still to do: working them.)
 - [ ] 13. Add iron smelting, textiles and other workshops.
 - [ ] 14. Give construction materials a use.
 - [ ] 15. Set prices by supply and demand.

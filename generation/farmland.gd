@@ -6,7 +6,8 @@ extends RefCounted
 # on both sides.
 
 const FARMABLE := [TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.SAVANNA,
-	TerrainData.DENSE_FOREST, TerrainData.RAINFOREST]  # forests are cleared
+	TerrainData.DENSE_FOREST, TerrainData.RAINFOREST,
+	TerrainData.SCRUB]  # forests are cleared
 
 static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 		river_barrier: PackedByteArray, fertility: PackedByteArray) -> void:

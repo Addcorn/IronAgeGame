@@ -1,42 +1,32 @@
 class_name Voyage
 extends RefCounted
-# Plans a trip that goes by boat: walk to the shore, sail, walk from the shore.
-# Routes are lists of tiles in travelling order.
+# Plans the boat's part of a trip: where to board, the tiles sailed, and where
+# to step ashore. Router plans the walking at each end.
 
-static func plan(game: TerrainGame, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+# {board, tiles, land}, or empty if there is no way by water.
+static func plan(game: TerrainGame, from: Vector2i, to: Vector2i) -> Dictionary:
 	var lanes := game.sea_lanes
-	var route: Array[Vector2i] = []
 	var afloat := game.is_sea(from)
 	var to_sea := game.is_sea(to)
 	var start := lanes.nearest_water(from)
 	var finish := lanes.nearest_water(to)
 	if start.x < 0 or finish.x < 0:
-		return route
+		return {}
 	var cells := lanes.route(start, finish)
 	if cells.is_empty():
-		return route
+		return {}
 	var board := from if afloat else _shore(game, start, from)
 	var land := to if to_sea else _shore(game, finish, to)
 	if board.x < 0 or land.x < 0:
-		return route
-	if not afloat:
-		route = game.pathfinder.find_path(from, board)
-		if route.is_empty():
-			return route  # no way down to the coast
-		route.pop_front()  # the tile we're already on
+		return {}
+	var tiles: Array[Vector2i] = []
 	var last := board
 	for cell in cells:
 		var next := lanes.tile_of(cell)
-		_line(route, last, next)
+		_line(tiles, last, next)
 		last = next
-	_line(route, last, land)
-	if not to_sea:
-		var ashore := game.pathfinder.find_path(land, to)
-		if ashore.is_empty():
-			return [] as Array[Vector2i]
-		ashore.pop_front()
-		route.append_array(ashore)
-	return route
+	_line(tiles, last, land)
+	return {"board": board, "tiles": tiles, "land": land}
 
 # The land tile nearest a sea cell, on the same island as "near".
 static func _shore(game: TerrainGame, cell: Vector2i, near: Vector2i) -> Vector2i:
