@@ -1,0 +1,36 @@
+# Changelog
+
+## Version numbers
+
+`0.AABBx`, for example `0.0701B`. The first digit stays 0 until release.
+
+- **AA**: goes up with a major feature. BB returns to 00 and the letter to A.
+- **BB**: goes up with a minor feature. The letter returns to A.
+- **x**: goes up with a set of bug fixes and no new features (A, B ... Z, AA, AB ...).
+
+The number is in `util/version.gd`. It changes each time finished work is handed over, not with every
+edit. Each version gets an entry here and a git tag (`v0.0700A`).
+
+**What is kept here:** the last 10 versions, and every major version (marked **major**) for good. Older
+minor entries can be deleted; their git tags remain.
+
+**Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready.
+
+## 0.0700A - 29 December 2026 (**major**)
+
+The first numbered version.
+
+- You lead a family: treasury, weekly income and expenses, and a Finances page.
+- Orders (build, buy, gift, marriage) travel by rider or ship and report back.
+- Stand for office; who decides depends on the city's government.
+- Every settlement has a government, and many large ones a senate or council.
+- Characters have descriptions and traits, and families age, have children and die.
+- Races, stored goods, workshops, tribute, religion and military tabs.
+- Version number on screen; tests in `tests/`.
+- Fixed: choosing a home city on the map left the old one highlighted in the list.
+
+## Before version numbers
+
+- **v0.6**, 27 December 2026: populations, political status, clickable names, more towns.
+- 27 to 28 December 2026: clock and food economy, boats, save and load, vassals, families, map files,
+  raw materials, routing, sea zones and trade routes. The git history has each step.

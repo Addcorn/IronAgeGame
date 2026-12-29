@@ -734,11 +734,19 @@ func _politics(city: Settlement) -> void:
 		_section(senate.name, seats)
 	var house := _game.household
 	if house != null and city == house.home():
-		_section("Offices held by the notable houses", Household.OFFICES.keys().map(func(office: String) -> Variant:
+		var rows := []
+		for office: String in Offices.open_in(city):
 			var held: int = house.offices.get(office, -1)
-			if held < 0:
-				return office + ": filled at the spring election"
-			return ["%s: %s" % [office, _game.families[held].title()], _game.families[held]]))
+			if house.posts.has(office):
+				var person := house.member(house.posts[office].person)
+				if person != null:
+					rows.append(["%s: %s" % [Offices.title(office, city, person.female), person.name],
+						[person, _game.family]])
+			elif held >= 0:
+				rows.append(["%s: %s" % [Offices.title(office, city, false), _game.families[held].title()],
+					_game.families[held]])
+		rows.append_array(["", "Stand for office from the", "Holdings screen."])
+		_section("Offices and the notable houses", rows)
 
 func _trait(name: String) -> void:
 	_title.text = name

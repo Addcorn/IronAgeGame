@@ -7,6 +7,7 @@ signal back_to_menu
 
 var _game: TerrainGame
 var _cities: Array[Settlement] = []
+var _scroll := ScrollContainer.new()
 var _selected: Settlement
 var _buttons := {}             # city -> its button in the list
 var _root := Control.new()
@@ -58,13 +59,12 @@ func _make_city_page() -> void:
 	title.text = "Choose your home city"
 	UiTheme.heading(title, 26)
 	column.add_child(title)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	_scroll.add_child(list)
 	var group := ButtonGroup.new()
 	for s in _cities:
 		var button := Button.new()
@@ -128,7 +128,11 @@ func _on_map_input(event: InputEvent) -> void:
 
 func select(s: Settlement) -> void:
 	_selected = s
-	_buttons[s].set_pressed_no_signal(true)
+	# Setting a button this way skips its group, so release the others by hand.
+	for city: Settlement in _buttons:
+		_buttons[city].set_pressed_no_signal(city == s)
+	if _scroll.is_inside_tree():
+		_scroll.ensure_control_visible.call_deferred(_buttons[s])
 	var faith := Religion.path_of(s.religion)
 	var zone := "Its own zone"
 	if s.overlord != null:

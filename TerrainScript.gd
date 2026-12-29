@@ -70,6 +70,7 @@ static var _pending: Dictionary = {}
 func _ready() -> void:
 	GameLog.start()
 	LogConsole.ensure(self)
+	add_child(VersionLabel.new())
 	set_process(false)
 	set_process_input(false)
 	set_process_unhandled_input(false)
@@ -173,6 +174,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 	start_household()
 	if not family.children.is_empty():
 		household.heir = family.children[0].name
+	household.last_change = household.balance()
 	GameLog.write("GAME", "Playing the %s of %s" % [family.name, family.home.title])
 	if chooser != null:
 		chooser.queue_free()

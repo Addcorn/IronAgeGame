@@ -56,6 +56,52 @@ func run() -> void:
 			for tag in person.traits:
 				check(Traits.ALL[tag][0] not in person.traits, "opposing traits: " + person.name)
 
+	check(("## " + Version.NUMBER + " ") in FileAccess.get_file_as_string("res://CHANGELOG.md"), "version has no changelog entry")
+
+	# Standing for office.
+	for cult: String in Religion.all_cults():
+		check(Religion.PRIESTHOOD.has(cult), "no priesthood rule for " + cult)
+	week()
+	house.auto_pause = false
+	for office: String in Offices.open_in(city):
+		house.treasury = 5000.0
+		house.favour = 90.0
+		house.posts.clear()  # so there is always someone free
+		house.campaigns.clear()
+		var stood := false
+		for person: Person in house.candidates():
+			if house.stand(office, person):
+				stood = true
+				break
+		print("  stood for %s: %s" % [Offices.title(office, city, false), stood])
+		if stood:
+			var before: int = house.campaigns.size()
+			house.advance(game.clock.day() + 1.0)
+			check(house.campaigns.size() == before, "decided too soon")
+			house.advance(game.clock.day() + Config.CAMPAIGN_DAYS + 1.0)
+			check(house.campaigns.size() == before - 1, "never decided")
+	var head_free: Array = house.candidates()
+	if not head_free.is_empty() and not house.posts.has(Offices.HEAD):
+		house._take(Offices.HEAD, head_free[0])
+	if house.posts.has(Offices.HEAD):
+		check(city.government.rulers[0][0] == house.posts[Offices.HEAD].person, "your ruler shows on the city")
+	check(SaveGame.save(game), "save offices")
+	var posts := house.posts.duplicate(true)
+	check(SaveGame.apply(game, SaveGame.read()), "load offices")
+	house = game.household
+	check(house.posts == posts, "offices saved")
+	# A claim to the crown, and the crown passing on.
+	var ruling: Array = city.government.rulers[0]
+	house.posts.clear()
+	house._take(Offices.HEAD, game.family.head)
+	check(city.government.rulers[0][0] == game.family.head.name, "your ruler shows on the city")
+	game.family.head.born -= 1  # no longer matches: the old holder is treated as gone
+	for i in 60:
+		Government.tick(game.clock.week + i, city, house._rng, PackedStringArray(), house._seated(city))
+	game.family.head.born += 1
+	house.posts.clear()
+	city.government.rulers[0] = ruling
+
 	# Orders take time to arrive and to report back.
 	var far: Settlement = null
 	for s: Settlement in game.settlements:
@@ -77,10 +123,13 @@ func run() -> void:
 				ships += 1
 	print("  by ship: %d of %d coastal places, slowest route %.0f ms" % [ships, tried, slowest])
 	check(city.coastal == false or ships > 0, "nothing goes by sea")
+	week()
+	check(house.last_change == house.balance(), "weekly balance recorded")
 	house.treasury = 5000.0
 	var regard: float = far.government.regard
 	check(house.send("gift", {"to": far, "house": -1, "amount": 100}), "gift sent")
 	check(house.treasury == 4900.0, "paid when sent")
+	check(house.last_change == house.balance() and house.ledger[0].amount == -100, "orders kept out of the weekly figure")
 	house.advance(game.clock.day() + trip.days - 0.2)
 	check(far.government.regard == regard, "nothing happens before the rider arrives")
 	house.advance(game.clock.day() + trip.days + 0.2)

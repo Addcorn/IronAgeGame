@@ -67,6 +67,24 @@ const INFO := {
 	"Lares and Penates": ["The household and its stores", "Guardian spirits of the home, the pantry and the neighbourhood crossroads.", "Compitalia, at midwinter", "Garlands, incense and a share of each meal"],
 }
 
+# Who may be chosen as a cult's high priest: "any", "women", "men", or "" where
+# there is no office to stand for.
+const PRIESTHOOD := {
+	"Zeus Olympios": "men", "Athena Polias": "women", "Apollo Delphinios": "men", "Poseidon Soter": "men",
+	"Artemis Agrotera": "women", "Hephaistos": "men",
+	"Eleusinian Mysteries": "",  # the priesthood passes down in certain families
+	"Orphic Rites": "",          # wandering priests, with no public office
+	"Dionysian Rites": "any", "Hades Plouton": "any", "Hekate": "any", "Herakles": "men", "Asklepios": "any",
+	"Jupiter Optimus Maximus": "men", "Juno Regina": "women", "Minerva": "any",
+	"Mars Gradivus": "men", "Bellona": "any", "Quirinus": "men",
+	"Ceres": "women", "Faunus": "men", "Silvanus": "men",
+	"Vesta": "women",
+	"Lares and Penates": "",     # kept by each household for itself
+}
+
+static func priesthood(cult: String) -> String:
+	return PRIESTHOOD.get(cult, "any")
+
 # The holy places of a settlement, worked out from who worships there now:
 # the official cult first, then any other with enough followers.
 static func temples(city: Settlement) -> Array[Dictionary]:

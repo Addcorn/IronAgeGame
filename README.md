@@ -120,11 +120,16 @@ quick view on Ctrl+click. Keep to this for anything new (`DetailPage.link`).
 
 ## Your house, orders and government
 
-**Money.** Your house earns each month from its estates, its share of the city's business, any offices and
-kin by marriage, and pays to keep its members. See Finances.
+**Money.** Each week your house earns from its estates, its share of the city's business, any offices and
+kin by marriage, and pays to keep its members. The top bar shows the
+treasury and last week's gain or loss, which leaves out your own orders. Finances itemises both.
 
-**Offices.** Each spring the city fills four offices. A house's strength comes from its favour and its
-head's traits; envious houses speak against you, gifts and marriages win them over. See Holdings.
+**Offices.** Stand a grown member of your house from the Holdings screen: the priesthood of the city's god
+(where its religion has one, and by its rule on men or women), Treasurer, Master of works, Magistrate,
+Strategos, a council or senate seat, or the head of the city. The answer comes in 28 days. Who decides
+follows the government: a vote, the council, or the ruler. A crown or a despot's seat is not granted but
+seized. Rival houses share out the other posts each spring. Envious houses speak against you; gifts and
+marriages win them over. The posts and odds are in `sim/offices.gd`.
 
 **Orders.** The Orders screen sends a rider or a ship to build a workshop, buy goods, give a gift or
 propose a marriage. Nothing happens until the messenger arrives, and you only hear the result once the
@@ -141,3 +146,7 @@ rarely, a democracy. Many large places also have a senate or council of their ow
 **Traits.** The common list is in `family/traits.gd`. Test for one with `person.has_trait("Greedy")`.
 
 Tests are in `tests/`; see `tests/README.md`.
+
+## Versions
+
+The version number is shown bottom right. See `CHANGELOG.md` for the history and numbering rules.

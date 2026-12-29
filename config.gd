@@ -250,3 +250,4 @@ const ROAD_DETOUR := 1.3          # roads are longer than the straight line
 const BUILD_DAYS := 28.0
 const CARRIAGE_SHARE := 0.1       # added to the price for bringing goods home
 const DOWRY := 100
+const CAMPAIGN_DAYS := 28.0      # from standing for an office to the answer

@@ -32,7 +32,10 @@ with progress; a saved event log; a list of which events pause.
 - [x] Orders travel at the speed of a rider or a ship, and report back
 - [ ] Messengers that can be intercepted, and news from far away arriving late
 - [ ] Messengers following roads instead of a straight line
-- [ ] Strategos, Treasurer and High Priest unlock orders of their own
+- [x] Stand for office: priesthood, civic posts, strategos, council or senate seat, head of the city
+- [ ] Rival houses stand against you by name, and hold council seats
+- [ ] Claiming a crown or seizing power provokes revolt or war
+- [ ] Offices unlock orders of their own
 - [ ] Property your house owns (Holdings shows offices only)
 - [x] Event log, so news doesn't vanish
 - [ ] Auto-pause on events you choose (partly: one switch on the Orders screen)
@@ -162,7 +165,8 @@ change can say why on hover.
 - [x] Headless tests in the project (tests/ folder)
 - [ ] Time the weekly market on your PC (partly: a TIME line is now logged each season)
 - [ ] Goblin towns can fall just under 25% slaves once newcomers arrive (new)
-- [x] Back up to GitHub (v0.6 branch)
+- [x] Back up to GitHub (main, with work on dev)
+- [x] Version numbers and a changelog (see CHANGELOG.md)
 - [ ] Balance poor maps and atolls (poorer soil, more fishing)
 - [ ] Faster loading, and faster zone updates on Huge worlds
 - [ ] Zone recalculation works from a copy of the data

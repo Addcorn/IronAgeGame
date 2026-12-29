@@ -326,38 +326,88 @@ func _city(city: Settlement) -> void:
 func _holdings() -> void:
 	_title.text = "Holdings"
 	var house := _game.household
-	var offices := []
-	for office: String in Household.OFFICES:
-		var held: int = house.offices.get(office, -1)
-		offices.append([office + ": vacant until the election"] if held < 0 else
-			["%s: %s" % [office, _game.families[held].title()], _game.families[held]])
-	_section("Offices of " + house.home().title, offices.map(func(o: Array) -> Variant:
-		return o if o.size() > 1 else o[0]))
-	var about := []
-	for office: String in Household.OFFICES:
-		about.append(office + ": " + Household.OFFICES[office])
-	_section("What an office brings", about)
-	var standing := ["Your favour in the city: %d of 100" % roundi(house.favour),
-		"Election each spring. Current strength:"]
+	var city := house.home()
+	var held := []
+	for office: String in Offices.open_in(city):
+		var holder: int = house.offices.get(office, -1)
+		var name := Offices.title(office, city, false)
+		if house.posts.has(office):
+			var person := house.member(house.posts[office].person)
+			if person != null:
+				held.append(["%s: %s" % [Offices.title(office, city, person.female), person.name],
+					[person, _game.family]])
+		elif holder >= 0:
+			held.append(["%s: %s" % [name, _game.families[holder].title()], _game.families[holder]])
+		else:
+			held.append(name + ": not yours")
+	_section("Offices of " + city.title, held)
+	_stand_form(house, city)
+	var standing := ["Your favour in the city: %d of 100" % roundi(house.favour), "", "Standing of the houses:"]
 	for i in _game.families.size():
 		standing.append(["%s: %d" % [_game.families[i].title(), roundi(house.standing_of(i))], _game.families[i]])
 	_section("Standing", standing)
 
+func _stand_form(house: Household, city: Settlement) -> void:
+	var box := _section("Stand for office", [])
+	var office: String = _choice(box, "Office", "office", Offices.open_in(city).map(
+		func(o: String) -> Array: return [Offices.title(o, city, false), o]))
+	var person: Variant = _choice(box, "Who", "candidate", house.candidates().map(
+		func(p: Person) -> Array: return ["%s, %d" % [p.name, p.age(_game.clock.week)], p]) \
+		if not house.candidates().is_empty() else [["No one is free", null]])
+	var lines := [Offices.INFO[office].about, Offices.decider_text(office, city)]
+	if Religion.priesthood(city.religion) == "":
+		lines.append("%s has no priesthood to stand for." % city.religion)
+	var why := "No one of your house is free to stand."
+	if person != null:
+		why = house.why_not(office, person)
+		lines.append("Costs %d drachmae. Answer in %d days." % [Offices.cost(office, city), Config.CAMPAIGN_DAYS])
+		lines.append("Chance of success: %d%%" % roundi(house.chance(office, person) * 100.0))
+	if why != "":
+		lines.append(why)
+	var note := _note("\n".join(PackedStringArray(lines)))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 340.0
+	box.add_child(note)
+	var button := Button.new()
+	button.text = "Seize it" if Offices.is_claim(office, city) else "Stand"
+	button.focus_mode = Control.FOCUS_NONE
+	button.disabled = why != ""
+	button.pressed.connect(func() -> void:
+		house.stand(office, person)
+		refresh.call_deferred())
+	box.add_child(button)
+	for campaign: Dictionary in house.campaigns:
+		box.add_child(_note("%s: answer in %d days" % [campaign.person,
+			maxi(ceili(campaign.day - _game.clock.day()), 0)]))
+
 func _finances() -> void:
 	_title.text = "Finances"
 	var house := _game.household
-	var lines := house.income()
-	var net := 0
-	var rows := []
-	for key: String in lines:
-		rows.append("%s: %+d" % [key, lines[key]])
-		net += lines[key]
-	rows.append("")
-	rows.append("Each month: %+d drachmae" % net)
-	_section("Treasury", ["%s drachmae" % Settlement.commas(int(house.treasury))])
-	_section("Each month", rows)
-	_section("Spending", ["Orders are paid for when they are sent.", "Unspent purchase money and refused",
-		"dowries come back with the news."])
+	var comes := []
+	var goes := []
+	var earned := 0
+	var spent := 0
+	for line: Array in house.income():
+		var text := "%s: %+d" % [line[0], line[1]]
+		var row: Variant = text if line[2] == null else [text, line[2]]
+		if line[1] >= 0:
+			comes.append(row)
+			earned += line[1]
+		else:
+			goes.append(row)
+			spent += line[1]
+	comes.append_array(["", "Total: %+d" % earned])
+	goes.append_array(["", "Total: %+d" % spent])
+	_section("Treasury", ["%s drachmae" % Settlement.commas(int(house.treasury)),
+		"Last week: %+d" % house.last_change, "Next week: %+d expected" % (earned + spent),
+		"", "Orders are not counted", "in the weekly figures."])
+	_section("Income each week", comes)
+	_section("Expenses each week", goes)
+	var own := house.ledger.slice(0, 15).map(func(e: Dictionary) -> String:
+		var what: String = e.what
+		return "Year %d, week %d: %+d, %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1,
+			int(e.amount), what])
+	_section("Your own spending", own if not own.is_empty() else ["Nothing yet."])
 
 func _diplomacy(city: Settlement) -> void:
 	_title.text = "Diplomacy"

@@ -8,7 +8,9 @@ const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy", "Orders
 signal screen_pressed(screen: int)
 
 var house := Label.new()
-var totals := Label.new()
+var _purse := Label.new()
+var _change := Label.new()     # last week's gain or loss
+var _people := Label.new()
 var _buttons: Array[Button] = []
 
 func _init() -> void:
@@ -21,12 +23,17 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	add_child(row)
 	# The two ends share the spare width, which keeps the buttons in the middle.
-	for end: Label in [house, totals]:
+	var totals := HBoxContainer.new()
+	totals.alignment = BoxContainer.ALIGNMENT_END
+	totals.clip_contents = true
+	totals.add_theme_constant_override("separation", 6)
+	for end: Control in [house, totals]:
 		end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		end.clip_text = true
-		end.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	house.clip_text = true
+	house.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	UiTheme.heading(house, 18)
-	totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for label: Label in [_purse, _change, _people]:
+		totals.add_child(label)
 	row.add_child(house)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
@@ -41,6 +48,20 @@ func _init() -> void:
 		buttons.add_child(button)
 		_buttons.append(button)
 	row.add_child(totals)
+
+# The money and last week's change to it, then the people if there is room.
+func show_totals(purse: String, change: int, people: String) -> void:
+	_purse.text = purse
+	_change.visible = purse != ""
+	_change.text = "(%+d)" % change if change != 0 else "(0)"
+	_change.modulate = Color("8fe07f") if change > 0 else (Color("ff7b6b") if change < 0 else Color.WHITE)
+	_people.text = "    " + people
+	var font := _purse.get_theme_font("font")
+	var size_px := _purse.get_theme_font_size("font_size")
+	var needed := font.get_string_size(_purse.text + _change.text + _people.text,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x + 12.0
+	var buttons := _buttons.size() * 102.0
+	_people.visible = purse == "" or needed <= (size.x - buttons - 28.0) / 2.0
 
 # Lights up the button of the open screen (-1 for none).
 func mark(screen: int) -> void:

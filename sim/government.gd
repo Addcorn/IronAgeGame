@@ -87,13 +87,16 @@ static func title_of(s: Settlement, person: Person) -> String:
 	return "Queen" if title == "King" and person.female else title
 
 # Once a year for each place: the old die and terms run out.
-static func tick(week: int, s: Settlement, rng: RandomNumberGenerator, news: PackedStringArray) -> void:
+static func tick(week: int, s: Settlement, rng: RandomNumberGenerator, news: PackedStringArray,
+		keep: Array = []) -> void:
 	var rule: Array = FORMS[s.government.form]
 	var term_over: bool = rule[2] > 0 and week - s.government.since >= rule[2] * 52
 	var overthrown: bool = s.government.form == "Despotism" and rng.randf() < 0.04
 	var lifespan := Races.named(s.race).lifespan
 	for i in s.government.rulers.size():
 		var person := Person.from_data(s.government.rulers[i])
+		if keep.any(func(k: Array) -> bool: return k[0] == person.name and k[1] == person.born):
+			continue
 		var died := rng.randf() < Dynasty.death_chance(person.age(week), lifespan)
 		if not (died or term_over or overthrown):
 			continue

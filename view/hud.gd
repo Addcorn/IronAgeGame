@@ -349,14 +349,14 @@ func _make_race_key() -> void:
 
 # Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
-	var vassals := 0
-	for s in game.settlements:
-		if s.suzerain != null:
-			vassals += 1
 	if game.family != null:
 		top_bar.house.text = "%s of %s" % [game.family.title(), game.family.home.title]
-	top_bar.totals.text = "People %s    Hungry %d    Vassals %d" % [
-		Settlement.commas(game.manager.total_population()), game.economy.short_count, vassals]
+	var purse := ""
+	var change := 0
+	if game.household != null:
+		purse = "Drachmae " + Settlement.commas(int(game.household.treasury))
+		change = game.household.last_change
+	top_bar.show_totals(purse, change, "People " + Settlement.commas(game.manager.total_population()))
 
 	var lines := PackedStringArray(["%s    %d FPS" % [world_name, Engine.get_frames_per_second()],
 		"Map %d: %s" % [game.renderer.mode + 1, MapRenderer.MODE_NAMES[game.renderer.mode]]])
