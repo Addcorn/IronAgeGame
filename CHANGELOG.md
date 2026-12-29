@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.0800A - 29 December 2026 (**major**)
+- Warehouses limit what each town can store; build more from the Orders screen.
+- Going without goods lowers mood, growth and workshop output, and can bring riots.
+- Regional blights can destroy a harvest and spoil stored food.
+- New setting for how hard shortages hit: Gentle, Meaningful or Harsh (main menu and Orders screen).
+
 ## 0.0700A - 29 December 2026 (**major**)
 
 The first numbered version.

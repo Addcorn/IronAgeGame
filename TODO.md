@@ -52,7 +52,8 @@ and route; travel time and losses; a mood and growth effect for each unmet need.
 - [x] Raw materials gathered, resource database, stores per town
 - [x] Workshops and second-level goods, with workers by class
 - [x] Trade by swap or coin, demand passed along a chain, monthly tribute demands
-- [ ] Unmet needs affect mood, growth and workshop output
+- [x] Unmet needs affect mood, growth and workshop output; riots and blights (severity setting)
+- [x] Warehouses limit what can be stored, and more can be built
 - [ ] Prices by supply and demand
 - [ ] Cities with wants; merchants and caravans doing the trades
 - [ ] Transport time, cost and losses

@@ -250,6 +250,13 @@ func _city(city: Settlement) -> void:
 		"Luxury goods: %s crates" % Settlement.commas(city.luxury_goods)]
 	if city.hunger > 0.01:
 		stores.append("The people are going hungry")
+	stores.append("Warehouses: %d (usual for its size: %d)" % [city.warehouses,
+		Hardship.usual_warehouses(city.population, city.type)])
+	stores.append("Food keeps for up to %d weeks" % roundi(Hardship.food_weeks(city)))
+	if Hardship.pinch(city) > 0.0:
+		var short: Array = city.lacking.keys()
+		stores.append("Going short (%d%% unmet)%s" % [roundi(city.shortfall * 100.0),
+			": " + ", ".join(PackedStringArray(short.slice(0, 3))).to_lower() if not short.is_empty() else ""])
 	_section("Stores", stores)
 	var land := ["Farmland: %s hectares" % Settlement.commas(city.farmland_hectares),
 		"Fertility: %.2f (%s)" % [city.fertility, Fertility.describe(city.fertility)]]
@@ -340,7 +347,7 @@ func _stores(city: Settlement) -> void:
 		if info.has("kept_as"):
 			if info.kept_as == "food":  # tonnes, handled by the farming system
 				var need := city.food_need()
-				row = [city.food, need, need * Config.MAX_STORE_WEEKS,
+				row = [city.food, need, need * Hardship.food_weeks(city),
 					maxf(city.food - need * Config.TRADE_KEEP_WEEKS, 0.0), city.produced, 0.0]
 			else:
 				row = [city.get(info.kept_as), 0.0, -1.0, 0.0, 0.0, 0.0]

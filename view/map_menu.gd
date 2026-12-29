@@ -78,6 +78,23 @@ func _ready() -> void:
 	styles.item_selected.connect(func(i: int) -> void: Settings.set_value("realism", i == 1))
 	style_row.add_child(styles)
 
+	var hard_row := HBoxContainer.new()
+	hard_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hard_row.add_theme_constant_override("separation", 10)
+	column.add_child(hard_row)
+	var hard_label := Label.new()
+	hard_label.text = "Shortages"
+	hard_row.add_child(hard_label)
+	var hardness := OptionButton.new()
+	for i in Hardship.NAMES.size():
+		hardness.add_item("%s - %s" % [Hardship.NAMES[i], Hardship.ABOUT[i]])
+	Hardship.severity = Settings.get_value("severity", 1)
+	hardness.select(Hardship.severity)
+	hardness.item_selected.connect(func(i: int) -> void:
+		Hardship.severity = i
+		Settings.set_value("severity", i))
+	hard_row.add_child(hardness)
+
 	_buttons.columns = 2
 	_buttons.add_theme_constant_override("h_separation", 12)
 	_buttons.add_theme_constant_override("v_separation", 10)

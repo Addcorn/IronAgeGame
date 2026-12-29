@@ -212,14 +212,15 @@ func _orders() -> void:
 	_title.text = "Orders"
 	var house := _game.household
 	var box := _section("Send an order", ["Treasury: %s drachmae" % Settlement.commas(int(house.treasury))])
-	var kind: String = _choice(box, "What", "kind", [["Build a workshop", "build"],
+	var kind: String = _choice(box, "What", "kind", [["Build in a town", "build"],
 		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"]])
 	var order := {}
 	if kind == "build":
 		var place: Settlement = _choice(box, "Where", "place",
 			house.building_places().map(func(s: Settlement) -> Array: return [s.title, s]))
-		var industry: Variant = _choice(box, "Building", "industry", house.buildable(place).map(
-			func(i: Dictionary) -> Array: return ["%s (makes %s)" % [i.name, i.makes.to_lower()], i.name]))
+		var industry: Variant = _choice(box, "Building", "industry", [["Warehouse (more storage)", "Warehouse"]]
+			+ house.buildable(place).map(func(i: Dictionary) -> Array:
+				return ["%s (makes %s)" % [i.name, i.makes.to_lower()], i.name]))
 		if industry != null:
 			order = {"to": place, "industry": industry}
 	elif kind == "buy":
@@ -284,6 +285,13 @@ func _orders() -> void:
 	pause.button_pressed = house.auto_pause
 	pause.toggled.connect(func(on: bool) -> void: house.auto_pause = on)
 	events.add_child(pause)
+	var rules := _section("Game settings", ["How hard shortages hit:"])
+	var hardness := _list(range(Hardship.NAMES.size()).map(func(i: int) -> Array:
+		return [Hardship.NAMES[i], i]), Hardship.severity)
+	hardness.item_selected.connect(func(i: int) -> void:
+		Hardship.severity = i
+		Settings.set_value("severity", i))
+	rules.add_child(hardness)
 
 func _note(text: String) -> Label:
 	var label := Label.new()

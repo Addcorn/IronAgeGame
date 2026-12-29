@@ -372,8 +372,8 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 		return q
 	match kind:
 		"build":
-			var industry := Goods.industry(order.industry)
-			q.cost = 60 + int(industry.workers) * 10
+			q.cost = Config.WAREHOUSE_COST if order.industry == "Warehouse" \
+				else 60 + int(Goods.industry(order.industry).workers) * 10
 			if holds("Master of works"):
 				q.cost /= 2
 			q.work = Config.BUILD_DAYS
@@ -486,9 +486,13 @@ func _finish(order: Dictionary) -> void:
 	var to: Settlement = _game.settlements[int(order.to)]
 	match order.kind:
 		"build":
-			to.buildings[order.industry] = to.buildings.get(order.industry, 0) + 1
+			if order.industry == "Warehouse":
+				to.warehouses += 1
+				order.result = "The new warehouse is open."
+			else:
+				to.buildings[order.industry] = to.buildings.get(order.industry, 0) + 1
+				order.result = "The new %s is at work." % order.industry.to_lower()
 			favour = minf(favour + 4.0, 100.0)
-			order.result = "The new %s is at work." % order.industry.to_lower()
 		"buy":
 			var got := floorf(minf(order.amount, to.goods.get(order.good, 0.0)))
 			to.goods[order.good] = to.goods.get(order.good, 0.0) - got

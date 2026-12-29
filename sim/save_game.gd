@@ -24,13 +24,13 @@ static func save(game: TerrainGame) -> bool:
 			"animals": s.farm_animals, "growth": s.growth, "hunger": s.hunger, "pops": pops,
 			"suzerain": list.find(s.suzerain), "loyalty": s.loyalty, "race": s.race, "goods": s.goods, "women_fight": s.women_fight,
 			"government": s.government,
-			"buildings": s.buildings,
+			"buildings": s.buildings, "warehouses": s.warehouses, "shortfall": s.shortfall, "blighted": s.blighted_until,
 			"vassal_since": s.vassal_since, "free_after": s.free_after,
 		})
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
 		"size": Config.COARSE_SIZE.x, "realism": Config.realism,
-		"advice": game.director.advice, "week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
+		"severity": Hardship.severity, "advice": game.director.advice, "week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
 	}
 	if game.family != null:
 		data["families"] = game.families.map(func(f: Family) -> Dictionary: return f.to_data(list))
@@ -87,6 +87,9 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		for p in d.pops:
 			s.pops.append(Pop.new(int(p[0]) as Pop.SocialClass, p[1], p[2], p[3], int(p[4]), p[5],
 				p[6] if p.size() > 6 else ""))
+		s.warehouses = int(d.get("warehouses", s.warehouses))
+		s.shortfall = d.get("shortfall", 0.0)
+		s.blighted_until = int(d.get("blighted", 0))
 		s.race = d.get("race", "Human")
 		s.women_fight = d.get("women_fight", false)
 		s.deals.clear()
@@ -100,6 +103,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 			s.goods[name] = float(d.goods[name])
 		s.recount()
 	game.clock.week = int(data.week)
+	Hardship.severity = int(data.get("severity", Hardship.severity))
 	var advice: Variant = data.get("advice")  # older saves have none
 	game.director.advice = advice if advice is Dictionary else {}
 	game.families.clear()

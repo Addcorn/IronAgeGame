@@ -150,6 +150,15 @@ func run() -> void:
 		if not sellers.is_empty():
 			check(house.send("buy", {"to": sellers[0], "good": good, "amount": 10}), "buy ordered")
 			break
+	var stores := city.warehouses
+	var room := Market.capacity(city, "Timber")
+	house.treasury += 500.0
+	check(house.send("build", {"to": city, "industry": "Warehouse"}), "warehouse ordered")
+	for i in 30:
+		week()
+		if city.warehouses > stores:
+			break
+	check(city.warehouses == stores + 1 and Market.capacity(city, "Timber") > room, "warehouse adds room")
 	var free := house.unmarried()
 	if not free.is_empty():
 		check(house.send("marry", {"to": city, "house": 1, "person": free[0].name}), "match proposed")
