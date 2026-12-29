@@ -1,9 +1,9 @@
 class_name Traits
 extends RefCounted
-# The common list of character traits, in opposite pairs. A person never has
-# both of a pair. Mechanics can test for a tag with person.has_trait().
+## The common list of character traits, in opposite pairs. A person never has
+## both of a pair. Mechanics can test for a tag with person.has_trait().
 
-# name -> [opposite, what it means]
+## name -> [opposite, what it means]
 const ALL := {
 	"Kind": ["Cruel", "Feels for others and acts on it."],
 	"Cruel": ["Kind", "Takes no notice of suffering, or enjoys causing it."],
@@ -31,6 +31,7 @@ const ALL := {
 	"Proud": ["Humble", "Will not bend, or forget a slight."],
 }
 
+## Picks some traits at random, never both of an opposite pair.
 static func pick(rng: RandomNumberGenerator, count: int) -> Array[String]:
 	var found: Array[String] = []
 	var names := ALL.keys()
@@ -40,5 +41,6 @@ static func pick(rng: RandomNumberGenerator, count: int) -> Array[String]:
 			found.append(name)
 	return found
 
+## What a trait means, or "" if unknown.
 static func meaning(name: String) -> String:
 	return ALL.get(name, ["", ""])[1]

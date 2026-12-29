@@ -1,34 +1,46 @@
 class_name GenerationTest
 extends CanvasLayer
-# Builds every map type at every size, a couple of times each, and notes how
-# each world turned out and how well it ran. Pictures and a table go in a
-# folder under logs. Started from the start screen; Esc stops it.
-#
-# The scene is reloaded for each world, as choosing a new one would, so what
-# carries over is kept in "run".
+## Builds every map type at every size, a couple of times each, and notes how
+## each world turned out and how well it ran. Pictures and a table go in a
+## folder under logs. Started from the start screen; Esc stops it.
+##
+## The scene is reloaded for each world, as choosing a new one would, so what
+## carries over is kept in "run".
 
+## World seeds each map is built with.
 const SEEDS := [1001, 2002]
+## Zoom levels measured: name and zoom.
 const VIEWS := [["close", 1.0], ["far", 0.05]]
-const SETTLE := 0.6    # seconds ignored before measuring a view
+const SETTLE := 0.6    ## seconds ignored before measuring a view
+## Seconds of frames measured at each.
 const MEASURE := 1.5
-const WEEKS := 12      # played through to see that nothing goes wrong
+const WEEKS := 12      ## played through to see that nothing goes wrong
 
-static var run := {}   # empty unless a test is going
+static var run := {}   ## empty unless a test is going
 
+## The world being tested.
 var _game: TerrainGame
+## Progress text.
 var _label := Label.new()
+## Which view is being measured.
 var _step := 0
+## Seconds spent on this view.
 var _clock := 0.0
+## Time of the previous frame.
 var _last := 0
+## Frame times gathered.
 var _frames := PackedFloat32Array()
+## Frame rate figures by view.
 var _fps := {}
+## Which way the camera is panning.
 var _direction := 1.0
 
+## Whether a generation test is running.
 static func active() -> bool:
 	return not run.is_empty()
 
-# Every case: [map type, or a map file's path; world size; seed; realism].
-# The first pass is in the gameplay style, the second in the realism style.
+## Every case: [map type, or a map file's path; world size; seed; realism].
+## The first pass is in the gameplay style, the second in the realism style.
 static func begin(tree: SceneTree) -> void:
 	var cases := []
 	for seed_value: int in SEEDS:  # one whole pass at a time
@@ -46,22 +58,25 @@ static func begin(tree: SceneTree) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	tree.reload_current_scene()
 
+## Adds a line to the report.
 static func _write(line: String) -> void:
 	var path: String = run.folder.path_join("report.tsv")
 	var file := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
 	file.seek_end()
 	file.store_line(line)
 
-# The world the next scene should build.
+## The world the next scene should build.
 static func current() -> Array:
 	return run.cases[run.at]
 
+## Ends the test and returns to the start screen.
 static func stop(tree: SceneTree, why: String) -> void:
 	DisplayServer.window_set_vsync_mode(run.vsync)
 	GameLog.write("TEST", "Generation test %s after %d of %d worlds: %s" % [why, run.at, run.cases.size(), run.folder])
 	run = {}
 	tree.reload_current_scene()
 
+## Sets up the progress text.
 func _ready() -> void:
 	layer = 10
 	_label.theme = UiTheme.theme()
@@ -74,7 +89,7 @@ func _ready() -> void:
 	_label.offset_top = TopBar.HEIGHT + 12.0
 	set_process(false)
 
-# Called once the world is ready.
+## Called once the world is ready.
 func measure(game: TerrainGame) -> void:
 	_game = game
 	_label.text = "Generation test: world %d of %d\nPlease don't touch anything (Esc stops it)" % [run.at + 1, run.cases.size()]
@@ -86,11 +101,13 @@ func measure(game: TerrainGame) -> void:
 	_next_view()
 	set_process(true)
 
+## Esc stops the test.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		stop(get_tree(), "stopped")
 
+## Moves on to the next view.
 func _next_view() -> void:
 	_step += 1
 	_clock = 0.0
@@ -101,6 +118,7 @@ func _next_view() -> void:
 		_game._camera.zoom = Vector2(z, z)
 		_game.focus_camera(_game.settlements[0].pos if not _game.settlements.is_empty() else Config.MAP_SIZE / 2)
 
+## Pans, times frames and moves through the views.
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last) / 1000.0
@@ -122,6 +140,7 @@ func _process(delta: float) -> void:
 			set_process(false)
 			_finish_case()
 
+## Records one world's results and starts the next.
 func _finish_case() -> void:
 	var case: Array = current()
 	var worst_week := 0.0
@@ -155,7 +174,7 @@ func _finish_case() -> void:
 	else:
 		get_tree().reload_current_scene()
 
-# The whole world with its towns, and the zones map.
+## The whole world with its towns, and the zones map.
 func _save_pictures(stem: String) -> void:
 	var picture: Image = _game.renderer.land_picture().duplicate()
 	for s in _game.settlements:

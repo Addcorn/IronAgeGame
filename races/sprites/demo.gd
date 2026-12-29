@@ -1,16 +1,20 @@
 extends Control
-## Run this scene with F6. One row per race: healthy men and women, then
-## injuries. Space or a click rolls new ones; hover to see a code.
+### Run this scene with F6. One row per race: healthy men and women, then
+### injuries. Space or a click rolls new ones; hover to see a code.
 
+## Races shown, one to a row.
 const RACES := ["Human", "Goblin", "Triton", "Centaur", "Minotaur"]
 
+## Draws the first set of figures.
 func _ready() -> void:
 	_roll()
 
+## Rolls a new set on Space or a click.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.pressed):
 		_roll()
 
+## Fills the grid with random figures.
 func _roll() -> void:
 	for c in $Grid.get_children():
 		c.queue_free()

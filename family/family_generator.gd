@@ -1,28 +1,35 @@
 class_name FamilyGenerator
 extends RefCounted
-# Makes the notable families of a city. The same world and city always give
-# the same families. Ages and family sizes are set in config.gd.
+## Makes the notable families of a city. The same world and city always give
+## the same families. Ages and family sizes are set in config.gd.
 
+## Descriptions of what a notable family's standing rests on.
 const STANDINGS := ["Great landowners", "Wealthy merchants", "Keepers of a priesthood",
 	"Soldiers and captains", "Orators and magistrates", "Masters of workshops",
 	"Breeders of horses and cattle"]
 
+## Greek house names.
 const GREEK_HOUSES := ["Kleonidai", "Aristidai", "Philaidai", "Lykomidai", "Timonidai",
 	"Thrasyllidai", "Eurytidai", "Melanthidai", "Kallistidai", "Damasidai", "Phaidonidai", "Xanthidai"]
+## Greek male names.
 const GREEK_MEN := ["Alexandros", "Nikias", "Leon", "Kimon", "Theron", "Demetrios", "Lysander",
 	"Andronikos", "Kallias", "Philon", "Diodoros", "Sostratos", "Hipponax", "Menandros",
 	"Aristeas", "Glaukos", "Pelagios", "Xenokles", "Euphron", "Straton", "Kritias", "Agathon"]
+## Greek female names.
 const GREEK_WOMEN := ["Ariadne", "Kallisto", "Theano", "Melitta", "Phile", "Xanthe", "Chloris",
 	"Eirene", "Lysandra", "Nikarete", "Aspasia", "Damarete", "Korinna", "Myrrhine", "Timandra",
 	"Praxilla", "Ianthe", "Kleio", "Agariste", "Zoe", "Rhodope", "Hagne"]
 
-# Roman family names, as a man carries them. A woman takes the -a ending.
+## Roman family names, as a man carries them. A woman takes the -a ending.
 const ROMAN_HOUSES := ["Aemilius", "Cornelius", "Valerius", "Fabius", "Claudius", "Aurelius",
 	"Livius", "Marcius", "Sempronius", "Horatius", "Domitius", "Flaminius"]
+## Roman male names.
 const ROMAN_MEN := ["Gaius", "Lucius", "Marcus", "Publius", "Quintus", "Titus", "Aulus",
 	"Gnaeus", "Servius", "Decimus", "Manius", "Sextus", "Tiberius", "Spurius"]
+## Names Roman daughters take by birth order.
 const ORDER := ["Prima", "Secunda", "Tertia", "Quarta", "Quinta"]
 
+## Makes the notable families of a city.
 static func generate(city: Settlement, city_number: int, world_seed: int) -> Array[Family]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, city_number, "families"])
@@ -51,7 +58,7 @@ static func generate(city: Settlement, city_number: int, world_seed: int) -> Arr
 		families.append(family)
 	return families
 
-# Picks everyone's age first, then names them.
+## Picks everyone's age first, then names them.
 static func _people(family: Family, house: String, houses: Array, rng: RandomNumberGenerator) -> void:
 	var ages: Array[int] = []
 	var count := rng.randi_range(0, Config.MAX_CHILDREN)
@@ -110,8 +117,8 @@ static func _people(family: Family, house: String, houses: Array, rng: RandomNum
 			given = men.pop_back() + " " + house
 		family.children.append(Person.new(given, girls[i], _born(ages[i], spare[i])))
 
-# A name for someone new: a baby, a kinsman or a ruler. "house" is the plural
-# family name, needed only for Romans. "taken" holds names to avoid.
+## A name for someone new: a baby, a kinsman or a ruler. "house" is the plural
+## family name, needed only for Romans. "taken" holds names to avoid.
 static func new_name(culture: String, race_name: String, female: bool, house: String,
 		rng: RandomNumberGenerator, taken: Array = []) -> String:
 	var race := Races.named(race_name)
@@ -134,14 +141,16 @@ static func new_name(culture: String, race_name: String, female: bool, house: St
 			break
 	return name
 
-# Whether a race has enough names of its own to fill a household.
+## Whether a race has enough names of its own to fill a household.
 static func _own_names(race: Race) -> bool:
 	return race.male_names.size() > Config.MAX_CHILDREN and race.female_names.size() > Config.MAX_CHILDREN \
 		and race.houses.size() > 0
 
+## The birth week of someone of this age.
 static func _born(age: int, weeks: int) -> int:
 	return Config.START_WEEK - age * 52 - weeks
 
+## A shuffled copy of a list, using the given random numbers.
 static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
 	var copy := list.duplicate()
 	for i in range(copy.size() - 1, 0, -1):

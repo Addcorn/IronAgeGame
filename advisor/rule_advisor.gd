@@ -1,12 +1,13 @@
 class_name RuleAdvisor
 extends RefCounted
-# The advisor built into the game: a few plain rules over the same report a
-# language model would get, answering in the same form. It works offline and
-# for free, and is what the game falls back on.
+## The advisor built into the game: a few plain rules over the same report a
+## language model would get, answering in the same form. It works offline and
+## for free, and is what the game falls back on.
 
-# Most wanted first.
+## Most wanted first.
 const NEEDED := ["iron", "salt", "timber", "copper", "tin", "stone"]
 
+## Returns aims for the city in this report.
 static func advise(report: Dictionary) -> Dictionary:
 	var aims := []
 	var city: Dictionary = report.city
@@ -50,5 +51,6 @@ static func advise(report: Dictionary) -> Dictionary:
 	return {"assessment": "%s holds %s people across %d places." % [city.name,
 		Settlement.commas(report.zone.population), report.zone.settlements], "objectives": aims}
 
+## One aim, in the form advisors answer with.
 static func _aim(type: String, target: String, priority: int, reason: String) -> Dictionary:
 	return {"type": type, "target": target, "priority": priority, "reason": reason}

@@ -1,7 +1,9 @@
 class_name TerrainData
 extends RefCounted
 
-# Tile ids. The order must match TERRAIN_DATA below.
+## Tile ids. The order must match TERRAIN_DATA below.
+
+## Terrain ids.
 enum {
 	DEEP_WATER, SHALLOW_WATER, BEACH, ROCK, SNOW_PEAK,
 	DESERT, SAVANNA, RAINFOREST, PLAINS, GRASSLAND, DENSE_FOREST,
@@ -9,6 +11,7 @@ enum {
 	WOODED_HILLS, SCRUB, MOUNTAIN_PASTURE, SALT_MARSH, CLIFF,
 }
 
+## Names of the terrains, by id.
 const NAMES := [
 	"Deep water", "Shallows", "Beach", "Bare rock", "Snow peak", "Desert", "Savanna", "Rainforest",
 	"Plains", "Grassland", "Forest", "Tundra", "Taiga", "Ice", "River", "Lake", "Swamp", "Bog pool",
@@ -16,7 +19,7 @@ const NAMES := [
 	"Mountain pasture", "Salt marsh", "Sea cliffs",
 ]
 
-# [move cost (0 = impassable), colour]
+## [move cost (0 = impassable), colour]
 const TERRAIN_DATA := [
 	[0.0, "1f4e8c"], [6.0, "3a7bd5"], [1.2, "e6d59a"], [4.0, "7d7a75"], [6.0, "f4f6f8"],
 	[2.0, "e0c068"], [1.2, "b5ad4f"], [2.5, "1f7a3a"], [1.0, "a8c060"], [1.0, "5a9e4b"], [3.0, "4a6b4a"],

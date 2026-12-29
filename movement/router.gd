@@ -1,41 +1,55 @@
 class_name Router
 extends RefCounted
-# Finds the way the way people do: from place to place. Each settlement is
-# linked to its neighbours, a long trip is first a chain of settlements, and
-# only the leg just ahead is worked out tile by tile. Legs are remembered, so
-# the next traveller between the same two places (either way) gets them free.
-# Planning happens on other threads, so the game doesn't stop for it.
+## Finds the way the way people do: from place to place. Each settlement is
+## linked to its neighbours, a long trip is first a chain of settlements, and
+## only the leg just ahead is worked out tile by tile. Legs are remembered, so
+## the next traveller between the same two places (either way) gets them free.
+## Planning happens on other threads, so the game doesn't stop for it.
 
-const LINKS := 8          # neighbours each settlement is linked to
-const SHORT := 240        # tiles: closer than this, walk straight there
-const SPACING := 200      # tiles at least between the places a trip goes by
-const CORNER := 120       # tiles each side of a join that are planned afresh
-const AHEAD := 200        # plan the next leg when fewer steps than this remain
+const LINKS := 8          ## neighbours each settlement is linked to
+const SHORT := 240        ## tiles: closer than this, walk straight there
+const SPACING := 200      ## tiles at least between the places a trip goes by
+const CORNER := 120       ## tiles each side of a join that are planned afresh
+const AHEAD := 200        ## plan the next leg when fewer steps than this remain
+## Extra tiles searched round a leg, widened each time no path is found.
 const LEG_MARGINS := [96, 200, 600]
+## Extra tiles searched when smoothing a corner.
 const CORNER_MARGINS := [24]
-const REMEMBERED := 5000  # paths kept before the oldest are forgotten
+const REMEMBERED := 5000  ## paths kept before the oldest are forgotten
 
+## One stretch of path being worked out on another thread.
 class Job:
+	## Worker thread task number, or -1 if not started.
 	var task := -1
+	## Tile to start from.
 	var from: Vector2i
+	## Tile to reach.
 	var to: Vector2i
+	## Search margins to try in turn.
 	var margins: Array
+	## The path found.
 	var result: Array[Vector2i] = []
 
-var planned := 0          # paths worked out
-var reused := 0           # times a remembered one served instead
+var planned := 0          ## paths worked out
+var reused := 0           ## times a remembered one served instead
 
+## The running game.
 var _game: TerrainGame
+## The settlements used as landmarks.
 var _places: Array[Settlement]
-var _links: Array = []    # for each place, the places it leads to
-var _blocked := {}        # links that turned out to have no way through
-var _detour := {}         # link -> how much longer its leg is than it looks
-var _paths := {}          # Vector4i(from, to) -> tiles, both ends included
-var _jobs := {}           # Vector4i -> Job, waiting or running
+var _links: Array = []    ## for each place, the places it leads to
+var _blocked := {}        ## links that turned out to have no way through
+var _detour := {}         ## link -> how much longer its leg is than it looks
+var _paths := {}          ## Vector4i(from, to) -> tiles, both ends included
+var _jobs := {}           ## Vector4i -> Job, waiting or running
+## Legs waiting to be planned.
 var _queue: Array[Vector4i] = []
+## Legs being planned now.
 var _running: Array[Vector4i] = []
+## How many legs may be planned at once.
 var _workers := maxi(OS.get_processor_count() - 2, 1)
 
+## Links every settlement to its neighbours.
 func _init(game: TerrainGame) -> void:
 	_game = game
 	_places = game.settlements
@@ -43,6 +57,7 @@ func _init(game: TerrainGame) -> void:
 
 # ---------- Trips ----------
 
+## Starts a trip between two tiles.
 func journey(from: Vector2i, to: Vector2i) -> Journey:
 	var trip := Journey.new()
 	trip.target = to
@@ -62,7 +77,7 @@ func journey(from: Vector2i, to: Vector2i) -> Journey:
 	feed(trip)
 	return trip
 
-# Adds planned steps to a trip that is running short of them.
+## Adds planned steps to a trip that is running short of them.
 func feed(trip: Journey) -> void:
 	while not trip.failed and not trip.stages.is_empty() and trip.steps.size() < AHEAD:
 		var stage := trip.stages[0]
@@ -80,7 +95,7 @@ func feed(trip: Journey) -> void:
 			return
 		trip.stages.pop_front()
 
-# Forgets every remembered path. Needed if roads, bridges or borders change.
+## Forgets every remembered path. Needed if roads, bridges or borders change.
 func forget() -> void:
 	_paths.clear()
 	_blocked.clear()
@@ -88,7 +103,7 @@ func forget() -> void:
 
 # ---------- The stages of a trip ----------
 
-# Walking, as a list of legs from place to place.
+## Walking, as a list of legs from place to place.
 func walk(from: Vector2i, to: Vector2i) -> Array[Journey.Stage]:
 	var points: Array[Vector2i] = [from]
 	if _manhattan(from, to) > SHORT:
@@ -105,6 +120,7 @@ func walk(from: Vector2i, to: Vector2i) -> Array[Journey.Stage]:
 		stages.append(Journey.Stage.new(points[i], points[i + 1], to))
 	return stages
 
+## Fills in a trip that needs a boat.
 func _go_by_sea(trip: Journey, from: Vector2i, to: Vector2i) -> void:
 	var crossing := Voyage.plan(_game, from, to)
 	if crossing.is_empty():
@@ -120,7 +136,7 @@ func _go_by_sea(trip: Journey, from: Vector2i, to: Vector2i) -> void:
 	if crossing.land != to:
 		trip.stages.append_array(walk(crossing.land, to))
 
-# A leg had no way through: try another chain, or the sea, or admit defeat.
+## A leg had no way through: try another chain, or the sea, or admit defeat.
 func _give_up_on(trip: Journey, stage: Journey.Stage) -> void:
 	var a := _place_at(stage.from)
 	var b := _place_at(stage.to)
@@ -142,8 +158,8 @@ func _give_up_on(trip: Journey, stage: Journey.Stage) -> void:
 		trip.failed = true
 		trip.stages.clear()
 
-# Adds a leg to the steps, replanning round the join so travellers pass by a
-# town instead of going in and out again. False if that is still being planned.
+## Adds a leg to the steps, replanning round the join so travellers pass by a
+## town instead of going in and out again. False if that is still being planned.
 func _join(trip: Journey, leg: Array[Vector2i]) -> bool:
 	var stage := trip.stages[0]
 	var after := mini(CORNER, leg.size() - 1)
@@ -170,6 +186,7 @@ func _join(trip: Journey, leg: Array[Vector2i]) -> bool:
 	_append(trip, leg.slice(1))
 	return true
 
+## Adds planned tiles to the end of a trip.
 func _append(trip: Journey, tiles: Array[Vector2i]) -> void:
 	if tiles.is_empty():
 		return
@@ -179,6 +196,7 @@ func _append(trip: Journey, tiles: Array[Vector2i]) -> void:
 	trip.steps = ahead
 	trip.end = tiles.back()
 
+## Total movement cost of a path.
 func _effort(tiles: Array[Vector2i]) -> float:
 	var total := 0.0
 	for p in tiles:
@@ -187,6 +205,7 @@ func _effort(tiles: Array[Vector2i]) -> float:
 
 # ---------- The network of places ----------
 
+## Builds the network of links between settlements.
 func _build_links() -> void:
 	var count := _places.size()
 	for i in count:
@@ -221,34 +240,40 @@ func _build_links() -> void:
 				break
 			_connect(best.x, best.y, group)
 
+## Links two places and notes that they are now connected.
 func _connect(i: int, j: int, group: Array) -> void:
 	if j not in _links[i]:
 		_links[i].append(j)
 		_links[j].append(i)
 	group[_root(group, i)] = _root(group, j)
 
+## The representative of the connected group a place is in.
 func _root(group: Array, i: int) -> int:
 	while group[i] != i:
 		group[i] = group[group[i]]
 		i = group[i]
 	return i
 
+## Straight-line distance between two places.
 func _apart(a: int, b: int) -> float:
 	return Vector2(_places[a].pos - _places[b].pos).length()
 
+## Distance counted along the grid.
 func _manhattan(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
 
+## A key for the link between two places, the same either way round.
 func _link(a: int, b: int) -> Vector2i:
 	return Vector2i(mini(a, b), maxi(a, b))
 
+## Number of the settlement founded on this tile, or -1.
 func _place_at(tile: Vector2i) -> int:
 	for i in _places.size():
 		if _places[i].pos == tile:
 			return i
 	return -1
 
-# The place to join the network at: near "from", and on the way to "towards".
+## The place to join the network at: near "from", and on the way to "towards".
 func _gate(from: Vector2i, towards: Vector2i) -> int:
 	var island := _game.island_at(from)
 	var near: Array = []  # [distance, place]
@@ -265,7 +290,7 @@ func _gate(from: Vector2i, towards: Vector2i) -> int:
 			best = entry[1]
 	return best
 
-# The shortest run of places from one to another (A*), or empty.
+## The shortest run of places from one to another (A*), or empty.
 func _chain(first: int, last: int) -> Array[int]:
 	var came := {first: -1}
 	var cost := {first: 0.0}
@@ -298,8 +323,8 @@ func _chain(first: int, last: int) -> Array[int]:
 
 # ---------- Remembered paths, planned on other threads ----------
 
-# The tiles from one point to another: an Array (empty if there is no way),
-# or null while it is being worked out.
+## The tiles from one point to another: an Array (empty if there is no way),
+## or null while it is being worked out.
 func _path(from: Vector2i, to: Vector2i, margins: Array) -> Variant:
 	var backwards := to < from
 	var key := Vector4i(to.x, to.y, from.x, from.y) if backwards else Vector4i(from.x, from.y, to.x, to.y)
@@ -320,6 +345,7 @@ func _path(from: Vector2i, to: Vector2i, margins: Array) -> Variant:
 		_start_jobs()
 	return null
 
+## Starts queued legs while there are free workers.
 func _start_jobs() -> void:
 	while _running.size() < _workers and not _queue.is_empty():
 		var key: Vector4i = _queue.pop_front()
@@ -329,7 +355,7 @@ func _start_jobs() -> void:
 			job.result = finder.find_path(job.from, job.to, job.margins))
 		_running.append(key)
 
-# Call every frame: collects finished paths and starts waiting ones.
+## Call every frame: collects finished paths and starts waiting ones.
 func update() -> void:
 	for i in range(_running.size() - 1, -1, -1):
 		var key := _running[i]
@@ -349,7 +375,7 @@ func update() -> void:
 		_paths.erase(_paths.keys()[0])
 	_start_jobs()
 
-# Waits for any threads still planning. Call before leaving the game.
+## Waits for any threads still planning. Call before leaving the game.
 func finish() -> void:
 	for key in _running:
 		WorkerThreadPool.wait_for_task_completion(_jobs[key].task)

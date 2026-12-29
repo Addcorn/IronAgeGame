@@ -1,21 +1,25 @@
 class_name Matches
 extends RefCounted
-# Who your house could marry: grown, unmarried people of your race and the
-# other sex. Some are children of the houses in your city, who live their lives
-# in the game. Others belong to houses elsewhere: the same people each time you
-# look, with a new generation every GENERATION years.
+## Who your house could marry: grown, unmarried people of your race and the
+## other sex. Some are children of the houses in your city, who live their lives
+## in the game. Others belong to houses elsewhere: the same people each time you
+## look, with a new generation every GENERATION years.
 
+## Years between new generations of possible matches outside your city.
 const GENERATION := 15
+## Oldest age offered, for a race that lives about 55 years.
 const OLDEST := 45
-const TOWNS := 25  # how many of the nearest towns are searched
+const TOWNS := 25  ## how many of the nearest towns are searched
+## Where a possible match comes from, in words.
 const SOURCES := {"local": "A house of your city", "notable": "A notable house elsewhere",
 	"ruler": "A ruling family"}
 
+## A key that tells one candidate from another.
 static func key(person: Person) -> String:
 	return "%s|%d" % [person.name, person.born]
 
-# Everyone who could be matched with "mine": {person, house, to, kin, source, km}.
-# "house" is their index in the local houses, or -1 for one living elsewhere.
+## Everyone who could be matched with "mine": {person, house, to, kin, source, km}.
+## "house" is their index in the local houses, or -1 for one living elsewhere.
 static func find(game: TerrainGame, mine: Person) -> Array:
 	var week := game.clock.week
 	var race := Races.named(game.family.race)
@@ -52,7 +56,7 @@ static func find(game: TerrainGame, mine: Person) -> Array:
 			offer.call(person, -1, s, person.parents[0], "ruler")
 	return found
 
-# Sons and daughters of a town's ruling house.
+## Sons and daughters of a town's ruling house.
 static func _ruling_kin(game: TerrainGame, s: Settlement, number: int, generation: int) -> Array:
 	var ruler := Person.from_data(s.government.rulers[0])
 	if ruler.parents.is_empty():
@@ -75,7 +79,7 @@ static func _ruling_kin(game: TerrainGame, s: Settlement, number: int, generatio
 		found.append(person)
 	return found
 
-# How likely they are to say yes.
+## How likely they are to say yes.
 static func chance(game: TerrainGame, match_: Dictionary) -> float:
 	var regard: float = game.families[match_.house].opinion if match_.house >= 0 \
 		else (match_.to as Settlement).government.regard
@@ -83,7 +87,7 @@ static func chance(game: TerrainGame, match_: Dictionary) -> float:
 		return 1.0
 	return clampf(0.35 + regard / 100.0 + game.household.favour / 200.0, 0.05, 0.95)
 
-# What to send as the order.
+## What to send as the order.
 static func order(match_: Dictionary, mine: String) -> Dictionary:
 	return {"to": match_.to, "house": match_.house, "person": mine,
 		"match": (match_.person as Person).to_data(), "kin": match_.kin}

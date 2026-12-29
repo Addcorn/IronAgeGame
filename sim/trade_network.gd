@@ -1,18 +1,19 @@
 class_name TradeNetwork
 extends RefCounted
-# Which cities trade with which, and the way goods get there: overland between
-# neighbouring towns, over the sea between ports, and by cart from each centre
-# to the places in its zone. The economy moves food along the first of these
-# as well as drawing them.
+## Which cities trade with which, and the way goods get there: overland between
+## neighbouring towns, over the sea between ports, and by cart from each centre
+## to the places in its zone. The economy moves food along the first of these
+## as well as drawing them.
 
-var land: Array = []    # [centre, centre, km, points] - points are coarse cells
-var sea: Array = []     # [centre, centre, km, points]
-var supply: Array = []  # [centre, member, km, points]
+var land: Array = []    ## [centre, centre, km, points] - points are coarse cells
+var sea: Array = []     ## [centre, centre, km, points]
+var supply: Array = []  ## [centre, member, km, points]
 
+## Path finder for overland trade.
 var _astar := AStarGrid2D.new()
-var _known := {}  # [from tile, to tile] -> points, as places never move
+var _known := {}  ## [from tile, to tile] -> points, as places never move
 
-# The grid is the zones' own: 200 m cells, with roads and hills already costed.
+## The grid is the zones' own: 200 m cells, with roads and hills already costed.
 func _init(zones: Influence) -> void:
 	_astar.region = Rect2i(0, 0, zones.width, zones.height)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -25,12 +26,13 @@ func _init(zones: Influence) -> void:
 		elif effort[i] != 1.0:
 			_astar.set_point_weight_scale(p, effort[i])
 
+## Reworks every trade link.
 func update(groups: Dictionary, lanes: SeaLanes) -> void:
 	_link_land(groups)
 	_link_sea(groups, lanes)
 	_link_supply(groups)
 
-# Each town-sized centre reaches out to its nearest few on the same landmass.
+## Each town-sized centre reaches out to its nearest few on the same landmass.
 func _link_land(groups: Dictionary) -> void:
 	land.clear()
 	var cities: Array = groups.keys().filter(func(c: Settlement) -> bool: return c.type >= Config.TOWN_TYPE)
@@ -55,6 +57,7 @@ func _link_land(groups: Dictionary) -> void:
 			land.append([city, other, _length(points), points])
 			linked += 1
 
+## Links port towns by sea.
 func _link_sea(groups: Dictionary, lanes: SeaLanes) -> void:
 	sea.clear()
 	var ports := lanes.ports_of(groups)
@@ -83,6 +86,7 @@ func _link_sea(groups: Dictionary, lanes: SeaLanes) -> void:
 			whole.append(Vector2(other.pos) / Config.DETAIL)
 			sea.append([centre, other, partner[1], whole])
 
+## Links each centre to the places it supplies.
 func _link_supply(groups: Dictionary) -> void:
 	supply.clear()
 	for centre: Settlement in groups:
@@ -92,6 +96,7 @@ func _link_supply(groups: Dictionary) -> void:
 				if not points.is_empty():
 					supply.append([centre, s, _length(points), points])
 
+## The overland route between two points, remembered once found.
 func _way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 	var key := [from, to]
 	if not _known.has(key):
@@ -105,16 +110,18 @@ func _way(from: Vector2i, to: Vector2i) -> PackedVector2Array:
 		_known[key] = points
 	return _known[key]
 
+## Length of a route in km.
 static func _length(points: PackedVector2Array) -> float:
 	var total := 0.0
 	for i in range(1, points.size()):
 		total += points[i].distance_to(points[i - 1])
 	return total * Config.DETAIL * Config.TILE_METRES / 1000.0
 
+## Straight-line distance between two places in km.
 static func _km(a: Settlement, b: Settlement) -> float:
 	return Vector2(a.pos - b.pos).length() * Config.TILE_METRES / 1000.0
 
-# The routes a settlement's zone takes part in, as [other centre, "road"/"sea", km].
+## The routes a settlement's zone takes part in, as [other centre, "road"/"sea", km].
 func partners_of(centre: Settlement) -> Array:
 	var found := []
 	for set_of: Array in [[land, "road"], [sea, "sea"]]:
@@ -125,7 +132,7 @@ func partners_of(centre: Settlement) -> Array:
 
 # ---------- The map ----------
 
-# Draws every route over a dim picture of the land, one pixel per coarse cell.
+## Draws every route over a dim picture of the land, one pixel per coarse cell.
 func paint(land_picture: Image) -> Image:
 	var image := land_picture.duplicate() as Image
 	image.adjust_bcs(0.45, 0.9, 0.25)
@@ -143,7 +150,7 @@ func paint(land_picture: Image) -> Image:
 				image.fill_rect(Rect2i(at - Vector2i(3, 3), Vector2i(7, 7)), Color.WHITE)
 	return image
 
-# A thick line through the points; dash > 0 leaves gaps of a third as much.
+## A thick line through the points; dash > 0 leaves gaps of a third as much.
 static func _stroke(image: Image, points: PackedVector2Array, colour: Color, width: int, dash: int) -> void:
 	var travelled := 0
 	var box := Vector2i(width, width)

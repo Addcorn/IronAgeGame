@@ -1,11 +1,11 @@
 class_name Advice
 extends RefCounted
-# What an advisor may say, and the checking of what it did say. An advisor only
-# picks aims from this list, naming things that are in the report it was given;
-# it never moves a unit or changes a number. Whatever comes back that doesn't
-# fit is dropped, so a confused or hostile reply can't break the game.
+## What an advisor may say, and the checking of what it did say. An advisor only
+## picks aims from this list, naming things that are in the report it was given;
+## it never moves a unit or changes a number. Whatever comes back that doesn't
+## fit is dropped, so a confused or hostile reply can't break the game.
 
-# kind -> [what "target" must name, what it means]
+## kind -> [what "target" must name, what it means]
 const KINDS := {
 	"found_colony": ["site", "Plant a colony at one of the colony_sites"],
 	"secure_material": ["material", "Get a supply of a raw material"],
@@ -15,11 +15,12 @@ const KINDS := {
 	"make_vassal": ["neighbour", "Bring a neighbour under this city"],
 	"guard_against": ["neighbour", "Prepare to defend against a neighbour"],
 }
+## Resources an advisor may ask a city to secure.
 const MATERIALS := ["timber", "fish", "shellfish", "grapes", "stone", "marble", "iron",
 	"copper", "tin", "silver", "gold", "salt"]
-const MOST := 3  # objectives at a time
+const MOST := 3  ## objectives at a time
 
-# The shape of a reply, as a JSON schema.
+## The shape of a reply, as a JSON schema.
 static func schema() -> Dictionary:
 	return {"type": "object", "additionalProperties": false, "required": ["assessment", "objectives"],
 		"properties": {
@@ -35,7 +36,7 @@ static func schema() -> Dictionary:
 				}}},
 		}}
 
-# The JSON object inside some text, which may have chat around it. {} if none.
+## The JSON object inside some text, which may have chat around it. {} if none.
 static func parse(text: String) -> Dictionary:
 	var first := text.find("{")
 	var last := text.rfind("}")
@@ -44,7 +45,7 @@ static func parse(text: String) -> Dictionary:
 	var data: Variant = JSON.parse_string(text.substr(first, last - first + 1))
 	return data if data is Dictionary else {}
 
-# {"assessment", "objectives", "dropped": [why each bad one was refused]}
+## {"assessment", "objectives", "dropped": [why each bad one was refused]}
 static func check(reply: Dictionary, report: Dictionary) -> Dictionary:
 	var names := {"site": [], "neighbour": [], "material": MATERIALS, "none": [""]}
 	for site: Dictionary in report.colony_sites:

@@ -1,15 +1,17 @@
 class_name Sites
 extends RefCounted
-# Finds places worth a colony: empty stretches of coast with shelter for ships,
-# good ground and something to dig or catch. The game does the looking, so an
-# advisor only has to choose.
+## Finds places worth a colony: empty stretches of coast with shelter for ships,
+## good ground and something to dig or catch. The game does the looking, so an
+## advisor only has to choose.
 
-const REACH := 500     # coarse cells (50 km) from the mother city
-const STEP := 6        # how finely the coast is searched
-const CLEAR := 30      # no settlement nearer than this
-const APART := 80      # between one suggestion and the next
+const REACH := 500     ## coarse cells (50 km) from the mother city
+const STEP := 6        ## how finely the coast is searched
+const CLEAR := 30      ## no settlement nearer than this
+const APART := 80      ## between one suggestion and the next
+## How many colony sites to offer.
 const WANTED := 5
 
+## The best stretches of empty coast for a colony from this city.
 static func harbours(game: TerrainGame, city: Settlement) -> Array:
 	var tiles := game.overview.tiles
 	var size := Config.COARSE_SIZE
@@ -56,7 +58,7 @@ static func harbours(game: TerrainGame, city: Settlement) -> Array:
 		chosen.append({"cell": cell, "harbour": entry[2], "fertility": entry[3], "nearest": nearest})
 	return chosen
 
-# How many of the sixteen points this far out are sea.
+## How many of the sixteen points this far out are sea.
 static func _water(tiles: PackedByteArray, size: Vector2i, at: Vector2, around: Array[Vector2], out: float) -> int:
 	var wet := 0
 	for way in around:

@@ -1,26 +1,27 @@
 class_name Deposits
 extends RefCounted
-# Raw materials in the ground, the woods and the water. Each coarse cell
-# (1 hectare) can hold several, each with its own richness: wooded hills may
-# give both timber and iron. Worked out from the natural land and the world's
-# seed, so it needs no saving.
+## Raw materials in the ground, the woods and the water. Each coarse cell
+## (1 hectare) can hold several, each with its own richness: wooded hills may
+## give both timber and iron. Worked out from the natural land and the world's
+## seed, so it needs no saving.
 
+## Kinds of raw material; NONE means nothing there.
 enum { NONE, TIMBER, FISH, SHELLFISH, GRAPES, STONE, MARBLE, IRON, COPPER, TIN, SILVER, GOLD,
 	ROCK_SALT, SALT_PAN, BRINE, CLAY }
 
-# name, map colour. In the order of the ids above.
-# Salt came three ways in the Iron Age: dug as rock salt (Hallstatt); left by
-# the sun in shallow pans on warm, dry, low shores; or boiled out of salt
-# springs and, where summers are too weak, sea water (briquetage).
+## name, map colour. In the order of the ids above.
+## Salt came three ways in the Iron Age: dug as rock salt (Hallstatt); left by
+## the sun in shallow pans on warm, dry, low shores; or boiled out of salt
+## springs and, where summers are too weak, sea water (briquetage).
 const KINDS := [
 	["", "000000"], ["Timber", "2f6b37"], ["Fish", "55b4d8"], ["Shellfish", "2fe0c0"],
 	["Grapes", "9b45d0"], ["Building stone", "b8b8b8"], ["Marble", "ff8fc8"], ["Iron", "c4452c"],
 	["Copper", "f08a24"], ["Tin", "b6f25a"], ["Silver", "ffffff"], ["Gold", "ffd814"],
 	["Rock salt", "d9c2a0"], ["Sea salt pans", "fff3b0"], ["Brine (boiled for salt)", "7d8cff"], ["Clay", "b5651d"],
 ]
-# For each kind found in patches, on a Standard world: how many districts,
-# patches in each, how far apart a district's patches lie, and patch radius
-# (distances in coarse cells of 100 m).
+## For each kind found in patches, on a Standard world: how many districts,
+## patches in each, how far apart a district's patches lie, and patch radius
+## (distances in coarse cells of 100 m).
 const PATCHES := {
 	FISH: [90, 1, 0, 18], SHELLFISH: [50, 1, 0, 9],
 	STONE: [50, 1, 0, 11], GRAPES: [30, 3, 40, 12], IRON: [16, 2, 35, 12],
@@ -29,24 +30,28 @@ const PATCHES := {
 	ROCK_SALT: [2, 2, 30, 8], SALT_PAN: [12, 1, 0, 7], BRINE: [7, 1, 0, 6],
 	CLAY: [70, 1, 0, 12],  # last, so the others stay where they were
 }
-# Scarce enough that a map listing one of these means "only there".
+## Scarce enough that a map listing one of these means "only there".
 const ONLY_WHERE_LISTED := [MARBLE, COPPER, TIN, SILVER, GOLD, ROCK_SALT, SALT_PAN]
+## Names of the richness grades, by grade number.
 const RICHNESS := ["", "poor", "good", "rich"]
-const REACH := 50  # coarse cells a settlement works around itself (5 km)
-# What a map file may call each kind.
+const REACH := 50  ## coarse cells a settlement works around itself (5 km)
+## What a map file may call each kind.
 const FILE_NAMES := {"timber": TIMBER, "fish": FISH, "shellfish": SHELLFISH, "grapes": GRAPES,
 	"stone": STONE, "marble": MARBLE, "iron": IRON, "copper": COPPER, "tin": TIN, "silver": SILVER,
 	"gold": GOLD, "rock_salt": ROCK_SALT, "salt_pans": SALT_PAN, "brine": BRINE, "clay": CLAY}
 
+## Size of the coarse map.
 var size: Vector2i
-# Two bits for each kind: 0 = none, 1 to 3 = how rich.
+## Two bits for each kind: 0 = none, 1 to 3 = how rich.
 var veins := PackedInt32Array()
-var _nearby := {}  # cell -> what nearby() found there
+var _nearby := {}  ## cell -> what nearby() found there
 
+## The world being surveyed.
 var _world: WorldGenerator
+## Its terrain, one byte per coarse cell.
 var _tiles: PackedByteArray
 
-# "tiles" is the natural land, before towns and fields.
+## "tiles" is the natural land, before towns and fields.
 func survey(world: WorldGenerator, tiles: PackedByteArray) -> void:
 	size = world.size
 	_world = world
@@ -71,24 +76,26 @@ func survey(world: WorldGenerator, tiles: PackedByteArray) -> void:
 	_world = null
 	_tiles = PackedByteArray()
 
-# Woods that have been cleared for fields and houses give no timber.
+## Woods that have been cleared for fields and houses give no timber.
 func clear_felled(tiles: PackedByteArray) -> void:
 	_nearby = {}
 	for i in veins.size():
 		if tiles[i] == TerrainData.FARMLAND or tiles[i] == TerrainData.BUILDING:
 			veins[i] = veins[i] & ~(3 << _shift(TIMBER))
 
+## Bit position of a material's grade within a cell's value.
 static func _shift(what: int) -> int:
 	return (what - 1) * 2
 
-# How rich cell number i is in a kind: 0 if it has none.
+## How rich cell number i is in a kind: 0 if it has none.
 func grade_of(i: int, what: int) -> int:
 	return (veins[i] >> _shift(what)) & 3
 
+## Records a material at a cell with the given grade.
 func _put(i: int, what: int, grade: int) -> void:
 	veins[i] = (veins[i] & ~(3 << _shift(what))) | (grade << _shift(what))
 
-# Every kind on cell number i.
+## Every kind on cell number i.
 func kinds_of(i: int) -> Array[int]:
 	var found: Array[int] = []
 	var bits := veins[i]
@@ -100,13 +107,13 @@ func kinds_of(i: int) -> Array[int]:
 		what += 1
 	return found
 
-# "Timber (good), Iron (rich)", or "" where there is nothing.
+## "Timber (good), Iron (rich)", or "" where there is nothing.
 func describe(cell: Vector2i) -> String:
 	var i := cell.y * size.x + cell.x
 	return ", ".join(PackedStringArray(kinds_of(i).map(func(what: int) -> String:
 		return "%s (%s)" % [KINDS[what][0], RICHNESS[grade_of(i, what)]])))
 
-# What can be worked from a place: kind -> [hectares, best richness].
+## What can be worked from a place: kind -> [hectares, best richness].
 func nearby(cell: Vector2i, reach := REACH) -> Dictionary:
 	var key := Vector3i(cell.x, cell.y, reach)
 	if _nearby.has(key):
@@ -129,6 +136,7 @@ func nearby(cell: Vector2i, reach := REACH) -> Dictionary:
 	_nearby[key] = found
 	return found
 
+## Places timber in woods and fish in fresh water.
 func _woods_and_fresh_water(rng: RandomNumberGenerator) -> void:
 	var patchy := FastNoiseLite.new()  # better and worse stands
 	patchy.seed = rng.randi()
@@ -154,8 +162,8 @@ func _woods_and_fresh_water(rng: RandomNumberGenerator) -> void:
 	for part in parts:
 		veins.append_array(part)
 
-# One site from a map file. History outranks the terrain: it needs only to be
-# on land (or in water, for fishing), and sits alongside whatever is there.
+## One site from a map file. History outranks the terrain: it needs only to be
+## on land (or in water, for fishing), and sits alongside whatever is there.
 func _place(data: Dictionary, site: Dictionary, rng: RandomNumberGenerator) -> void:
 	var what: int = FILE_NAMES[site.type]
 	var grade := RICHNESS.find(site.get("richness", "good"))
@@ -179,6 +187,7 @@ func _place(data: Dictionary, site: Dictionary, rng: RandomNumberGenerator) -> v
 		if made >= 6:
 			return
 
+## Scatters districts of one material over ground that suits it.
 func _scatter(what: int, rng: RandomNumberGenerator) -> void:
 	var rule: Array = PATCHES[what]
 	var taken: Array[Vector2i] = []  # where districts already are
@@ -206,6 +215,7 @@ func _scatter(what: int, rng: RandomNumberGenerator) -> void:
 			_patch(what, near, rule[3], grade, rng)
 			made += 1
 
+## Marks one ragged patch of a material round a centre.
 func _patch(what: int, centre: Vector2i, radius: int, grade: int, rng: RandomNumberGenerator) -> void:
 	var reach := radius * rng.randf_range(0.7, 1.3)
 	var edge := int(reach * 1.5) + 1
@@ -219,7 +229,7 @@ func _patch(what: int, centre: Vector2i, radius: int, grade: int, rng: RandomNum
 				continue
 			_put(i, what, maxi(grade, grade_of(i, what)))
 
-# Can this kind be found on this cell?
+## Can this kind be found on this cell?
 func _suits(what: int, cell: Vector2i) -> bool:
 	var i := cell.y * size.x + cell.x
 	var ground := _tiles[i]
@@ -244,6 +254,7 @@ func _suits(what: int, cell: Vector2i) -> bool:
 			return upland or (ground == TerrainData.RIVER and _world.elevation[i] > 0.48)
 	return upland
 
+## Whether a cell is low shoreline, where salt can be panned.
 func _low_shore(cell: Vector2i) -> bool:
 	var i := cell.y * size.x + cell.x
 	var ground := _tiles[i]
@@ -256,6 +267,7 @@ func _low_shore(cell: Vector2i) -> bool:
 			return true
 	return false
 
+## Whether there is land within reach of a cell along the compass points.
 func _by_land(cell: Vector2i, reach: int) -> bool:
 	for step: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 		var p := (cell + step * reach).clamp(Vector2i.ZERO, size - Vector2i.ONE)

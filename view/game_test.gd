@@ -1,14 +1,20 @@
 class_name GameTest
 extends CanvasLayer
-# What the built-in tests share: taking over the screen, turning V-Sync off,
-# putting everything back afterwards and starting a report file.
+## What the built-in tests share: taking over the screen, turning V-Sync off,
+## putting everything back afterwards and starting a report file.
 
+## The running game.
 var _game: TerrainGame
+## Progress text.
 var _label := Label.new()
+## Name of the test.
 var _title := ""
+## Settings to put back afterwards.
 var _before := {}
+## Set if the game window lost focus, which spoils timings.
 var _lost_focus := false
 
+## Takes over the screen for a test.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	layer = 10
@@ -39,9 +45,11 @@ func setup(game: TerrainGame) -> void:
 	game.hud.panel.hide()
 	GameLog.write("TEST", _title + " started")
 
+## Shows what the test is doing.
 func say(what: String) -> void:
 	_label.text = "%s: %s\nPlease don't touch anything (Esc stops it)" % [_title, what]
 
+## Esc stops the test; other keys are swallowed.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -49,18 +57,20 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		get_viewport().set_input_as_handled()
 
+## Notes if the window loses focus.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_lost_focus = true
 
-# Each test writes its own report here.
+## Each test writes its own report here.
 func write_report(_file: FileAccess) -> void:
 	pass
 
+## Start of the report's file name.
 func report_name() -> String:
 	return "test_"
 
-# Puts everything back and writes the report.
+## Puts everything back and writes the report.
 func finish(complete: bool) -> void:
 	set_process(false)
 	_game.clock.set_speed(_before.speed)

@@ -1,13 +1,19 @@
 class_name Toolbar
 extends CanvasLayer
-# The date and the buttons along the bottom of the screen.
+## The date and the buttons along the bottom of the screen.
 
+## The running game.
 var _game: TerrainGame
+## The date.
 var _date := Label.new()
+## A message that fades after a few seconds.
 var _note := Label.new()
+## The speed buttons.
 var _speeds: Array[Button] = []
+## Seconds the message has left.
 var _note_time := 0.0
 
+## Builds the bar.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	var column := VBoxContainer.new()
@@ -49,6 +55,7 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Test FPS (P)", _game.run_performance_test)
 	_button(row, "Test units (U)", _game.run_unit_test)
 
+## Adds a button.
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -57,11 +64,12 @@ func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
 	row.add_child(button)
 	return button
 
-# A short message above the buttons.
+## A short message above the buttons.
 func say(text: String) -> void:
 	_note.text = text
 	_note_time = 4.0
 
+## Updates the date, speed buttons and message.
 func refresh(delta: float) -> void:
 	_date.text = _game.clock.date_text()
 	for i in _speeds.size():

@@ -1,16 +1,20 @@
 class_name LandShaper
 extends RefCounted
-# Turns the shapes of a map type into height fields. They are worked out on a
-# small grid and smoothly enlarged, which keeps generation quick.
+## Turns the shapes of a map type into height fields. They are worked out on a
+## small grid and smoothly enlarged, which keeps generation quick.
 
-const STEP := 4  # coarse cells per small grid cell
+const STEP := 4  ## coarse cells per small grid cell
 
-var size: Vector2i      # the coarse world
-var grid: Vector2i      # the small grid
+var size: Vector2i      ## the coarse world
+var grid: Vector2i      ## the small grid
+## The world's random numbers.
 var rng: RandomNumberGenerator
+## Noise that bends shapes sideways, so outlines are irregular.
 var _warp_x: FastNoiseLite
+## Noise that bends shapes up and down.
 var _warp_y: FastNoiseLite
 
+## Prepares the small working grid for a map of this size.
 func _init(p_size: Vector2i, p_rng: RandomNumberGenerator) -> void:
 	size = p_size
 	grid = size / STEP + Vector2i.ONE
@@ -18,6 +22,7 @@ func _init(p_size: Vector2i, p_rng: RandomNumberGenerator) -> void:
 	_warp_x = _noise()
 	_warp_y = _noise()
 
+## A new noise source seeded from the world's random numbers.
 func _noise() -> FastNoiseLite:
 	var n := FastNoiseLite.new()
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -26,7 +31,7 @@ func _noise() -> FastNoiseLite:
 	n.fractal_octaves = 4
 	return n
 
-# The target height of every coarse cell before noise is added.
+## The target height of every coarse cell before noise is added.
 func heights(settings: Dictionary) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(grid.x * grid.y)
@@ -36,7 +41,7 @@ func heights(settings: Dictionary) -> PackedFloat32Array:
 			_stamp(out, part, part.height, settings.coast_warp)
 	return _enlarge(out)
 
-# How strongly each coarse cell is cut down to sea, from 0 to 1.
+## How strongly each coarse cell is cut down to sea, from 0 to 1.
 func carving(settings: Dictionary) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(grid.x * grid.y)
@@ -46,10 +51,11 @@ func carving(settings: Dictionary) -> PackedFloat32Array:
 			_stamp(out, part, 1.0, settings.coast_warp * 0.35)
 	return _enlarge(out)
 
+## A map type's [x, y] pair as a Vector2.
 func _point(p: Array) -> Vector2:
 	return Vector2(p[0], p[1])
 
-# Turns scatter, gaps and fjords into plain blobs and lines.
+## Turns scatter, gaps and fjords into plain blobs and lines.
 func _expand(shape: Dictionary) -> Array:
 	var parts := []
 	match shape.shape:
@@ -84,7 +90,7 @@ func _expand(shape: Dictionary) -> Array:
 			parts.append(shape.duplicate())
 	return parts
 
-# A crooked path of short steps.
+## A crooked path of short steps.
 func _wander(from: Vector2, heading: float, length: float) -> Array:
 	var points := [[from.x, from.y]]
 	var p := from
@@ -95,7 +101,7 @@ func _wander(from: Vector2, heading: float, length: float) -> Array:
 		points.append([p.x, p.y])
 	return points
 
-# Blends one shape into the small grid.
+## Blends one shape into the small grid.
 func _stamp(out: PackedFloat32Array, part: Dictionary, value: float, warp: float) -> void:
 	var soft: float = maxf(part.get("soft", 0.35), 0.01)
 	var unit := size.x / 100.0  # coarse cells per percent
@@ -148,7 +154,7 @@ func _stamp(out: PackedFloat32Array, part: Dictionary, value: float, warp: float
 				var j := gy * grid.x + gx
 				out[j] = lerpf(out[j], value, weight)
 
-# Bilinear enlargement to one value per coarse cell.
+## Bilinear enlargement to one value per coarse cell.
 func _enlarge(small: PackedFloat32Array) -> PackedFloat32Array:
 	var image := Image.create_from_data(grid.x, grid.y, false, Image.FORMAT_RF, small.to_byte_array())
 	image.resize(grid.x * STEP, grid.y * STEP, Image.INTERPOLATE_BILINEAR)

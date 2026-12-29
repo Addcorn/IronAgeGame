@@ -1,7 +1,8 @@
 class_name MapReport
 extends RefCounted
-# Figures describing a finished world, for the log and the generation test.
+## Figures describing a finished world, for the log and the generation test.
 
+## Counts terrain, settlements and people in a world.
 static func figures(game: TerrainGame) -> Dictionary:
 	var tiles := game.overview.tiles
 	var count := PackedInt32Array()
@@ -59,6 +60,7 @@ static func figures(game: TerrainGame) -> Dictionary:
 		"islands": islands.size(), "races": races, "hungry": hungry, "missing": missing, "mixed": mixed,
 	}
 
+## The figures as lines of text.
 static func lines(game: TerrainGame) -> PackedStringArray:
 	var f := figures(game)
 	var named := PackedStringArray()

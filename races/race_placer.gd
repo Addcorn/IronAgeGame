@@ -1,17 +1,22 @@
 class_name RacePlacer
 extends RefCounted
-# Decides which race each settlement belongs to. A place that leads its own
-# zone takes the race whose homeland it lies in (humans otherwise), and every
-# place tied to it takes the same, so realms are mostly of one people.
+## Decides which race each settlement belongs to. A place that leads its own
+## zone takes the race whose homeland it lies in (humans otherwise), and every
+## place tied to it takes the same, so realms are mostly of one people.
 
-const WINDOW := 14        # coarse cells each way looked at to judge the country
-const GOOD_ENOUGH := 0.15 # least share of the right country for a homeland
+const WINDOW := 14        ## coarse cells each way looked at to judge the country
+const GOOD_ENOUGH := 0.15 ## least share of the right country for a homeland
+## Terrain that counts as plains homeland.
 const PLAINS := [TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.SAVANNA, TerrainData.FARMLAND]
+## Terrain that counts as hill homeland.
 const HILLS := [TerrainData.HILLS, TerrainData.WOODED_HILLS, TerrainData.ROCK,
 	TerrainData.MOUNTAIN_PASTURE, TerrainData.SNOW_PEAK]
+## Terrain that counts as forest homeland.
 const FOREST := [TerrainData.DENSE_FOREST, TerrainData.RAINFOREST, TerrainData.TAIGA]
+## Terrain that counts as sea.
 const SEA := [TerrainData.SHALLOW_WATER, TerrainData.DEEP_WATER]
 
+## Gives every settlement its race.
 static func place(list: Array[Settlement], land: GridMap2D, rng: RandomNumberGenerator) -> void:
 	var roots := {}  # settlement that decides -> the people who follow it
 	var root_of := {}
@@ -69,7 +74,7 @@ static func place(list: Array[Settlement], land: GridMap2D, rng: RandomNumberGen
 		if s.set_race == "":
 			s.race = chosen.get(root_of[s], "Human")
 
-# Follows the ties that decide who a place belongs to.
+## Follows the ties that decide who a place belongs to.
 static func _root(s: Settlement) -> Settlement:
 	var at := s
 	for step in 8:  # ties are short; this only guards against a loop
@@ -81,7 +86,7 @@ static func _root(s: Settlement) -> Settlement:
 		at = next
 	return at
 
-# Share of the country around a place that is of the kinds asked for.
+## Share of the country around a place that is of the kinds asked for.
 static func suitability(land: GridMap2D, s: Settlement, wanted: Array) -> float:
 	var centre := s.pos / Config.DETAIL
 	var seen := 0

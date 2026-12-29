@@ -1,21 +1,29 @@
 class_name WorldGenerator
 extends RefCounted
 
+## Makes the natural world (height, climate, water and terrain) from a seed.
+
+## Size of the coarse map being made.
 var size: Vector2i
+## The random numbers every step of generation draws from.
 var rng := RandomNumberGenerator.new()
+## Height of each cell, 0 to 1.
 var elevation := PackedFloat32Array()
+## Warmth of each cell, 0 (cold) to 1 (hot).
 var temperature := PackedFloat32Array()
+## Wetness of each cell, 0 (dry) to 1 (wet).
 var moisture := PackedFloat32Array()
-var water := PackedByteArray()  # 0 none, RIVER or LAKE
-var river_barrier := PackedByteArray()  # 1 on medium and large rivers
-var navigable := PackedByteArray()  # 1 where a river is wide enough for barges
-var hills := PackedByteArray()  # 1 where the ground is hilly
-var settings: Dictionary  # the chosen map type (see map_types.gd)
-var fertility := PackedByteArray()  # hundredths (see fertility.gd)
-var deposits := Deposits.new()      # raw materials
+var water := PackedByteArray()  ## 0 none, RIVER or LAKE
+var river_barrier := PackedByteArray()  ## 1 on medium and large rivers
+var navigable := PackedByteArray()  ## 1 where a river is wide enough for barges
+var hills := PackedByteArray()  ## 1 where the ground is hilly
+var settings: Dictionary  ## the chosen map type (see map_types.gd)
+var fertility := PackedByteArray()  ## hundredths (see fertility.gd)
+var deposits := Deposits.new()      ## raw materials
+## How deeply each cell is cut by the map type's carved valleys and channels.
 var _carve := PackedFloat32Array()
 
-# Give custom (the contents of a map file) to build that instead of a map type.
+## Give custom (the contents of a map file) to build that instead of a map type.
 func _init(p_size: Vector2i, world_seed: int, map_type := 0, custom := {}) -> void:
 	size = p_size
 	settings = MapTypes.settings(map_type) if custom.is_empty() else CustomMap.settings(custom)
@@ -24,6 +32,7 @@ func _init(p_size: Vector2i, world_seed: int, map_type := 0, custom := {}) -> vo
 	else:
 		rng.seed = world_seed
 
+## Makes the whole natural map and returns its terrain.
 func generate() -> PackedByteArray:
 	if settings.has("custom"):
 		CustomMap.build(self)
@@ -55,11 +64,13 @@ func generate() -> PackedByteArray:
 	_lap("smoothing", mark)
 	return tiles
 
+## Logs how long a step took and returns the time now.
 func _lap(what: String, since: int) -> int:
 	var now := Time.get_ticks_usec()
 	GameLog.write("LOAD", "  %-32s %6.2f s" % [what, (now - since) / 1000000.0])
 	return now
 
+## A new noise source seeded from the world's random numbers.
 func _noise(frequency: float, octaves: int) -> FastNoiseLite:
 	var n := FastNoiseLite.new()
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -70,6 +81,7 @@ func _noise(frequency: float, octaves: int) -> FastNoiseLite:
 	n.fractal_gain = 0.5
 	return n
 
+## Raises the land: noise shaped by the map type.
 func _make_elevation() -> void:
 	var noise := _noise(0.003, 6)
 	var shaper := LandShaper.new(size, rng)
@@ -117,13 +129,13 @@ func _make_elevation() -> void:
 		elevation.append_array(part)
 	_apply_carving()
 
-# Sea channels: straits, fjords and reef openings.
+## Sea channels: straits, fjords and reef openings.
 func _apply_carving() -> void:
 	for i in _carve.size():
 		if _carve[i] > 0.0:
 			elevation[i] = minf(elevation[i], lerpf(elevation[i], 0.2, minf(_carve[i] * 1.5, 1.0)))
 
-# Large rivers a map type places by hand, such as the arms of a delta.
+## Large rivers a map type places by hand, such as the arms of a delta.
 func _add_rivers() -> void:
 	var unit := size.x / 100.0
 	var bends := _noise(0.011, 3)
@@ -147,9 +159,11 @@ func _add_rivers() -> void:
 				_paint_stream(_index(last), _index(p), settings.river_width, true)
 				last = p
 
+## Cell index of a point, kept inside the map.
 func _index(p: Vector2) -> int:
 	return clampi(int(p.y), 0, size.y - 1) * size.x + clampi(int(p.x), 0, size.x - 1)
 
+## Works out temperature and moisture.
 func _make_climate() -> void:
 	var t_noise := _noise(0.002, 3)
 	var m_noise := _noise(0.003, 3)
@@ -168,7 +182,7 @@ func _make_climate() -> void:
 			var m: float = 0.5 + m_noise.get_noise_2d(x, y) * 0.9 - shadow * 0.8 + settings.wetness
 			moisture[i] = clampf(m, 0.0, 1.0)
 
-# Mountains follow a few long, wandering spines instead of random blobs.
+## Mountains follow a few long, wandering spines instead of random blobs.
 func _raise_ranges() -> void:
 	var spines: Array = _placed_ridges()  # [start, end, width, height] in coarse cells
 	var made := 0
@@ -224,7 +238,7 @@ func _raise_ranges() -> void:
 				e += pow(f, 1.3) * Config.RANGE_HEIGHT * (0.45 + 0.75 * rough) * coast
 			elevation[i] = minf(e, 1.0)
 
-# The mountains a map type places by hand.
+## The mountains a map type places by hand.
 func _placed_ridges() -> Array:
 	var unit := size.x / 100.0
 	var spines: Array = []
@@ -251,7 +265,7 @@ func _placed_ridges() -> Array:
 				spines.append([points[k] * unit, points[k + 1] * unit, ridge.width * unit, ridge.tall])
 	return spines
 
-# Hills wrap the foot of each range, plus scattered patches of hill country.
+## Hills wrap the foot of each range, plus scattered patches of hill country.
 func _raise_hills() -> void:
 	hills.resize(size.x * size.y)
 	if not settings.hills:
@@ -272,8 +286,8 @@ func _raise_hills() -> void:
 				hills[i] = 1
 			elevation[i] = minf(e + strength * bump * 0.08, 0.8)
 
-# Only water connected to the map edge is sea. Low ground inland is raised,
-# so any lake there comes from the water flow below (and obeys the limit).
+## Only water connected to the map edge is sea. Low ground inland is raised,
+## so any lake there comes from the water flow below (and obeys the limit).
 func _drain_enclosed_basins() -> void:
 	var sea := PackedByteArray()
 	sea.resize(elevation.size())
@@ -316,8 +330,8 @@ func _drain_enclosed_basins() -> void:
 		if elevation[i] < 0.3 and not sea[i]:
 			elevation[i] = 0.33
 
-# Every patch of land drains downhill to the sea. Streams join into rivers,
-# hollows fill into lakes, and wetter ground sheds more water.
+## Every patch of land drains downhill to the sea. Streams join into rivers,
+## hollows fill into lakes, and wetter ground sheds more water.
 func _flow_water() -> void:
 	var grid := size / Config.HYDRO
 	var count := grid.x * grid.y
@@ -430,6 +444,7 @@ func _flow_water() -> void:
 			var width := 1 if flow[i] < 1200.0 else (2 if flow[i] < 5000.0 else 3)
 			_paint_stream(spot[i], spot[down[i]], width, divides[i] == 1)
 
+## Paints a river from one cell to another.
 func _paint_stream(from: int, to: int, width: int, barrier: bool) -> void:
 	var p := Vector2i(from % size.x, from / size.x)
 	var end := Vector2i(to % size.x, to / size.x)
@@ -457,9 +472,9 @@ func _paint_stream(from: int, to: int, width: int, barrier: bool) -> void:
 			var j := by * size.x + bx
 			moisture[j] = minf(moisture[j] + 0.03, 1.0)
 
-# Water flow is worked out on a coarser grid, which leaves square shores. Each
-# cell near a lake takes the weighted vote of those around it, with a little
-# noise so the shore wanders.
+## Water flow is worked out on a coarser grid, which leaves square shores. Each
+## cell near a lake takes the weighted vote of those around it, with a little
+## noise so the shore wanders.
 func _smooth_lakes() -> void:
 	var w := size.x
 	var near := {}
@@ -491,7 +506,7 @@ func _smooth_lakes() -> void:
 		elif water[i] == TerrainData.LAKE:
 			water[i] = 0
 
-# Lakes a map type places by hand, such as those along a rift.
+## Lakes a map type places by hand, such as those along a rift.
 func _place_lakes() -> void:
 	var unit := size.x / 100.0
 	var ragged := _noise(0.02, 3)
@@ -507,7 +522,7 @@ func _place_lakes() -> void:
 				if d < 1.0 + ragged.get_noise_2d(x, y) * 0.6 and elevation[i] >= 0.3:
 					water[i] = TerrainData.LAKE
 
-# Any lake over the limit keeps only its deepest part.
+## Any lake over the limit keeps only its deepest part.
 func _limit_lakes() -> void:
 	var limit := int(settings.max_lake_km2 * 1000000.0 / pow(Config.TILE_METRES * Config.DETAIL, 2))
 	var seen := PackedByteArray()
@@ -535,6 +550,7 @@ func _limit_lakes() -> void:
 		for k in range(limit, deepest.size()):
 			water[int(deepest[k].y)] = 0
 
+## Chooses each cell's terrain from its height, warmth and wetness.
 func _assign_biomes() -> PackedByteArray:
 	# Rows: cold, temperate, hot. Columns: dry, medium, wet.
 	var matrix := [
@@ -583,7 +599,7 @@ func _assign_biomes() -> PackedByteArray:
 		tiles[i] = id
 	return tiles
 
-# Sea within a couple of cells: high ground there drops straight into it.
+## Sea within a couple of cells: high ground there drops straight into it.
 func _sea_beside(i: int) -> bool:
 	for offset in [-2, 2, -2 * size.x, 2 * size.x]:
 		var j: int = i + offset
@@ -591,6 +607,7 @@ func _sea_beside(i: int) -> bool:
 			return true
 	return false
 
+## Whether there is low sea-level ground a few cells away.
 func _by_sea(i: int) -> bool:
 	for offset in [-4, 4, -4 * size.x, 4 * size.x]:
 		var j: int = i + offset
@@ -598,11 +615,12 @@ func _by_sea(i: int) -> bool:
 			return true
 	return false
 
-# Water only swaps with water and land with land. Rivers and lakes are kept.
+## Water only swaps with water and land with land. Rivers and lakes are kept.
 func _group(id: int) -> int:
 	if id == TerrainData.RIVER or id == TerrainData.LAKE: return 0
 	return 1 if id <= TerrainData.SHALLOW_WATER else 2
 
+## One pass of smoothing, so single stray cells disappear.
 func _smooth(src: PackedByteArray) -> PackedByteArray:
 	var w := size.x
 	var offsets := PackedInt32Array([-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1])

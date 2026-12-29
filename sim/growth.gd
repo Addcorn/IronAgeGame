@@ -1,29 +1,29 @@
 class_name Growth
 extends RefCounted
-# Built-up areas spread as their people multiply. When a large town or city
-# builds up against a smaller place, that place becomes part of it.
-#
-# A swallowed place stays in the game's list, so that nothing that refers to
-# towns by number is upset, but it is marked "gone" and takes no further part.
+## Built-up areas spread as their people multiply. When a large town or city
+## builds up against a smaller place, that place becomes part of it.
+##
+## A swallowed place stays in the game's list, so that nothing that refers to
+## towns by number is upset, but it is marked "gone" and takes no further part.
 
-const MIN_TYPE := 2          # hamlets and outposts don't spread
-const ABSORB_TYPE := 4       # large towns and cities swallow their neighbours
-const MOST_AT_ONCE := 4000   # hectares one place can add in a month
-const LEAST := 4             # not worth laying out fewer than this
+const MIN_TYPE := 2          ## hamlets and outposts don't spread
+const ABSORB_TYPE := 4       ## large towns and cities swallow their neighbours
+const MOST_AT_ONCE := 4000   ## hectares one place can add in a month
+const LEAST := 4             ## not worth laying out fewer than this
 
-# Call once the world has its people: how crowded each place starts out.
+## Call once the world has its people: how crowded each place starts out.
 static func baseline(game: TerrainGame) -> void:
 	for s: Settlement in game.settlements:
 		s.born = s.cells.size()
 		s.born_people = s.population
 
-# How many hectares of streets this place's people need.
+## How many hectares of streets this place's people need.
 static func wanted(s: Settlement) -> int:
 	if s.born == 0 or s.born_people == 0:
 		return s.cells.size()
 	return roundi(float(s.population) * s.born / s.born_people + s.slack)
 
-# Spreads every place that has outgrown its streets. Returns those swallowed.
+## Spreads every place that has outgrown its streets. Returns those swallowed.
 static func spread(game: TerrainGame) -> Array:
 	var due: Array = game.settlements.filter(func(s: Settlement) -> bool:
 		return not s.gone and s.type >= MIN_TYPE and wanted(s) >= s.cells.size() + LEAST)
@@ -52,7 +52,7 @@ static func spread(game: TerrainGame) -> Array:
 	game.mark_zones_dirty()
 	return taken
 
-# Places something is under way at, which can't be swallowed just yet.
+## Places something is under way at, which can't be swallowed just yet.
 static func _busy(game: TerrainGame) -> Dictionary:
 	var numbers := {}
 	if game.war != null:
@@ -71,7 +71,7 @@ static func _busy(game: TerrainGame) -> Dictionary:
 		busy[game.family.home] = true  # your own city is never swallowed
 	return busy
 
-# Every town number mentioned anywhere in an army, summons or errand.
+## Every town number mentioned anywhere in an army, summons or errand.
 static func _numbers(from: Variant, into: Dictionary) -> void:
 	if from is Array:
 		for item: Variant in from:
@@ -84,7 +84,7 @@ static func _numbers(from: Variant, into: Dictionary) -> void:
 			else:
 				_numbers(value, into)
 
-# Adds the easiest, most central ground next to the streets, one hectare at a time.
+## Adds the easiest, most central ground next to the streets, one hectare at a time.
 static func _grow(game: TerrainGame, s: Settlement, busy: Dictionary, taken: Array, built: PackedInt32Array) -> void:
 	var w := Config.COARSE_SIZE.x
 	var centre := s.pos / Config.DETAIL
@@ -117,7 +117,7 @@ static func _grow(game: TerrainGame, s: Settlement, busy: Dictionary, taken: Arr
 		_look(game, s, i, centre, seen, queue)
 	s.radius = maxi(s.radius, roundi(sqrt(s.cells.size() / PI) * Config.DETAIL))
 
-# Queues the buildable neighbours of a cell.
+## Queues the buildable neighbours of a cell.
 static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, seen: Dictionary, queue: Array) -> void:
 	var w := Config.COARSE_SIZE.x
 	var x := i % w
@@ -147,7 +147,7 @@ static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, se
 		var wobble := 1.0 + float(absi(hash(n)) % 100) / 250.0
 		_push(queue, (Vector2(p - centre).length() + 1.0) * effort * wobble, n)
 
-# Puts buildings on one hectare. The same hectare always comes out the same.
+## Puts buildings on one hectare. The same hectare always comes out the same.
 static func paint(game: TerrainGame, i: int) -> void:
 	var w := Config.COARSE_SIZE.x
 	var corner := Vector2i(i % w, i / w) * Config.DETAIL
@@ -162,7 +162,7 @@ static func paint(game: TerrainGame, i: int) -> void:
 	if here != TerrainData.ROAD and here != TerrainData.BRIDGE and here != TerrainData.RIVER:
 		game.overview.tiles[i] = TerrainData.BUILDING
 
-# Everything the smaller place had becomes the larger one's.
+## Everything the smaller place had becomes the larger one's.
 static func _absorb(game: TerrainGame, big: Settlement, small: Settlement) -> void:
 	game.economy.market.flush()  # no half-finished week while places merge
 	var people := small.population
@@ -197,7 +197,7 @@ static func _absorb(game: TerrainGame, big: Settlement, small: Settlement) -> vo
 	small.absorbed_by = big
 	_cut_ties(game, big, small)
 
-# Nobody can go on answering to, or plotting against, a place that has gone.
+## Nobody can go on answering to, or plotting against, a place that has gone.
 static func _cut_ties(game: TerrainGame, big: Settlement, small: Settlement) -> void:
 	var number := game.settlements.find(small)
 	small.suzerain = null
@@ -227,11 +227,12 @@ static func _cut_ties(game: TerrainGame, big: Settlement, small: Settlement) -> 
 
 # ---------- Saving ----------
 
+## A settlement's growth, as plain data for the save file.
 static func save(game: TerrainGame, s: Settlement) -> Dictionary:
 	return {"grown": Array(s.cells.slice(s.born)), "slack": s.slack,
 		"gone": game.settlements.find(s.absorbed_by) if s.gone else -1}
 
-# Puts saved growth back onto the world, repainting the new streets.
+## Puts saved growth back onto the world, repainting the new streets.
 static func restore(game: TerrainGame, places: Array) -> void:
 	var first := {}  # hectares already built when the world was made
 	for s: Settlement in game.settlements:
@@ -258,6 +259,7 @@ static func restore(game: TerrainGame, places: Array) -> void:
 	game.economy.market.find_neighbours()
 	game.mark_zones_dirty()
 
+## Adds a cell to a priority queue kept as a binary heap.
 static func _push(heap: Array, score: float, cell: int) -> void:
 	heap.append([score, cell])
 	var i := heap.size() - 1
@@ -266,6 +268,7 @@ static func _push(heap: Array, score: float, cell: int) -> void:
 		i = (i - 1) / 2
 	heap[i] = [score, cell]
 
+## Takes the lowest-scoring cell off the priority queue.
 static func _pop(heap: Array) -> int:
 	var top: int = heap[0][1]
 	var last: Array = heap.pop_back()

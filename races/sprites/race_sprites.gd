@@ -1,24 +1,28 @@
 class_name RaceSprites
 extends RefCounted
-## Builds character sprites for any race by stacking part images and swapping colours.
-##
-##   $Sprite2D.texture = RaceSprites.texture("Goblin", RaceSprites.random_code("Goblin"))
-##
-## A code such as "032141023401000" fully describes one character of a race: one
-## character per trait. Shapes come first, then colours, then body (male or
-## female) and the injuries: arm_injury, leg_injury and wounds. A code that stops
-## before the body means a healthy man. Save the race and the code, not the image.
+### Builds character sprites for any race by stacking part images and swapping colours.
+###
+###   $Sprite2D.texture = RaceSprites.texture("Goblin", RaceSprites.random_code("Goblin"))
+###
+### A code such as "032141023401000" fully describes one character of a race: one
+### character per trait. Shapes come first, then colours, then body (male or
+### female) and the injuries: arm_injury, leg_injury and wounds. A code that stops
+### before the body means a healthy man. Save the race and the code, not the image.
 
+## The two body shapes.
 enum Body { MALE, FEMALE }
+## Which arm or weapon injury a figure has.
 enum Arm { WHOLE, LOST_ARM, LOST_HAND, LOST_WEAPON_ARM }
-enum Leg { WHOLE, LOST_RIGHT, LOST_LEFT, LOST_BOTH }  # centaurs: foreleg, hind leg, both
+enum Leg { WHOLE, LOST_RIGHT, LOST_LEFT, LOST_BOTH }  ## centaurs: foreleg, hind leg, both
+## Injuries to the face and body.
 enum Wound { NONE, LOST_EYE, SCARS, BANDAGES }
 
+## Characters used to write sprite codes.
 const _DIGITS := "0123456789abcdefghijklmnopqrstuvwxyz"
 
-static var _races: Dictionary = {}     # race key -> its data
-static var _cells: Dictionary = {}     # race key -> one PackedInt32Array of pixels per part
-static var _textures: Dictionary = {}  # "race:code" -> ImageTexture
+static var _races: Dictionary = {}     ## race key -> its data
+static var _cells: Dictionary = {}     ## race key -> one PackedInt32Array of pixels per part
+static var _textures: Dictionary = {}  ## "race:code" -> ImageTexture
 
 ## False for a race without sprites, such as one a player added.
 static func has(race: String) -> bool:
@@ -72,6 +76,7 @@ static func texture(race: String, code: String, empty_handed := false) -> ImageT
 		_textures[key] = ImageTexture.create_from_image(image(race, code, empty_handed))
 	return _textures[key]
 
+## Forgets the built textures.
 static func clear_cache() -> void:
 	_textures.clear()
 
@@ -122,9 +127,11 @@ static func image(race: String, code: String, empty_handed := false) -> Image:
 			out[i] = swap.get(out[i], out[i])
 	return Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, out.to_byte_array())
 
+## The folder this script and the part sheets are in.
 static func _folder() -> String:
 	return (RaceSprites as Script).resource_path.get_base_dir()
 
+## A race's sheet description, loaded once.
 static func _load(race: String) -> Dictionary:
 	var key := race.to_lower()
 	if not _races.has(key):
@@ -132,7 +139,7 @@ static func _load(race: String) -> Dictionary:
 		_races[key] = (load(path) as JSON).data if ResourceLoader.exists(path) else {}
 	return _races[key]
 
-# Cuts <race>_parts.png into its parts.
+## Cuts <race>_parts.png into its parts.
 static func _load_cells(key: String, data: Dictionary) -> Array:
 	if not _cells.has(key):
 		var sheet := (load("%s/%s/%s_parts.png" % [_folder(), key, key]) as Texture2D).get_image()
@@ -152,6 +159,7 @@ static func _load_cells(key: String, data: Dictionary) -> Array:
 		_cells[key] = parts
 	return _cells[key]
 
+## A colour written as a single packed pixel value.
 static func _pixel(hex: String) -> int:
 	var c := Color.html(hex)
 	return PackedByteArray([c.r8, c.g8, c.b8, 255]).decode_s32(0)

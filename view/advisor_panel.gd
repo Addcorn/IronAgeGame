@@ -1,18 +1,26 @@
 class_name AdvisorPanel
 extends PanelContainer
-# A window on what the advisor suggests for the player's city (I). In the
-# finished game it would guide computer-run cities out of sight; this is for
-# seeing what it says and testing it.
+## A window on what the advisor suggests for the player's city (I). In the
+## finished game it would guide computer-run cities out of sight; this is for
+## seeing what it says and testing it.
 
+## The running game.
 var _game: TerrainGame
+## Heading naming the city.
 var _title := Label.new()
+## Rows of advised aims.
 var _list := VBoxContainer.new()
+## Line saying what went wrong, if anything.
 var _status := Label.new()
+## Button that asks the online model.
 var _claude := Button.new()
+## Talks to the online model.
 var _llm := LlmAdvisor.new()
-var _asked := {}           # the report the next reply answers
+var _asked := {}           ## the report the next reply answers
+## City the last question was about.
 var _asked_city: Settlement
 
+## Builds the window.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	add_child(_llm)
@@ -44,6 +52,7 @@ func setup(game: TerrainGame) -> void:
 	theme = UiTheme.theme()
 	hide()
 
+## Adds a button to a row.
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -52,6 +61,7 @@ func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
 	row.add_child(button)
 	return button
 
+## Opens or closes the window.
 func toggle() -> void:
 	if visible:
 		hide()
@@ -63,14 +73,17 @@ func toggle() -> void:
 		refresh()
 		show()
 
+## Gathers the report to send.
 func _prepare() -> void:
 	_asked_city = _game.family.home
 	_asked = WorldReport.build(_game, _asked_city)
 
+## Gets advice from the built-in rules.
 func _ask_rules() -> void:
 	_prepare()
 	_take(RuleAdvisor.advise(_asked.report), "the built-in advisor")
 
+## Gets advice from the online model.
 func _ask_claude() -> void:
 	if _llm.busy:
 		return
@@ -78,12 +91,13 @@ func _ask_claude() -> void:
 	_status.text = "Asking Claude..."
 	_llm.ask(_asked.report)
 
-# For use with any chat window: no key needed.
+## For use with any chat window: no key needed.
 func _copy() -> void:
 	_prepare()
 	DisplayServer.clipboard_set(LlmAdvisor.instructions() + "\n## The report\n\n" + JSON.stringify(_asked.report, "  "))
 	_status.text = "Copied. Paste it into a Claude chat, copy the reply, then press Paste reply."
 
+## Takes advice pasted from the clipboard.
 func _paste() -> void:
 	if _asked.is_empty():
 		_prepare()
@@ -93,11 +107,13 @@ func _paste() -> void:
 		return
 	_take(reply, "a pasted reply")
 
+## Checks advice, keeps what is usable and shows it.
 func _take(reply: Dictionary, source: String) -> void:
 	var refused := _game.director.accept(_asked_city, reply, _asked, source)
 	_status.text = "" if refused.is_empty() else "Not usable: " + "; ".join(refused)
 	refresh()
 
+## Redraws the list of aims.
 func refresh() -> void:
 	var city := _game.family.home
 	_title.text = "Advisor: %s" % city.title
@@ -120,12 +136,14 @@ func refresh() -> void:
 			_button(row, "Show", _show.bind(Vector2i(int(aim.at[0]), int(aim.at[1]))))
 		_list.add_child(row)
 
+## Adds a line of text.
 func _say(text: String, colour := Color.TRANSPARENT) -> void:
 	var label := _label(text)
 	if colour != Color.TRANSPARENT:
 		label.add_theme_color_override("font_color", colour)
 	_list.add_child(label)
 
+## Makes a wrapped label.
 func _label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -134,6 +152,7 @@ func _label(text: String) -> Label:
 	label.add_theme_font_size_override("font_size", 14)
 	return label
 
+## Closes the window and shows a place on the map.
 func _show(tile: Vector2i) -> void:
 	hide()
 	_game.hud.world_map.visible = false

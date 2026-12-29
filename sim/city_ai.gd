@@ -1,25 +1,29 @@
 class_name CityAI
 extends RefCounted
-# What the larger independent towns are trying to do. Each picks an aim, works
-# at it for up to a year, and uses the same workshops, stores and armies you do.
-# Kept in settlement.government.aim: {kind, target, since, tries}; a grievance
-# in settlement.government.grudge is the index of whoever last attacked.
+## What the larger independent towns are trying to do. Each picks an aim, works
+## at it for up to a year, and uses the same workshops, stores and armies you do.
+## Kept in settlement.government.aim: {kind, target, since, tries}; a grievance
+## in settlement.government.grudge is the index of whoever last attacked.
 
-const THINK_EVERY := 6      # weeks between looking at the aim again
-const PATIENCE := 52        # weeks before an aim is abandoned
+const THINK_EVERY := 6      ## weeks between looking at the aim again
+const PATIENCE := 52        ## weeks before an aim is abandoned
+## Furthest a city will look for a neighbour, in metres.
 const REACH_METRES := 45000.0
-const PEACE_WEEKS := 52     # no wars while the world settles
-const HOME_GRACE := 104     # nor against the player's city before this
-const MAX_ARMIES := 8       # computer armies on the road at once
-const SURE_ENOUGH := 0.65   # odds wanted before marching
-const DUES := 5.0           # per thousand people, into the public fund each look
+const PEACE_WEEKS := 52     ## no wars while the world settles
+const HOME_GRACE := 104     ## nor against the player's city before this
+const MAX_ARMIES := 8       ## computer armies on the road at once
+const SURE_ENOUGH := 0.65   ## odds wanted before marching
+const DUES := 5.0           ## per thousand people, into the public fund each look
 
+## Words for each kind of aim.
 const AIMS := {"stores": "lay up stores", "craft": "build up its crafts", "people": "keep its people content",
 	"conquer": "bring %s under its rule", "raid": "raid %s", "avenge": "take revenge on %s"}
 
+## Whether this town plans for itself.
 static func thinks(s: Settlement) -> bool:
 	return s.type >= Config.TOWN_TYPE and s.overlord == null and s.holder == null and not s.government.is_empty()
 
+## A town's current aim in words, or "".
 static func describe(game: TerrainGame, s: Settlement) -> String:
 	var aim: Dictionary = s.government.get("aim", {})
 	if aim.is_empty():
@@ -27,7 +31,7 @@ static func describe(game: TerrainGame, s: Settlement) -> String:
 	var text: String = AIMS[aim.kind]
 	return text % game.settlements[int(aim.target)].title if "%s" in text else text
 
-# How ready a ruler is to fight, around 1.
+## How ready a ruler is to fight, around 1.
 static func boldness(s: Settlement) -> float:
 	var ruler := Person.from_data(s.government.rulers[0])
 	var bold := 1.0
@@ -36,16 +40,18 @@ static func boldness(s: Settlement) -> float:
 			bold += pair[1]
 	return maxf(bold, 0.1)
 
+## Whether two places are tied, so they won't fight.
 static func _related(a: Settlement, b: Settlement) -> bool:
 	return a == b or b.overlord == a or b.suzerain == a or a.suzerain == b or b.holder == a \
 		or (a.suzerain != null and b.suzerain == a.suzerain)
 
+## Unrelated towns within reach on the same landmass.
 static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 	return game.settlements.filter(func(o: Settlement) -> bool:
 		return not o.gone and o.type >= 2 and o.island == s.island and not _related(s, o) \
 			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
 
-# The neighbour it would be surest of beating, or -1.
+## The neighbour it would be surest of beating, or -1.
 static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
 	var strength := game.war.available(s) * 0.5 * game.war.edge_of(s)
 	var best := -1
@@ -59,6 +65,7 @@ static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
 			best = game.settlements.find(o)
 	return best
 
+## Picks a new aim for a town.
 static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: RandomNumberGenerator) -> Dictionary:
 	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
 	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS
@@ -79,7 +86,7 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 		aim.kind = "craft"
 	return aim
 
-# Works a step towards the aim. True once it is done or hopeless.
+## Works a step towards the aim. True once it is done or hopeless.
 static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_number: int) -> bool:
 	var coin: float = s.goods.get(Goods.MONEY, 0.0)
 	var fund: float = s.government.get("fund", 0.0)
@@ -123,13 +130,14 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 			ceili(army.march_days)], true, "war")
 	return false
 
-# The public fund goes first, then the town's own coin.
+## The public fund goes first, then the town's own coin.
 static func _pay(s: Settlement, cost: float) -> void:
 	var fund: float = s.government.get("fund", 0.0)
 	s.government["fund"] = maxf(fund - cost, 0.0)
 	if cost > fund:
 		s.goods[Goods.MONEY] = maxf(s.goods.get(Goods.MONEY, 0.0) - (cost - fund), 0.0)
 
+## Gives a share of the towns their turn to think.
 static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
 	for n in game.settlements.size():
 		if (week_number + n) % THINK_EVERY != 0:

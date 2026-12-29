@@ -1,20 +1,25 @@
 extends SceneTree
-# Checks families, governments, offices and travelling orders. Run from the
-# project folder:
-#   godot --headless --path . -s res://tests/house_test.gd
+## Checks families, governments, offices and travelling orders. Run from the
+## project folder:
+##   godot --headless --path . -s res://tests/house_test.gd
+
+## Number of checks that failed.
 var fails := 0
+## The game under test.
 var game: TerrainGame
 
+## Counts and prints a failed check.
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
 		if fails < 20:
 			print("FAIL: ", what)
 
+## Starts the test.
 func _init() -> void:
 	run()
 
-# One week of play, with the days inside it.
+## One week of play, with the days inside it.
 func week() -> void:
 	game.clock.week += 1
 	game._on_week()
@@ -22,6 +27,7 @@ func week() -> void:
 	game.household.advance(game.clock.day())
 	game.war.advance(game.clock.day())
 
+## Runs the checks.
 func run() -> void:
 	SaveGame.path = "user://test_save.json"  # never the player's own save
 	await process_frame

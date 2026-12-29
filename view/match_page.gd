@@ -1,26 +1,41 @@
 class_name MatchPage
 extends PanelContainer
-# Searching for a husband or wife for one of your house.
+## Searching for a husband or wife for one of your house.
 
+## Most candidates listed at once.
 const SHOWN := 40
+## Names of the sort orders.
 const SORTS := ["Likeliest first", "Youngest first", "Nearest first", "By name"]
 
+## The running game.
 var _game: TerrainGame
+## Page heading.
 var _title := Label.new()
+## Which of your family is looking.
 var _who := OptionButton.new()
+## Name search box.
 var _search := LineEdit.new()
+## Filter by where they come from.
 var _source := OptionButton.new()
+## Filter by trait.
 var _trait := OptionButton.new()
+## Youngest age shown.
 var _from_age := SpinBox.new()
+## Oldest age shown.
 var _to_age := SpinBox.new()
+## Filter by distance.
 var _distance := OptionButton.new()
+## Sort order.
 var _sort := OptionButton.new()
+## How many were found.
 var _count := Label.new()
+## The result rows.
 var _rows := VBoxContainer.new()
-var _people: Array = []   # who of your house is free
-var _found: Array = []    # every match for the chosen one
-var _only: Variant = null # a Family or Settlement to keep to, if opened from one
+var _people: Array = []   ## who of your house is free
+var _found: Array = []    ## every match for the chosen one
+var _only: Variant = null ## a Family or Settlement to keep to, if opened from one
 
+## Builds the page.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	var back := UiTheme.box(UiTheme.WOOD, UiTheme.BRONZE, 2, 6.0, 6)
@@ -90,6 +105,7 @@ func setup(game: TerrainGame) -> void:
 	offset_bottom = -66.0
 	hide()
 
+## Adds a labelled control to a row.
 func _labelled(row: Container, text: String, control: Control) -> void:
 	var pair := HBoxContainer.new()
 	var label := Label.new()
@@ -98,8 +114,8 @@ func _labelled(row: Container, text: String, control: Control) -> void:
 	pair.add_child(control)
 	row.add_child(pair)
 
-# "person" is the one to marry, if already chosen; "only" keeps the search to
-# one house or town.
+## "person" is the one to marry, if already chosen; "only" keeps the search to
+## one house or town.
 func open(person: Person = null, only: Variant = null) -> void:
 	_people = _game.household.unmarried()
 	_who.clear()
@@ -115,11 +131,12 @@ func open(person: Person = null, only: Variant = null) -> void:
 	show()
 	_look()
 
+## Finds candidates again for the chosen person.
 func _look() -> void:
 	_found = [] if _people.is_empty() else Matches.find(_game, _people[_who.selected])
 	refresh()
 
-# The matches that pass the filters, in the chosen order.
+## The matches that pass the filters, in the chosen order.
 func shown() -> Array:
 	var week := _game.clock.week
 	var text := _search.text.strip_edges().to_lower()
@@ -142,6 +159,7 @@ func shown() -> Array:
 		3: out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.person.name < b.person.name)
 	return out
 
+## Applies the filters and redraws the rows.
 func refresh() -> void:
 	for old in _rows.get_children():
 		_rows.remove_child(old)

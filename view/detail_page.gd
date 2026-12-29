@@ -1,19 +1,28 @@
 class_name DetailPage
 extends PanelContainer
-# A full page about one city, house or person, with its picture. Names on it
-# lead to further pages, and Back returns the way you came.
+## A full page about one city, house or person, with its picture. Names on it
+## lead to further pages, and Back returns the way you came.
 
+## The running game.
 var _game: TerrainGame
+## Page heading.
 var _title := Label.new()
+## Returns to the previous page.
 var _back := Button.new()
+## Jumps to the subject on the map.
 var _locate := Button.new()
-var _tabs := HBoxContainer.new()  # the views of a city's page
+var _tabs := HBoxContainer.new()  ## the views of a city's page
+## Which tab is open.
 var _tab := 0
+## Holds the picture on the left.
 var _picture := VBoxContainer.new()
+## The boxes of information.
 var _sections := HFlowContainer.new()
+## Scrolls the boxes.
 var _scroll := ScrollContainer.new()
-var _trail: Array = []  # what has been opened: Settlement, Family, Race or [Person, Family]
+var _trail: Array = []  ## what has been opened: Settlement, Family, Race or [Person, Family]
 
+## Builds the page.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	var back := UiTheme.box(UiTheme.WOOD, UiTheme.BRONZE, 2, 6.0, 6)
@@ -64,12 +73,13 @@ func setup(game: TerrainGame) -> void:
 	offset_bottom = -66.0  # leaves the date and speed buttons usable
 	hide()
 
+## Adds a button to the top row.
 func _button(row: HBoxContainer, button: Button, action: Callable) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
 	row.add_child(button)
 
-# A Settlement, a Family, a Race, or [Person, their Family].
+## A Settlement, a Family, a Race, or [Person, their Family].
 func open(subject: Variant) -> void:
 	_trail.append(subject)
 	_tab = 0
@@ -77,6 +87,7 @@ func open(subject: Variant) -> void:
 	_scroll.scroll_vertical = 0
 	show()
 
+## Goes back one page, closing after the first.
 func go_back() -> void:
 	_trail.pop_back()
 	if _trail.is_empty():
@@ -84,10 +95,12 @@ func go_back() -> void:
 	else:
 		refresh()
 
+## Closes the page.
 func close() -> void:
 	_trail.clear()
 	hide()
 
+## Shows what the page is about on the map.
 func _show_on_map() -> void:
 	var subject: Variant = _trail.back()
 	if subject is Race:
@@ -107,6 +120,7 @@ func _show_on_map() -> void:
 	_game.hud.screens.close()
 	_game.focus_on(place)
 
+## Redraws the current page.
 func refresh() -> void:
 	if _trail.is_empty():
 		return
@@ -152,14 +166,14 @@ func refresh() -> void:
 	if not (subject is Settlement and _tab not in [0, 4]):
 		_actions(subject)
 
-# What your house can do about the page's subject, as buttons.
+## What your house can do about the page's subject, as buttons.
 func _actions(subject: Variant) -> void:
 	var box := Actions.box(_game, subject, refresh)
 	if box != null:
 		_sections.add_child(box)
 		_sections.move_child(box, 0)  # first, where it is easy to find
 
-# A boxed list. Each line is plain text, or [text, subject] for a link to it.
+## A boxed list. Each line is plain text, or [text, subject] for a link to it.
 func _section(heading: String, lines: Array) -> void:
 	if lines.is_empty():
 		return
@@ -182,7 +196,7 @@ func _section(heading: String, lines: Array) -> void:
 			column.add_child(body)
 	_sections.add_child(box)
 
-# A name that can be clicked for its full page, or Ctrl+clicked for a quick view.
+## A name that can be clicked for its full page, or Ctrl+clicked for a quick view.
 static func link(text: String, subject: Variant, open_page: Callable, quick: Callable) -> Button:
 	var button := Button.new()
 	if subject != null:
@@ -203,7 +217,7 @@ static func link(text: String, subject: Variant, open_page: Callable, quick: Cal
 			open_page.call(subject))
 	return button
 
-# The notable houses of a city: the player's own list for the home city.
+## The notable houses of a city: the player's own list for the home city.
 func _houses(city: Settlement) -> Array[Family]:
 	if _game.family != null and city == _game.family.home:
 		return _game.families
@@ -214,6 +228,7 @@ func _houses(city: Settlement) -> Array[Family]:
 
 # ---------- A city ----------
 
+## The overview tab of a city.
 func _city(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
@@ -307,6 +322,7 @@ func _city(city: Settlement) -> void:
 		trade.append(["%s by %s, %d km" % [partner[0].title, partner[1], roundi(partner[2])], partner[0]])
 	_section("Trades with", trade if not trade.is_empty() else ["No one beyond its own zone"])
 
+## The military tab of a city.
 func _soldiers(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
@@ -342,7 +358,7 @@ func _soldiers(city: Settlement) -> void:
 		return "%s: %s / %s" % [stuff, Settlement.commas(roundi(minf(m.have[stuff], m.need[stuff]))),
 			Settlement.commas(roundi(m.need[stuff]))]))
 
-# Each resource: what is held, used, roomed and offered, then last week's deals.
+## Each resource: what is held, used, roomed and offered, then last week's deals.
 func _stores(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
@@ -386,6 +402,7 @@ func _stores(city: Settlement) -> void:
 	var demands := city.tribute_log.slice(0, 10).map(func(d: Dictionary) -> Array: return [d.text, d["with"]])
 	_section("Tribute demands", demands if not demands.is_empty() else ["None yet. They come monthly."])
 
+## Adds one cell to a table.
 func _cell(table: GridContainer, text: String, colour := UiTheme.PARCHMENT) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -395,6 +412,7 @@ func _cell(table: GridContainer, text: String, colour := UiTheme.PARCHMENT) -> L
 
 # ---------- Industry ----------
 
+## The industry tab of a city.
 func _industry(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
@@ -424,9 +442,11 @@ func _industry(city: Settlement) -> void:
 		"Labourers (slaves and lower class): %s of %s" % [Settlement.commas(employed.labourers),
 			Settlement.commas(labour)]])
 
+## A quantity written out.
 static func _amount(value: float) -> String:
 	return Settlement.commas(int(value)) if value >= 10.0 or value == floorf(value) else "%.1f" % value
 
+## Page about a kind of workshop.
 func _workshop(entry_name: String, city: Settlement) -> void:
 	var industry := Goods.industry(entry_name)
 	_title.text = entry_name
@@ -444,6 +464,7 @@ func _workshop(entry_name: String, city: Settlement) -> void:
 	if city != null:
 		_section("In " + city.title, [[city.title, city], "%d standing" % city.buildings.get(entry_name, 0)])
 
+## Page about a resource.
 func _good(entry_name: String) -> void:
 	var info := Goods.info(entry_name)
 	_title.text = entry_name
@@ -473,6 +494,7 @@ func _good(entry_name: String) -> void:
 
 # ---------- Religion ----------
 
+## The religion tab of a city.
 func _religion(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
@@ -488,6 +510,7 @@ func _religion(city: Settlement) -> void:
 	_section("Temples and shrines", Religion.temples(city).map(func(t: Dictionary) -> Array:
 		return [t.name + (" (official)" if t.official else ""), {"temple": t, "city": city}]))
 
+## Page about a temple.
 func _temple(temple: Dictionary, city: Settlement) -> void:
 	_title.text = temple.name
 	_locate.visible = true
@@ -499,6 +522,7 @@ func _temple(temple: Dictionary, city: Settlement) -> void:
 		"The city's official cult" if temple.official else "Kept by a minority"])
 	_section("Observance", ["Festival: " + info[2], "Offering: " + info[3]])
 
+## Page about a cult.
 func _faith(cult: String) -> void:
 	_title.text = cult
 	_locate.visible = false
@@ -526,7 +550,7 @@ func _faith(cult: String) -> void:
 
 # ---------- Quick views ----------
 
-# [title, lines] for the small card, for anything that has a page.
+## [title, lines] for the small card, for anything that has a page.
 func brief(subject: Variant) -> Array:
 	var lines := PackedStringArray()
 	if subject is Settlement:
@@ -574,7 +598,7 @@ func brief(subject: Variant) -> Array:
 	lines.append("%d %s each" % [industry.workers, industry.labour])
 	return [subject.industry, lines]
 
-# Every group that isn't simply the townsfolk: who they are and where from.
+## Every group that isn't simply the townsfolk: who they are and where from.
 func _peoples(city: Settlement) -> Array:
 	var groups := city.pops.filter(func(p: Pop) -> bool:
 		return p.origin != "" or p.race != city.race or p.culture != city.main_culture())
@@ -591,6 +615,7 @@ func _peoples(city: Settlement) -> Array:
 
 # ---------- A race ----------
 
+## Page about a race.
 func _race(race: Race) -> void:
 	_title.text = race.plural
 	_locate.visible = false
@@ -623,6 +648,7 @@ func _race(race: Race) -> void:
 	_section("Skills (not yet used)", race.skills.keys().map(func(s: String) -> String:
 		return "%s: %d%%" % [s.capitalize(), roundi(race.skills[s] * 100.0)]))
 
+## Breaks text into lines of about this width.
 static func _wrapped(text: String, width: int) -> Array:
 	var lines := []
 	var line := ""
@@ -637,6 +663,7 @@ static func _wrapped(text: String, width: int) -> Array:
 
 # ---------- A house ----------
 
+## Page about a house.
 func _house(house: Family) -> void:
 	_title.text = "%s of %s" % [house.title(), house.home.title]
 	_locate.visible = true
@@ -657,6 +684,7 @@ func _house(house: Family) -> void:
 
 # ---------- A person ----------
 
+## Page about a person.
 func _person(person: Person, house: Family) -> void:
 	_title.text = person.name
 	_locate.visible = true
@@ -692,10 +720,12 @@ func _person(person: Person, house: Family) -> void:
 			kin.append(["%s: %s, %s" % [word, other.name, _age(other, week)], [other, house]])
 	_section("Close family", kin)
 
+## Adds a person's description and traits.
 func _character(person: Person, week: int) -> void:
 	_section("Character", _wrapped(person.description(week), 44))
 	_section("Traits", person.traits.map(func(t: String) -> Array: return [t, {"trait": t}]))
 
+## A person's place in their house.
 func _role(person: Person, house: Family) -> String:
 	if person == house.head:
 		return "Head of the house"
@@ -710,6 +740,7 @@ func _role(person: Person, house: Family) -> String:
 
 # ---------- Rulers and politics ----------
 
+## Page about a ruler.
 func _ruler(subject: Dictionary) -> void:
 	var person: Person = subject.person
 	var city: Settlement = subject.city
@@ -727,6 +758,7 @@ func _ruler(subject: Dictionary) -> void:
 	_section("About", about)
 	_character(person, week)
 
+## The politics tab of a city.
 func _politics(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
@@ -785,6 +817,7 @@ func _politics(city: Settlement) -> void:
 		rows.append_array(["", "Stand for office from the", "Holdings screen."])
 		_section("Offices and the notable houses", rows)
 
+## Page about a trait.
 func _trait(entry_name: String) -> void:
 	_title.text = entry_name
 	_locate.visible = false
@@ -798,10 +831,11 @@ func _trait(entry_name: String) -> void:
 					bearers.append(["%s of the %s" % [person.name, house.name], [person, house]])
 		_section("In your city's houses", bearers)
 
+## An age in words.
 static func _age(person: Person, week: int) -> String:
 	var years := person.age(week)
 	return "infant" if years < 1 else str(years)
 
-# The year starts in spring (see game_clock.gd).
+## The year starts in spring (see game_clock.gd).
 static func _season(week: int) -> String:
 	return ["spring", "summer", "autumn", "winter"][posmod(week, 52) / 13]

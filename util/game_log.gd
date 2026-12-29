@@ -1,23 +1,29 @@
 class_name GameLog
 extends RefCounted
-# Writes what the game is doing to a text file, so problems and slow spots can
-# be looked into afterwards. Run from the Godot editor, the files go in the
-# project's logs folder; an exported game puts them in its user data folder.
-# Safe to call from any thread.
+## Writes what the game is doing to a text file, so problems and slow spots can
+## be looked into afterwards. Run from the Godot editor, the files go in the
+## project's logs folder; an exported game puts them in its user data folder.
+## Safe to call from any thread.
 
-const KEEP := 10              # this many of each kind of file are kept
-const SAME_ERROR_LIMIT := 5   # then an error that keeps repeating is dropped
+const KEEP := 10              ## this many of each kind of file are kept
+const SAME_ERROR_LIMIT := 5   ## then an error that keeps repeating is dropped
+## Most lines kept for the on-screen log before old ones are dropped.
 const UNREAD_LIMIT := 2000
 
+## Path of this session's log file.
 static var path := ""
+## The open log file.
 static var _file: FileAccess
+## Guards the log, which several threads write to.
 static var _mutex := Mutex.new()
+## Set once logging has begun.
 static var _started := false
-static var _seen := {}        # error -> times logged
+static var _seen := {}        ## error -> times logged
+## Catches the engine's own errors and warnings.
 static var _catcher: Logger
-static var _unread := PackedStringArray()  # lines the console has yet to show
+static var _unread := PackedStringArray()  ## lines the console has yet to show
 
-# The lines written since this was last called.
+## The lines written since this was last called.
 static func take_unread() -> PackedStringArray:
 	_mutex.lock()
 	var lines := _unread
@@ -25,10 +31,11 @@ static func take_unread() -> PackedStringArray:
 	_mutex.unlock()
 	return lines
 
+## Where log files are written.
 static func folder() -> String:
 	return "res://logs" if OS.has_feature("editor") else "user://logs/game"
 
-# A file name with the date and time in it, after clearing out old ones.
+## A file name with the date and time in it, after clearing out old ones.
 static func new_file(prefix: String) -> String:
 	var dir := folder()
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -42,7 +49,7 @@ static func new_file(prefix: String) -> String:
 	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
 	return dir.path_join("%s%s.log" % [prefix, stamp])
 
-# Opens this run's log. Calling it again does nothing.
+## Opens this run's log. Calling it again does nothing.
 static func start() -> void:
 	if _started:
 		return
@@ -56,6 +63,7 @@ static func start() -> void:
 	for line in system_lines():
 		write("SYSTEM", line)
 
+## Details of the computer, for the top of the log.
 static func system_lines() -> PackedStringArray:
 	var screen := DisplayServer.screen_get_size()
 	var window := DisplayServer.window_get_size()
@@ -72,6 +80,7 @@ static func system_lines() -> PackedStringArray:
 			DisplayServer.window_get_vsync_mode()],
 	])
 
+## Adds a line to the log.
 static func write(kind: String, text: String) -> void:
 	var line := "[%9.3f] %-7s %s" % [Time.get_ticks_msec() / 1000.0, kind, text]
 	_mutex.lock()
@@ -83,8 +92,9 @@ static func write(kind: String, text: String) -> void:
 		_file.flush()  # so nothing is lost if the game is stopped or crashes
 	_mutex.unlock()
 
-# Catches Godot's own errors and warnings.
+## Catches Godot's own errors and warnings.
 class Catcher extends Logger:
+	## Called by the engine for each error or warning.
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
 			_editor_notify: bool, error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
 		var text := "%s (%s:%d in %s)" % [rationale if rationale != "" else code, file, line, function]
@@ -93,6 +103,7 @@ class Catcher extends Logger:
 				text += "\n" + trace.format(4)
 		GameLog._error("WARNING" if error_type == ERROR_TYPE_WARNING else "ERROR", text)
 
+## Logs an error or warning, counting repeats.
 static func _error(kind: String, text: String) -> void:
 	_mutex.lock()
 	_seen[text] = _seen.get(text, 0) + 1

@@ -1,56 +1,87 @@
 class_name UnitTest
 extends GameTest
-# Sends more and more units between settlements and measures what it costs.
-# It runs in three parts:
-#   1. Waves of 1 to 100 units, set off one by one from all over the world,
-#      each planning its own route (and a new one when it arrives).
-#   2. 20 units given orders in the same instant.
-#   3. Crowds of 500 and 2000 units following routes already planned, to see
-#      what moving and drawing cost on their own.
-# The player's own unit is left alone and time stays paused. Esc stops it.
+## Sends more and more units between settlements and measures what it costs.
+## It runs in three parts:
+##   1. Waves of 1 to 100 units, set off one by one from all over the world,
+##      each planning its own route (and a new one when it arrives).
+##   2. 20 units given orders in the same instant.
+##   3. Crowds of 500 and 2000 units following routes already planned, to see
+##      what moving and drawing cost on their own.
+## The player's own unit is left alone and time stays paused. Esc stops it.
 
+## Units in each wave.
 const WAVES := [1, 5, 10, 25, 50, 100]
+## Sizes of the big crowds.
 const CROWDS := [500, 2000]
+## Units ordered off at the same moment.
 const BURST := 20
-const HOLD := 8.0          # seconds measured once a wave is all out
+const HOLD := 8.0          ## seconds measured once a wave is all out
+## Camera zoom for the close view.
 const CLOSE_ZOOM := 0.5
-const SHORT_KM := 20.0     # some trips are short, so units arrive and set off again
+const SHORT_KM := 20.0     ## some trips are short, so units arrive and set off again
 
+## One test unit.
 class Walker:
+	## Tile it is on.
 	var pos: Vector2i
+	## Settlement it started from.
 	var home: Settlement
+	## The trip it is walking.
 	var journey: Journey
-	var asked := 0         # when its trip was ordered, until it sets off
-	var km := 0.0          # straight line length of the trip
+	## When its trip was ordered, until it sets off.
+	var asked := 0
+	## Straight-line length of the trip in km.
+	var km := 0.0
+	## Seconds counted towards its next step.
 	var timer := 0.0
+	## Set while it is on a boat.
 	var afloat := false
 
+## Random numbers for the trips.
 var _rng := RandomNumberGenerator.new()
+## Every test unit.
 var _units: Array[Walker] = []
-var _waiting: Array[Walker] = []  # wanting a trip; one is ordered each frame
+var _waiting: Array[Walker] = []  ## wanting a trip; one is ordered each frame
+## Layer the units are drawn on.
 var _layer := Node2D.new()
+## Places units mostly start from.
 var _towns: Array[Settlement] = []
+## Which part of the test is running.
 var _phase := 0
-var _phases: Array = []      # [name, kind, number of units]
+var _phases: Array = []      ## [name, kind, number of units]
+## Seconds spent on it.
 var _clock := 0.0
+## Seconds waited since everything was done.
 var _hold := 0.0
+## Time until the next unit sets off.
 var _next_spawn := 0.0
+## Time of the previous frame.
 var _last := 0
+## Frame times gathered.
 var _frames := PackedFloat32Array()
-var _quiet := PackedFloat32Array()  # frames in which no route was planned
+var _quiet := PackedFloat32Array()  ## frames in which no route was planned
+## Time spent moving units.
 var _move_ms := 0.0
+## Frames that time covers.
 var _move_count := 0
-var _routes := PackedFloat32Array() # main thread time of each order this phase
-var _waits := PackedFloat32Array()  # order to setting off, this phase
-var _all_routes: Array = []         # [km, wait ms, went by sea]
+var _routes := PackedFloat32Array() ## main thread time of each order this phase
+var _waits := PackedFloat32Array()  ## order to setting off, this phase
+var _all_routes: Array = []         ## [km, wait ms, went by sea]
+## When the burst was ordered.
 var _burst_start := 0
-var _burst_wait := 0.0             # until all ordered at once were moving
+var _burst_wait := 0.0             ## until all ordered at once were moving
+## Set when a trip was planned this frame.
 var _planned_this_frame := false
+## Trips with no route.
 var _failed := 0
+## Trips finished.
 var _arrived := 0
+## Result rows.
 var _rows := PackedStringArray()
+## Time taken to order the burst.
 var _burst_ms := 0.0
 
+## Sets up the parts of the test.
 func setup(game: TerrainGame) -> void:
 	_title = "Unit test"
 	super.setup(game)
@@ -69,6 +100,7 @@ func setup(game: TerrainGame) -> void:
 		_phases.append(["%d units, routes copied" % n, "crowd", n])
 	_start_phase()
 
+## Starts the next part.
 func _start_phase() -> void:
 	var phase: Array = _phases[_phase]
 	_clock = 0.0
@@ -85,6 +117,7 @@ func _start_phase() -> void:
 	_arrived = 0
 	say("%s (part %d of %d)" % [phase[0], _phase + 1, _phases.size()])
 
+## Times frames, spawns and moves units.
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last) / 1000.0
@@ -134,7 +167,7 @@ func _process(delta: float) -> void:
 			else:
 				_start_phase()
 
-# Sets units off one at a time, at uneven moments. True when all are out.
+## Sets units off one at a time, at uneven moments. True when all are out.
 func _spawn_slowly(wanted: int, delta: float) -> bool:
 	if _units.size() >= wanted:
 		return _waiting.is_empty()
@@ -146,6 +179,7 @@ func _spawn_slowly(wanted: int, delta: float) -> bool:
 		_waiting.append(unit)
 	return false
 
+## Makes a unit at a random place.
 func _new_unit() -> Walker:
 	var unit := Walker.new()
 	# Half start in towns and cities, half anywhere, villages included.
@@ -154,7 +188,7 @@ func _new_unit() -> Walker:
 	unit.pos = unit.home.pos
 	return unit
 
-# Somewhere to go: usually any town, sometimes a place close by.
+## Somewhere to go: usually any town, sometimes a place close by.
 func _destination(unit: Walker) -> Settlement:
 	if _rng.randf() < 0.4:
 		var near := _game.settlements.filter(func(s: Settlement) -> bool:
@@ -164,7 +198,7 @@ func _destination(unit: Walker) -> Settlement:
 			return near[_rng.randi() % near.size()]
 	return _towns[_rng.randi() % _towns.size()]
 
-# Orders a unit's next trip, timing what that costs the game.
+## Orders a unit's next trip, timing what that costs the game.
 func _plan(unit: Walker) -> void:
 	var target := _destination(unit)
 	var started := Time.get_ticks_usec()
@@ -176,7 +210,7 @@ func _plan(unit: Walker) -> void:
 	if unit.journey.done() and not unit.journey.failed:
 		_waiting.append(unit)  # it was already there
 
-# Keeps a unit's steps topped up, and notes when it sets off or can't.
+## Keeps a unit's steps topped up, and notes when it sets off or can't.
 func _follow(unit: Walker) -> void:
 	_game.router.feed(unit.journey)
 	if unit.journey.failed:
@@ -194,6 +228,7 @@ func _follow(unit: Walker) -> void:
 			or _game.is_sea(steps.front())
 		_all_routes.append([unit.km, wait, by_sea])
 
+## Gives a unit a copy of another's route.
 func _borrow_route(unit: Walker) -> void:
 	unit.journey = Journey.new()
 	unit.asked = 0
@@ -205,7 +240,7 @@ func _borrow_route(unit: Walker) -> void:
 			unit.pos = unit.journey.steps.back()
 			return
 
-# Every unit is given a new destination in the same frame.
+## Every unit is given a new destination in the same frame.
 func _order_at_once() -> void:
 	var started := Time.get_ticks_usec()
 	_burst_start = started
@@ -215,6 +250,7 @@ func _order_at_once() -> void:
 		_plan(unit)
 	_burst_ms = (Time.get_ticks_usec() - started) / 1000.0
 
+## Adds units until there are enough.
 func _fill_crowd(wanted: int) -> void:
 	_waiting.clear()
 	while _units.size() < wanted:
@@ -223,6 +259,7 @@ func _fill_crowd(wanted: int) -> void:
 		_borrow_route(unit)
 		_units.append(unit)
 
+## Steps every unit along.
 func _move(delta: float) -> void:
 	for unit in _units:
 		if unit.journey == null:
@@ -247,8 +284,8 @@ func _move(delta: float) -> void:
 			_arrived += 1
 			_waiting.append(unit)
 
-# Close to the first unit for the first half of the measuring, then the whole
-# world with every unit on it.
+## Close to the first unit for the first half of the measuring, then the whole
+## world with every unit on it.
 func _aim_camera() -> void:
 	if _hold < HOLD / 2.0:
 		_game._camera.zoom = Vector2(CLOSE_ZOOM, CLOSE_ZOOM)
@@ -261,6 +298,7 @@ func _aim_camera() -> void:
 		_game._camera.zoom = Vector2(fit, fit)
 		_game._camera.position = Vector2(Config.MAP_SIZE * Config.TILE) / 2.0
 
+## Draws the units.
 func _draw_units() -> void:
 	var zoom := _game._camera.zoom.x
 	var view := _layer.get_viewport_rect().size / zoom
@@ -272,6 +310,7 @@ func _draw_units() -> void:
 		if screen.has_point(at):
 			_layer.draw_rect(Rect2(at - dot / 2.0, dot), Color.CYAN if unit.afloat else Color.YELLOW)
 
+## Records the part's figures.
 func _record() -> void:
 	if _frames.is_empty():
 		return
@@ -293,13 +332,16 @@ func _record() -> void:
 	_rows.append(row)
 	GameLog.write("TEST", row)
 
+## Clears up after the test.
 func finish(complete: bool) -> void:
 	_layer.queue_free()
 	super.finish(complete)
 
+## Start of the report's file name.
 func report_name() -> String:
 	return "units_"
 
+## Writes the results.
 func write_report(file: FileAccess) -> void:
 	file.store_line("fps and slow 1%: frames in which no trip was ordered. worst ms: all frames.")
 	file.store_line("move ms: time each frame spent moving units. order: time the game is held up by one order.")

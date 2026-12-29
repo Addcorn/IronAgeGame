@@ -1,74 +1,81 @@
 class_name Settlement
 extends RefCounted
-# Everything we know about one settlement. To change these during play,
-# go through SettlementManager so the screen hears about it.
+## Everything we know about one settlement. To change these during play,
+## go through SettlementManager so the screen hears about it.
 
-# Where a settlement stands politically.
+## Where a settlement stands politically.
 enum Status { CITY_STATE, COLONY, OCCUPIED_CITY_STATE, OCCUPIED_COLONY,
 	SATELLITE, OCCUPIED_SATELLITE, FEDERATED_ALLY, MUNICIPAL, INDEPENDENT }
 
+## The settlement's name.
 var title: String
-var set_culture := ""  # given by a map file, or empty to be decided
-var set_race := ""     # likewise
-var race := "Human"    # the people the place belongs to
-var goods := {}          # resource name -> units in store, coin included
-var warehouses := 0      # how much can be stored (see sim/hardship.gd)
-var shortfall := 0.0     # share of household goods gone without, 0 to 1
-var lacking := {}        # resource name -> share of last week's use missing
-var blighted_until := 0  # week the fields recover
-var sources := {}        # resource name -> how rich a source lies nearby (1 to 3)
-var deals: Array = []    # last week's trades, for the screen
-var government := {}      # who rules here (see sim/government.gd)
-var women_fight := false # whether women may be called to serve
-var coastal := false      # whether there is sea close enough for a harbour
-var buildings := {}      # industry name -> how many stand here
-var industry_use := {}   # resource name -> units those buildings want a week
-var industry_report := {}  # industry name -> [units made last week, share of full work]
-var relay := {}          # resource name -> units wanted to pass on to others
-var tribute_log: Array = []  # recent demands made or met, newest first
-var tribute_heard := 0   # week of the last demand
-var _food_kg := 0.0    # eaten each week by everyone here
-var _growth := 1.0     # how fast they multiply, next to humans
-var set_mother := ""   # the city a map file says this is a colony of
-var area_culture := "" # who a map file says lives in this part of the world
-var listed := false    # named by a map file
-var born := 0          # hectares it covered when the world was made
-var born_people := 0   # and the people it had then
-var slack := 0.0       # hectares it holds beyond what its people need
-var gone := false      # swallowed by a larger neighbour (see sim/growth.gd)
+var set_culture := ""  ## given by a map file, or empty to be decided
+var set_race := ""     ## likewise
+var race := "Human"    ## the people the place belongs to
+var goods := {}          ## resource name -> units in store, coin included
+var warehouses := 0      ## how much can be stored (see sim/hardship.gd)
+var shortfall := 0.0     ## share of household goods gone without, 0 to 1
+var lacking := {}        ## resource name -> share of last week's use missing
+var blighted_until := 0  ## week the fields recover
+var sources := {}        ## resource name -> how rich a source lies nearby (1 to 3)
+var deals: Array = []    ## last week's trades, for the screen
+var government := {}      ## who rules here (see sim/government.gd)
+var women_fight := false ## whether women may be called to serve
+var coastal := false      ## whether there is sea close enough for a harbour
+var buildings := {}      ## industry name -> how many stand here
+var industry_use := {}   ## resource name -> units those buildings want a week
+var industry_report := {}  ## industry name -> [units made last week, share of full work]
+var relay := {}          ## resource name -> units wanted to pass on to others
+var tribute_log: Array = []  ## recent demands made or met, newest first
+var tribute_heard := 0   ## week of the last demand
+var _food_kg := 0.0    ## eaten each week by everyone here
+var _growth := 1.0     ## how fast they multiply, next to humans
+var set_mother := ""   ## the city a map file says this is a colony of
+var area_culture := "" ## who a map file says lives in this part of the world
+var listed := false    ## named by a map file
+var born := 0          ## hectares it covered when the world was made
+var born_people := 0   ## and the people it had then
+var slack := 0.0       ## hectares it holds beyond what its people need
+var gone := false      ## swallowed by a larger neighbour (see sim/growth.gd)
+## The larger place this one became part of, if it is gone.
 var absorbed_by: Settlement
+## Size class: an index into Config.SETTLEMENT_TYPES.
 var type: int
+## Founding spot, in coarse cells while generating and in tiles afterwards.
 var pos: Vector2i
-var population: int       # always the total of the pops
-var pops: Array[Pop] = []  # who lives here
-var radius: int  # size of the built-up area: that of a circle this wide, in tiles
-var cells := PackedInt32Array()  # coarse cells it covers, centre outwards
+var population: int       ## always the total of the pops
+var pops: Array[Pop] = []  ## who lives here
+var radius: int  ## size of the built-up area: that of a circle this wide, in tiles
+var cells := PackedInt32Array()  ## coarse cells it covers, centre outwards
 
-var religion: String            # the official cult; each pop has its own
-var food: float                 # tonnes of grain and other stores
-var construction_materials: int # cartloads of timber, stone and clay
-var luxury_goods: int           # crates of wine, oil, dyed cloth, silver
+var religion: String            ## the official cult; each pop has its own
+var food: float                 ## tonnes of grain and other stores
+var construction_materials: int ## cartloads of timber, stone and clay
+var luxury_goods: int           ## crates of wine, oil, dyed cloth, silver
+## Livestock held, by kind.
 var farm_animals := {"Sheep": 0, "Goats": 0, "Cattle": 0, "Pigs": 0, "Horses": 0}
+## Hectares of fields it works.
 var farmland_hectares: int
-var overlord: Settlement  # the larger centre whose zone this joins, or null
+var overlord: Settlement  ## the larger centre whose zone this joins, or null
+## Its political standing.
 var status := Status.CITY_STATE
-var parent: Settlement    # the city named in the status, or null for a city state
-var holder: Settlement    # who has subjugated it, if occupied
-var island := 0           # which landmass it stands on
-var fertility := 1.0      # how good the farming is here
-var hunger := 0.0         # share of last week's food that was missing
-var produced := 0.0       # tonnes made last week
-var traded := 0.0         # tonnes received (or sent, if negative) last week
-var by_sea := 0.0         # tonnes ever landed here from ships
-var growth := 0.0         # fraction of a person waiting to be added or lost
-var suzerain: Settlement  # the centre this zone is a vassal of, or null
-var loyalty := 0.0        # a vassal's goodwill towards it, 0 to 100
-var vassal_since := 0     # week it submitted
-var free_after := 0       # week it can next be made a vassal
-var tribute := 0.0        # tonnes its zone sent last week
+var parent: Settlement    ## the city named in the status, or null for a city state
+var holder: Settlement    ## who has subjugated it, if occupied
+var island := 0           ## which landmass it stands on
+var fertility := 1.0      ## how good the farming is here
+var hunger := 0.0         ## share of last week's food that was missing
+var produced := 0.0       ## tonnes made last week
+var traded := 0.0         ## tonnes received (or sent, if negative) last week
+var by_sea := 0.0         ## tonnes ever landed here from ships
+var growth := 0.0         ## fraction of a person waiting to be added or lost
+var suzerain: Settlement  ## the centre this zone is a vassal of, or null
+var loyalty := 0.0        ## a vassal's goodwill towards it, 0 to 100
+var vassal_since := 0     ## week it submitted
+var free_after := 0       ## week it can next be made a vassal
+var tribute := 0.0        ## tonnes its zone sent last week
 
-# For example "Colony of Ashford". "show" can change how the other
-# settlements' names are written, e.g. to turn them into links.
+## For example "Colony of Ashford". "show" can change how the other
+## settlements' names are written, e.g. to turn them into links.
 func status_text(show := Callable()) -> String:
 	var of := ""
 	var by := ""
@@ -87,14 +94,16 @@ func status_text(show := Callable()) -> String:
 		Status.INDEPENDENT: return "Independent " + ("village" if type < Config.TOWN_TYPE else "town")
 	return "City state"
 
+## Whether another city holds it by force.
 func is_occupied() -> bool:
 	return status in [Status.OCCUPIED_CITY_STATE, Status.OCCUPIED_COLONY, Status.OCCUPIED_SATELLITE]
 
+## Name of its size class.
 func type_name() -> String:
 	return Config.SETTLEMENT_TYPES[type][0]
 
-# What the whole settlement needs each week, rounded down to whole kg or L.
-# Worked out when asked, so it follows the people and what each race eats.
+## What the whole settlement needs each week, rounded down to whole kg or L.
+## Worked out when asked, so it follows the people and what each race eats.
 func weekly_needs() -> Dictionary:
 	var needs := {}
 	for p in pops:
@@ -105,7 +114,7 @@ func weekly_needs() -> Dictionary:
 		needs[item] = floori(needs[item] + 0.000001)
 	return needs
 
-# Sets population to the number of people in the pops.
+## Sets population to the number of people in the pops.
 func recount() -> void:
 	population = 0
 	var kg := 0.0
@@ -119,15 +128,16 @@ func recount() -> void:
 	_food_kg = kg
 	_growth = rate / (population * maxf(human, 1.0)) if population > 0 else 1.0
 
-# How much these people farm, next to the same number of humans.
+## How much these people farm, next to the same number of humans.
 func work_factor() -> float:
 	var usual := population * Races.named("Human").food_kg()
 	return lerpf(1.0, _food_kg / usual, Config.APPETITE_WORK) if usual > 0.0 else 1.0
 
-# How fast this mix of people multiplies, next to an all-human town.
+## How fast this mix of people multiplies, next to an all-human town.
 func growth_factor() -> float:
 	return _growth
 
+## How many of its people belong to a social class.
 func class_total(social_class: Pop.SocialClass) -> int:
 	var total := 0
 	for p in pops:
@@ -135,7 +145,7 @@ func class_total(social_class: Pop.SocialClass) -> int:
 			total += p.number
 	return total
 
-# Average mood, weighted by group size. Give a class to ask about it alone.
+## Average mood, weighted by group size. Give a class to ask about it alone.
 func satisfaction(social_class := -1) -> float:
 	var sum := 0.0
 	var people := 0
@@ -145,7 +155,7 @@ func satisfaction(social_class := -1) -> float:
 			people += p.number
 	return sum / people if people > 0 else 0.0
 
-# How many people share each value of "culture", "race" or "religion".
+## How many people share each value of "culture", "race" or "religion".
 func breakdown(key: String) -> Dictionary:
 	var totals := {}
 	for p in pops:
@@ -153,11 +163,11 @@ func breakdown(key: String) -> Dictionary:
 		totals[value] = totals.get(value, 0) + p.number
 	return totals
 
-# Tonnes of food eaten each week (wine isn't counted).
+## Tonnes of food eaten each week (wine isn't counted).
 func food_need() -> float:
 	return _food_kg / 1000.0
 
-# The culture most of its people share.
+## The culture most of its people share.
 func main_culture() -> String:
 	var totals := breakdown("culture")
 	var best := ""
@@ -166,21 +176,24 @@ func main_culture() -> String:
 			best = culture
 	return best
 
+## All its livestock added together.
 func total_animals() -> int:
 	var total := 0
 	for kind in farm_animals:
 		total += farm_animals[kind]
 	return total
 
-# The name, with who it answers to if it is a vassal.
+## The name, with who it answers to if it is a vassal.
 func full_name() -> String:
 	return title if suzerain == null else "%s (vassal of %s)" % [title, suzerain.title]
 
+## Name and population, as written on the map.
 func label() -> String:
 	if suzerain == null:
 		return "%s (%s)" % [title, commas(population)]
 	return "%s  %s" % [full_name(), commas(population)]
 
+## A number with thousands separators.
 static func commas(n: int) -> String:
 	var text := str(n)
 	var i := text.length() - 3

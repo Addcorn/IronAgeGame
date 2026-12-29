@@ -1,19 +1,23 @@
 class_name CustomMap
 extends RefCounted
-# Builds a world from a map file (see maps/MAP_GUIDE.md) instead of from noise.
+## Builds a world from a map file (see maps/MAP_GUIDE.md) instead of from noise.
 
+## Folders searched for map files.
 const FOLDERS := ["res://maps", "user://maps"]
+## Width in cells of each river size named in a map file.
 const RIVER_WIDTHS := {"small": 1, "medium": 2, "large": 3}
+## Terrain for each region name a map file may use.
 const REGIONS := {"forest": TerrainData.DENSE_FOREST, "marsh": TerrainData.SWAMP,
 	"desert": TerrainData.DESERT, "grassland": TerrainData.GRASSLAND,
 	"plains": TerrainData.PLAINS, "scrub": TerrainData.SAVANNA}
-# Metres above the sea -> the game's 0 to 1 height.
+## Metres above the sea -> the game's 0 to 1 height.
 const HEIGHTS := [[0.0, 0.31], [200.0, 0.40], [500.0, 0.52], [900.0, 0.62],
 	[1500.0, 0.72], [2000.0, 0.80], [2700.0, 0.87], [4000.0, 0.97]]
-const SMALL := 4  # heights are planned on every 4th cell, then smoothed
+const SMALL := 4  ## heights are planned on every 4th cell, then smoothed
 
 # ---------- Finding and reading files ----------
 
+## Paths of all the map files found.
 static func files() -> PackedStringArray:
 	var found := PackedStringArray()
 	for folder: String in FOLDERS:
@@ -23,7 +27,7 @@ static func files() -> PackedStringArray:
 					found.append(folder.path_join(file))
 	return found
 
-# {"data": ..., "error": ""} - data is empty if there is an error.
+## {"data": ..., "error": ""} - data is empty if there is an error.
 static func read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"data": {}, "error": "the file is missing"}
@@ -35,7 +39,7 @@ static func read(path: String) -> Dictionary:
 		return {"data": {}, "error": problems[0]}
 	return {"data": json.data, "error": ""}
 
-# Everything wrong with a map, in plain words. Empty means it will load.
+## Everything wrong with a map, in plain words. Empty means it will load.
 static func check(data: Variant) -> PackedStringArray:
 	var bad := PackedStringArray()
 	if not data is Dictionary:
@@ -130,13 +134,16 @@ static func check(data: Variant) -> PackedStringArray:
 			bad.append('"height_grid" must be rows of metres, all the same length')
 	return bad
 
+## Whether a value is a number.
 static func _number(v: Variant) -> bool:
 	return v is float or v is int
 
+## Whether a value is an [x, y] pair inside the box.
 static func _point(v: Variant, box: Array) -> bool:
 	return v is Array and v.size() == 2 and _number(v[0]) and _number(v[1]) \
 		and v[0] >= box[0] and v[0] <= box[2] and v[1] >= box[1] and v[1] <= box[3]
 
+## Adds a complaint if a line in a map file has too few or bad points.
 static func _check_line(bad: PackedStringArray, line: Variant, least: int, label: String, box: Array) -> void:
 	if not (line is Array and line.size() >= least):
 		bad.append("%s needs at least %d points" % [label, least])
@@ -146,14 +153,14 @@ static func _check_line(bad: PackedStringArray, line: Variant, least: int, label
 			bad.append("%s has a point outside the map or badly written: %s" % [label, str(p)])
 			return
 
-# The culture a map gives to this cell, or "" to let the game decide.
+## The culture a map gives to this cell, or "" to let the game decide.
 static func culture_at(data: Dictionary, cell: Vector2, size: Vector2i) -> String:
 	for area: Dictionary in data.get("cultures", []):
 		if Geometry2D.is_point_in_polygon(cell, _line(data, area.polygon, size)):
 			return area.culture
 	return data.get("culture", "")
 
-# The settings the world generator expects, in place of a map type.
+## The settings the world generator expects, in place of a map type.
 static func settings(data: Dictionary) -> Dictionary:
 	var all: Dictionary = MapTypes.DEFAULTS.duplicate()
 	all.merge({"name": data.name, "custom": data, "all_islands": true,
@@ -162,7 +169,7 @@ static func settings(data: Dictionary) -> Dictionary:
 
 # ---------- Map coordinates ----------
 
-# Longitude and latitude (or percentages) to coarse cells, keeping the shape.
+## Longitude and latitude (or percentages) to coarse cells, keeping the shape.
 static func to_cell(data: Dictionary, p: Array, size: Vector2i) -> Vector2:
 	if not data.has("bounds"):
 		return Vector2(p[0], p[1]) / 100.0 * Vector2(size)
@@ -174,7 +181,7 @@ static func to_cell(data: Dictionary, p: Array, size: Vector2i) -> Vector2:
 	var spare := (Vector2(size) - Vector2(across, down) * scale) / 2.0
 	return spare + Vector2((p[0] - b.west) * shrink, b.north - p[1]) * scale
 
-# How many cells make one kilometre of the real place.
+## How many cells make one kilometre of the real place.
 static func cells_per_km(data: Dictionary, size: Vector2i) -> float:
 	if not data.has("bounds"):
 		return 1000.0 / (Config.TILE_METRES * Config.DETAIL)
@@ -182,13 +189,14 @@ static func cells_per_km(data: Dictionary, size: Vector2i) -> float:
 	var b := to_cell(data, [data.bounds.west, data.bounds.north], size)
 	return a.distance_to(b) / ((data.bounds.north - data.bounds.south) * 111.32)
 
+## Converts a list of map file points to cells.
 static func _line(data: Dictionary, points: Array, size: Vector2i) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p: Array in points:
 		out.append(to_cell(data, p, size))
 	return out
 
-# Breaks long straight edges into ragged ones.
+## Breaks long straight edges into ragged ones.
 static func _ragged(line: PackedVector2Array, closed: bool, noise: FastNoiseLite, amount: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var edges := line.size() if closed else line.size() - 1
@@ -205,7 +213,7 @@ static func _ragged(line: PackedVector2Array, closed: bool, noise: FastNoiseLite
 		out.append(line[line.size() - 1])
 	return out
 
-# Calls mark.call(first, end) for each run of cells inside the polygon, by row.
+## Calls mark.call(first, end) for each run of cells inside the polygon, by row.
 static func _fill(poly: PackedVector2Array, size: Vector2i, mark: Callable) -> void:
 	var box := Rect2(poly[0], Vector2.ZERO)
 	for p in poly:
@@ -225,7 +233,7 @@ static func _fill(poly: PackedVector2Array, size: Vector2i, mark: Callable) -> v
 			if end > first:
 				mark.call(y * size.x + first, y * size.x + end)
 
-# Steps from the nearest cell where mask is 1, up to "reach".
+## Steps from the nearest cell where mask is 1, up to "reach".
 static func _distance(mask: PackedByteArray, size: Vector2i, reach: int) -> PackedByteArray:
 	var w := size.x
 	var away := PackedByteArray()
@@ -250,6 +258,7 @@ static func _distance(mask: PackedByteArray, size: Vector2i, reach: int) -> Pack
 		edge = next
 	return away
 
+## The height value that stands for this many metres above sea level.
 static func _height_for(metres: float) -> float:
 	for k in range(1, HEIGHTS.size()):
 		if metres <= HEIGHTS[k][0]:
@@ -259,6 +268,7 @@ static func _height_for(metres: float) -> float:
 
 # ---------- Building the world ----------
 
+## Fills the world's heights, water and terrain from a map file.
 static func build(world: WorldGenerator) -> void:
 	var data: Dictionary = world.settings.custom
 	var size := world.size
@@ -334,7 +344,7 @@ static func build(world: WorldGenerator) -> void:
 		for k in path.size() - 1:
 			world._paint_stream(world._index(path[k]), world._index(path[k + 1]), width, width > 1)
 
-# Heights in metres as drawn in the file, before the ground is roughened.
+## Heights in metres as drawn in the file, before the ground is roughened.
 static func _planned_metres(data: Dictionary, size: Vector2i, km: float,
 		edges: FastNoiseLite) -> PackedFloat32Array:
 	var grid := size / SMALL + Vector2i.ONE
@@ -393,6 +403,7 @@ static func _planned_metres(data: Dictionary, size: Vector2i, km: float,
 		result.append_array(full.slice(y * grid.x * SMALL, y * grid.x * SMALL + size.x))
 	return result
 
+## Sets temperature and moisture across a map built from a file.
 static func _climate(world: WorldGenerator) -> void:
 	var size := world.size
 	var t_noise := world._noise(0.004, 3)
@@ -408,7 +419,7 @@ static func _climate(world: WorldGenerator) -> void:
 			var m: float = 0.5 + world.settings.wetness + m_noise.get_noise_2d(x, y) * 0.35 + high * 0.4
 			world.moisture[i] = clampf(m, 0.0, 1.0)
 
-# Forests, marshes and so on that the file places itself.
+## Forests, marshes and so on that the file places itself.
 static func paint_regions(world: WorldGenerator, tiles: PackedByteArray) -> PackedByteArray:
 	var data: Dictionary = world.settings.custom
 	var noise := world._noise(0.025, 4)
@@ -425,7 +436,7 @@ static func paint_regions(world: WorldGenerator, tiles: PackedByteArray) -> Pack
 					out[i] = id)
 	return out
 
-# The land cell nearest to a map position, for placing a settlement.
+## The land cell nearest to a map position, for placing a settlement.
 static func nearest_land(map: GridMap2D, at: Vector2) -> Vector2i:
 	var start := Vector2i(at).clamp(Vector2i.ZERO, map.size - Vector2i.ONE)
 	for r in 120:

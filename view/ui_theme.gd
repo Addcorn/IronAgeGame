@@ -1,19 +1,28 @@
 class_name UiTheme
 extends RefCounted
-# The look of every panel and button: dark wood, bronze edges, parchment text.
+## The look of every panel and button: dark wood, bronze edges, parchment text.
 
+## Near-black, for outlines.
 const INK := Color("17110c")
+## Panel background.
 const WOOD := Color(0.13, 0.10, 0.07, 0.94)
+## Panel edges.
 const BRONZE := Color("8a6d38")
+## Headings.
 const GOLD := Color("e0bd6c")
+## Ordinary text.
 const PARCHMENT := Color("eee2c4")
+## Less important text.
 const FADED := Color("a99b7d")
+## Full-screen background.
 const BACKDROP := Color("1b1510")
 
+## The theme, once built.
 static var _theme: Theme
+## The font, once built.
 static var _font: Font
 
-# A book face where the computer has one (Palatino or Georgia on Windows).
+## A book face where the computer has one (Palatino or Georgia on Windows).
 static func font() -> Font:
 	if _font == null:
 		var serif := SystemFont.new()
@@ -24,6 +33,7 @@ static func font() -> Font:
 		_font = serif
 	return _font
 
+## A panel or button style.
 static func box(fill: Color, edge: Color, border := 1, pad := 8.0, shadow := 0) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
@@ -35,11 +45,12 @@ static func box(fill: Color, edge: Color, border := 1, pad := 8.0, shadow := 0) 
 	style.shadow_color = Color(0, 0, 0, 0.45)
 	return style
 
-# A heading in gold.
+## A heading in gold.
 static func heading(label: Label, size: int) -> void:
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", GOLD)
 
+## The theme every control uses.
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme

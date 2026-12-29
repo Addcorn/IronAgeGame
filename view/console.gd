@@ -1,8 +1,8 @@
 class_name Console
 extends CanvasLayer
-# The testing console, opened with the ~ key. Commands ignore capitals.
+## The testing console, opened with the ~ key. Commands ignore capitals.
 
-# command, what follows it, what it does
+## command, what follows it, what it does
 const COMMANDS := [
 	["help", "", "List all commands"],
 	["money", "X", "Add X drachmae to your treasury (a minus takes it away)"],
@@ -22,13 +22,19 @@ const COMMANDS := [
 	["clear", "", "Clear this window"],
 ]
 
+## The running game.
 var _game: TerrainGame
+## The console's frame.
 var _panel := PanelContainer.new()
+## Output text.
 var _out := RichTextLabel.new()
+## Where commands are typed.
 var _line := LineEdit.new()
-var _past: Array[String] = []  # up and down bring back earlier commands
+var _past: Array[String] = []  ## up and down bring back earlier commands
+## Position in the command history.
 var _at := 0
 
+## Builds the console, hidden.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	layer = 50
@@ -52,9 +58,11 @@ func setup(game: TerrainGame) -> void:
 	_panel.visible = false
 	say("Testing console. Type help for the commands, ~ or Esc to close.")
 
+## Whether it is showing.
 func is_open() -> bool:
 	return _panel.visible
 
+## Shows or hides it.
 func toggle() -> void:
 	_panel.visible = not _panel.visible
 	if _panel.visible:
@@ -63,9 +71,11 @@ func toggle() -> void:
 	else:
 		_line.release_focus()
 
+## Prints a line.
 func say(text: String) -> void:
 	_out.add_text(text + "\n")
 
+## Handles the ~, Esc and arrow keys.
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed):
 		return
@@ -82,7 +92,7 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 
-# The town named, ignoring capitals. A unique start of a name will do.
+## The town named, ignoring capitals. A unique start of a name will do.
 func _town(words: Array) -> Settlement:
 	var wanted := " ".join(PackedStringArray(words)).to_lower()
 	if wanted == "":
@@ -95,6 +105,7 @@ func _town(words: Array) -> Settlement:
 			starts.append(s)
 	return starts[0] if starts.size() == 1 else null
 
+## Runs one typed command.
 func run(text: String) -> void:
 	var words: Array = Array(text.strip_edges().split(" ", false))
 	if words.is_empty():
@@ -127,6 +138,7 @@ func run(text: String) -> void:
 	_game.hud.screens.refresh()
 	_game.hud.redraw()
 
+## Carries out a game command and says what happened.
 func _do(command: String, number: Variant, rest: Array) -> String:
 	var house := _game.household
 	var war := _game.war
@@ -230,6 +242,7 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 			return "Looking at %s." % s.title
 	return "Unknown command. Type help."
 
+## Adds people to a town's largest group and lets it spread.
 static func add_people(game: TerrainGame, s: Settlement, count: int) -> String:
 	if s.pops.is_empty() or count == 0:
 		return "Nothing to add to."
@@ -250,7 +263,7 @@ static func add_people(game: TerrainGame, s: Settlement, count: int) -> String:
 		text += " Absorbed: %s." % ", ".join(taken.map(func(p: Array) -> String: return p[1].title))
 	return text
 
-# Pick a town, say how many, add them to its largest group.
+## Pick a town, say how many, add them to its largest group.
 static func add_population_window(game: TerrainGame, chosen: Settlement) -> EventWindow:
 	var w := EventWindow.new("Add population", "order")
 	var towns: Array = game.towns()

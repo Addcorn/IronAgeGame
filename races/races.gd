@@ -1,38 +1,47 @@
 class_name Races
 extends RefCounted
-# Every race the game knows. The built-in ones are in res://races and players
-# add their own to user://races. A player's file replaces a built-in race of
-# the same name.
+## Every race the game knows. The built-in ones are in res://races and players
+## add their own to user://races. A player's file replaces a built-in race of
+## the same name.
 
+## Folder of the races that come with the game.
 const BUILT_IN := "res://races"
+## Folder for players' own races.
 const CUSTOM := "user://races"
-const UNITS := {"Olive oil": "L", "Wine": "L"}  # everything else is in kg
+const UNITS := {"Olive oil": "L", "Wine": "L"}  ## everything else is in kg
+## Keys a race file may use.
 const _KEYS := ["name", "plural", "description", "nature", "sexes", "life", "movement_speed", "diet",
 	"goods", "skills", "slave_share", "cavalry", "military_dimorphism", "spawn", "relations", "names", "portraits", "colour"]
 
-static var problems := PackedStringArray()  # what was wrong with race files
+static var problems := PackedStringArray()  ## what was wrong with race files
+## Races by name, once loaded.
 static var _all := {}
 
+## Every race.
 static func all() -> Array:
 	_load()
 	return _all.values()
 
+## Whether there is a race of this name.
 static func has(name: String) -> bool:
 	_load()
 	return _all.has(name)
 
-# An unknown name (a removed custom race, say) behaves like a human.
+## An unknown name (a removed custom race, say) behaves like a human.
 static func named(name: String) -> Race:
 	_load()
 	return _all.get(name, _all["Human"])
 
+## The unit a diet item is measured in.
 static func unit(item: String) -> String:
 	return UNITS.get(item, "kg")
 
+## Reads the race files again.
 static func reload() -> void:
 	_all = {}
 	_load()
 
+## Reads the race files the first time they are needed.
 static func _load() -> void:
 	if not _all.is_empty():
 		return
@@ -46,7 +55,7 @@ static func _load() -> void:
 			if file.ends_with(".json"):
 				add_file(folder.path_join(file))
 
-# Reads one race file. Returns false, and notes why, if it can't be used.
+## Reads one race file. Returns false, and notes why, if it can't be used.
 static func add_file(path: String) -> bool:
 	_load()
 	var json := JSON.new()
@@ -65,15 +74,18 @@ static func add_file(path: String) -> bool:
 	_all[race.name] = race
 	return true
 
+## Records why a file was not loaded; returns false.
 static func _reject(path: String, why: String) -> bool:
 	_note(path, "not loaded: " + why)
 	return false
 
+## Logs a problem with a race file.
 static func _note(path: String, what: String) -> void:
 	var line := "Race file %s: %s" % [path.get_file(), what]
 	problems.append(line)
 	GameLog.write("WARNING", line)
 
+## A number from a race file, noting it if it is out of range.
 static func _number(from: Dictionary, key: String, usual: float, low: float, high: float,
 		wrong: PackedStringArray) -> float:
 	var value: Variant = from.get(key, usual)
@@ -82,6 +94,7 @@ static func _number(from: Dictionary, key: String, usual: float, low: float, hig
 		return usual
 	return value
 
+## A list from a race file, noting it if it isn't one.
 static func _list(from: Dictionary, key: String, wrong: PackedStringArray) -> Array:
 	var value: Variant = from.get(key, [])
 	if value is Array:
@@ -89,6 +102,7 @@ static func _list(from: Dictionary, key: String, wrong: PackedStringArray) -> Ar
 	wrong.append('"%s" must be a [ ] list' % key)
 	return []
 
+## A block from a race file, noting it if it isn't one.
 static func _block(from: Dictionary, key: String, wrong: PackedStringArray) -> Dictionary:
 	var value: Variant = from.get(key, {})
 	if value is Dictionary:
@@ -96,6 +110,7 @@ static func _block(from: Dictionary, key: String, wrong: PackedStringArray) -> D
 	wrong.append('"%s" must be a { } block' % key)
 	return {}
 
+## Makes a Race from a file's contents.
 static func _build(data: Dictionary, wrong: PackedStringArray) -> Race:
 	var race := Race.new()
 	var name: Variant = data.get("name", "")

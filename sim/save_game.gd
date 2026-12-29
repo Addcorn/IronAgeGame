@@ -1,14 +1,17 @@
 class_name SaveGame
 extends RefCounted
-# Saves the seed, the map type and everything that changes during play. The
-# land itself is rebuilt from the seed when loading.
+## Saves the seed, the map type and everything that changes during play. The
+## land itself is rebuilt from the seed when loading.
 
-static var path := "user://savegame.json"  # tests point this elsewhere
+static var path := "user://savegame.json"  ## tests point this elsewhere
+## Save file format number.
 const VERSION := 1
 
+## Whether there is a save file.
 static func exists() -> bool:
 	return FileAccess.file_exists(path)
 
+## Writes the game to the save file.
 static func save(game: TerrainGame) -> bool:
 	game.economy.market.flush()  # no half-finished week in the file
 	var list := game.settlements
@@ -46,7 +49,7 @@ static func save(game: TerrainGame) -> bool:
 	file.store_string(JSON.stringify(data))
 	return true
 
-# The saved data, or an empty dictionary if there is none or it can't be read.
+## The saved data, or an empty dictionary if there is none or it can't be read.
 static func read() -> Dictionary:
 	if not exists():
 		return {}
@@ -55,8 +58,8 @@ static func read() -> Dictionary:
 		return data
 	return {}
 
-# Puts saved changes back onto a freshly built world. False if it doesn't fit,
-# for example because the generator has changed since the game was saved.
+## Puts saved changes back onto a freshly built world. False if it doesn't fit,
+## for example because the generator has changed since the game was saved.
 static func apply(game: TerrainGame, data: Dictionary) -> bool:
 	game.economy.market.flush()
 	var list := game.settlements

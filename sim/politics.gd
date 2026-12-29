@@ -1,19 +1,21 @@
 class_name Politics
 extends RefCounted
-# What rulers and senates do. A government puts a motion, weighs it for a few
-# weeks, then carries or rejects it: by its factions where it has a senate or
-# council of state, and by the ruler's own judgement where it has none. Kept in
-# settlement.government so it saves with everything else:
-#   motion: {kind, due (week), by ("rulers" or "house"), backing}
-#   record: newest first, plain sentences
+## What rulers and senates do. A government puts a motion, weighs it for a few
+## weeks, then carries or rejects it: by its factions where it has a senate or
+## council of state, and by the ruler's own judgement where it has none. Kept in
+## settlement.government so it saves with everything else:
+##   motion: {kind, due (week), by ("rulers" or "house"), backing}
+##   record: newest first, plain sentences
 
-const DELIBERATE := 4    # weeks a motion is weighed
-const EVERY := 10        # weeks between one place's motions
-const SWAY_COST := 40    # drachmae to lobby for or against
+const DELIBERATE := 4    ## weeks a motion is weighed
+const EVERY := 10        ## weeks between one place's motions
+const SWAY_COST := 40    ## drachmae to lobby for or against
+## Drachmae it costs your house to put a motion.
 const PROPOSE_COST := 60
+## Favour needed to put a motion.
 const PROPOSE_FAVOUR := 15.0
 
-# name, what it costs the city in coin per 1,000 people, how each faction leans
+## name, what it costs the city in coin per 1,000 people, how each faction leans
 const MOTIONS := {
 	"warehouse": {"name": "Build a warehouse", "cost": 8.0,
 		"lean": {"Landowners": 0.05, "Merchants": 0.3, "Priesthoods": 0.0, "The commons": 0.1}},
@@ -29,20 +31,24 @@ const MOTIONS := {
 		"lean": {"Landowners": -0.2, "Merchants": 0.0, "Priesthoods": 0.1, "The commons": 0.35}},
 }
 
+## The motion a town's government is weighing, or empty.
 static func motion(s: Settlement) -> Dictionary:
 	return s.government.get("motion", {})
 
+## Name of the body that decides.
 static func body(s: Settlement) -> String:
 	var senate: Dictionary = s.government.senate
 	return senate.name if not senate.is_empty() else "the rulers"
 
+## A town's coin.
 static func _coin(s: Settlement) -> float:
 	return s.goods.get(Goods.MONEY, 0.0)
 
+## Drachmae a motion of this kind costs the town.
 static func price(s: Settlement, kind: String) -> float:
 	return ceilf(s.population / 1000.0 * MOTIONS[kind].cost)
 
-# What the government would think of putting forward now.
+## What the government would think of putting forward now.
 static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 	var wants := {"festival": 0.4, "contribution": 0.15}
 	if s.warehouses < Hardship.usual_warehouses(s.population, s.type) or (s.type >= Config.TOWN_TYPE and s.warehouses == 0):
@@ -67,7 +73,7 @@ static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 			return kind
 	return "tax"
 
-# The chance a motion carries as things stand, 0 to 1.
+## The chance a motion carries as things stand, 0 to 1.
 static func chance(s: Settlement, m: Dictionary, house: Household = null) -> float:
 	if Cheats.yes_man and house != null:
 		return 1.0
@@ -99,7 +105,7 @@ static func chance(s: Settlement, m: Dictionary, house: Household = null) -> flo
 				support += 0.08 if other.allied or other.opinion > 40.0 else (-0.08 if other.opinion < -30.0 else 0.0)
 	return clampf(0.5 + support, 0.05, 0.95)
 
-# Carries out a motion that has passed.
+## Carries out a motion that has passed.
 static func _carry(s: Settlement, m: Dictionary, house: Household) -> String:
 	var kind: String = m.kind
 	var coin := _coin(s) - minf(price(s, kind), _coin(s))
@@ -124,13 +130,14 @@ static func _carry(s: Settlement, m: Dictionary, house: Household) -> String:
 	s.goods[Goods.MONEY] = coin
 	return MOTIONS[kind].name.to_lower()
 
-# One more workshop making something the town is short of.
+## One more workshop making something the town is short of.
 static func add_workshop(s: Settlement) -> void:
 	for industry: Dictionary in Goods.industries():
 		if industry.makes in s.lacking and s.type >= industry.min_type and s.type <= industry.max_type:
 			s.buildings[industry.name] = s.buildings.get(industry.name, 0) + 1
 			return
 
+## Carries or rejects a town's motion.
 static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household) -> void:
 	var m := motion(s)
 	var home := house != null and s == house.home()
@@ -153,6 +160,7 @@ static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household) 
 			s.government.regard = clampf(float(s.government.regard) + (6.0 if for_it else -8.0), -100.0, 100.0)
 		house.note(text, m.by == "house" or float(m.get("backing", 0.0)) != 0.0, "politics")
 
+## Moves every government's business on by a week.
 static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
 	var house := game.household
 	for n in game.settlements.size():
@@ -172,6 +180,7 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 
 # ---------- Your house ----------
 
+## Pays to lobby for or against the home city's motion.
 static func sway(house: Household, for_it: bool) -> bool:
 	var s := house.home()
 	var m := motion(s)
@@ -185,6 +194,7 @@ static func sway(house: Household, for_it: bool) -> bool:
 		MOTIONS[m.kind].name.to_lower()])
 	return true
 
+## Why you can't put a motion now, or "".
 static func why_not_propose(house: Household) -> String:
 	if not motion(house.home()).is_empty():
 		return "Another motion is being weighed."
@@ -194,6 +204,7 @@ static func why_not_propose(house: Household) -> String:
 		return "Your house cannot afford it."
 	return ""
 
+## Puts a motion before the city's government.
 static func propose(house: Household, kind: String) -> bool:
 	var s := house.home()
 	if why_not_propose(house) != "" or price(s, kind) > _coin(s):

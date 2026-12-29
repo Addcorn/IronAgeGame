@@ -1,9 +1,10 @@
 class_name Religion
 extends RefCounted
-# The religions of the world, in three levels:
-#   tradition -> branch -> cult, e.g. Hellenic -> Olympian -> Athena Polias
-# A settlement stores only the cult name, so every cult name must be unique.
+## The religions of the world, in three levels:
+##   tradition -> branch -> cult, e.g. Hellenic -> Olympian -> Athena Polias
+## A settlement stores only the cult name, so every cult name must be unique.
 
+## Every tradition, its branches and their cults.
 const TREE := {
 	"Hellenic": {
 		"Olympian": ["Zeus Olympios", "Athena Polias", "Apollo Delphinios", "Poseidon Soter",
@@ -20,6 +21,7 @@ const TREE := {
 	},
 }
 
+## Names of every cult.
 static func all_cults() -> PackedStringArray:
 	var cults := PackedStringArray()
 	for tradition in TREE:
@@ -27,7 +29,7 @@ static func all_cults() -> PackedStringArray:
 			cults.append_array(PackedStringArray(TREE[tradition][branch]))
 	return cults
 
-# [tradition, branch, cult], or an empty array if there is no such cult.
+## [tradition, branch, cult], or an empty array if there is no such cult.
 static func path_of(cult: String) -> Array[String]:
 	for tradition in TREE:
 		for branch in TREE[tradition]:
@@ -35,11 +37,11 @@ static func path_of(cult: String) -> Array[String]:
 				return [tradition, branch, cult]
 	return []
 
-# True if the cult is, or sits under, the given tradition or branch.
+## True if the cult is, or sits under, the given tradition or branch.
 static func belongs_to(cult: String, group: String) -> bool:
 	return group in path_of(cult)
 
-# cult -> [whose, about, great festival, usual offering]
+## cult -> [whose, about, great festival, usual offering]
 const INFO := {
 	"Zeus Olympios": ["King of the gods, sky and oaths", "Lord of Olympus, who upholds law, guests and sworn words. Cities call on him when they make treaties.", "Olympia, every fourth year", "Oxen"],
 	"Athena Polias": ["Guardian of the city", "Athena as protector of the citadel, giver of the olive and patron of weaving and good counsel.", "Panathenaia, in high summer", "A woven robe and cattle"],
@@ -67,8 +69,8 @@ const INFO := {
 	"Lares and Penates": ["The household and its stores", "Guardian spirits of the home, the pantry and the neighbourhood crossroads.", "Compitalia, at midwinter", "Garlands, incense and a share of each meal"],
 }
 
-# Who may be chosen as a cult's high priest: "any", "women", "men", or "" where
-# there is no office to stand for.
+## Who may be chosen as a cult's high priest: "any", "women", "men", or "" where
+## there is no office to stand for.
 const PRIESTHOOD := {
 	"Zeus Olympios": "men", "Athena Polias": "women", "Apollo Delphinios": "men", "Poseidon Soter": "men",
 	"Artemis Agrotera": "women", "Hephaistos": "men",
@@ -82,11 +84,12 @@ const PRIESTHOOD := {
 	"Lares and Penates": "",     # kept by each household for itself
 }
 
+## Who may serve as priest of a cult.
 static func priesthood(cult: String) -> String:
 	return PRIESTHOOD.get(cult, "any")
 
-# The holy places of a settlement, worked out from who worships there now:
-# the official cult first, then any other with enough followers.
+## The holy places of a settlement, worked out from who worships there now:
+## the official cult first, then any other with enough followers.
 static func temples(city: Settlement) -> Array[Dictionary]:
 	var followers := city.breakdown("religion")
 	var cults := followers.keys()

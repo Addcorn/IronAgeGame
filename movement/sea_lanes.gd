@@ -1,16 +1,20 @@
 class_name SeaLanes
 extends RefCounted
-# The open sea on a coarse grid of 400 m cells, for boats and sea trade.
+## The open sea on a coarse grid of 400 m cells, for boats and sea trade.
 
-const CELL := 4  # coarse cells per sea cell
-const PORT_REACH := 8  # sea cells a settlement may be from its harbour
+const CELL := 4  ## coarse cells per sea cell
+const PORT_REACH := 8  ## sea cells a settlement may be from its harbour
 
+## Size of the coarse grid.
 var size: Vector2i
+## Path finder over the sea cells.
 var _astar := AStarGrid2D.new()
+## 1 for each cell that is open water.
 var _wet := PackedByteArray()
-var _partners := {}  # zone centre -> [[other centre, km], ...]
-var _port_cells := {}  # settlement -> its harbour, or (-1, -1)
+var _partners := {}  ## zone centre -> [[other centre, km], ...]
+var _port_cells := {}  ## settlement -> its harbour, or (-1, -1)
 
+## Marks which cells are sea.
 func _init(overview: GridMap2D) -> void:
 	size = overview.size / CELL
 	_wet.resize(size.x * size.y)
@@ -29,13 +33,15 @@ func _init(overview: GridMap2D) -> void:
 			else:
 				_astar.set_point_solid(Vector2i(x, y))
 
+## The grid cell containing a tile.
 func cell_of(tile: Vector2i) -> Vector2i:
 	return (tile / (Config.DETAIL * CELL)).clamp(Vector2i.ZERO, size - Vector2i.ONE)
 
+## The tile at the middle of a grid cell.
 func tile_of(cell: Vector2i) -> Vector2i:
 	return cell * Config.DETAIL * CELL + Vector2i.ONE * (Config.DETAIL * CELL / 2)
 
-# The sea cell closest to a tile, searching outwards in rings.
+## The sea cell closest to a tile, searching outwards in rings.
 func nearest_water(tile: Vector2i, reach := 400) -> Vector2i:
 	var c := cell_of(tile)
 	for r in reach + 1:
@@ -49,11 +55,11 @@ func nearest_water(tile: Vector2i, reach := 400) -> Vector2i:
 			return best
 	return Vector2i(-1, -1)
 
-# Sea cells from one to the other, or empty if there is no way by water.
+## Sea cells from one to the other, or empty if there is no way by water.
 func route(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return _astar.get_id_path(from, to)
 
-# Zone centre -> harbour cell, for every zone with a member on the coast.
+## Zone centre -> harbour cell, for every zone with a member on the coast.
 func ports_of(groups: Dictionary) -> Dictionary:
 	var ports := {}
 	for centre: Settlement in groups:
@@ -65,7 +71,7 @@ func ports_of(groups: Dictionary) -> Dictionary:
 				break
 	return ports
 
-# The closest ports that can be sailed to, worked out once and remembered.
+## The closest ports that can be sailed to, worked out once and remembered.
 func partners(centre: Settlement, ports: Dictionary) -> Array:
 	if not _partners.has(centre):
 		var others := ports.keys()
@@ -93,6 +99,6 @@ func partners(centre: Settlement, ports: Dictionary) -> Array:
 		_partners[centre] = found
 	return _partners[centre].filter(func(p: Array) -> bool: return ports.has(p[0]))
 
-# Zones change over time, so routes are looked up afresh after that.
+## Zones change over time, so routes are looked up afresh after that.
 func forget_partners() -> void:
 	_partners.clear()

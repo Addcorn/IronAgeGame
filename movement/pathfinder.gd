@@ -1,19 +1,23 @@
-# Only searches the area around the trip, so there's no huge grid to build.
+## Only searches the area around the trip, so there's no huge grid to build.
+
 class_name Pathfinder
 extends RefCounted
 
+## The full-detail map.
 var map: GridMap2D
+## Terrain kinds, for movement costs.
 var terrains: Array[TerrainType]
-var _costs := PackedFloat32Array()  # by terrain id; 0 means no way through
+var _costs := PackedFloat32Array()  ## by terrain id; 0 means no way through
 
+## Remembers the map and each terrain's cost.
 func _init(p_map: GridMap2D, p_terrains: Array[TerrainType]) -> void:
 	map = p_map
 	terrains = p_terrains
 	for terrain in terrains:
 		_costs.append(terrain.move_cost if terrain.passable else 0.0)
 
-# "margins" are how far past the trip to look, tried in turn. Safe to call from
-# another thread: it only reads the map.
+## "margins" are how far past the trip to look, tried in turn. Safe to call from
+## another thread: it only reads the map.
 func find_path(from: Vector2i, to: Vector2i, margins: Array = [80, 600]) -> Array[Vector2i]:
 	var route: Array[Vector2i] = []
 	for margin in margins:  # try a wider detour if the first fails

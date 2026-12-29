@@ -1,43 +1,51 @@
 class_name Household
 extends RefCounted
-# The player's side of things: coin, standing in the city, offices, orders on
-# their way, and the record of what has happened. Times are in days, since an
-# order can arrive part way through a week.
+## The player's side of things: coin, standing in the city, offices, orders on
+## their way, and the record of what has happened. Times are in days, since an
+## order can arrive part way through a week.
 
+## Emitted with news the player should see.
 signal reported(text: String)
 
+## The house's drachmae.
 var treasury := 300.0
-var favour := 20.0          # standing in the city, 0 to 100
-var log: Array = []         # newest first: {day, text}
-var orders: Array = []      # plain data, so they save as they are
-var ledger: Array = []      # your own spending, newest first: {day, amount, what}
-var last_change := 0        # what last week brought in or took, orders aside
-var offices := {}           # office -> index of the house holding it
-var posts := {}             # your own offices: office -> {person, until} (week; 0 = for life)
-var campaigns: Array = []   # candidacies not yet decided: {office, person, day}
-var heir := ""              # name of the child chosen to follow the head
-var last_held := {}         # event kind -> week you last held one
-var taken: Array = []        # people married into or out of the world, by Matches.key
-var retinue := 0            # armed men your house keeps
-var renown := {}            # rival house index (as text) -> fame from their own events
-var auto_pause := true      # stop the clock when a report comes in
+var favour := 20.0          ## standing in the city, 0 to 100
+var log: Array = []         ## newest first: {day, text}
+var orders: Array = []      ## plain data, so they save as they are
+var ledger: Array = []      ## your own spending, newest first: {day, amount, what}
+var last_change := 0        ## what last week brought in or took, orders aside
+var offices := {}           ## office -> index of the house holding it
+var posts := {}             ## your own offices: office -> {person, until} (week; 0 = for life)
+var campaigns: Array = []   ## candidacies not yet decided: {office, person, day}
+var heir := ""              ## name of the child chosen to follow the head
+var last_held := {}         ## event kind -> week you last held one
+var taken: Array = []        ## people married into or out of the world, by Matches.key
+var retinue := 0            ## armed men your house keeps
+var renown := {}            ## rival house index (as text) -> fame from their own events
+var auto_pause := true      ## stop the clock when a report comes in
+## The running game.
 var _game: TerrainGame
+## Random numbers for the house's fortunes.
 var _rng := RandomNumberGenerator.new()
 
+## Remembers the game.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	_rng.seed = hash([game.world_seed, "household"])
 
+## The player's home city.
 func home() -> Settlement:
 	return _game.family.home
 
+## Number of the player's house among the city's families.
 func player_index() -> int:
 	return _game.families.find(_game.family)
 
+## Whether the player's house holds an office.
 func holds(office: String) -> bool:
 	return offices.get(office, -1) == player_index()
 
-# kind says where it goes in the event log; "" leaves it out of there.
+## kind says where it goes in the event log; "" leaves it out of there.
 func note(text: String, important := false, kind := "house") -> void:
 	if _game.chronicle != null and kind not in ["", "war"]:
 		_game.chronicle.add(kind, text)
@@ -52,8 +60,8 @@ func note(text: String, important := false, kind := "house") -> void:
 
 # ---------- Money and standing ----------
 
-# What comes in and goes out every week without your doing anything:
-# [label, drachmae, what to open when the name is clicked (or null)].
+## What comes in and goes out every week without your doing anything:
+## [label, drachmae, what to open when the name is clicked (or null)].
 func income() -> Array:
 	var house: Family = _game.family
 	var lines := [["Estates", roundi((30 + house.members().size() * 2) / 4.0), null],
@@ -72,21 +80,22 @@ func income() -> Array:
 		lines.append(["Keeping " + person.name, -1, [person, house]])
 	return lines
 
-# The weekly balance of the above.
+## The weekly balance of the above.
 func balance() -> int:
 	var total := 0
 	for line: Array in income():
 		total += line[1]
 	return total
 
-# Money you chose to spend, or got back from it. Kept apart from the weekly
-# figures so those show what next week is likely to bring.
+## Money you chose to spend, or got back from it. Kept apart from the weekly
+## figures so those show what next week is likely to bring.
 func _spend(amount: int, what: String) -> void:
 	treasury += amount
 	ledger.push_front({"day": _game.clock.day(), "amount": amount, "what": what})
 	if ledger.size() > 40:
 		ledger.pop_back()
 
+## Runs everything about your house and the city for one week.
 func week_passed(week: int) -> void:
 	Events.week(_game, week, _rng)
 	Politics.week(_game, week, _rng)
@@ -117,7 +126,7 @@ func week_passed(week: int) -> void:
 				for item in news:
 					note(item, s == home(), "politics")
 
-# Rivals envy an office holder, and those who dislike you talk.
+## Rivals envy an office holder, and those who dislike you talk.
 func _rivalry() -> void:
 	var base := 20.0 + (10.0 if posts.has(Offices.SEAT) else 0.0) + (20.0 if posts.has(Offices.HEAD) else 0.0)
 	favour = move_toward(favour, base, 0.5 if favour > base else 2.0 if base > 20.0 else 0.5)
@@ -133,7 +142,7 @@ func _rivalry() -> void:
 			favour = maxf(favour - 4.0, 0.0)
 			note("%s are speaking against you in the city." % house.title(), false, "politics")
 
-# How each house would fare if the city voted today, before luck.
+## How each house would fare if the city voted today, before luck.
 func standing_of(i: int) -> float:
 	var house: Family = _game.families[i]
 	var score := 0.0
@@ -149,7 +158,7 @@ func standing_of(i: int) -> float:
 			score += pair[1]
 	return score
 
-# Each spring the rival houses share out whatever posts you don't hold.
+## Each spring the rival houses share out whatever posts you don't hold.
 func _election() -> void:
 	var rivals: Array = range(_game.families.size())
 	rivals.erase(player_index())
@@ -169,13 +178,14 @@ func _election() -> void:
 
 # ---------- Standing for office ----------
 
+## The family member of this name, or null.
 func member(name: String) -> Person:
 	for person: Person in _game.family.members():
 		if person.name == name:
 			return person
 	return null
 
-# Those grown, holding nothing and not already standing.
+## Those grown, holding nothing and not already standing.
 func candidates() -> Array:
 	var house: Family = _game.family
 	var adult := Races.named(house.race).adult_age
@@ -184,7 +194,7 @@ func candidates() -> Array:
 	return house.members().filter(func(p: Person) -> bool:
 		return p.age(_game.clock.week) >= adult and p.name not in busy)
 
-# How likely this person is to get this office, 0 to 1.
+## How likely this person is to get this office, 0 to 1.
 func chance(office: String, person: Person) -> float:
 	var city := home()
 	var total: float = Offices.INFO[office].base + favour / 200.0
@@ -210,7 +220,7 @@ func chance(office: String, person: Person) -> float:
 				total += city.government.regard / 150.0
 	return 1.0 if Cheats.yes_man else clampf(total, 0.02, 0.95)
 
-# Why they can't stand, or "".
+## Why they can't stand, or "".
 func why_not(office: String, person: Person) -> String:
 	if posts.has(office):
 		return "Your house already holds it."
@@ -222,6 +232,7 @@ func why_not(office: String, person: Person) -> String:
 		return "Your house cannot afford it."
 	return bar
 
+## Puts a family member forward for an office; false if not allowed.
 func stand(office: String, person: Person) -> bool:
 	if office not in Offices.open_in(home()) or person not in candidates() or why_not(office, person) != "":
 		return false
@@ -231,6 +242,7 @@ func stand(office: String, person: Person) -> bool:
 	note("%s is standing for %s." % [person.name, what], false, "politics")
 	return true
 
+## Settles a campaign for office.
 func _decide(bid: Dictionary) -> void:
 	var office: String = bid.office
 	var person := member(bid.person)
@@ -251,7 +263,7 @@ func _decide(bid: Dictionary) -> void:
 		favour = maxf(favour - 3.0, 0.0)
 		note("%s was passed over for %s." % [person.name, what], true, "politics")
 
-# Gives your family member the post.
+## Gives your family member the post.
 func _take(office: String, person: Person) -> void:
 	var city := home()
 	var years: int = 1
@@ -268,20 +280,20 @@ func _take(office: String, person: Person) -> void:
 		data[5] = [_game.family.name]
 		city.government.rulers[seat] = data
 
-# Which place among the rulers an office fills, or -1.
+## Which place among the rulers an office fills, or -1.
 func _seat_of(office: String) -> int:
 	var council: bool = home().government.form in ["Council of elders", "Aristocratic council"]
 	if office == Offices.HEAD:
 		return 0
 	return home().government.rulers.size() - 1 if office == Offices.SEAT and council else -1
 
-# Rulers that are your own people, whom the yearly turnover must leave alone.
+## Rulers that are your own people, whom the yearly turnover must leave alone.
 func _seated(s: Settlement) -> Array:
 	if s != home():
 		return []
 	return posts.values().map(func(p: Dictionary) -> Array: return [p.person, p.born])
 
-# Ends terms, and empties the posts of those who have died or left.
+## Ends terms, and empties the posts of those who have died or left.
 func _check_posts(week: int) -> void:
 	for office: String in posts.keys():
 		var post: Dictionary = posts[office]
@@ -305,7 +317,7 @@ func _check_posts(week: int) -> void:
 
 # ---------- War ----------
 
-# Men of the retinue who are at home.
+## Men of the retinue who are at home.
 func retinue_free() -> int:
 	var away := 0
 	for army: Dictionary in _game.war.armies:
@@ -314,6 +326,7 @@ func retinue_free() -> int:
 				away += int(part.men)
 	return maxi(retinue - away, 0)
 
+## Arms more retainers; false if too many or too costly.
 func raise_retinue(men: int) -> bool:
 	if retinue + men > War.RETINUE_MAX or treasury < men * War.RETINUE_PRICE:
 		return false
@@ -321,14 +334,15 @@ func raise_retinue(men: int) -> bool:
 	_spend(-men * War.RETINUE_PRICE, "arming %d retainers" % men)
 	return true
 
+## Sends home retainers who are not away.
 func dismiss_retinue(men: int) -> void:
 	retinue -= mini(men, retinue_free())
 
-# The city's army answers to its strategos and its head.
+## The city's army answers to its strategos and its head.
 func commands_city() -> bool:
 	return posts.has("Strategos") or posts.has(Offices.HEAD)
 
-# Sends the retinue, or a share of the city's muster. Returns why not, or "".
+## Sends the retinue, or a share of the city's muster. Returns why not, or "".
 func campaign(lord: String, share: float, target: Settlement, aim: String) -> String:
 	var war: War = _game.war
 	var city := home()
@@ -349,11 +363,12 @@ func campaign(lord: String, share: float, target: Settlement, aim: String) -> St
 
 # ---------- Getting there ----------
 
+## Distance between two tile positions in km.
 static func _km(a: Vector2, b: Vector2) -> float:
 	return a.distance_to(b) * Config.TILE_METRES / 1000.0
 
-# The quickest way for a messenger: by road and track, or by ship.
-# {days, by, path (tile positions)}; days is -1 if there is no way.
+## The quickest way for a messenger: by road and track, or by ship.
+## {days, by, path (tile positions)}; days is -1 if there is no way.
 func travel(from: Settlement, to: Settlement) -> Dictionary:
 	if from == to:
 		return {"days": 0.0, "by": "on foot", "path": [from.pos, to.pos]}
@@ -386,7 +401,7 @@ func travel(from: Settlement, to: Settlement) -> Dictionary:
 
 # ---------- Orders ----------
 
-# Where you may build: your city, the places in its zone and its vassals.
+## Where you may build: your city, the places in its zone and its vassals.
 func building_places() -> Array[Settlement]:
 	var found: Array[Settlement] = [home()]
 	for s: Settlement in _game.settlements:
@@ -394,12 +409,13 @@ func building_places() -> Array[Settlement]:
 			found.append(s)
 	return found
 
+## Industries that could be built in a place.
 func buildable(place: Settlement) -> Array:
 	return Goods.industries().filter(func(i: Dictionary) -> bool:
 		return place.type >= i.min_type and place.type <= i.max_type \
 			and (i.get("needs", "") != "coast" or place.coastal))
 
-# The nearest places with a resource to spare.
+## The nearest places with a resource to spare.
 func sellers(good: String) -> Array:
 	var found := _game.settlements.filter(func(s: Settlement) -> bool:
 		return s != home() and not s.gone and Market.surplus(s, good) >= 1.0 and (Cheats.yes_man or Diplomacy.will_trade(home(), s)))
@@ -407,7 +423,7 @@ func sellers(good: String) -> Array:
 		return a.pos.distance_squared_to(home().pos) < b.pos.distance_squared_to(home().pos))
 	return found.slice(0, 10)
 
-# Those of the house old enough and free to marry.
+## Those of the house old enough and free to marry.
 func unmarried() -> Array:
 	var house: Family = _game.family
 	var adult := Races.named(house.race).adult_age
@@ -417,7 +433,7 @@ func unmarried() -> Array:
 		found.push_front(house.head)
 	return found
 
-# A good the town would sell you, or "".
+## A good the town would sell you, or "".
 func sellers_include(s: Settlement) -> String:
 	if s != home() and (Cheats.yes_man or Diplomacy.will_trade(home(), s)):
 		for good: String in Goods.traded():
@@ -425,9 +441,9 @@ func sellers_include(s: Settlement) -> String:
 				return good
 	return ""
 
-# What an order would cost and how long it would take, or why it can't be given.
-# kind: "build" {to, industry}, "buy" {to, good, amount}, "gift" {to, house, amount},
-# "marry" {to, house, person}. "house" is -1 when dealing with a town's ruler.
+## What an order would cost and how long it would take, or why it can't be given.
+## kind: "build" {to, industry}, "buy" {to, good, amount}, "gift" {to, house, amount},
+## "marry" {to, house, person}. "house" is -1 when dealing with a town's ruler.
 func quote(kind: String, order: Dictionary) -> Dictionary:
 	var to: Settlement = order.to
 	var way := travel(home(), to)
@@ -476,6 +492,7 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 	q.ok = true
 	return q
 
+## Pays for an order and sends it on its way.
 func send(kind: String, order: Dictionary) -> bool:
 	var q := quote(kind, order)
 	if not q.ok:
@@ -501,6 +518,7 @@ func send(kind: String, order: Dictionary) -> bool:
 	note("Sent by %s: %s (%.0f days there)" % [q.by, data.title, ceilf(q.days)])
 	return true
 
+## An order in words.
 func describe(kind: String, order: Dictionary) -> String:
 	var to: Settlement = order.to
 	var who: String = "the ruler of " + to.title
@@ -517,7 +535,7 @@ func describe(kind: String, order: Dictionary) -> String:
 		"gift": return "a gift of %d drachmae to %s" % [order.amount, who]
 	return "offer %s in marriage to %s" % [order.person, who]
 
-# Moves every order on as far as the day allows.
+## Moves every order on as far as the day allows.
 func advance(day: float) -> void:
 	for bid: Dictionary in campaigns.duplicate():
 		if day >= bid.day:
@@ -540,6 +558,7 @@ func advance(day: float) -> void:
 					orders.erase(order)
 					_report(order)
 
+## What happens when an order reaches its destination.
 func _arrive(order: Dictionary) -> void:
 	var to: Settlement = _game.settlements[int(order.to)]
 	match order.kind:
@@ -563,13 +582,14 @@ func _arrive(order: Dictionary) -> void:
 		"marry":
 			_answer(order, to)
 
-# Whether the other side says yes depends on what they think of you.
+## Whether the other side says yes depends on what they think of you.
 func _answer(order: Dictionary, to: Settlement) -> void:
 	var regard: float = _game.families[order.house].opinion if order.house >= 0 else to.government.regard
 	var odds := clampf(0.35 + regard / 100.0 + favour / 200.0, 0.05, 0.95)
 	order.accepted = _rng.randf() < odds or Cheats.yes_man
 	order.result = "They agree to the match." if order.accepted else "They refuse the match."
 
+## What happens when the work of an order is done.
 func _finish(order: Dictionary) -> void:
 	var to: Settlement = _game.settlements[int(order.to)]
 	match order.kind:
@@ -591,6 +611,7 @@ func _finish(order: Dictionary) -> void:
 			order.got = got
 			order.refund = order.cost - ceili(paid * (1.0 + Config.CARRIAGE_SHARE))
 
+## Applies and announces an order's result when word gets back.
 func _report(order: Dictionary) -> void:
 	match order.kind:
 		"buy":
@@ -609,7 +630,7 @@ func _report(order: Dictionary) -> void:
 		("" if order.kind == "build" else "house"))  # new buildings are spotted anyway
 	note("Report: %s. %s" % [order.title.substr(0, 1).to_upper() + order.title.substr(1), order.result], true, kind)
 
-# A husband or wife joins the house, or one of the daughters leaves it.
+## A husband or wife joins the house, or one of the daughters leaves it.
 func _wed(order: Dictionary) -> void:
 	var mine: Family = _game.family
 	var person: Person = null
@@ -670,7 +691,7 @@ func _wed(order: Dictionary) -> void:
 		person.spouse = spouse
 	order.result = "%s has married %s." % [person.name, spouse.name]
 
-# Where a messenger is now, or Vector2(-1, -1) while busy at the far end.
+## Where a messenger is now, or Vector2(-1, -1) while busy at the far end.
 func position_of(order: Dictionary) -> Vector2:
 	if int(order.phase) == 1:
 		return Vector2(-1, -1)
@@ -693,11 +714,13 @@ func position_of(order: Dictionary) -> Vector2:
 
 # ---------- Saving ----------
 
+## The house as plain data for saving.
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause,
 		"last_held": last_held, "renown": renown, "retinue": retinue, "taken": taken}
 
+## Restores the house from saved data.
 func from_data(data: Dictionary) -> void:
 	last_held = data.get("last_held", {})
 	renown = data.get("renown", {})

@@ -1,14 +1,20 @@
 class_name QuickCard
 extends PanelContainer
-# A small card beside the mouse: the quick view shown by Ctrl+click on a name.
+## A small card beside the mouse: the quick view shown by Ctrl+click on a name.
 
+## Card heading.
 var _title := Label.new()
+## Card text.
 var _body := Label.new()
+## Button that opens the full page.
 var _open := Button.new()
+## What the card is about.
 var _subject: Variant
+## Opens the full page for a subject.
 var _on_open: Callable
-var _instead := Callable()  # for things without a page
+var _instead := Callable()  ## for things without a page
 
+## Builds the card.
 func setup(on_open: Callable) -> void:
 	_on_open = on_open
 	var back := UiTheme.box(UiTheme.WOOD, UiTheme.BRONZE, 2, 6.0, 6)
@@ -42,6 +48,7 @@ func setup(on_open: Callable) -> void:
 	column.add_child(_open)
 	hide()
 
+## Shows the card beside the mouse.
 func open(subject: Variant, title: String, lines: PackedStringArray, button := "Open full page",
 		instead := Callable()) -> void:
 	_subject = subject

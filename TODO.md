@@ -144,7 +144,7 @@ be added after the world is made.
 - [ ] Weather, droughts, floods and disease
 - [ ] Wandering rivers
 - [ ] New roads and colonies during play
-- [ ] Towns visibly growing and shrinking on the map
+- [ ] Towns visibly growing and shrinking on the map (partly: they grow and absorb neighbours; they don't shrink)
 
 ## 8. Interface
 **How it works:** every name opens a full page on a click and a quick view on Ctrl+click. Numbers that

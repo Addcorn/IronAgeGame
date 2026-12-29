@@ -1,13 +1,18 @@
 class_name ArmyList
 extends PanelContainer
-# Right-hand side: your armies, those coming for your city, and any at sea.
-# Click one to go to it; Ctrl+click for a quick view.
+## Right-hand side: your armies, those coming for your city, and any at sea.
+## Click one to go to it; Ctrl+click for a quick view.
 
+## The running game.
 var _game: TerrainGame
+## The list's rows.
 var _rows := VBoxContainer.new()
+## Scrolls the rows.
 var _scroll := ScrollContainer.new()
+## What is listed now, so it is only rebuilt on a change.
 var _shown := ""
 
+## Builds the list.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	custom_minimum_size.x = Config.MINIMAP_SIZE
@@ -17,14 +22,16 @@ func setup(game: TerrainGame) -> void:
 	add_child(_scroll)
 	position = Vector2(0, TopBar.HEIGHT + Config.MINIMAP_SIZE + 20.0)
 
+## Whether an army is on the water.
 func _at_sea(army: Dictionary) -> bool:
 	var tile := Vector2i(_game.war.position_of(army, _game.clock.day()))
 	return _game.map.has_cell(tile) and _game.is_sea(tile)
 
+## A word for what an army is doing.
 func _state(army: Dictionary) -> String:
 	return {"march": "marching", "siege": "besieging", "return": "going home", "hold": "waiting"}[army.phase]
 
-# [heading, armies] pairs.
+## [heading, armies] pairs.
 func groups() -> Array:
 	var war := _game.war
 	var mine := []
@@ -40,7 +47,7 @@ func groups() -> Array:
 		found.append(["Against your city", foes])
 	return found
 
-# Called every frame; rebuilds only when something has changed.
+## Called every frame; rebuilds only when something has changed.
 func refresh() -> void:
 	position.x = get_viewport_rect().size.x - size.x - 10.0
 	if _game.war == null or _game.family == null:
@@ -71,6 +78,7 @@ func refresh() -> void:
 		maxf(get_viewport_rect().size.y - position.y - 160.0, 120.0))
 	reset_size()
 
+## The button for one army.
 func _row(army: Dictionary) -> Button:
 	var id := int(army.id)
 	var row := Button.new()
@@ -91,10 +99,12 @@ func _row(army: Dictionary) -> Button:
 			go_to(id))
 	return row
 
+## Centres the view on an army.
 func go_to(id: int) -> void:
 	_game.hud.world_map.visible = false
 	_game.hud.show_armies(_game.war.find(id))
 
+## Shows a quick view of an army.
 func quick(id: int) -> void:
 	var army := _game.war.find(id)
 	if army.is_empty():

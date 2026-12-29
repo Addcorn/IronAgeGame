@@ -1,19 +1,21 @@
 class_name Military
 extends RefCounted
-# Who a city could put in the field, in what kind of unit, and how well they
-# are equipped. For now every able-bodied male citizen serves. Laws and customs
-# can change these rules later; the figures are all in config.gd.
+## Who a city could put in the field, in what kind of unit, and how well they
+## are equipped. For now every able-bodied male citizen serves. Laws and customs
+## can change these rules later; the figures are all in config.gd.
 
+## The kinds of equipment supply.
 const MATERIALS := ["Timber", "Hides", "Metal", "Horses"]
+## Classes whose men serve.
 const _CITIZEN_CLASSES := [Pop.SocialClass.HIGH, Pop.SocialClass.MIDDLE, Pop.SocialClass.LOW]
 
-# Citizens are the free people of the city's own race and culture who were born
-# there. Slaves, refugees, merchant quarters and other outsiders are not.
+## Citizens are the free people of the city's own race and culture who were born
+## there. Slaves, refugees, merchant quarters and other outsiders are not.
 static func is_citizen(city: Settlement, p: Pop, culture: String) -> bool:
 	return p.social_class in _CITIZEN_CLASSES and p.race == city.race and p.origin == "" \
 		and p.culture == culture
 
-# Everything about a city's soldiers. "partners" are the places it trades with.
+## Everything about a city's soldiers. "partners" are the places it trades with.
 static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 		partners: Array = []) -> Dictionary:
 	var race := Races.named(city.race)
@@ -74,8 +76,8 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 	_equip(out, city, race, all, deposits, partners)
 	return out
 
-# Peoples who are their own mounts serve as cavalry, and those too heavy to
-# ride serve on foot.
+## Peoples who are their own mounts serve as cavalry, and those too heavy to
+## ride serve on foot.
 static func _mounted_as(troop: String, race: Race) -> String:
 	if race.cavalry == "never":
 		return {"Heavy cavalry": "Heavy infantry", "Light cavalry": "Medium infantry"}.get(troop, troop)
@@ -84,9 +86,9 @@ static func _mounted_as(troop: String, race: Race) -> String:
 			"Light infantry": "Light cavalry"}.get(troop, troop)
 	return troop
 
-# Readiness: how much of the timber, hides, metal and horses each kind of unit
-# needs can be had. Sources are the city's own, those of the places in its zone
-# and, at half value, those of its trading partners.
+## Readiness: how much of the timber, hides, metal and horses each kind of unit
+## needs can be had. Sources are the city's own, those of the places in its zone
+## and, at half value, those of its trading partners.
 static func _equip(out: Dictionary, city: Settlement, race: Race, all: Array[Settlement],
 		deposits: Deposits, partners: Array) -> void:
 	var have := {"Timber": 0.0, "Hides": 0.0, "Metal": 0.0, "Horses": 0.0}
@@ -125,12 +127,14 @@ static func _equip(out: Dictionary, city: Settlement, race: Race, all: Array[Set
 	out["need"] = need
 	out["have"] = have
 
+## The equipment one soldier of a race needs.
 static func _kit(troop: String, race: Race) -> Dictionary:
 	var kit: Dictionary = Config.KIT[troop].duplicate()
 	if race.cavalry == "always":
 		kit.erase("Horses")
 	return kit
 
+## Adds the supplies from the deposits round a place.
 static func _add_sources(have: Dictionary, s: Settlement, deposits: Deposits, share: float) -> void:
 	var found := deposits.nearby(s.pos / Config.DETAIL)
 	var supply := func(what: int) -> float:

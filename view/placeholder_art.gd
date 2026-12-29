@@ -1,18 +1,20 @@
 class_name PlaceholderArt
 extends Control
-# Stand-in pictures for cities, people and family crests, painted in code.
-# To replace one later, draw something else in _draw() from "subject": a city
-# picture already gets its Settlement, so it can show what the place holds.
+## Stand-in pictures for cities, people and family crests, painted in code.
+## To replace one later, draw something else in _draw() from "subject": a city
+## picture already gets its Settlement, so it can show what the place holds.
 
+## What a picture shows.
 enum Kind { CITY, PERSON, CREST, EVENT }
 
+## The kind of picture.
 var kind := Kind.CITY
-var subject: Variant  # Settlement, Person or Family
-var age := 30         # for a person, to pick the right portrait
-var role := ""        # "ruler", "priest" or "soldier" changes what they wear
-var small := false    # a little picture beside a name in a list
+var subject: Variant  ## Settlement, Person or Family
+var age := 30         ## for a person, to pick the right portrait
+var role := ""        ## "ruler", "priest" or "soldier" changes what they wear
+var small := false    ## a little picture beside a name in a list
 
-# A little picture of someone, to sit beside their name.
+## A little picture of someone, to sit beside their name.
 static func thumb(person: Person, p_age: int, p_role := "") -> PlaceholderArt:
 	var art := make(Kind.PERSON, person)
 	art.age = p_age
@@ -22,7 +24,7 @@ static func thumb(person: Person, p_age: int, p_role := "") -> PlaceholderArt:
 	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return art
 
-# The line for a list: a link, with a little picture if it leads to a person.
+## The line for a list: a link, with a little picture if it leads to a person.
 static func beside(link: Control, sitter: Variant, game: TerrainGame) -> Control:
 	if not (sitter is Array and sitter[0] is Person):
 		return link
@@ -32,6 +34,7 @@ static func beside(link: Control, sitter: Variant, game: TerrainGame) -> Control
 	row.add_child(link)
 	return row
 
+## Makes a picture of something.
 static func make(p_kind: Kind, p_subject: Variant) -> PlaceholderArt:
 	var art := PlaceholderArt.new()
 	art.kind = p_kind
@@ -44,7 +47,7 @@ static func make(p_kind: Kind, p_subject: Variant) -> PlaceholderArt:
 	art.clip_contents = true
 	return art
 
-# The person drawn by the sprite generator. False for a race without sprites.
+## The person drawn by the sprite generator. False for a race without sprites.
 func _sprite() -> bool:
 	var who := subject as Person
 	var shown := Looks.picture(who, age, role)
@@ -69,7 +72,7 @@ func _sprite() -> bool:
 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
 	return true
 
-# Races without sprites keep their portrait sheet, or a painted stand-in.
+## Races without sprites keep their portrait sheet, or a painted stand-in.
 func _old_portrait() -> void:
 	var who := subject as Person
 	var face := Races.named(who.race).portrait(who.female, age, absi(hash([who.name, who.born])))
@@ -79,6 +82,7 @@ func _old_portrait() -> void:
 	else:
 		_person()
 
+## Paints the picture.
 func _draw() -> void:
 	match kind:
 		Kind.EVENT: _event()
@@ -92,16 +96,18 @@ func _draw() -> void:
 	draw_string(UiTheme.font(), Vector2(8, size.y - 8), "Placeholder picture",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.75))
 
-# Points given as fractions of the picture.
+## Points given as fractions of the picture.
 func _shape(points: Array, colour: Color) -> void:
 	var out := PackedVector2Array()
 	for p: Vector2 in points:
 		out.append(p * size)
 	draw_colored_polygon(out, colour)
 
+## A rectangle, given as fractions of the picture.
 func _box(x: float, y: float, w: float, h: float, colour: Color) -> void:
 	draw_rect(Rect2(Vector2(x, y) * size, Vector2(w, h) * size), colour)
 
+## Paints a city.
 func _city() -> void:
 	_box(0, 0, 1, 1, Color("8fc1e8"))
 	draw_circle(Vector2(0.84, 0.17) * size, size.y * 0.08, Color("fff0b0"))
@@ -129,6 +135,7 @@ func _city() -> void:
 			_box(x + wide * 0.32, top + wide * 0.45, wide * 0.18, wide * 0.45, Color("5a4330"))
 			x += wide + rng.randf_range(0.0, 0.03)
 
+## Paints a person.
 func _person() -> void:
 	var who := subject as Person
 	var rng := RandomNumberGenerator.new()
@@ -148,6 +155,7 @@ func _person() -> void:
 	for x: float in [0.43, 0.57]:
 		draw_circle(Vector2(x, 0.39) * size, size.x * 0.018, UiTheme.INK)
 
+## Paints a family crest.
 func _crest() -> void:
 	var house := subject as Family
 	var rng := RandomNumberGenerator.new()
@@ -165,8 +173,8 @@ func _crest() -> void:
 	draw_string(font, centre + Vector2(-across / 2.0, font_size * 0.34), letter,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiTheme.PARCHMENT)
 
-# A stand-in scene for a window: a sky, a hall or a field, and a few marks
-# that say what kind of thing is happening.
+## A stand-in scene for a window: a sky, a hall or a field, and a few marks
+## that say what kind of thing is happening.
 func _event() -> void:
 	var what := str(subject)
 	var floor_y := size.y * 0.68

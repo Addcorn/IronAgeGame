@@ -1,10 +1,10 @@
 class_name Fertility
 extends RefCounted
-# How good each coarse cell (1 hectare) is for farming, judged on the natural
-# land before any town or field is laid on it. 1.0 is average farmland, 0 grows
-# nothing. Stored as hundredths in a byte, so 0 to 2.0.
+## How good each coarse cell (1 hectare) is for farming, judged on the natural
+## land before any town or field is laid on it. 1.0 is average farmland, 0 grows
+## nothing. Stored as hundredths in a byte, so 0 to 2.0.
 
-# What each kind of ground is worth before weather and water are counted.
+## What each kind of ground is worth before weather and water are counted.
 const GROUND := {
 	TerrainData.GRASSLAND: 1.1, TerrainData.PLAINS: 1.05, TerrainData.SAVANNA: 0.85,
 	TerrainData.DENSE_FOREST: 0.95, TerrainData.RAINFOREST: 0.8, TerrainData.HILLS: 0.65,
@@ -14,6 +14,7 @@ const GROUND := {
 	TerrainData.DESERT: 0.25, TerrainData.ROCK: 0.1,
 }
 
+## Fertility of every coarse cell, in hundredths.
 static func survey(world: WorldGenerator, tiles: PackedByteArray) -> PackedByteArray:
 	var size := world.size
 	var w := size.x
@@ -69,6 +70,7 @@ static func survey(world: WorldGenerator, tiles: PackedByteArray) -> PackedByteA
 		result.append_array(part)
 	return result
 
+## A word for a fertility value.
 static func describe(value: float) -> String:
 	if value >= 1.25: return "rich"
 	if value >= 1.0: return "good"

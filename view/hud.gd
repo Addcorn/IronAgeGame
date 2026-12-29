@@ -1,44 +1,62 @@
 class_name Hud
 extends CanvasLayer
-# Everything drawn on top of the map: the top bar and its screens, minimap,
-# world map, names, list and info.
+## Everything drawn on top of the map: the top bar and its screens, minimap,
+## world map, names, list and info.
 
+## The full-screen map (M).
 var world_map := TextureRect.new()
+## Name of the world shown in the info box.
 var world_name := ""
+## The running game.
 var game: TerrainGame
+## Small map in the corner.
 var _minimap := Control.new()
+## Bar along the top.
 var top_bar := TopBar.new()
+## Family, finance and other screens.
 var screens := Screens.new()
-var page := DetailPage.new()  # full page on a city, house or person
-var _hover := PanelContainer.new()  # under the minimap
+var page := DetailPage.new()  ## full page on a city, house or person
+var _hover := PanelContainer.new()  ## under the minimap
+## Text of the info box.
 var _hover_text := Label.new()
-var _markers := Control.new()     # settlement names over the main view
-var _world_marks := Control.new() # settlement names over the world map
+var _markers := Control.new()     ## settlement names over the main view
+var _world_marks := Control.new() ## settlement names over the world map
+## List of all settlements (L).
 var _list := PanelContainer.new()
-var _legend := PanelContainer.new()  # the raw materials key
+var _legend := PanelContainer.new()  ## the raw materials key
+## Colour key for the races map.
 var _race_key := PanelContainer.new()
+## Side panel about a settlement.
 var panel := SettlementPanel.new()
-var quick := QuickCard.new()  # Ctrl+click on a name
-var matches := MatchPage.new() # searching for a husband or wife
-var menu := PopupMenu.new()   # right-click
+var quick := QuickCard.new()  ## Ctrl+click on a name
+var matches := MatchPage.new() ## searching for a husband or wife
+var menu := PopupMenu.new()   ## right-click
+## Entries of the open right-click menu.
 var _menu_actions: Array = []
-var selected := -1            # the army that map clicks give orders to
-var retainers := 25          # how many the +/- buttons are set to raise
+var selected := -1            ## the army that map clicks give orders to
+var retainers := 25          ## how many the +/- buttons are set to raise
+## The event log.
 var events := EventLog.new()
+## The list of armies.
 var army_list := ArmyList.new()
-var _info_tab := Button.new()  # top left: point at it for the world's details
-var _windows := Control.new()  # movable windows
-var _hint := Label.new()       # what a click will do
+var _info_tab := Button.new()  ## top left: point at it for the world's details
+var _windows := Control.new()  ## movable windows
+var _hint := Label.new()       ## what a click will do
+## What to call when a point is picked on the map.
 var _picking := Callable()
+## Window waiting for that point.
 var _picked_from: EventWindow
-var _army_hits: Array = []     # [area, army id] on the main view
-var _middles := {}             # settlement -> the middle of its streets, in tiles
+var _army_hits: Array = []     ## [area, army id] on the main view
+var _middles := {}             ## settlement -> the middle of its streets, in tiles
+## Click areas of armies on the world map.
 var _world_army_hits: Array = []
-var _backdrop := ColorRect.new()  # behind the world map
+var _backdrop := ColorRect.new()  ## behind the world map
+## Text of the settlement list.
 var _list_text := Label.new()
-var _hits: Array = []             # clickable [area, settlement] on the main view
-var _world_hits: Array = []       # the same on the world map
+var _hits: Array = []             ## clickable [area, settlement] on the main view
+var _world_hits: Array = []       ## the same on the world map
 
+## Builds the interface.
 func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	game = p_game
 	world_map.texture = overview_texture
@@ -106,7 +124,7 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 		if child is Control:
 			child.theme = UiTheme.theme()
 
-# The settlement whose dot or name is at this point on screen, or null.
+## The settlement whose dot or name is at this point on screen, or null.
 func settlement_at_screen(point: Vector2) -> Settlement:
 	var hits := _world_hits if world_map.visible else _hits
 	for i in range(hits.size() - 1, -1, -1):  # the one drawn on top first
@@ -114,14 +132,16 @@ func settlement_at_screen(point: Vector2) -> Settlement:
 			return hits[i][1]
 	return null
 
+## Whether Ctrl (or Cmd) is held.
 static func _ctrl_held() -> bool:
 	return Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META)
 
-# The small card for anything that has a page.
+## The small card for anything that has a page.
 func quick_view(subject: Variant) -> void:
 	var brief := page.brief(subject)
 	quick.open(subject, brief[0], brief[1])
 
+## Opens the full page about something.
 func show_page(subject: Variant) -> void:
 	quick.hide()
 	matches.hide()
@@ -133,6 +153,7 @@ func show_page(subject: Variant) -> void:
 	if not game.testing:
 		GameLog.write("ACTION", "Page opened: " + _describe(subject))
 
+## A subject's name for the log.
 func _describe(subject: Variant) -> String:
 	if subject is Settlement:
 		return subject.title
@@ -142,10 +163,11 @@ func _describe(subject: Variant) -> String:
 		return "a family member"
 	return page.brief(subject)[0]
 
-# True while a full page is hiding the map.
+## True while a full page is hiding the map.
 func covered() -> bool:
 	return page.visible or matches.visible or screens.current >= 0
 
+## Opens or closes one of the top bar's screens.
 func toggle_screen(screen: int) -> void:
 	matches.hide()
 	page.close()
@@ -157,6 +179,7 @@ func toggle_screen(screen: int) -> void:
 	if screens.current >= 0 and not game.testing:
 		GameLog.write("ACTION", "Screen opened: " + TopBar.SCREENS[screens.current])
 
+## Shows or hides the world map.
 func toggle_world_map() -> void:
 	matches.hide()
 	screens.close()
@@ -164,6 +187,7 @@ func toggle_world_map() -> void:
 	game.advisor.hide()
 	world_map.visible = not world_map.visible
 
+## Shows or hides the list of settlements.
 func toggle_list() -> void:
 	matches.hide()
 	screens.close()
@@ -174,6 +198,7 @@ func toggle_list() -> void:
 		_fill_list()
 		panel.hide()  # they share the same corner
 
+## Opens the side panel on a settlement.
 func show_settlement(s: Settlement) -> void:
 	matches.hide()
 	screens.close()
@@ -184,7 +209,7 @@ func show_settlement(s: Settlement) -> void:
 	if not game.testing:
 		GameLog.write("ACTION", "Panel opened: " + s.title)
 
-# Opens a screen with its lists set.
+## Opens a screen with its lists set.
 func show_screen(screen: int, want := {}) -> void:
 	matches.hide()
 	page.close()
@@ -194,16 +219,18 @@ func show_screen(screen: int, want := {}) -> void:
 	screens.show_with(screen, want)
 	top_bar.mark(screens.current)
 
+## Opens the orders screen with a choice already made.
 func show_orders(want: Dictionary) -> void:
 	show_screen(Screens.ORDERS, want)
 
+## Opens the search for a husband or wife.
 func find_match(person: Person = null, only: Variant = null) -> void:
 	show_screen(Screens.FAMILY)
 	matches.open(person, only)
 
 # ---------- Right-click ----------
 
-# What a control, or anything holding it, stands for. Names and pictures carry it.
+## What a control, or anything holding it, stands for. Names and pictures carry it.
 static func subject_of(control: Control) -> Variant:
 	while control != null:
 		if control.has_meta("subject"):
@@ -211,6 +238,7 @@ static func subject_of(control: Control) -> Variant:
 		control = control.get_parent() as Control
 	return null
 
+## Opens the right-click menu for something; false if there is nothing.
 func open_menu_for(subject: Variant, at: Vector2) -> bool:
 	if subject == null:
 		return false
@@ -231,6 +259,7 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 	menu.popup()
 	return true
 
+## Carries out the menu entry chosen.
 func _on_menu(id: int) -> void:
 	if id == 0:
 		show_page(menu.get_item_metadata(menu.get_item_index(0)))
@@ -241,9 +270,9 @@ func _on_menu(id: int) -> void:
 
 # ---------- Windows ----------
 
-# Shows a movable window, each a little down and right of the last.
-# Only one of a kind: asking again brings it forward, or swaps in the new
-# subject where the old one stood.
+## Shows a movable window, each a little down and right of the last.
+## Only one of a kind: asking again brings it forward, or swaps in the new
+## subject where the old one stood.
 func popup(window: EventWindow) -> EventWindow:
 	quick.hide()
 	var place: Variant = null
@@ -267,7 +296,7 @@ func popup(window: EventWindow) -> EventWindow:
 		Vector2(room.x * 0.5 - EventWindow.WIDTH * 0.5 + step, TopBar.HEIGHT + 24.0 + step)
 	return window
 
-# Asks before doing something.
+## Asks before doing something.
 func confirm(title: String, text: String, picture: Variant, yes: String, run: Callable) -> EventWindow:
 	var window := EventWindow.new(title, picture)
 	window.key = text
@@ -280,7 +309,7 @@ func confirm(title: String, text: String, picture: Variant, yes: String, run: Ca
 	window.choice("Cancel", Callable())
 	return popup(window)
 
-# Closes the window on top. False if there is none.
+## Closes the window on top. False if there is none.
 func close_window() -> bool:
 	for i in range(_windows.get_child_count() - 1, -1, -1):
 		var window := _windows.get_child(i) as EventWindow
@@ -291,7 +320,7 @@ func close_window() -> bool:
 
 # ---------- Armies and picking on the map ----------
 
-# Clears the way to the map, then waits for a click. "from" is hidden meanwhile.
+## Clears the way to the map, then waits for a click. "from" is hidden meanwhile.
 func pick(prompt: String, from: EventWindow, then: Callable) -> void:
 	_picking = then
 	_picked_from = from
@@ -300,15 +329,18 @@ func pick(prompt: String, from: EventWindow, then: Callable) -> void:
 	_clear_view()
 	_hint.text = prompt + " (Esc to cancel)"
 
+## Whether a point on the map is being asked for.
 func picking() -> bool:
 	return _picking.is_valid()
 
+## Gives up asking for a point.
 func cancel_pick() -> void:
 	_picking = Callable()
 	if is_instance_valid(_picked_from):
 		_picked_from.show()
 	_hint.text = ""
 
+## Closes everything covering the map.
 func _clear_view() -> void:
 	matches.hide()
 	screens.close()
@@ -318,7 +350,7 @@ func _clear_view() -> void:
 	_list.visible = false
 	top_bar.mark(screens.current)
 
-# Puts the map on screen with this army chosen.
+## Puts the map on screen with this army chosen.
 func show_armies(army: Dictionary) -> void:
 	if army.is_empty():
 		return
@@ -328,11 +360,12 @@ func show_armies(army: Dictionary) -> void:
 		game.focus_camera(Vector2i(game.war.position_of(army, game.clock.day())))
 	redraw()
 
+## Picks out an army.
 func select_army(id: int) -> void:
 	selected = id
 	redraw()
 
-# The army drawn at this point on screen, or an empty one.
+## The army drawn at this point on screen, or an empty one.
 func army_at_screen(point: Vector2) -> Dictionary:
 	var hits := _world_army_hits if world_map.visible else _army_hits
 	for i in range(hits.size() - 1, -1, -1):
@@ -340,6 +373,7 @@ func army_at_screen(point: Vector2) -> Dictionary:
 			return game.war.find(hits[i][1])
 	return {}
 
+## The map tile under a screen position.
 func tile_at_screen(point: Vector2) -> Vector2i:
 	if world_map.visible:
 		var side := minf(_world_marks.size.x, _world_marks.size.y)
@@ -348,12 +382,14 @@ func tile_at_screen(point: Vector2) -> Vector2i:
 	var world := game.get_viewport().get_canvas_transform().affine_inverse() * point
 	return game.local_to_map(game.to_local(world))
 
+## The town under a screen position, or null.
 func _town_under(point: Vector2) -> Settlement:
 	var s := settlement_at_screen(point)
 	if s == null and not world_map.visible:
 		s = game.manager.at(tile_at_screen(point))
 	return s
 
+## Handles clicks on the map and on names.
 func _input(event: InputEvent) -> void:
 	if game == null or game.household == null or not (event is InputEventMouseButton and event.pressed):
 		return
@@ -371,7 +407,7 @@ func _input(event: InputEvent) -> void:
 	if handled:
 		get_viewport().set_input_as_handled()
 
-# Picking a point, choosing an army, or ordering the chosen one.
+## Picking a point, choosing an army, or ordering the chosen one.
 func _left_on_map(point: Vector2) -> bool:
 	var tile := tile_at_screen(point)
 	if picking():
@@ -408,6 +444,7 @@ func _left_on_map(point: Vector2) -> bool:
 	ArmyWindows.send(game, mine, objective)
 	return true
 
+## What is under a screen position: an army, place, person or other subject.
 func _subject_at(point: Vector2, over: Control, on_map: bool) -> Variant:
 	if not on_map:
 		return subject_of(over)
@@ -422,7 +459,7 @@ func _subject_at(point: Vector2, over: Control, on_map: bool) -> Variant:
 		return {"army": int(there.id)}
 	return town
 
-# Called every frame.
+## Called every frame.
 func refresh() -> void:
 	if selected >= 0 and game.war.find(selected).is_empty():
 		selected = -1
@@ -446,12 +483,12 @@ func refresh() -> void:
 		and not game.advisor.visible
 	_update_info()
 
-# Called when the camera or unit has moved.
+## Called when the camera or unit has moved.
 func redraw() -> void:
 	_markers.queue_redraw()
 	_minimap.queue_redraw()
 
-# Top right corner. Shows the unit (red) and what the camera can see (white).
+## Top right corner. Shows the unit (red) and what the camera can see (white).
 func _make_minimap() -> void:
 	add_child(_minimap)
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -462,6 +499,7 @@ func _make_minimap() -> void:
 	_minimap.draw.connect(_draw_minimap)
 	_minimap.gui_input.connect(_on_minimap_input)
 
+## Draws the minimap.
 func _draw_minimap() -> void:
 	var area := Rect2(Vector2.ZERO, _minimap.size)
 	_minimap.draw_texture_rect(world_map.texture, area, false)
@@ -476,12 +514,14 @@ func _draw_minimap() -> void:
 	_minimap.draw_rect(area, UiTheme.INK, false, 6.0)
 	_minimap.draw_rect(area, UiTheme.GOLD, false, 2.0)
 
+## Moves the camera when the minimap is clicked or dragged.
 func _on_minimap_input(event: InputEvent) -> void:
 	var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	var dragged: bool = event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
 	if clicked or dragged:
 		game.move_camera(event.position / _minimap.size * Vector2(Config.MAP_SIZE * Config.TILE))
 
+## Creates the settlement markers, panel, list and info box.
 func _make_settlement_ui() -> void:
 	for overlay in [_markers, _world_marks]:
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -503,8 +543,8 @@ func _make_settlement_ui() -> void:
 	_list.visible = false
 	add_child(_list)
 
-# Armies: a square with the number of men, blue for yours, red for the rest.
-# The chosen one is ringed, with the road still ahead of it.
+## Armies: a square with the number of men, blue for yours, red for the rest.
+## The chosen one is ringed, with the road still ahead of it.
 func _draw_armies(canvas: Control, place: Callable) -> void:
 	var day := game.clock.day()
 	var hits := _world_army_hits if canvas == _world_marks else _army_hits
@@ -543,7 +583,7 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 		canvas.draw_string_outline(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
 		canvas.draw_string(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 
-# Your riders and ships: a pale diamond at where each one has got to.
+## Your riders and ships: a pale diamond at where each one has got to.
 func _draw_messengers(canvas: Control, place: Callable) -> void:
 	if game.household == null:
 		return
@@ -558,7 +598,7 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		shape.append(shape[0])
 		canvas.draw_polyline(shape, Color.BLACK, 1.5)
 
-# Every settlement, largest first.
+## Every settlement, largest first.
 func _fill_list() -> void:
 	var total := 0
 	var lines: PackedStringArray = []
@@ -574,8 +614,8 @@ func _fill_list() -> void:
 	_list_text.text = "Total population: %s in %d settlements\n\n%s" % [
 		Settlement.commas(total), sorted.size(), "\n".join(lines)]
 
-# The middle of the built-up area, where its name goes. The founding spot if
-# the middle falls outside the streets (round a bay, say).
+## The middle of the built-up area, where its name goes. The founding spot if
+## the middle falls outside the streets (round a bay, say).
 func middle_of(s: Settlement) -> Vector2i:
 	if not _middles.has(s):
 		var w := Config.COARSE_SIZE.x
@@ -590,7 +630,7 @@ func middle_of(s: Settlement) -> Vector2i:
 		_middles[s] = middle
 	return _middles[s]
 
-# Streets have spread or places merged: names and pages need redoing.
+## Streets have spread or places merged: names and pages need redoing.
 func towns_changed() -> void:
 	_middles.clear()
 	if game == null:  # a world with no screen, as in some tests
@@ -600,6 +640,7 @@ func towns_changed() -> void:
 	game._last_view = []
 	redraw()
 
+## Draws one settlement's marker and name.
 func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, hits: Array) -> void:
 	var colour := Color(Config.SETTLEMENT_TYPES[s.type][6])
 	if labelled:  # the name sits on the middle of the place
@@ -615,7 +656,7 @@ func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, h
 	var reach := Vector2.ONE * (6.0 + s.type)
 	hits.append([Rect2(at - reach, reach * 2.0), s])
 
-# Zoom in to see the names of smaller places.
+## Zoom in to see the names of smaller places.
 func _draw_markers() -> void:
 	_hits.clear()
 	var zoom := game._camera.zoom.x
@@ -629,6 +670,7 @@ func _draw_markers() -> void:
 	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
 		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE))
 
+## Draws the settlements on the world map.
 func _draw_world_marks() -> void:
 	_world_hits.clear()
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
@@ -643,7 +685,7 @@ func _draw_world_marks() -> void:
 	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
 		return corner + tile / Vector2(Config.MAP_SIZE) * side)
 
-# Top left, out of the way until pointed at. Clicking pins it open.
+## Top left, out of the way until pointed at. Clicking pins it open.
 func _make_hover() -> void:
 	_info_tab.text = "Info (click to pin)"
 	_info_tab.toggle_mode = true
@@ -657,7 +699,7 @@ func _make_hover() -> void:
 	add_child(_hover)
 	_hover.position = Vector2(10, TopBar.HEIGHT + 48.0)
 
-# Bottom left, above the toolbar, while the raw materials map is showing.
+## Bottom left, above the toolbar, while the raw materials map is showing.
 func _make_legend() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -683,7 +725,7 @@ func _make_legend() -> void:
 	_legend.offset_top = -80.0
 	_legend.offset_bottom = -80.0
 
-# The same corner, for the races map.
+## The same corner, for the races map.
 func _make_race_key() -> void:
 	var column := VBoxContainer.new()
 	for race: Race in Races.all():
@@ -707,7 +749,7 @@ func _make_race_key() -> void:
 	_race_key.offset_top = -80.0
 	_race_key.offset_bottom = -80.0
 
-# Totals go in the top bar; the world, map mode and mouse go under the minimap.
+## Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
 	if game.family != null:
 		top_bar.house.text = "%s of %s" % [game.family.title(), game.family.home.title]

@@ -1,12 +1,13 @@
 class_name Influence
 extends RefCounted
-# Zones of influence: how far each settlement's carts and barges can reach.
-# Travel is measured in "effort kilometres": 1 is a km over flat open ground.
-# A smaller place within a larger one's reach joins it, and its own zone is
-# added to the larger one's. Hamlets and outposts that no larger place reaches
-# have no zone at all.
+## Zones of influence: how far each settlement's carts and barges can reach.
+## Travel is measured in "effort kilometres": 1 is a km over flat open ground.
+## A smaller place within a larger one's reach joins it, and its own zone is
+## added to the larger one's. Hamlets and outposts that no larger place reaches
+## have no zone at all.
 
-const CELL := 2  # coarse cells per zone cell, so one zone cell is 200 m
+const CELL := 2  ## coarse cells per zone cell, so one zone cell is 200 m
+## Cost of crossing a kilometre of each terrain, against flat open ground.
 const GROUND := {
 	TerrainData.PLAINS: 1.0, TerrainData.GRASSLAND: 1.0, TerrainData.SAVANNA: 1.0,
 	TerrainData.FARMLAND: 1.0, TerrainData.BUILDING: 0.9, TerrainData.MINE: 1.0,
@@ -17,23 +18,30 @@ const GROUND := {
 	TerrainData.SCRUB: 1.4, TerrainData.MOUNTAIN_PASTURE: 1.8, TerrainData.SALT_MARSH: 3.5,
 	TerrainData.CLIFF: 4.0,
 }
+## What a zone cell is to a traveller.
 enum { SEA, LAND, BRIDGE, WATER }
 
+## Width of the zone grid.
 var width: int
+## Height of the zone grid.
 var height: int
-var owner := PackedInt32Array()  # settlement number reaching each cell, or -1
-var roots := PackedInt32Array()  # settlement number -> the centre it belongs to
-var area_km2 := {}               # centre's number -> land in its whole zone
-var borders := {}                # Vector2i(a, b): the zones of these centres touch
-var image: Image                 # the zone map, once it has been painted
-var _cells := {}                 # centre's number -> the pixels of its zone
-var _painted := {}               # centre's number -> the colour it was given
+var owner := PackedInt32Array()  ## settlement number reaching each cell, or -1
+var roots := PackedInt32Array()  ## settlement number -> the centre it belongs to
+var area_km2 := {}               ## centre's number -> land in its whole zone
+var borders := {}                ## Vector2i(a, b): the zones of these centres touch
+var image: Image                 ## the zone map, once it has been painted
+var _cells := {}                 ## centre's number -> the pixels of its zone
+var _painted := {}               ## centre's number -> the colour it was given
+## The zoomed-out land picture the zone colours are painted over.
 var _land: Image
+## Kind of each cell: SEA, LAND, BRIDGE or WATER.
 var _kind := PackedByteArray()
+## Travel effort of each cell.
 var _effort := PackedFloat32Array()
-var _rise := PackedFloat32Array()  # height of each cell, for slopes
-var _river := PackedByteArray()    # 1 where barges can go
+var _rise := PackedFloat32Array()  ## height of each cell, for slopes
+var _river := PackedByteArray()    ## 1 where barges can go
 
+## Surveys the ground and works out the zones.
 func _init(map: GridMap2D = null, under: Dictionary = {}, world: WorldGenerator = null,
 		settlements: Array[Settlement] = []) -> void:
 	if map != null:
@@ -41,8 +49,8 @@ func _init(map: GridMap2D = null, under: Dictionary = {}, world: WorldGenerator 
 		_spread(settlements)
 		apply(settlements)
 
-# A fresh set of zones over the same ground. Safe to run on another thread:
-# call apply() on the result afterwards.
+## A fresh set of zones over the same ground. Safe to run on another thread:
+## call apply() on the result afterwards.
 func recalculated(settlements: Array[Settlement]) -> Influence:
 	var next := Influence.new()
 	next.width = width
@@ -54,7 +62,7 @@ func recalculated(settlements: Array[Settlement]) -> Influence:
 	next._spread(settlements)
 	return next
 
-# What each cell costs to cross by cart, or -1 for sea and open water.
+## What each cell costs to cross by cart, or -1 for sea and open water.
 func ground_efforts() -> PackedFloat32Array:
 	var out := _effort.duplicate()
 	for i in out.size():
@@ -64,19 +72,19 @@ func ground_efforts() -> PackedFloat32Array:
 			out[i] = 2.0  # a ferry
 	return out
 
-# Tells each settlement whose zone it is now in.
+## Tells each settlement whose zone it is now in.
 func apply(settlements: Array[Settlement]) -> void:
 	for n in settlements.size():
 		var r := roots[n]
 		settlements[n].overlord = settlements[r] if r != n else null
 
-# The centre whose zone covers this map tile, or null.
+## The centre whose zone covers this map tile, or null.
 func centre_at(tile: Vector2i, settlements: Array[Settlement]) -> Settlement:
 	var cell := tile / (Config.DETAIL * CELL)
 	var n := owner[mini(cell.y, height - 1) * width + mini(cell.x, width - 1)]
 	return null if n < 0 else settlements[roots[n]]
 
-# Works out what each 200 m cell is like to travel through.
+## Works out what each 200 m cell is like to travel through.
 func _survey(map: GridMap2D, under: Dictionary, world: WorldGenerator) -> void:
 	width = map.size.x / CELL
 	height = map.size.y / CELL
@@ -126,6 +134,7 @@ func _survey(map: GridMap2D, under: Dictionary, world: WorldGenerator) -> void:
 				_kind[c] = SEA
 				_effort[c] = 0.0  # depends on who is sailing
 
+## Spreads every settlement's reach across the grid.
 func _spread(settlements: Array[Settlement]) -> void:
 	var count := settlements.size()
 	var size := width * height
@@ -242,8 +251,8 @@ func _spread(settlements: Array[Settlement]) -> void:
 					if q != r:
 						borders[Vector2i(mini(r, q), maxi(r, q))] = true
 
-# Ground that no one reaches, but that is walled in by a single power (a
-# centre, its vassals and its overlord count as one) is taken to be theirs.
+## Ground that no one reaches, but that is walled in by a single power (a
+## centre, its vassals and its overlord count as one) is taken to be theirs.
 func _fill_enclaves(settlements: Array[Settlement]) -> void:
 	var power := PackedInt32Array()  # settlement number -> the power it belongs to
 	var number := {}
@@ -299,7 +308,7 @@ func _fill_enclaves(settlements: Array[Settlement]) -> void:
 					owner[j] = owner[i]
 					rim.append(j)
 
-# A centre's colour. Vassals take a paler or deeper shade of their leader's.
+## A centre's colour. Vassals take a paler or deeper shade of their leader's.
 func colour_of(r: int, settlements: Array[Settlement]) -> Color:
 	var lord := settlements[r].suzerain
 	if lord == null:
@@ -309,7 +318,7 @@ func colour_of(r: int, settlements: Array[Settlement]) -> Color:
 		return Color.from_hsv(hue, 0.36, 1.0)
 	return Color.from_hsv(hue, 0.9, 0.55)
 
-# One pixel per zone cell: a colour for each centre, with dark borders.
+## One pixel per zone cell: a colour for each centre, with dark borders.
 func paint(settlements: Array[Settlement], overview: Image) -> Image:
 	_land = overview
 	_cells.clear()
@@ -341,7 +350,7 @@ func paint(settlements: Array[Settlement], overview: Image) -> Image:
 	repaint(settlements)
 	return image
 
-# Recolours only the zones whose colour has changed. True if any did.
+## Recolours only the zones whose colour has changed. True if any did.
 func repaint(settlements: Array[Settlement]) -> bool:
 	var changed := false
 	for r: int in _cells:

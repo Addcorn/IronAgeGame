@@ -1,7 +1,9 @@
-# Turns the coarse plan into full-size tiles, then adds roads and buildings.
+## Turns the coarse plan into full-size tiles, then adds roads and buildings.
+
 class_name Expander
 extends RefCounted
 
+## Fills the full-detail map from the coarse one, then draws roads and buildings.
 static func expand(coarse: GridMap2D, builder: SettlementBuilder,
 		full: GridMap2D, rng: RandomNumberGenerator) -> void:
 	# A wobble, so edges aren't made of obvious 2 x 2 blocks.
@@ -60,8 +62,8 @@ static func expand(coarse: GridMap2D, builder: SettlementBuilder,
 		s.pos *= Config.DETAIL
 		_footprint(full, s, cw, rng)
 
-# Lake shores are drawn from the four nearest coarse cells blended together, so
-# they run in curves and diagonals rather than 2 x 2 steps.
+## Lake shores are drawn from the four nearest coarse cells blended together, so
+## they run in curves and diagonals rather than 2 x 2 steps.
 static func _shore(source: PackedByteArray, size: Vector2i, x: int, y: int,
 		wobble_x: int, wobble_y: int, ground: int) -> int:
 	if ground == TerrainData.RIVER:
@@ -88,7 +90,7 @@ static func _shore(source: PackedByteArray, size: Vector2i, x: int, y: int,
 			return other
 	return ground
 
-# Scatters buildings over the town's shape, thicker towards the middle.
+## Scatters buildings over the town's shape, thicker towards the middle.
 static func _footprint(map: GridMap2D, s: Settlement, coarse_width: int,
 		rng: RandomNumberGenerator) -> void:
 	for n in s.cells.size():

@@ -1,18 +1,26 @@
 class_name TopBar
 extends PanelContainer
-# Always along the top of the main map: your house, the screens, the totals.
+## Always along the top of the main map: your house, the screens, the totals.
 
+## Height in pixels.
 const HEIGHT := 52.0
+## Names of the screen buttons.
 const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy", "Orders"]
 
+## Emitted when a screen button is pressed.
 signal screen_pressed(screen: int)
 
+## Your house's name.
 var house := Label.new()
+## Drachmae.
 var _purse := Label.new()
-var _change := Label.new()     # last week's gain or loss
+var _change := Label.new()     ## last week's gain or loss
+## Population.
 var _people := Label.new()
+## The screen buttons.
 var _buttons: Array[Button] = []
 
+## Builds the bar.
 func _init() -> void:
 	var style := UiTheme.box(UiTheme.WOOD, UiTheme.BRONZE, 0, 6.0, 6)
 	style.border_width_bottom = 2
@@ -49,7 +57,7 @@ func _init() -> void:
 		_buttons.append(button)
 	row.add_child(totals)
 
-# The money and last week's change to it, then the people if there is room.
+## The money and last week's change to it, then the people if there is room.
 func show_totals(purse: String, change: int, people: String) -> void:
 	_purse.text = purse
 	_change.visible = purse != ""
@@ -63,7 +71,7 @@ func show_totals(purse: String, change: int, people: String) -> void:
 	var buttons := _buttons.size() * 102.0
 	_people.visible = purse == "" or needed <= (size.x - buttons - 28.0) / 2.0
 
-# Lights up the button of the open screen (-1 for none).
+## Lights up the button of the open screen (-1 for none).
 func mark(screen: int) -> void:
 	for i in _buttons.size():
 		_buttons[i].set_pressed_no_signal(i == screen)

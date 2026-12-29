@@ -1,13 +1,16 @@
 class_name LandLanes
 extends RefCounted
-# The land on a coarse grid of 400 m cells, so armies can find a way round
-# lakes and mountains. Built the first time an army needs it.
+## The land on a coarse grid of 400 m cells, so armies can find a way round
+## lakes and mountains. Built the first time an army needs it.
 
-const CELL := 4  # coarse cells per land cell
+const CELL := 4  ## coarse cells per land cell
 
+## Size of the coarse grid.
 var size: Vector2i
+## Path finder over the land cells.
 var _astar := AStarGrid2D.new()
 
+## Marks which cells are land and how costly each is.
 func _init(overview: GridMap2D, terrains: Array[TerrainType]) -> void:
 	size = overview.size / CELL
 	_astar.region = Rect2i(Vector2i.ZERO, size)
@@ -33,6 +36,7 @@ func _init(overview: GridMap2D, terrains: Array[TerrainType]) -> void:
 			else:
 				_astar.set_point_weight_scale(cell, 0.6 if road else maxf(effort / maxi(CELL * CELL - wet, 1), 0.6))
 
+## The nearest passable cell to a tile.
 func _cell(tile: Vector2) -> Vector2i:
 	var c := Vector2i(tile) / (Config.DETAIL * CELL)
 	c = c.clamp(Vector2i.ZERO, size - Vector2i.ONE)
@@ -46,7 +50,7 @@ func _cell(tile: Vector2) -> Vector2i:
 					return q
 	return c
 
-# Tile positions from one point to the other, or empty if no way by land.
+## Tile positions from one point to the other, or empty if no way by land.
 func path(from: Vector2, to: Vector2) -> Array:
 	var a := _cell(from)
 	var b := _cell(to)

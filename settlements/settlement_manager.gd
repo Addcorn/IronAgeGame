@@ -1,17 +1,20 @@
 class_name SettlementManager
 extends RefCounted
-# Owns the settlements during play. Change their information through here.
+## Owns the settlements during play. Change their information through here.
 
+## Emitted when anything about a settlement changes.
 signal changed(settlement: Settlement)
 
+## Every settlement (the same array as the game's).
 var list: Array[Settlement]
-var _ground := {}  # coarse cell -> the settlement built there
+var _ground := {}  ## coarse cell -> the settlement built there
 
+## Takes charge of the settlements.
 func _init(settlements: Array[Settlement]) -> void:
 	list = settlements
 	reclaim()
 
-# Works out afresh who is built where.
+## Works out afresh who is built where.
 func reclaim() -> void:
 	_ground.clear()
 	for s in list:
@@ -19,16 +22,18 @@ func reclaim() -> void:
 			for i in s.cells:
 				_ground[i] = s
 
+## Records that a coarse cell now belongs to a settlement.
 func claim(cell: int, s: Settlement) -> void:
 	_ground[cell] = s
 
 # ---------- Looking things up ----------
 
-# The settlement whose built-up area covers this tile, or null.
+## The settlement whose built-up area covers this tile, or null.
 func at(tile: Vector2i) -> Settlement:
 	var cell := tile / Config.DETAIL
 	return _ground.get(cell.y * Config.COARSE_SIZE.x + cell.x)
 
+## Everyone in the world.
 func total_population() -> int:
 	var total := 0
 	for s in list:
@@ -37,7 +42,7 @@ func total_population() -> int:
 
 # ---------- Changing things ----------
 
-# Grows or shrinks every pop by the same proportion.
+## Grows or shrinks every pop by the same proportion.
 func set_population(s: Settlement, people: int) -> void:
 	people = maxi(people, 0)
 	if s.pops.is_empty():
@@ -59,7 +64,7 @@ func set_population(s: Settlement, people: int) -> void:
 				given = up_to
 	_after_pop_change(s)
 
-# New arrivals join a matching group if there is one.
+## New arrivals join a matching group if there is one.
 func add_pop(s: Settlement, newcomers: Pop) -> void:
 	for p in s.pops:
 		if p.same_kind(newcomers):
@@ -72,7 +77,7 @@ func add_pop(s: Settlement, newcomers: Pop) -> void:
 	s.pops.append(newcomers)
 	_after_pop_change(s)
 
-# A negative amount removes people; an emptied group disappears.
+## A negative amount removes people; an emptied group disappears.
 func change_pop(s: Settlement, p: Pop, amount: int) -> void:
 	assert(p in s.pops, "That pop does not live here")
 	p.number = maxi(p.number + amount, 0)
@@ -80,15 +85,16 @@ func change_pop(s: Settlement, p: Pop, amount: int) -> void:
 		s.pops.erase(p)
 	_after_pop_change(s)
 
+## Recounts a settlement and announces the change.
 func _after_pop_change(s: Settlement) -> void:
 	s.recount()
 	changed.emit(s)
 
 # ---------- A new world ----------
 
-# Gives every settlement its standing, religion, people, stores and herds.
-# Give the land to have races settle in their homelands; without it (as for
-# historical maps) everyone is human unless the map says otherwise.
+## Gives every settlement its standing, religion, people, stores and herds.
+## Give the land to have races settle in their homelands; without it (as for
+## historical maps) everyone is human unless the map says otherwise.
 func fill_starting_values(rng: RandomNumberGenerator, land: GridMap2D = null) -> void:
 	# Places outside any zone are whoever lives in that region. Those inside
 	# one take after their zone, unless the map says otherwise.
@@ -119,7 +125,7 @@ func fill_starting_values(rng: RandomNumberGenerator, land: GridMap2D = null) ->
 		for kind in herd:
 			s.farm_animals[kind] = roundi(people * herd[kind] * rng.randf_range(0.6, 1.4) * (0.2 if outpost else 1.0))
 
-# Colonies named by a map file.
+## Colonies named by a map file.
 func _apply_mothers() -> void:
 	for s in list:
 		if s.set_mother == "":
@@ -130,15 +136,15 @@ func _apply_mothers() -> void:
 				s.parent = mother
 				s.holder = null
 
-# Only Greek and Roman gods are written so far; others share the Greek ones.
+## Only Greek and Roman gods are written so far; others share the Greek ones.
 func _worship(culture: String) -> String:
 	return "Roman" if culture == "Roman" else "Hellenic"
 
 # ---------- Starting standing and religion ----------
 
-# Cities are city states. Other villages and towns are independent, unless they
-# are tied to someone. Everything else is a satellite of a town or village.
-# Religion (and so culture) follows from that.
+## Cities are city states. Other villages and towns are independent, unless they
+## are tied to someone. Everything else is a satellite of a town or village.
+## Religion (and so culture) follows from that.
 func _assign_standing(rng: RandomNumberGenerator) -> void:
 	var biggest_first := list.duplicate()
 	biggest_first.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
@@ -233,10 +239,11 @@ func _assign_standing(rng: RandomNumberGenerator) -> void:
 		if s.set_culture == "":
 			s.set_culture = home.set_culture
 
-# True for villages and towns outside every other zone.
+## True for villages and towns outside every other zone.
 func _heads_zone(s: Settlement) -> bool:
 	return s.overlord == null and s.type >= Config.VILLAGE_TYPE
 
+## The closest of some settlements.
 func _nearest(s: Settlement, others: Array) -> Settlement:
 	var best: Settlement = null
 	for c: Settlement in others:
@@ -244,7 +251,7 @@ func _nearest(s: Settlement, others: Array) -> Settlement:
 			best = c
 	return best
 
-# Usually the preferred cult, otherwise another from the culture's tradition.
+## Usually the preferred cult, otherwise another from the culture's tradition.
 func _cult_for(culture: String, preferred: String, rng: RandomNumberGenerator) -> String:
 	if _culture_of(preferred) == culture and rng.randf() < 0.7:
 		return preferred
@@ -253,11 +260,12 @@ func _cult_for(culture: String, preferred: String, rng: RandomNumberGenerator) -
 
 # ---------- Starting pops ----------
 
+## The culture a cult belongs to.
 func _culture_of(cult: String) -> String:
 	return "Roman" if Religion.belongs_to(cult, "Roman") else "Hellenic"
 
-# Splits the people into classes. At least 90% of the free people share the
-# settlement's culture; slaves may come from anywhere.
+## Splits the people into classes. At least 90% of the free people share the
+## settlement's culture; slaves may come from anywhere.
 func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 	var town := s.type >= 3
 	var outpost := s.type == 0
@@ -313,9 +321,9 @@ func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 
 # ---------- Newcomers ----------
 
-# Says where foreigners came from, and brings in other races: merchant
-# quarters in the big cities, some of the slaves, and small communities of
-# races that live inside other peoples' towns.
+## Says where foreigners came from, and brings in other races: merchant
+## quarters in the big cities, some of the slaves, and small communities of
+## races that live inside other peoples' towns.
 func _add_newcomers(rng: RandomNumberGenerator, mixed: bool) -> void:
 	var by_culture := {}  # culture -> towns that could send people
 	var by_race := {}
@@ -338,7 +346,7 @@ func _add_newcomers(rng: RandomNumberGenerator, mixed: bool) -> void:
 			_enclaves(s, rng)
 		s.recount()
 
-# The name of one of these places, favouring the nearer ones, or "".
+## The name of one of these places, favouring the nearer ones, or "".
 func _origin(s: Settlement, from: Array, rng: RandomNumberGenerator) -> String:
 	var best: Settlement = null
 	for n in 3:
@@ -349,7 +357,7 @@ func _origin(s: Settlement, from: Array, rng: RandomNumberGenerator) -> String:
 			best = c
 	return "" if best == null else best.title
 
-# A race other than the town's own, weighted by how often it turns up as such.
+## A race other than the town's own, weighted by how often it turns up as such.
 func _other_race(s: Settlement, by_race: Dictionary, weight: String, rng: RandomNumberGenerator) -> Race:
 	var choices: Array = Races.all().filter(func(r: Race) -> bool:
 		return r.name != s.race and r.get(weight) > 0.0 and (by_race.has(r.name) or r.homeland.is_empty()))
@@ -363,7 +371,7 @@ func _other_race(s: Settlement, by_race: Dictionary, weight: String, rng: Random
 			return r
 	return null
 
-# Moves some of a group into a new group of another race.
+## Moves some of a group into a new group of another race.
 func _split(s: Settlement, from: Pop, number: int, race: String, culture: String,
 		faith: String, origin: String) -> void:
 	number = mini(number, from.number - 1)
@@ -372,6 +380,7 @@ func _split(s: Settlement, from: Pop, number: int, race: String, culture: String
 	from.number -= number
 	s.pops.append(Pop.new(from.social_class, culture, race, faith, number, from.satisfaction - 3.0, origin))
 
+## Turns some of each place's slaves into people of other races.
 func _foreign_slaves(s: Settlement, by_race: Dictionary, rng: RandomNumberGenerator) -> void:
 	for p in s.pops.duplicate():
 		if p.social_class != Pop.SocialClass.SLAVE:
@@ -385,7 +394,7 @@ func _foreign_slaves(s: Settlement, by_race: Dictionary, rng: RandomNumberGenera
 			home.main_culture() if home != null else p.culture,
 			home.religion if home != null else p.religion, origin)
 
-# Small trading quarters, some newly arrived and some born here.
+## Small trading quarters, some newly arrived and some born here.
 func _merchants(s: Settlement, by_race: Dictionary, rng: RandomNumberGenerator) -> void:
 	var trading := s.pops.filter(func(p: Pop) -> bool:
 		return p.social_class == Pop.SocialClass.MIDDLE and p.race == s.race and p.culture == s.main_culture())
@@ -403,7 +412,7 @@ func _merchants(s: Settlement, by_race: Dictionary, rng: RandomNumberGenerator) 
 		_split(s, trading[0], int(s.population * rng.randf_range(0.004, 0.015)), race.name,
 			home.main_culture(), home.religion, "" if born_here else origin)
 
-# Races that cannot found towns of their own, living quietly in other people's.
+## Races that cannot found towns of their own, living quietly in other people's.
 func _enclaves(s: Settlement, rng: RandomNumberGenerator) -> void:
 	for race: Race in Races.all():
 		if race.name == s.race or race.enclave_share <= 0.0 or rng.randf() >= race.enclave_chance:
@@ -414,6 +423,7 @@ func _enclaves(s: Settlement, rng: RandomNumberGenerator) -> void:
 			_split(s, common[0], int(s.population * race.enclave_share * rng.randf_range(0.5, 1.5)),
 				race.name, common[0].culture, common[0].religion, "")
 
+## The settlement of this name among some places, or null.
 func _find(places: Array, title: String) -> Settlement:
 	for s: Settlement in places:
 		if s.title == title:

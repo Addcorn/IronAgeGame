@@ -1,8 +1,9 @@
 class_name Dynasty
 extends RefCounted
-# Family life: each house is looked at in the week of each member's birthday,
-# when they may die, have a child or marry. Returns news of what happened.
+## Family life: each house is looked at in the week of each member's birthday,
+## when they may die, have a child or marry. Returns news of what happened.
 
+## Ages a house: deaths, births and marriages.
 static func tick(week: int, house: Family, others: Array[Family], heir: String,
 		rng: RandomNumberGenerator) -> PackedStringArray:
 	var news := PackedStringArray()
@@ -40,15 +41,18 @@ static func tick(week: int, house: Family, others: Array[Family], heir: String,
 				news.append("%s: %s has married out of the house." % [house.title(), child.name])
 	return news
 
+## Chance of dying this year at an age.
 static func death_chance(age: int, lifespan: float) -> float:
 	var through := age / lifespan
 	if age < 5:
 		return 0.015
 	return 0.004 if through < 0.75 else minf(0.015 + (through - 0.75) * 0.22, 0.6)
 
+## The names already used in a house.
 static func _names(house: Family) -> Array:
 	return house.members().map(func(p: Person) -> String: return p.name)
 
+## Removes someone who has died, passing on headship if needed.
 static func _die(week: int, house: Family, person: Person, heir: String,
 		rng: RandomNumberGenerator, news: PackedStringArray) -> void:
 	news.append("%s: %s has died, aged %d." % [house.title(), person.name, person.age(week)])
@@ -63,8 +67,8 @@ static func _die(week: int, house: Family, person: Person, heir: String,
 		if child.spouse == person:
 			child.spouse = null
 
-# The named heir, else the eldest grown child, else the widow or widower, else
-# the eldest child, else some cousin. The house never dies out.
+## The named heir, else the eldest grown child, else the widow or widower, else
+## the eldest child, else some cousin. The house never dies out.
 static func _succeed(week: int, house: Family, heir: String, rng: RandomNumberGenerator,
 		news: PackedStringArray) -> void:
 	var adult := Races.named(house.race).adult_age

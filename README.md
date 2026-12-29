@@ -106,6 +106,9 @@ On the Family screen and city pages, houses and family members are links to thei
 
 ## Layout
 
+Descriptions are written as `##` comments above each declaration. In Godot, hover over a name to read
+one, or press F1 and search for a class. Keep this up when adding code.
+
 | Folder | Contents |
 |---|---|
 | `generation/` | Building the world |

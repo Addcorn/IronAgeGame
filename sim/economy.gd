@@ -1,21 +1,30 @@
 class_name Economy
 extends RefCounted
-# Runs one week at a time: farms and herds produce food, surplus is carried to
-# those who are short, people eat, and populations grow or shrink.
+## Runs one week at a time: farms and herds produce food, surplus is carried to
+## those who are short, people eat, and populations grow or shrink.
 
-var short_count := 0      # settlements that went hungry last week
-var riots: Array = []     # this week's: [settlement, news]
+var short_count := 0      ## settlements that went hungry last week
+var riots: Array = []     ## this week's: [settlement, news]
+## This week's news lines.
 var news: PackedStringArray = []
-var blighted: Array = []  # places struck this week
+var blighted: Array = []  ## places struck this week
+## Random numbers for unrest and blight.
 var _rng := RandomNumberGenerator.new()
+## Sea routes, for trade by ship.
 var sea_lanes: SeaLanes
+## Trading partners.
 var network: TradeNetwork
+## The goods market.
 var market: Market
-var spread_work := false  # true in play: the market's week runs over a few frames
+var spread_work := false  ## true in play: the market's week runs over a few frames
+## Used to change populations.
 var _manager: SettlementManager
+## Every settlement.
 var _list: Array[Settlement]
+## World seed, for repeatable harvests.
 var _seed: int
 
+## Sets up the economy for a world.
 func _init(manager: SettlementManager, world_seed: int, lanes: SeaLanes) -> void:
 	_manager = manager
 	_list = manager.list
@@ -23,7 +32,7 @@ func _init(manager: SettlementManager, world_seed: int, lanes: SeaLanes) -> void
 	_rng.seed = hash([world_seed, "unrest"])
 	sea_lanes = lanes
 
-# Now and then rot takes the standing crop and the granaries of a whole district.
+## Now and then rot takes the standing crop and the granaries of a whole district.
 func _blight(week: int) -> void:
 	blighted.clear()
 	if week % 52 != 15 or _rng.randf() >= Hardship.BLIGHT[Hardship.severity] or _list.is_empty():
@@ -39,6 +48,7 @@ func _blight(week: int) -> void:
 			blighted.append(s)
 	news.append("Blight strikes the country around %s: the harvest is lost and stores rot." % centre.title)
 
+## Runs one week of harvest, trade, eating and growth.
 func tick(week: int) -> void:
 	news.clear()
 	_blight(week)
@@ -70,7 +80,7 @@ func tick(week: int) -> void:
 	if market != null:
 		market.tick(network, week, spread_work)
 
-# The share of the year's crop brought in during this week.
+## The share of the year's crop brought in during this week.
 func _harvest_share(week: int) -> float:
 	if week < 13:
 		return 0.05 / 13.0       # early greens
@@ -80,7 +90,7 @@ func _harvest_share(week: int) -> float:
 		return 0.25 / 7.0        # olives and vines
 	return 0.0
 
-# Good and bad years: the same for a given world, so saves replay the same.
+## Good and bad years: the same for a given world, so saves replay the same.
 func _luck(year: int, n: int) -> float:
 	var everyone := absi(hash([_seed, year])) % 1000 / 999.0
 	var local := absi(hash([_seed, year, n])) % 1000 / 999.0
@@ -88,8 +98,8 @@ func _luck(year: int, n: int) -> float:
 
 # ---------- Trade ----------
 
-# Settlements that share carts: a zone, plus the outlying places supplied by
-# one of its towns. Keys are the zone centres.
+## Settlements that share carts: a zone, plus the outlying places supplied by
+## one of its towns. Keys are the zone centres.
 func trade_groups() -> Dictionary:
 	var groups := {}
 	for s in _list:
@@ -103,13 +113,15 @@ func trade_groups() -> Dictionary:
 		groups[centre].append(s)
 	return groups
 
+## Tonnes of food a place wants brought in.
 func _wanted(s: Settlement) -> float:
 	return maxf(s.food_need() * Config.TRADE_TOP_UP_WEEKS - s.food, 0.0)
 
+## Tonnes of food a place can give away.
 func _spare(s: Settlement) -> float:
 	return maxf(s.food - s.food_need() * Config.TRADE_KEEP_WEEKS, 0.0)
 
-# Surplus moves by ox cart, barge and road. Some is eaten on the way.
+## Surplus moves by ox cart, barge and road. Some is eaten on the way.
 func _trade_over_land() -> void:
 	var groups := trade_groups()
 	for centre: Settlement in groups:
@@ -135,7 +147,7 @@ func _trade_over_land() -> void:
 				s.food -= taken
 				s.traded -= taken
 
-# A zone that is still short buys from a neighbouring town's zone by road.
+## A zone that is still short buys from a neighbouring town's zone by road.
 func _trade_between_towns() -> void:
 	if network == null:
 		return
@@ -163,7 +175,7 @@ func _trade_between_towns() -> void:
 				s.food += share
 				s.traded += share
 
-# Coastal zones that are still short buy from other coasts, islands included.
+## Coastal zones that are still short buy from other coasts, islands included.
 func _trade_by_sea() -> void:
 	if sea_lanes == null:
 		return
@@ -202,6 +214,7 @@ func _trade_by_sea() -> void:
 
 # ---------- People ----------
 
+## Feeds everyone, then grows or shrinks each population.
 func _eat_and_grow() -> void:
 	short_count = 0
 	riots.clear()
@@ -241,7 +254,7 @@ func _eat_and_grow() -> void:
 		else:
 			_manager.changed.emit(s)
 
-# Moves settlements up or down a size as they grow or shrink. True if any did.
+## Moves settlements up or down a size as they grow or shrink. True if any did.
 func reclassify() -> bool:
 	var any := false
 	for s in _list:

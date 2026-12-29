@@ -1,33 +1,42 @@
-# Places settlements on rivers and the coast (outposts by mountains), then joins them by road.
+## Places settlements on rivers and the coast (outposts by mountains), then joins them by road.
+
 class_name SettlementBuilder
 extends RefCounted
 
+## Terrain a settlement can be built on.
 const BUILDABLE := [TerrainData.BEACH, TerrainData.DESERT, TerrainData.SAVANNA, TerrainData.RAINFOREST, TerrainData.PLAINS, TerrainData.GRASSLAND,
 	TerrainData.DENSE_FOREST, TerrainData.TUNDRA, TerrainData.TAIGA, TerrainData.HILLS,
 	TerrainData.WOODED_HILLS, TerrainData.SCRUB, TerrainData.MOUNTAIN_PASTURE]
+## The coarse map being settled.
 var map: GridMap2D
+## The world's random numbers.
 var rng: RandomNumberGenerator
+## Settlements placed so far.
 var list: Array[Settlement] = []
+## Names already used.
 var _names := {}
+## Landmass number of every cell.
 var islands: PackedInt32Array:
 	get: return _island
-var roads: Array = []        # each road as a list of coarse cells
-var under: Dictionary = {}   # terrain hidden beneath a coarse road
+var roads: Array = []        ## each road as a list of coarse cells
+var under: Dictionary = {}   ## terrain hidden beneath a coarse road
+## Whether to settle every sizeable island, not only the largest.
 var all_islands := false
-var _island := PackedInt32Array()  # which landmass each cell is on
-# Places filed by where they are, so finding room doesn't check all of them.
-const BUCKET := 64                  # cells each way
-var _nearby := {}                   # bucket -> settlements in it
-var _towns: Array[Settlement] = []  # small towns and bigger
-var _widest := 0                    # largest radius so far
+var _island := PackedInt32Array()  ## which landmass each cell is on
+## Places filed by where they are, so finding room doesn't check all of them.
+const BUCKET := 64                  ## cells each way
+var _nearby := {}                   ## bucket -> settlements in it
+var _towns: Array[Settlement] = []  ## small towns and bigger
+var _widest := 0                    ## largest radius so far
 
+## Sets up to settle a map.
 func _init(p_map: GridMap2D, p_rng: RandomNumberGenerator, p_all_islands := false) -> void:
 	map = p_map
 	rng = p_rng
 	all_islands = p_all_islands
 
-# custom is the contents of a map file, if the map came from one. Places it
-# lists go exactly there; only hamlets, villages and outposts are added.
+## custom is the contents of a map file, if the map came from one. Places it
+## lists go exactly there; only hamlets, villages and outposts are added.
 func build(custom := {}) -> Array[Settlement]:
 	var land := _settled_land()
 	var riverside: Array[Vector2i] = []
@@ -103,8 +112,8 @@ func build(custom := {}) -> Array[Settlement]:
 		s.island = _island[s.pos.y * map.size.x + s.pos.x]
 	return list
 
-# Chance alone leaves many islands empty, so each one without anybody gets a
-# village on its shore, and the bigger ones a hamlet as well.
+## Chance alone leaves many islands empty, so each one without anybody gets a
+## village on its shore, and the bigger ones a hamlet as well.
 func _settle_islands(land: PackedInt32Array, room: int) -> int:
 	var lived := {}
 	for s in list:
@@ -146,8 +155,8 @@ func _settle_islands(land: PackedInt32Array, room: int) -> int:
 			made += 1
 	return made
 
-# A large town or city takes in any smaller place its streets have reached.
-# Places a map file names are left alone. Returns how many were taken in.
+## A large town or city takes in any smaller place its streets have reached.
+## Places a map file names are left alone. Returns how many were taken in.
 func fold_swallowed() -> int:
 	var w := map.size.x
 	var owner := {}
@@ -177,6 +186,7 @@ func fold_swallowed() -> int:
 	list.assign(list.filter(func(s: Settlement) -> bool: return not gone.has(s)))
 	return gone.size()
 
+## Places a settlement exactly where a map file lists it.
 func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	var spot := CustomMap.nearest_land(map, CustomMap.to_cell(custom, wanted.at, map.size))
 	if spot.x < 0 or list.any(func(o: Settlement) -> bool: return o.pos == spot):
@@ -197,6 +207,7 @@ func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	s.listed = true
 	_add(s)
 
+## Adds a settlement and files it for quick lookup by position.
 func _add(s: Settlement) -> void:
 	list.append(s)
 	var at := s.pos / BUCKET
@@ -207,7 +218,7 @@ func _add(s: Settlement) -> void:
 		_towns.append(s)
 	_widest = maxi(_widest, s.radius)
 
-# Whether there is room for a place of this type and size here.
+## Whether there is room for a place of this type and size here.
 func _clear(p: Vector2i, type: int, radius: int) -> bool:
 	var spacing: int = Config.SETTLEMENT_TYPES[type][5]
 	var reach := maxi((radius + _widest) / Config.DETAIL + 4, spacing)
@@ -221,14 +232,15 @@ func _clear(p: Vector2i, type: int, radius: int) -> bool:
 					return false
 	return true
 
+## Whether a bigger town lies close enough to cluster round.
 func _near_town(p: Vector2i, type: int, radius: int) -> bool:
 	for s in _towns:
 		if s.type > type and Vector2(p - s.pos).length() < (radius + s.radius) / Config.DETAIL + 104:
 			return true
 	return false
 
-# The land to build on: the biggest landmass, or every sizeable island.
-# Rivers count as land because they can be bridged.
+## The land to build on: the biggest landmass, or every sizeable island.
+## Rivers count as land because they can be bridged.
 func _settled_land() -> PackedInt32Array:
 	var w := map.size.x
 	_island.resize(map.tiles.size())
@@ -259,9 +271,11 @@ func _settled_land() -> PackedInt32Array:
 			every.append_array(found)
 	return every if all_islands and not every.is_empty() else best
 
+## Whether a terrain id is dry ground (rivers count, as they can be bridged).
 func _is_land(id: int) -> bool:
 	return id > TerrainData.SHALLOW_WATER and id != TerrainData.LAKE and id != TerrainData.BOG_WATER
 
+## Whether any of these terrains lies within a square of this radius.
 func _near(p: Vector2i, radius: int, ids: Array) -> bool:
 	var w := map.size.x
 	var left := maxi(p.x - radius, 0)
@@ -272,7 +286,7 @@ func _near(p: Vector2i, radius: int, ids: Array) -> bool:
 				return true
 	return false
 
-# Most smaller places are chosen close to a town or city.
+## Most smaller places are chosen close to a town or city.
 func _pick(candidates: Array[Vector2i], type: int, radius: int) -> Vector2i:
 	if candidates.is_empty():
 		return Vector2i(-1, -1)
@@ -284,6 +298,7 @@ func _pick(candidates: Array[Vector2i], type: int, radius: int) -> Vector2i:
 			return p
 	return Vector2i(-1, -1)
 
+## How costly it is to lay a road over this terrain.
 func _road_cost(id: int) -> float:
 	match id:
 		TerrainData.ROAD, TerrainData.BRIDGE: return 1.0
@@ -298,7 +313,7 @@ func _road_cost(id: int) -> float:
 		TerrainData.SNOW_PEAK: return 10.0
 	return 3.0
 
-# Connects whichever unlinked settlement is closest to the network, in turn.
+## Connects whichever unlinked settlement is closest to the network, in turn.
 func _build_roads() -> void:
 	var astar := AStarGrid2D.new()
 	astar.region = Rect2i(Vector2i.ZERO, map.size)
@@ -355,6 +370,7 @@ func _build_roads() -> void:
 			if Vector2(a.pos - from.pos).length_squared() < Vector2(a.pos - nearest[a].pos).length_squared():
 				nearest[a] = from
 
+## An unused place name made from two halves.
 func _make_name() -> String:
 	var first := ["Ash", "Oak", "Elm", "Stone", "Red", "North", "South", "Wolf",
 		"Raven", "Iron", "Silver", "Green", "Black", "White", "Fern", "Mill",

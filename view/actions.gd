@@ -1,9 +1,10 @@
 class_name Actions
 extends RefCounted
-# Everything your house can do with a town, house, person or cult. The
-# right-click menu and the Actions box on each page both come from here.
-# Each entry is {text, ok, why, run}.
+## Everything your house can do with a town, house, person or cult. The
+## right-click menu and the Actions box on each page both come from here.
+## Each entry is {text, ok, why, run}.
 
+## Everything that can be done with a subject.
 static func of(game: TerrainGame, subject: Variant) -> Array:
 	if game.household == null or game.family == null:
 		return []
@@ -25,7 +26,7 @@ static func of(game: TerrainGame, subject: Variant) -> Array:
 		return _ruler(game, subject.city)
 	return []
 
-# The same list as a panel of buttons, or null if there is nothing to do.
+## The same list as a panel of buttons, or null if there is nothing to do.
 static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelContainer:
 	var actions := of(game, subject)
 	if actions.is_empty():
@@ -59,6 +60,7 @@ static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelCo
 		column.add_child(row)
 	return panel
 
+## Heading for a subject's menu.
 static func title(game: TerrainGame, subject: Variant) -> String:
 	if subject is Dictionary and (subject.has("army") or subject.has("orders")):
 		var army := game.war.find(int(subject.get("army", subject.get("orders", -1))))
@@ -77,16 +79,19 @@ static func title(game: TerrainGame, subject: Variant) -> String:
 		return "%s %s" % [subject.role, subject.person.name]
 	return game.hud.page.brief(subject)[0]  # a race, trait, good or workshop
 
+## Makes one menu entry; a reason in "why" greys it out.
 static func _act(text: String, run: Callable, why := "") -> Dictionary:
 	return {"text": text, "ok": why == "", "why": why, "run": run}
 
-# Opens the Orders screen with its lists already set.
+## Opens the Orders screen with its lists already set.
 static func _orders(game: TerrainGame, want: Dictionary) -> Callable:
 	return func() -> void: game.hud.show_orders(want)
 
+## A callable that opens the marriage search.
 static func _marry(game: TerrainGame, person: Person = null, only: Variant = null) -> Callable:
 	return func() -> void: game.hud.find_match(person, only)
 
+## Menu entry for holding a feast, banquet or festival.
 static func _event(game: TerrainGame, kind: String, text: String, guest := -1) -> Dictionary:
 	var order := {"to": game.household.home(), "house": guest}
 	var q := game.household.quote(kind, order)
@@ -100,9 +105,11 @@ static func _event(game: TerrainGame, kind: String, text: String, guest := -1) -
 			what, q.cost, ceili(q.days + q.work)], "feast", "Yes, arrange it",
 			func() -> void: game.household.send(kind, order)), why)
 
+## Menu entry that opens the raise-army window.
 static func _raise(game: TerrainGame, text: String, preset := {}, why := "") -> Dictionary:
 	return _act(text, func() -> void: ArmyWindows.raise(game, preset), why)
 
+## A callable that asks to make someone heir.
 static func _heir(game: TerrainGame, person: Person) -> Callable:
 	return func() -> void:
 		game.hud.confirm("Name an heir", "Name %s heir of your house?" % person.name, person, "Name them heir",
@@ -110,6 +117,7 @@ static func _heir(game: TerrainGame, person: Person) -> Callable:
 				game.household.heir = person.name
 				game.household.note("%s is named heir." % person.name))
 
+## Entries for an army.
 static func _army(game: TerrainGame, id: int) -> Array:
 	var war := game.war
 	var army := war.find(id)
@@ -129,7 +137,7 @@ static func _army(game: TerrainGame, id: int) -> Array:
 	out.append(_act("Return home", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "return"}), why))
 	return out
 
-# Orders for the chosen army about whatever was right-clicked.
+## Orders for the chosen army about whatever was right-clicked.
 static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 	var war := game.war
 	var id := int(spot.orders)
@@ -159,9 +167,11 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 	out.append(_act("Let the army go", func() -> void: game.hud.select_army(-1)))
 	return out
 
+## Why no marriage can be arranged, or "".
 static func _nobody_free(game: TerrainGame) -> String:
 	return "" if not game.household.unmarried().is_empty() else "No one of your house is free to marry."
 
+## Entries for a town.
 static func _town(game: TerrainGame, s: Settlement) -> Array:
 	var house := game.household
 	var home := house.home()
@@ -191,6 +201,7 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 			out.append(_raise(game, "Raise an army against it...", {"target": s}, no_war))
 	return out
 
+## Entries for a house.
 static func _house(game: TerrainGame, family: Family) -> Array:
 	var house := game.household
 	var out := []
@@ -213,20 +224,22 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 		out.append(_act("Show their city", func() -> void: game.hud.show_page(family.home)))
 	return out
 
-const STEP := 25  # retainers added or taken by one press of + or -
+const STEP := 25  ## retainers added or taken by one press of + or -
 
+## Most retainers you can raise and pay for now.
 static func most_retainers(game: TerrainGame) -> int:
 	return mini(War.RETINUE_MAX - game.household.retinue, int(game.household.treasury / War.RETINUE_PRICE))
 
-# The number the stepper is set to, kept within what you can do.
+## The number the stepper is set to, kept within what you can do.
 static func retainer_count(game: TerrainGame) -> int:
 	return clampi(game.hud.retainers, 0, maxi(most_retainers(game), 0))
 
+## Button text for raising retainers.
 static func retainer_words(game: TerrainGame) -> String:
 	var men := retainer_count(game)
 	return "Raise %d retainers (%d drachmae)" % [men, men * War.RETINUE_PRICE]
 
-# [-] [+] beside a button; "changed" is called so it can reword itself.
+## [-] [+] beside a button; "changed" is called so it can reword itself.
 static func stepper(game: TerrainGame, changed: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	for way: int in [-1, 1]:
@@ -245,6 +258,7 @@ static func stepper(game: TerrainGame, changed: Callable) -> HBoxContainer:
 		row.add_child(button)
 	return row
 
+## Opens the raise-retainers window.
 static func retainers(game: TerrainGame) -> void:
 	var window := EventWindow.new("Raise retainers", "war")
 	window.key = "retainers"
@@ -261,6 +275,7 @@ static func retainers(game: TerrainGame) -> void:
 	window.choice("Cancel", Callable())
 	game.hud.popup(window)
 
+## Entries for a person.
 static func _person(game: TerrainGame, person: Person, family: Family) -> Array:
 	var house := game.household
 	var out := []
@@ -279,6 +294,7 @@ static func _person(game: TerrainGame, person: Person, family: Family) -> Array:
 		out.append(_act("Name as heir", _heir(game, person), "Already your heir." if house.heir == person.name else ""))
 	return out
 
+## Entries for a town's ruler.
 static func _ruler(game: TerrainGame, city: Settlement) -> Array:
 	var out := []
 	var home := city == game.household.home()
@@ -288,6 +304,7 @@ static func _ruler(game: TerrainGame, city: Settlement) -> Array:
 	out.append(_act("Show their city", func() -> void: game.hud.show_page(city)))
 	return out
 
+## Entries for a religious cult.
 static func _cult(game: TerrainGame, cult: String) -> Array:
 	var city := game.household.home()
 	var ours := city.religion == cult

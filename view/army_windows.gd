@@ -1,19 +1,22 @@
 class_name ArmyWindows
 extends RefCounted
-# The windows for raising an army and giving it orders, built on EventWindow.
+## The windows for raising an army and giving it orders, built on EventWindow.
 
+## What each way of commanding means.
 const HOW := {
 	"auto": "Give it an aim. It sees to it and comes home by itself. New orders go by rider.",
 	"semi": "You give it legs: where to go, how long to wait, what to do there. It does no more than that. Orders go by rider.",
 	"manual": "One of your house leads it. It goes where you point, at once, and does nothing unasked.",
 }
+## Aims offered for an army left to itself: label and code.
 const AIMS := [["Take a town", "take"], ["Pillage its country", "pillage"], ["Defend a place", "defend"],
 	["Destroy an army", "destroy"]]
+## Choices of how much of the city's strength to take.
 const SHARES := [["None", 0.0], ["A quarter", 0.25], ["Half", 0.5], ["All", 1.0]]
 
 # ---------- Raising ----------
 
-# preset may hold aim and target (a town), from "attack" or "defend" on a menu.
+## preset may hold aim and target (a town), from "attack" or "defend" on a menu.
 static func raise(game: TerrainGame, preset := {}) -> EventWindow:
 	var home := game.household.home()
 	var aimed: Settlement = preset.get("target")
@@ -26,6 +29,7 @@ static func raise(game: TerrainGame, preset := {}) -> EventWindow:
 	_fill_raise(game, w, state)
 	return game.hud.popup(w)
 
+## Nearby towns to choose from.
 static func _towns(game: TerrainGame, from: Settlement, keep: Settlement) -> Array:
 	var near: Array = game.towns().filter(func(s: Settlement) -> bool:
 		return s.type >= 2 and Household._km(Vector2(s.pos), Vector2(from.pos)) < 120.0)
@@ -36,15 +40,18 @@ static func _towns(game: TerrainGame, from: Settlement, keep: Settlement) -> Arr
 		near.append(keep)
 	return near
 
+## A town's name and distance as a list entry.
 static func _town_line(s: Settlement, from: Settlement) -> Array:
 	return ["%s, %d km" % [s.title, roundi(Household._km(Vector2(s.pos), Vector2(from.pos)))], s]
 
+## Position of a value in a list of options.
 static func _index_of(options: Array, value: Variant) -> int:
 	for i in options.size():
 		if typeof(options[i][1]) == typeof(value) and options[i][1] == value:
 			return i
 	return 0
 
+## Fills the raise-army window from the choices made so far.
 static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) -> void:
 	var war := game.war
 	var house := game.household
@@ -182,7 +189,7 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 			leg(game, force), why)
 	w.choice("Cancel", Callable())
 
-# A button that stays lit while chosen.
+## A button that stays lit while chosen.
 static func _summons_box(entry: Dictionary) -> Button:
 	var tick := Button.new()
 	tick.toggle_mode = true
@@ -197,6 +204,7 @@ static func _summons_box(entry: Dictionary) -> Button:
 
 # ---------- A standing army ----------
 
+## What an army is doing, in words.
 static func doing(game: TerrainGame, force: Dictionary) -> String:
 	var war := game.war
 	match force.phase:
@@ -212,6 +220,7 @@ static func doing(game: TerrainGame, force: Dictionary) -> String:
 		return "Standing guard."
 	return "Waiting for orders."
 
+## Opens the window for an army.
 static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	var war := game.war
 	var w := EventWindow.new("Army of %s" % war.town(chosen.home).title, "war")
@@ -242,7 +251,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
-# Sends an order and says how long it will take to get there.
+## Sends an order and says how long it will take to get there.
 static func send(game: TerrainGame, force: Dictionary, objective: Dictionary, leg_of_many := false, wait := 0.0) -> void:
 	if force.is_empty():
 		return
@@ -250,7 +259,7 @@ static func send(game: TerrainGame, force: Dictionary, objective: Dictionary, le
 	game.toolbar.say("Order given." if delay <= 0.0 else "A rider takes the order: %d days." % ceili(delay))
 	game.hud.redraw()
 
-# One leg for a guided army.
+## One leg for a guided army.
 static func leg(game: TerrainGame, force: Dictionary) -> EventWindow:
 	if force.is_empty():
 		return null
@@ -261,6 +270,7 @@ static func leg(game: TerrainGame, force: Dictionary) -> EventWindow:
 	_fill_leg(game, w, int(force.id), state, home)
 	return game.hud.popup(w)
 
+## Fills the part of an army window for adding a leg to its route.
 static func _fill_leg(game: TerrainGame, w: EventWindow, id: int, state: Dictionary, home: Settlement) -> void:
 	var again := func() -> void: _fill_leg.call_deferred(game, w, id, state, home)
 	w.clear()
@@ -306,7 +316,7 @@ static func _fill_leg(game: TerrainGame, w: EventWindow, id: int, state: Diction
 		leg(game, game.war.find(id)))
 	w.choice("Done", Callable())
 
-# Calling others to a host already in the field.
+## Calling others to a host already in the field.
 static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
 	if host.is_empty():
 		return null

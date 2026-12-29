@@ -1,30 +1,32 @@
 class_name Events
 extends RefCounted
-# Feasts, private banquets and religious festivals: those your house holds,
-# those the rival houses hold, and each city's own yearly festival.
+## Feasts, private banquets and religious festivals: those your house holds,
+## those the rival houses hold, and each city's own yearly festival.
 
-# name, days to prepare and hold, weeks before another of the kind
+## name, days to prepare and hold, weeks before another of the kind
 const KINDS := {
 	"feast": {"name": "A public feast", "days": 7.0, "wait": 8},
 	"banquet": {"name": "A private banquet", "days": 3.0, "wait": 4},
 	"festival": {"name": "Sponsor a festival", "days": 14.0, "wait": 26},
 }
 
+## Drachmae an event of this kind costs in this city.
 static func cost(kind: String, city: Settlement) -> int:
 	match kind:
 		"feast": return 60 + city.population / 3000
 		"festival": return 80 + city.population / 2000
 	return 25
 
-# The week of the year a cult holds its great festival.
+## The week of the year a cult holds its great festival.
 static func festival_week(cult: String) -> int:
 	return absi(hash(cult)) % 52
 
+## Raises or lowers the mood of everyone in a city.
 static func _cheer(city: Settlement, amount: float) -> void:
 	for p in city.pops:
 		p.satisfaction = clampf(p.satisfaction + amount, 0.0, 100.0)
 
-# Eats from the city's stores. False if there wasn't enough to do it well.
+## Eats from the city's stores. False if there wasn't enough to do it well.
 static func _provide(city: Settlement, weeks: float) -> bool:
 	var plenty := city.food >= city.food_need() * 4.0 and Hardship.pinch(city) < 0.2
 	city.food = maxf(city.food - city.food_need() * weeks, 0.0)
@@ -32,7 +34,7 @@ static func _provide(city: Settlement, weeks: float) -> bool:
 	city.goods["Wine"] = maxf(wine - ceilf(city.population / 4000.0), 0.0)
 	return plenty
 
-# What one of your own events does once held. Returns the report.
+## What one of your own events does once held. Returns the report.
 static func hold(house: Household, game: TerrainGame, kind: String, guest: int) -> String:
 	var city := house.home()
 	if kind == "banquet":
@@ -63,7 +65,7 @@ static func hold(house: Household, game: TerrainGame, kind: String, guest: int) 
 		return "The stores were thin and it was a poor affair (favour +%d)." % roundi(favour)
 	return "%s ate, drank and remembered who paid (favour +%d)." % [city.title, roundi(favour)]
 
-# A week's happenings that need no orders from you.
+## A week's happenings that need no orders from you.
 static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
 	var house := game.household
 	var of_year := week_number % 52

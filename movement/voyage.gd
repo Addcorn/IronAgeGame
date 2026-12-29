@@ -1,9 +1,9 @@
 class_name Voyage
 extends RefCounted
-# Plans the boat's part of a trip: where to board, the tiles sailed, and where
-# to step ashore. Router plans the walking at each end.
+## Plans the boat's part of a trip: where to board, the tiles sailed, and where
+## to step ashore. Router plans the walking at each end.
 
-# {board, tiles, land}, or empty if there is no way by water.
+## {board, tiles, land}, or empty if there is no way by water.
 static func plan(game: TerrainGame, from: Vector2i, to: Vector2i) -> Dictionary:
 	var lanes := game.sea_lanes
 	var afloat := game.is_sea(from)
@@ -28,7 +28,7 @@ static func plan(game: TerrainGame, from: Vector2i, to: Vector2i) -> Dictionary:
 	_line(tiles, last, land)
 	return {"board": board, "tiles": tiles, "land": land}
 
-# The land tile nearest a sea cell, on the same island as "near".
+## The land tile nearest a sea cell, on the same island as "near".
 static func _shore(game: TerrainGame, cell: Vector2i, near: Vector2i) -> Vector2i:
 	var centre := game.sea_lanes.tile_of(cell)
 	var island := game.island_at(near)
@@ -41,6 +41,7 @@ static func _shore(game: TerrainGame, cell: Vector2i, near: Vector2i) -> Vector2
 					return p
 	return Vector2i(-1, -1)
 
+## Adds a straight run of tiles to a route.
 static func _line(route: Array[Vector2i], from: Vector2i, to: Vector2i) -> void:
 	var steps := maxi(absi(to.x - from.x), absi(to.y - from.y))
 	for k in range(1, steps + 1):

@@ -1,77 +1,116 @@
-# TerrainScript.gd - attach to a TileMapLayer node, then run the scene.
-# WASD/arrows scroll, wheel zooms, left click moves, click or drag the minimap
-# to jump around, M shows the world map, Esc quits.
-# L lists every settlement and its population, F opens your family's screen.
-# Right-click a name, town or army for what you can do with it. Left-click one
-# of your armies to choose it, then left-click the map to send it.
-# The bar along the top opens the family, city, holdings, finance and
-# diplomacy screens.
-# Space pauses or resumes time, + and - change its speed. ~ opens the testing console.
-# F3 shows or hides the log console.
-# F5 saves, F9 loads, F10 goes back to the start screen.
-# P runs the performance test, U the unit test. Logs are written to the logs folder.
-# Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost,
-# 6 zones of influence, 7 fertility, 8 raw materials.
+## TerrainScript.gd - attach to a TileMapLayer node, then run the scene.
+## WASD/arrows scroll, wheel zooms, left click moves, click or drag the minimap
+## to jump around, M shows the world map, Esc quits.
+## L lists every settlement and its population, F opens your family's screen.
+## Right-click a name, town or army for what you can do with it. Left-click one
+## of your armies to choose it, then left-click the map to send it.
+## The bar along the top opens the family, city, holdings, finance and
+## diplomacy screens.
+## Space pauses or resumes time, + and - change its speed. ~ opens the testing console.
+## F3 shows or hides the log console.
+## F5 saves, F9 loads, F10 goes back to the start screen.
+## P runs the performance test, U the unit test. Logs are written to the logs folder.
+## Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost,
+## 6 zones of influence, 7 fertility, 8 raw materials.
+
 class_name TerrainGame
 extends TileMapLayer
 # Ties the parts together and handles input and unit movement.
 # Settings are in config.gd.
 
+## One entry per terrain kind, with its name and colour, indexed by terrain id.
 var terrains: Array[TerrainType] = []
+## The full-detail map: one terrain byte per tile.
 var map := GridMap2D.new(Config.MAP_SIZE)
-var overview := GridMap2D.new(Config.COARSE_SIZE)  # coarse copy, for pictures
-var world: WorldGenerator                   # keeps the height and climate data
+var overview := GridMap2D.new(Config.COARSE_SIZE)  ## coarse copy, for pictures
+var world: WorldGenerator                   ## keeps the height and climate data
+## Every settlement, in a fixed order. Swallowed ones stay, so numbers never shift (see towns()).
 var settlements: Array[Settlement] = []
+## Finds walking paths over the full-detail tiles.
 var pathfinder: Pathfinder
+## Plans long journeys between places for the player's unit.
 var router: Router
-var journey: Journey  # where the unit is going
+var journey: Journey  ## where the unit is going
+## Makes changes to settlements during play.
 var manager: SettlementManager
+## The current zones of influence.
 var influence: Influence
+## Draws the map, its overview picture and the map modes.
 var renderer := MapRenderer.new()
+## The on-screen interface.
 var hud := Hud.new()
+## The player's figure on the map.
 var unit := Unit.new()
+## Game time and speed.
 var clock := GameClock.new()
+## Weekly food, growth and trade.
 var economy: Economy
+## Vassals, tribute and loyalty between zones.
 var diplomacy: Diplomacy
+## Land and sea trading partners.
 var network: TradeNetwork
-var director: Director      # advice given to cities
+var director: Director      ## advice given to cities
+## The advisor's window.
 var advisor := AdvisorPanel.new()
+## Sea routes and harbours.
 var sea_lanes: SeaLanes
+## The bar of time and game buttons along the bottom.
 var toolbar: Toolbar
-var families: Array[Family] = []  # the notable houses of the player's city
-var family: Family                # the one the player leads
-var household: Household           # their coin, offices and orders
-var war: War                       # armies on the map
-var chronicle: Chronicle          # what has happened, for the event log
-var console: Console              # testing commands, on the ~ key
+var families: Array[Family] = []  ## the notable houses of the player's city
+var family: Family                ## the one the player leads
+var household: Household           ## their coin, offices and orders
+var war: War                       ## armies on the map
+var chronicle: Chronicle          ## what has happened, for the event log
+var console: Console              ## testing commands, on the ~ key
+## The screen for picking a home city and family.
 var chooser: StartChooser
+## Index of the chosen map type in MapTypes.LIST.
 var map_type := 0
-var map_file := ""  # set instead of map_type for a map loaded from a file
+var map_file := ""  ## set instead of map_type for a map loaded from a file
+## Seed the world was built from.
 var world_seed := 0
+## True once the world is built and can be played.
 var ready_to_play := false
-var testing := false  # a test has the camera
+var testing := false  ## a test has the camera
+## How long the last world took to build.
 var load_seconds := 0.0
+## Collects timings for the frame rate display.
 var perf := PerfMonitor.new()
+## Tile under the mouse, or (-1, -1) if none.
 var hovered := Vector2i(-1, -1)
+## Time counted towards the unit's next step.
 var _timer := 0.0
-var _last_view := []                        # what was on screen last redraw
+var _last_view := []                        ## what was on screen last redraw
+## Layer on which the unit and markers are drawn.
 var _overlay := Node2D.new()
+## The map camera.
 var _camera := Camera2D.new()
-var _islands := PackedInt32Array()          # landmass of each coarse cell
+var _islands := PackedInt32Array()          ## landmass of each coarse cell
+## Works out new zones in the background.
 var _zone_thread: Thread
+## Zones produced by the background thread, waiting to be used.
 var _next_zones: Influence
+## Set when zones need working out again.
 var _zones_dirty := false
+## Builds the world in the background while the loading screen shows.
 var _load_thread: Thread
+## The loading screen.
 var _loading: LoadingScreen
+## What the loading screen says is being done.
 var _stage := ""
+## How far through loading, from 0 to 1.
 var _share := 0.0
+## When the current loading stage began, in milliseconds.
 var _stage_start := 0
+## When loading began, in microseconds.
 var _load_start := 0
+## When the zone thread started, in microseconds.
 var _zone_start := 0
 
-# A saved game waiting to be put back once the scene has restarted.
+## A saved game waiting to be put back once the scene has restarted.
 static var _pending: Dictionary = {}
 
+## Starts logging, then shows the start menu or loads the pending saved game.
 func _ready() -> void:
 	GameLog.start()
 	LogConsole.ensure(self)
@@ -109,7 +148,7 @@ func _ready() -> void:
 	menu.run_generation_test.connect(func() -> void: GenerationTest.begin(get_tree()))
 	add_child(menu)
 
-# One world of the generation test.
+## One world of the generation test.
 func _build_test_world() -> void:
 	var case := GenerationTest.current()
 	var test := GenerationTest.new()
@@ -121,7 +160,7 @@ func _build_test_world() -> void:
 	await begin_loading(-1 if case[0] is String else case[0], case[2])
 	test.measure(self)
 
-# Builds the world on another thread, so the progress bar can move.
+## Builds the world on another thread, so the progress bar can move.
 func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	# A save keeps its size; saves from before there was a choice are Standard.
 	var side: int = MapMenu.side
@@ -170,7 +209,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 
 # ---------- Your family ----------
 
-# Stops the game until a home city and a family have been picked.
+## Stops the game until a home city and a family have been picked.
 func choose_start() -> void:
 	_set_playing(false)
 	chooser = StartChooser.new()
@@ -179,6 +218,7 @@ func choose_start() -> void:
 	chooser.chosen.connect(start_as)
 	chooser.back_to_menu.connect(open_menu)
 
+## Makes houses[index] the player's family and starts play in their city.
 func start_as(houses: Array[Family], index: int) -> void:
 	families = houses
 	family = houses[index]
@@ -199,6 +239,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 	hud.panel.hide()  # start on a clear map
 	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
 
+## Creates the household, chronicle and war for a new or loaded game.
 func start_household() -> void:
 	household = Household.new()
 	household.setup(self)
@@ -216,7 +257,7 @@ func start_household() -> void:
 		if toolbar != null:
 			toolbar.say(text))
 
-# Stops the clock and says who has crossed into your lands.
+## Stops the clock and says who has crossed into your lands.
 func _on_intruder(army: Dictionary) -> void:
 	clock.set_speed(0)
 	var from := war.town(army.home)
@@ -233,6 +274,7 @@ func _on_intruder(army: Dictionary) -> void:
 	hud.popup(window)
 	chronicle.add("war", "%s men of %s have entered your lands." % [Settlement.commas(int(army.men)), from.title], family.home)
 
+## Shows or hides the game interface and turns processing on or off.
 func _set_playing(playing: bool) -> void:
 	hud.visible = playing
 	toolbar.visible = playing
@@ -240,17 +282,18 @@ func _set_playing(playing: bool) -> void:
 	set_process_input(playing)
 	set_process_unhandled_input(playing)
 
-# Builds everything at once. (The loading screen uses begin_loading instead.)
+## Builds everything at once. (The loading screen uses begin_loading instead.)
 func start_game(type: int, chosen_seed: int) -> void:
 	_generate(type, chosen_seed)
 	_finish_setup()
 
+## Moves the loading screen on to its next stage.
 func _report(stage: String, share: float) -> void:
 	_end_stage()
 	_stage = stage
 	_share = share
 
-# Notes how long the stage of loading just finished took.
+## Notes how long the stage of loading just finished took.
 func _end_stage() -> void:
 	var now := Time.get_ticks_usec()
 	if _stage_start > 0:
@@ -259,7 +302,7 @@ func _end_stage() -> void:
 		_load_start = now
 	_stage_start = now
 
-# All the slow work. Touches nothing on screen.
+## All the slow work. Touches nothing on screen.
 func _generate(type: int, chosen_seed: int) -> void:
 	map_type = type
 	world_seed = chosen_seed
@@ -320,6 +363,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 	renderer.prepare(map, overview, world, terrains)
 	_end_stage()
 
+## Connects the built world to the screen, ready to play.
 func _finish_setup() -> void:
 	unit.pos = settlements[0].pos if not settlements.is_empty() else _find_start()
 	map.occupants[unit.pos] = unit
@@ -366,6 +410,7 @@ func _finish_setup() -> void:
 
 # ---------- Time ----------
 
+## Runs everything that happens once a week.
 func _on_week() -> void:
 	var started := Time.get_ticks_usec()
 	economy.tick(clock.week)
@@ -408,7 +453,7 @@ func _on_week() -> void:
 	if clock.week % 4 == 0:
 		_log_status()
 
-# A monthly line on how the world is doing.
+## A monthly line on how the world is doing.
 func _log_status() -> void:
 	var hungry := 0
 	var food := 0.0
@@ -422,18 +467,20 @@ func _log_status() -> void:
 	GameLog.write("STATUS", "week %d: %s people, %d hungry places, %s t of food stored, %d places in vassal zones" % [
 		clock.week, Settlement.commas(manager.total_population()), hungry, Settlement.commas(roundi(food)), vassals])
 
+## Recolours the zones after a vassal tie changes.
 func _vassals_changed() -> void:
 	renderer.recolour_zones()
 	hud.redraw()
 
-# Every place still standing on its own (the list also keeps swallowed ones).
+## Every place still standing on its own (the list also keeps swallowed ones).
 func towns() -> Array:
 	return settlements.filter(func(s: Settlement) -> bool: return not s.gone)
 
-# Call after changing roads or settlement sizes; zones follow shortly.
+## Call after changing roads or settlement sizes; zones follow shortly.
 func mark_zones_dirty() -> void:
 	_zones_dirty = true
 
+## Starts or collects the background reworking of zones.
 func _update_zones() -> void:
 	if _zone_thread != null:
 		if _zone_thread.is_alive():
@@ -455,9 +502,11 @@ func _update_zones() -> void:
 				next.paint(settlements, renderer.land_picture())
 			_next_zones = next)
 
+## Reworks the zones immediately, on this thread.
 func _recalculate_zones_now() -> void:
 	_use_zones(influence.recalculated(settlements))
 
+## Switches to new zones and updates everything that depends on them.
 func _use_zones(zones: Influence) -> void:
 	influence = zones
 	influence.apply(settlements)
@@ -469,6 +518,7 @@ func _use_zones(zones: Influence) -> void:
 	hud.panel.use_zones(influence)
 	hud.redraw()
 
+## Waits for background threads before the scene is closed.
 func _exit_tree() -> void:
 	renderer.finish_drawing()
 	if router != null:
@@ -479,6 +529,7 @@ func _exit_tree() -> void:
 
 # ---------- Saving and the start screen ----------
 
+## Saves the game and reports whether it worked.
 func save_game() -> void:
 	var started := Time.get_ticks_usec()
 	var done := SaveGame.save(self)
@@ -486,6 +537,7 @@ func save_game() -> void:
 		(Time.get_ticks_usec() - started) / 1000.0])
 	toolbar.say("Game saved." if done else "The game could not be saved.")
 
+## Reloads the scene with the saved game queued up.
 func load_game() -> void:
 	var data := SaveGame.read()
 	if data.is_empty():
@@ -494,15 +546,19 @@ func load_game() -> void:
 	_pending = data
 	get_tree().reload_current_scene()
 
+## Returns to the start screen.
 func open_menu() -> void:
 	get_tree().reload_current_scene()
 
+## Starts the frame rate test.
 func run_performance_test() -> void:
 	_run_test(PerfTest.new())
 
+## Starts the many-units test.
 func run_unit_test() -> void:
 	_run_test(UnitTest.new())
 
+## Adds a test and lets it run, unless one is already running.
 func _run_test(test: GameTest) -> void:
 	if testing or not is_processing():
 		test.free()
@@ -512,14 +568,16 @@ func _run_test(test: GameTest) -> void:
 
 # ---------- The sea ----------
 
+## Whether this tile is sea.
 func is_sea(tile: Vector2i) -> bool:
 	return map.get_terrain(tile) <= TerrainData.SHALLOW_WATER
 
+## Number of the landmass under this tile.
 func island_at(tile: Vector2i) -> int:
 	var cell := tile / Config.DETAIL
 	return _islands[cell.y * Config.COARSE_SIZE.x + cell.x]
 
-# The land tile nearest the middle of the map.
+## The land tile nearest the middle of the map.
 func _find_start() -> Vector2i:
 	var centre := Config.MAP_SIZE / 2
 	for r in Config.MAP_SIZE.x / 2:
@@ -531,17 +589,20 @@ func _find_start() -> Vector2i:
 					return p
 	return centre
 
+## Opens or closes the advisor, closing other windows first.
 func toggle_advisor() -> void:
 	hud.screens.close()
 	hud.page.close()
 	hud.panel.hide()
 	advisor.toggle()
 
+## Changes the map mode.
 func set_mode(new_mode: int) -> void:
 	if new_mode != renderer.mode and not testing:
 		GameLog.write("ACTION", "Map mode: " + MapRenderer.MODE_NAMES[new_mode])
 	hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
 
+## Keyboard shortcuts, map zoom and clicks that no window has taken.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
 		hud.toggle_world_map()
@@ -609,6 +670,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				GameLog.write("ACTION", "Unit sent from %s to %s" % [unit.pos, target])
 				_overlay.queue_redraw()
 
+## Handles Esc: closes whatever is on top, and quits when nothing is.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # Esc closes the panel, then quits
 		if hud.picking():
@@ -630,10 +692,11 @@ func _input(event: InputEvent) -> void:
 		else:
 			get_tree().quit()
 
+## Centres the camera on a tile.
 func focus_camera(tile: Vector2i) -> void:
 	move_camera(map_to_local(tile))
 
-# Takes the camera to a settlement and shows its information.
+## Takes the camera to a settlement and shows its information.
 func focus_on(s: Settlement) -> void:
 	hud.world_map.hide()
 	# Close enough to see the streets, far enough to fit a bigger town.
@@ -643,11 +706,12 @@ func focus_on(s: Settlement) -> void:
 	move_camera(map_to_local(hud.middle_of(s)))
 	hud.show_settlement(s)
 
-# Keeps the view inside the map.
+## Keeps the view inside the map.
 func move_camera(target: Vector2) -> void:
 	var half := get_viewport_rect().size / (2.0 * _camera.zoom.x)
 	_camera.position = target.clamp(half, Vector2(Config.MAP_SIZE * Config.TILE) - half)
 
+## Moves the camera with the arrow or WASD keys.
 func _pan_camera(delta: float) -> void:
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return  # typing, not steering
@@ -660,11 +724,13 @@ func _pan_camera(delta: float) -> void:
 	hovered = local_to_map(get_local_mouse_position())
 	_overlay.queue_redraw()
 
+## Zooms the camera by a factor, within limits.
 func _zoom_camera(factor: float) -> void:
 	var z := clampf(_camera.zoom.x * factor, Config.MIN_ZOOM, Config.MAX_ZOOM)
 	_camera.zoom = Vector2(z, z)
 	move_camera(_camera.position)
 
+## Advances time, movement and background work each frame.
 func _process(delta: float) -> void:
 	_pan_camera(delta)
 	clock.advance(delta)
@@ -687,6 +753,7 @@ func _process(delta: float) -> void:
 	router.update()
 	_walk(delta)
 
+## Moves the player's unit along its journey.
 func _walk(delta: float) -> void:
 	if journey == null:
 		return
@@ -711,12 +778,14 @@ func _walk(delta: float) -> void:
 				next = path.pop_back()
 		move_unit(next)
 
+## Puts the player's unit on a tile.
 func move_unit(to: Vector2i) -> void:
 	map.occupants.erase(unit.pos)
 	unit.pos = to
 	map.occupants[to] = unit
 	_overlay.queue_redraw()
 
+## Draws the unit, its path and the hovered tile.
 func _draw_overlay() -> void:
 	# Only dots that are on screen, fewer when zoomed out, drawn as cheap squares.
 	var view := get_viewport_rect().size / _camera.zoom.x

@@ -1,26 +1,33 @@
 class_name PerfMonitor
 extends Node
-# While you play, notes the frame rate every few seconds and any stutters.
+## While you play, notes the frame rate every few seconds and any stutters.
 
-const EVERY := 10.0     # seconds between summaries
+const EVERY := 10.0     ## seconds between summaries
+## A frame longer than this counts as a stutter.
 const STUTTER_MS := 100.0
 
+## The running game.
 var _game: TerrainGame
+## Time of the previous frame.
 var _last := 0
+## Frame times since the last report.
 var _frames := PackedFloat32Array()
+## Seconds covered by them.
 var _span := 0.0
-var _times := {}        # what was timed -> [count, total ms, worst ms]
+var _times := {}        ## what was timed -> [count, total ms, worst ms]
+## When a stutter was last logged.
 var _last_stutter := -10000
 
+## Remembers the game.
 func setup(game: TerrainGame) -> void:
 	_game = game
 
-# Adds to the running figures for something that happens often.
+## Adds to the running figures for something that happens often.
 func add_time(what: String, ms: float) -> void:
 	var t: Array = _times.get(what, [0, 0.0, 0.0])
 	_times[what] = [t[0] + 1, t[1] + ms, maxf(t[2], ms)]
 
-# What the player is looking at, to go with the numbers.
+## What the player is looking at, to go with the numbers.
 func context() -> String:
 	var parts := PackedStringArray()
 	parts.append("zoom %.2f" % _game._camera.zoom.x)
@@ -36,6 +43,7 @@ func context() -> String:
 		parts.append("window not focused")
 	return ", ".join(parts)
 
+## Records each frame and reports now and then.
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last) / 1000.0
@@ -65,7 +73,7 @@ func _process(_delta: float) -> void:
 		_frames.clear()
 		_span = 0.0
 
-# Average, median, the slowest 1 in 100 and the worst of some frame times.
+## Average, median, the slowest 1 in 100 and the worst of some frame times.
 static func figures(frames: PackedFloat32Array) -> Dictionary:
 	var sorted := frames.duplicate()
 	sorted.sort()
@@ -79,6 +87,7 @@ static func figures(frames: PackedFloat32Array) -> Dictionary:
 	return {"fps": sorted.size() * 1000.0 / total, "median": sorted[sorted.size() / 2],
 		"slow": slow_total / slow, "worst": sorted[sorted.size() - 1]}
 
+## Frame figures in words.
 static func summary(frames: PackedFloat32Array) -> String:
 	var f := figures(frames)
 	return "average %d fps, median %.1f ms, slowest 1%% %.1f ms, worst %.1f ms" % [

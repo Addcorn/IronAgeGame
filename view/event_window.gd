@@ -1,29 +1,38 @@
 class_name EventWindow
 extends PanelContainer
-# The small movable window used for confirmations, army orders and (later)
-# events. Drag it by its title. Build one, then add to it at any time:
-#   var w := EventWindow.new("A title", "war")
-#   w.text("Something has happened.")
-#   w.choice("Do this", func() -> void: ...)
-#   w.choice("Not now", Callable())        # just closes
-#   game.hud.popup(w)
-# "picture" is a word for the placeholder drawing, or a Settlement, Person or
-# Family. clear() empties the window so it can be filled afresh.
+## The small movable window used for confirmations, army orders and (later)
+## events. Drag it by its title. Build one, then add to it at any time:
+##   var w := EventWindow.new("A title", "war")
+##   w.text("Something has happened.")
+##   w.choice("Do this", func() -> void: ...)
+##   w.choice("Not now", Callable())        # just closes
+##   game.hud.popup(w)
+## "picture" is a word for the placeholder drawing, or a Settlement, Person or
+## Family. clear() empties the window so it can be filled afresh.
 
+## Emitted when the window closes.
 signal closed
 
+## Window width in pixels.
 const WIDTH := 360.0
-const MOST_HEIGHT := 620.0  # beyond this, or on a small screen, the contents scroll
+const MOST_HEIGHT := 620.0  ## beyond this, or on a small screen, the contents scroll
 
-var kind := ""  # only one window of a kind is open at a time
-var key := ""   # what this one is about
+var kind := ""  ## only one window of a kind is open at a time
+var key := ""   ## what this one is about
+## Heading.
 var _title := Label.new()
+## Holds the picture.
 var _picture := VBoxContainer.new()
+## Scrolls long windows.
 var _scroll := ScrollContainer.new()
+## Text and controls.
 var _body := VBoxContainer.new()
+## Choice buttons.
 var _choices := VBoxContainer.new()
+## True while being dragged by the title.
 var _dragging := false
 
+## Builds an empty window.
 func _init(title := "", picture: Variant = null) -> void:
 	theme = UiTheme.theme()
 	kind = title
@@ -60,6 +69,7 @@ func _init(title := "", picture: Variant = null) -> void:
 	column.add_child(_scroll)
 	column.add_child(_choices)
 
+## Sets or removes the picture.
 func set_picture(picture: Variant) -> void:
 	for child in _picture.get_children():
 		child.queue_free()
@@ -79,6 +89,7 @@ func set_picture(picture: Variant) -> void:
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_picture.add_child(art)
 
+## Removes the text, controls and choices.
 func clear() -> void:
 	for box in [_body, _choices]:
 		for child in box.get_children():
@@ -86,6 +97,7 @@ func clear() -> void:
 			child.queue_free()
 	reset_size.call_deferred()
 
+## Adds a paragraph.
 func text(words: String) -> Label:
 	var label := Label.new()
 	label.text = words
@@ -94,11 +106,12 @@ func text(words: String) -> Label:
 	_body.add_child(label)
 	return label
 
+## Adds any control to the body.
 func add(control: Control) -> Control:
 	_body.add_child(control)
 	return control
 
-# A labelled drop-down. options are [text, value]; returns the OptionButton.
+## A labelled drop-down. options are [text, value]; returns the OptionButton.
 func option(label: String, options: Array, chosen: int, picked: Callable) -> OptionButton:
 	var row := HBoxContainer.new()
 	var name_label := Label.new()
@@ -118,7 +131,7 @@ func option(label: String, options: Array, chosen: int, picked: Callable) -> Opt
 	_body.add_child(row)
 	return list
 
-# A button. An empty "run" just closes the window; "stay" keeps it open after.
+## A button. An empty "run" just closes the window; "stay" keeps it open after.
 func choice(words: String, run: Callable, why := "", stay := false) -> Button:
 	var button := Button.new()
 	button.text = words
@@ -133,6 +146,7 @@ func choice(words: String, run: Callable, why := "", stay := false) -> Button:
 	_choices.add_child(button)
 	return button
 
+## Closes and frees the window.
 func close() -> void:
 	if is_queued_for_deletion():
 		return
@@ -140,15 +154,17 @@ func close() -> void:
 	closed.emit()
 	queue_free()
 
+## Sizes the window once it is on screen.
 func _ready() -> void:
 	_fit()
 
-# Keeps the contents as tall as they need, up to a limit.
+## Keeps the contents as tall as they need, up to a limit.
 func _fit() -> void:
 	var most := MOST_HEIGHT if not is_inside_tree() else clampf(get_viewport_rect().size.y - 460.0, 240.0, MOST_HEIGHT)
 	_scroll.custom_minimum_size.y = minf(_body.get_combined_minimum_size().y, most)
 	reset_size.call_deferred()
 
+## Moves the window as its title is dragged.
 func _drag(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = event.pressed

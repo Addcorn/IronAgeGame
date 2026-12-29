@@ -1,25 +1,36 @@
 class_name SettlementPanel
 extends PanelContainer
-# The information box for the settlement that was clicked.
+## The information box for the settlement that was clicked.
 
-signal name_clicked(subject: Variant)  # a settlement's or a religion's name in the text
+signal name_clicked(subject: Variant)  ## a settlement's or a religion's name in the text
 
+## Source of settlement changes.
 var _manager: SettlementManager
+## The settlement showing.
 var _shown: Settlement
+## Zones of influence.
 var _influence: Influence
+## Settlement name.
 var _title := Label.new()
+## Size and status line.
 var _subtitle := Label.new()
+## Vassal ties.
 var _diplomacy: Diplomacy
+## Raw materials.
 var _deposits: Deposits
-var _near := {}  # settlement -> the materials within reach, worked out once
+var _near := {}  ## settlement -> the materials within reach, worked out once
+## The week last reported, for timing.
 var _diplomacy_week := 0
-var _bond := VBoxContainer.new()   # a vassal's loyalty
+var _bond := VBoxContainer.new()   ## a vassal's loyalty
+## Loyalty line.
 var _bond_text := Label.new()
+## Loyalty bar.
 var _bond_bar := ProgressBar.new()
-var _body := RichTextLabel.new()   # these two can hold clickable names
-var _needs := RichTextLabel.new()  # second column
-var _people := Label.new()  # third column
+var _body := RichTextLabel.new()   ## these two can hold clickable names
+var _needs := RichTextLabel.new()  ## second column
+var _people := Label.new()  ## third column
 
+## Builds the panel.
 func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomacy, deposits: Deposits) -> void:
 	_deposits = deposits
 	_diplomacy = diplomacy
@@ -71,13 +82,14 @@ func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomac
 	custom_minimum_size.x = 340.0
 	hide()
 
+## Shows a settlement.
 func open(s: Settlement) -> void:
 	set_meta("subject", s)  # for the right-click menu
 	_shown = s
 	_refresh()
 	show()
 
-# The raw materials a settlement could work, a few to a line.
+## The raw materials a settlement could work, a few to a line.
 func _materials(s: Settlement) -> String:
 	if not _near.has(s):
 		var found := _deposits.nearby(s.pos / Config.DETAIL)
@@ -91,36 +103,40 @@ func _materials(s: Settlement) -> String:
 		_near[s] = "Nothing of note" if rows.is_empty() else "\n".join(rows)
 	return _near[s]
 
-# A settlement's name written as a link.
+## A settlement's name written as a link.
 func _link(s: Settlement) -> String:
 	return "[url=%d][color=#8ecbff]%s[/color][/url]" % [_manager.list.find(s), s.title]
 
-# A section title inside the columns.
+## A section title inside the columns.
 func _head(text: String) -> String:
 	return "[color=#e0bd6c]%s[/color]" % text
 
+## Redraws the panel if it is showing.
 func refresh_if_open(week := -1) -> void:
 	if week >= 0:
 		_diplomacy_week = week
 	if _shown != null and visible:
 		_refresh()
 
+## Tonnes written out.
 func _tonnes(amount: float) -> String:
 	if amount < 10.0:
 		return "%.1f t" % amount
 	return Settlement.commas(roundi(amount)) + " t"
 
+## How long the food will last, in words.
 func _weeks(s: Settlement) -> String:
 	if s.hunger > 0.01:
 		return "[color=#ff8a70]going hungry[/color]"
 	return "%d weeks" % roundi(s.food / maxf(s.food_need(), 0.000001))
 
-# Point at the newest zones after they have been worked out again.
+## Point at the newest zones after they have been worked out again.
 func use_zones(zones: Influence) -> void:
 	_influence = zones
 	if _shown != null and visible:
 		_refresh()
 
+## Reports a clicked name.
 func _on_name_clicked(meta: Variant) -> void:
 	var text := str(meta)
 	if text.begins_with("faith:"):
@@ -128,10 +144,12 @@ func _on_name_clicked(meta: Variant) -> void:
 	else:
 		name_clicked.emit(_manager.list[int(text)])
 
+## Redraws if the shown settlement changed.
 func _on_changed(s: Settlement) -> void:
 	if s == _shown:
 		_refresh()
 
+## Fills the panel.
 func _refresh() -> void:
 	var s := _shown
 	var faith := Religion.path_of(s.religion)
@@ -206,7 +224,7 @@ func _refresh() -> void:
 	_people.text = _describe_people(s)
 	reset_size()  # shrink again after a longer entry
 
-# Classes with their mood, then the mix of cultures, races and faiths.
+## Classes with their mood, then the mix of cultures, races and faiths.
 func _describe_people(s: Settlement) -> String:
 	var lines := PackedStringArray(["Satisfaction: %d%%" % roundi(s.satisfaction()), "", "Classes:"])
 	for c in Pop.SocialClass.values():

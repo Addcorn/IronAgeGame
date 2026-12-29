@@ -1,25 +1,28 @@
 class_name Diplomacy
 extends RefCounted
-# Vassal zones. A zone that touches a more populous one may bend the knee to it.
-# It keeps its own centre, later starts paying tribute, and can break away
-# again if its loyalty falls too far.
+## Vassal zones. A zone that touches a more populous one may bend the knee to it.
+## It keeps its own centre, later starts paying tribute, and can break away
+## again if its loyalty falls too far.
 
-const UNFRIENDLY := -10.0  # combined feelings at or below this end all dealings
+const UNFRIENDLY := -10.0  ## combined feelings at or below this end all dealings
 
+## Every settlement.
 var _list: Array[Settlement]
+## World seed, for repeatable chance.
 var _seed: int
 
-# Only friendly or neutral places deal. There is no war yet, so this goes by race.
+## Only friendly or neutral places deal. There is no war yet, so this goes by race.
 static func will_trade(a: Settlement, b: Settlement) -> bool:
 	var feeling: float = Races.named(a.race).relations.get(b.race, 0.0) \
 		+ Races.named(b.race).relations.get(a.race, 0.0)
 	return feeling > UNFRIENDLY
 
+## Remembers the settlements.
 func _init(manager: SettlementManager, world_seed: int) -> void:
 	_list = manager.list
 	_seed = world_seed
 
-# Call once a week, after the food has been gathered in. Returns news to show.
+## Call once a week, after the food has been gathered in. Returns news to show.
 func tick(week: int, zones: Influence) -> PackedStringArray:
 	var news := PackedStringArray()
 	var members := _members()
@@ -37,13 +40,14 @@ func tick(week: int, zones: Influence) -> PackedStringArray:
 		_seek_vassals(week, zones, people, rng, news)
 	return news
 
-# Ends ties that no longer make sense, after zones have been redrawn.
+## Ends ties that no longer make sense, after zones have been redrawn.
 func prune() -> void:
 	for s in _list:
 		if s.suzerain != null and (s.overlord != null or s.suzerain.overlord != null
 				or s.suzerain.suzerain != null):
 			_release(s)
 
+## The settlements that are vassals of a centre.
 func vassals_of(centre: Settlement) -> Array[Settlement]:
 	var found: Array[Settlement] = []
 	for s in _list:
@@ -51,7 +55,7 @@ func vassals_of(centre: Settlement) -> Array[Settlement]:
 			found.append(s)
 	return found
 
-# Each zone centre -> everyone in its zone, itself included.
+## Each zone centre -> everyone in its zone, itself included.
 func _members() -> Dictionary:
 	var members := {}
 	for s in _list:
@@ -63,7 +67,7 @@ func _members() -> Dictionary:
 		members[centre].append(s)
 	return members
 
-# Tribute is a share of what the vassal zone makes, sent to the leader's city.
+## Tribute is a share of what the vassal zone makes, sent to the leader's city.
 func _pay_tribute(week: int, members: Dictionary) -> void:
 	for s in _list:
 		s.tribute = 0.0
@@ -89,6 +93,7 @@ func _pay_tribute(week: int, members: Dictionary) -> void:
 		lord.food += sent * (1.0 - minf(km * per_km, 0.6))
 		lord.luxury_goods += crates
 
+## Moves every vassal's loyalty and lets the discontented revolt.
 func _update_loyalty(week: int, people: Dictionary,
 		rng: RandomNumberGenerator, news: PackedStringArray) -> void:
 	for s in _list:
@@ -102,7 +107,7 @@ func _update_loyalty(week: int, people: Dictionary,
 			s.free_after = week + Config.REVOLT_PEACE_WEEKS
 			_release(s)
 
-# Where loyalty is heading. "strength" is the leader's people over the vassal's.
+## Where loyalty is heading. "strength" is the leader's people over the vassal's.
 func loyalty_target(s: Settlement, week: int, strength: float) -> float:
 	var lord := s.suzerain
 	var target := 50.0
@@ -115,6 +120,7 @@ func loyalty_target(s: Settlement, week: int, strength: float) -> float:
 	target -= s.hunger * 40.0
 	return clampf(target, 0.0, 100.0)
 
+## Lets small zones submit to big neighbours.
 func _seek_vassals(week: int, zones: Influence, people: Dictionary,
 		rng: RandomNumberGenerator, news: PackedStringArray) -> void:
 	var strongest := {}  # weaker centre -> the biggest free neighbour
@@ -147,11 +153,13 @@ func _seek_vassals(week: int, zones: Influence, people: Dictionary,
 		leading[big] = true
 		news.append("%s is now a vassal of %s." % [small.title, big.title])
 
+## Ends a vassal tie.
 func _release(s: Settlement) -> void:
 	s.suzerain = null
 	s.loyalty = 0.0
 	s.tribute = 0.0
 
+## A word for a loyalty score.
 static func mood(loyalty: float) -> String:
 	if loyalty >= 70.0:
 		return "loyal"
@@ -161,6 +169,7 @@ static func mood(loyalty: float) -> String:
 		return "restless"
 	return "rebellious"
 
+## The colour a loyalty score is shown in.
 static func mood_colour(loyalty: float) -> Color:
 	if loyalty >= 70.0:
 		return Color("8fbf6a")

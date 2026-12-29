@@ -1,13 +1,16 @@
 class_name Offices
 extends RefCounted
-# The posts a member of your house can stand for in the home city: what they
-# are, who may hold them, who decides, and how likely the answer is yes.
+## The posts a member of your house can stand for in the home city: what they
+## are, who may hold them, who decides, and how likely the answer is yes.
 
+## Name of the priesthood office.
 const PRIEST := "High priest"
+## Name of the council or senate seat.
 const SEAT := "Council seat"
+## Name of the office of ruler.
 const HEAD := "Head of the city"
 
-# office -> {stipend a week, cost to stand, starting chance, traits that help or hurt, about}
+## office -> {stipend a week, cost to stand, starting chance, traits that help or hurt, about}
 const INFO := {
 	"High priest": {"stipend": 8, "cost": 60, "base": 0.35, "traits": {"Pious": 0.15, "Sceptical": -0.15},
 		"about": "Leads the rites of the city's god. Your gifts count for half as much again."},
@@ -25,7 +28,7 @@ const INFO := {
 		"about": "Rules the city."},
 }
 
-# Every post that exists in this city.
+## Every post that exists in this city.
 static func open_in(city: Settlement) -> Array[String]:
 	var found: Array[String] = []
 	if Religion.priesthood(city.religion) != "":
@@ -38,6 +41,7 @@ static func open_in(city: Settlement) -> Array[String]:
 		found.append(HEAD)
 	return found
 
+## An office's full title in this city.
 static func title(office: String, city: Settlement, female: bool) -> String:
 	if office == PRIEST:
 		return "%s of %s" % ["High priestess" if female else "High priest", city.religion]
@@ -56,17 +60,18 @@ static func title(office: String, city: Settlement, female: bool) -> String:
 		return form
 	return office
 
-# Whether this is a grab for power and not a candidacy.
+## Whether this is a grab for power and not a candidacy.
 static func is_claim(office: String, city: Settlement) -> bool:
 	return office == HEAD and city.government.form in ["Monarchy", "Despotism"]
 
-# "vote", "council" or "ruler", by the government.
+## "vote", "council" or "ruler", by the government.
 static func decided_by(city: Settlement) -> String:
 	var form: String = city.government.form
 	if form in ["Democracy", "Mayor", "Village head"]:
 		return "vote"
 	return "council" if form in ["Aristocratic council", "Council of elders"] else "ruler"
 
+## Says who decides an office, in words.
 static func decider_text(office: String, city: Settlement) -> String:
 	if is_claim(office, city):
 		return "No one grants this. It is taken."
@@ -75,10 +80,11 @@ static func decider_text(office: String, city: Settlement) -> String:
 		"council": return "The council chooses."
 	return "The ruler appoints." if city.government.form != "Governor" else "The governor appoints."
 
+## Drachmae it costs to stand or make the claim.
 static func cost(office: String, city: Settlement) -> int:
 	return 500 if is_claim(office, city) else INFO[office].cost
 
-# Why this person may not stand, or "".
+## Why this person may not stand, or "".
 static func bar(office: String, city: Settlement, person: Person, week: int, favour: float) -> String:
 	if person.age(week) < Races.named(person.race).adult_age:
 		return "%s is not yet grown." % person.name

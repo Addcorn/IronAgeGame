@@ -1,24 +1,33 @@
 class_name Screens
 extends PanelContainer
-# The full-page views opened from the top bar. They are deliberately simple:
-# each one is a few headed blocks of text, ready to be built out.
+## The full-page views opened from the top bar. They are deliberately simple:
+## each one is a few headed blocks of text, ready to be built out.
 
+## The screens.
 enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY, ORDERS }
 
-signal changed(screen: int)  # -1 when closed
+signal changed(screen: int)  ## -1 when closed
+## Emitted to show a settlement on the map.
 signal show_on_map(settlement: Settlement)
-signal subject_pressed(subject: Variant)  # a house or person was clicked
+signal subject_pressed(subject: Variant)  ## a house or person was clicked
 
+## The screen open, or -1.
 var current := -1
+## The running game.
 var _game: TerrainGame
+## Screen heading.
 var _title := Label.new()
+## The boxes of information.
 var _sections := HFlowContainer.new()
+## Jumps to the city on the map.
 var _locate := Button.new()
-var _pick := {}      # what is chosen in each list on the Orders screen
+var _pick := {}      ## what is chosen in each list on the Orders screen
+## Drop-down lists on the screen, so it isn't redrawn while one is open.
 var _lists: Array[OptionButton] = []
-var _want := {}       # values to choose in lists when next drawn
-var _town: Settlement # a town asked for by name, kept in the lists
+var _want := {}       ## values to choose in lists when next drawn
+var _town: Settlement ## a town asked for by name, kept in the lists
 
+## Builds the screen.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	var back := UiTheme.box(UiTheme.WOOD, UiTheme.BRONZE, 2, 6.0, 6)
@@ -60,7 +69,7 @@ func setup(game: TerrainGame) -> void:
 	offset_bottom = -66.0  # leaves the date and speed buttons usable
 	hide()
 
-# Opens a screen with some of its lists set, by key and value.
+## Opens a screen with some of its lists set, by key and value.
 func show_with(screen: int, want: Dictionary) -> void:
 	if _game.family == null:
 		return
@@ -76,7 +85,7 @@ func show_with(screen: int, want: Dictionary) -> void:
 	show()
 	changed.emit(current)
 
-# Opens a screen, or closes it if it is already open.
+## Opens a screen, or closes it if it is already open.
 func toggle(screen: int) -> void:
 	if screen == current:
 		close()
@@ -88,11 +97,13 @@ func toggle(screen: int) -> void:
 	show()
 	changed.emit(current)
 
+## Closes the screen.
 func close() -> void:
 	current = -1
 	hide()
 	changed.emit(current)
 
+## Redraws the open screen.
 func refresh() -> void:
 	if current < 0:
 		return
@@ -121,6 +132,7 @@ func refresh() -> void:
 			_sections.add_child(actions)
 			_sections.move_child(actions, 0)
 
+## Adds a headed box of lines.
 func _section(heading: String, lines: Array) -> VBoxContainer:
 	var box := PanelContainer.new()
 	box.custom_minimum_size.x = 340.0
@@ -142,12 +154,14 @@ func _section(heading: String, lines: Array) -> VBoxContainer:
 	_sections.add_child(box)
 	return column
 
+## A person as a clickable line.
 func _named(person: Person, family: Family) -> Array:
 	var age := person.age(_game.clock.week)
 	return ["%s, %s%s" % [person.name, "infant" if age < 1 else str(age),
 		"" if person.traits.is_empty() else " - " + ", ".join(PackedStringArray(person.traits)).to_lower()],
 		[person, family]]
 
+## The family screen.
 func _family(family: Family) -> void:
 	_title.text = "%s of %s" % [family.title(), family.home.title]
 	var heads := [[family.title(), family], family.standing, "", _named(family.head, family)]
@@ -184,6 +198,7 @@ func _family(family: Family) -> void:
 				_feeling(other.opinion), ", kin by marriage" if other.allied else ""], other])
 	_section("Other notable houses", others)
 
+## A word for an opinion score.
 static func _feeling(opinion: float) -> String:
 	var word := "indifferent"
 	if opinion > 40.0: word = "friendly"
@@ -192,6 +207,7 @@ static func _feeling(opinion: float) -> String:
 	elif opinion < -10.0: word = "cool"
 	return "%s (%+d)" % [word, roundi(opinion)]
 
+## Makes a drop-down list.
 func _list(options: Array, chosen: int) -> OptionButton:
 	var list := OptionButton.new()
 	list.focus_mode = Control.FOCUS_NONE
@@ -202,7 +218,7 @@ func _list(options: Array, chosen: int) -> OptionButton:
 	_lists.append(list)
 	return list
 
-# A labelled list on the order form; returns what is chosen, or null.
+## A labelled list on the order form; returns what is chosen, or null.
 func _choice(box: VBoxContainer, label: String, key: String, options: Array) -> Variant:
 	var text := Label.new()
 	text.text = label
@@ -219,7 +235,7 @@ func _choice(box: VBoxContainer, label: String, key: String, options: Array) -> 
 	box.add_child(list)
 	return options[chosen][1] if not options.is_empty() else null
 
-# The houses of your city, then the rulers of the nearest towns and cities.
+## The houses of your city, then the rulers of the nearest towns and cities.
 func _people_to_deal_with() -> Array:
 	var house := _game.household
 	var found := []
@@ -239,6 +255,7 @@ func _people_to_deal_with() -> Array:
 		found.append(["%s %s of %s" % [Government.title_of(s, ruler), ruler.name, s.title], {"to": s, "house": -1}])
 	return found
 
+## The orders screen.
 func _orders() -> void:
 	_title.text = "Orders"
 	var house := _game.household
@@ -344,6 +361,7 @@ func _orders() -> void:
 		Settings.set_value("severity", i))
 	rules.add_child(hardness)
 
+## Makes a button.
 func _button(text: String, enabled: bool, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -354,6 +372,7 @@ func _button(text: String, enabled: bool, action: Callable) -> Button:
 		refresh.call_deferred())
 	return button
 
+## The war box on the orders screen.
 func _warfare(house: Household) -> void:
 	var war := _game.war
 	var city := house.home()
@@ -382,7 +401,7 @@ func _warfare(house: Household) -> void:
 		out.add_child(_button("Orders..." if war.commandable(army) else "Details...", true,
 			func() -> void: ArmyWindows.army(_game, war.find(id))))
 
-# What the rulers are weighing, and what your house can do about it.
+## What the rulers are weighing, and what your house can do about it.
 func _motions(house: Household) -> void:
 	var city := house.home()
 	var m := Politics.motion(city)
@@ -423,11 +442,13 @@ func _motions(house: Household) -> void:
 			func() -> void: Politics.propose(house, kind)))
 	box.add_child(button)
 
+## A plain line of text.
 func _note(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	return label
 
+## The city screen.
 func _city(city: Settlement) -> void:
 	_title.text = city.title
 	var faith := Religion.path_of(city.religion)
@@ -461,6 +482,7 @@ func _city(city: Settlement) -> void:
 				Deposits.RICHNESS[found[what][1]], Settlement.commas(found[what][0])])
 	_section("Raw materials within %d km" % (Deposits.REACH / 10), materials)
 
+## The holdings screen.
 func _holdings() -> void:
 	_title.text = "Holdings"
 	var house := _game.household
@@ -485,6 +507,7 @@ func _holdings() -> void:
 		standing.append(["%s: %d" % [_game.families[i].title(), roundi(house.standing_of(i))], _game.families[i]])
 	_section("Standing", standing)
 
+## The form for standing for office.
 func _stand_form(house: Household, city: Settlement) -> void:
 	var box := _section("Stand for office", [])
 	var office: String = _choice(box, "Office", "office", Offices.open_in(city).map(
@@ -519,6 +542,7 @@ func _stand_form(house: Household, city: Settlement) -> void:
 		box.add_child(_note("%s: answer in %d days" % [campaign.person,
 			maxi(ceili(campaign.day - _game.clock.day()), 0)]))
 
+## The finances screen.
 func _finances() -> void:
 	_title.text = "Finances"
 	var house := _game.household
@@ -548,6 +572,7 @@ func _finances() -> void:
 			int(e.amount), what])
 	_section("Your own spending", own if not own.is_empty() else ["Nothing yet."])
 
+## The diplomacy screen.
 func _diplomacy(city: Settlement) -> void:
 	_title.text = "Diplomacy"
 	_section("Your house", ["No dealings with anyone yet."])

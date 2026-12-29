@@ -1,32 +1,32 @@
 class_name MapTypes
 extends RefCounted
-# The kinds of map offered on the start screen. To add one, copy an entry,
-# rename it and change the numbers; it appears in the menu by itself.
-#
-# Positions and sizes are percentages of the map: [0, 0] is the top left and
-# [100, 100] the bottom right (a Standard world is about 158 km across).
-# Heights run from 0 to 1. Below 0.30 is sea, about 0.31-0.34 is low ground,
-# 0.45 is ordinary land. Mountains come from "ridges" and "ranges".
-#
-# SHAPES ("shapes" sets the lie of the land in order, later ones on top.
-# "carve" cuts sea channels afterwards, so they are never blocked):
-#   {"shape": "blob", "at": [x, y], "size": [across, down], "angle": degrees, "height": h}
-#   {"shape": "line", "points": [[x, y], ...], "width": w, "height": h}
-#   {"shape": "ring", "at": [x, y], "radius": r, "width": w, "height": h}
-#   {"shape": "scatter", "count": n, "size": [smallest, largest], "area": [x1, y1, x2, y2], "height": h}
-#   {"shape": "gaps", "at": [x, y], "radius": r, "count": n, "width": w}      (carve: openings in a ring)
-#   {"shape": "fjords", "count": n, "from": [x, y], "to": [x, y], "heading": degrees,
-#       "length": [shortest, longest], "width": w}                            (carve: inlets)
-# Any blob, line or ring can add "soft" (0 = sharp edge, 1 = very gradual).
-#
-# RIDGES (mountains placed by hand; "tall" is 1.0 for a normal range):
-#   {"points": [[x, y], ...], "width": w, "tall": t}      one point makes a peak
-#   {"ring": [x, y], "radius": r, "width": w, "tall": t, "gap_at": [degrees, ...]}
-# (gap_at leaves a pass through the ring: 0 is east, 90 is south)
-#
-# RIVERS: large rivers placed by hand, each a list of [x, y] points.
+## The kinds of map offered on the start screen. To add one, copy an entry,
+## rename it and change the numbers; it appears in the menu by itself.
+##
+## Positions and sizes are percentages of the map: [0, 0] is the top left and
+## [100, 100] the bottom right (a Standard world is about 158 km across).
+## Heights run from 0 to 1. Below 0.30 is sea, about 0.31-0.34 is low ground,
+## 0.45 is ordinary land. Mountains come from "ridges" and "ranges".
+##
+## SHAPES ("shapes" sets the lie of the land in order, later ones on top.
+## "carve" cuts sea channels afterwards, so they are never blocked):
+##   {"shape": "blob", "at": [x, y], "size": [across, down], "angle": degrees, "height": h}
+##   {"shape": "line", "points": [[x, y], ...], "width": w, "height": h}
+##   {"shape": "ring", "at": [x, y], "radius": r, "width": w, "height": h}
+##   {"shape": "scatter", "count": n, "size": [smallest, largest], "area": [x1, y1, x2, y2], "height": h}
+##   {"shape": "gaps", "at": [x, y], "radius": r, "count": n, "width": w}      (carve: openings in a ring)
+##   {"shape": "fjords", "count": n, "from": [x, y], "to": [x, y], "heading": degrees,
+##       "length": [shortest, longest], "width": w}                            (carve: inlets)
+## Any blob, line or ring can add "soft" (0 = sharp edge, 1 = very gradual).
+##
+## RIDGES (mountains placed by hand; "tall" is 1.0 for a normal range):
+##   {"points": [[x, y], ...], "width": w, "tall": t}      one point makes a peak
+##   {"ring": [x, y], "radius": r, "width": w, "tall": t, "gap_at": [degrees, ...]}
+## (gap_at leaves a pass through the ring: 0 is east, 90 is south)
+##
+## RIVERS: large rivers placed by hand, each a list of [x, y] points.
 
-# Anything an entry leaves out is taken from here.
+## Anything an entry leaves out is taken from here.
 const DEFAULTS := {
 	"classic": false,      # true = the original noise-only land, ignoring shapes
 	"island_mask": true,   # classic only: false lets land run off the edges
@@ -48,6 +48,7 @@ const DEFAULTS := {
 	"marsh": true,         # false = no swamps or salt marsh (sandy, stony shores)
 }
 
+## Every map type: its name, description and the numbers that shape it.
 const LIST := [
 	{
 		"name": "Island",
@@ -236,7 +237,7 @@ const LIST := [
 	},
 ]
 
-# The full settings for one entry, with the defaults filled in.
+## The full settings for one entry, with the defaults filled in.
 static func settings(index: int) -> Dictionary:
 	var all: Dictionary = DEFAULTS.duplicate()
 	all.merge(LIST[index], true)

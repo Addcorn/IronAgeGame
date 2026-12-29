@@ -1,31 +1,41 @@
 class_name LlmAdvisor
 extends Node
-# Asks Claude for advice over the internet. Off unless the player has set the
-# ANTHROPIC_API_KEY environment variable, and only when the button is pressed:
-# each question costs money on that key. The key is never saved or logged.
+## Asks Claude for advice over the internet. Off unless the player has set the
+## ANTHROPIC_API_KEY environment variable, and only when the button is pressed:
+## each question costs money on that key. The key is never saved or logged.
 
+## Emitted with the advice when the service replies.
 signal answered(reply: Dictionary)
+## Emitted with a reason when no advice could be got.
 signal failed(why: String)
 
-const MODEL := "claude-haiku-5-5"  # set IRONAGE_ADVISOR_MODEL to try another
+const MODEL := "claude-haiku-5-5"  ## set IRONAGE_ADVISOR_MODEL to try another
+## Instructions sent to the model with each question.
 const GUIDE := "res://advisor/ADVISOR_GUIDE.md"
 
+## Address of the message service.
 var url := "https://api.anthropic.com/v1/messages"
+## True while waiting for a reply.
 var busy := false
+## Makes the web request.
 var _http := HTTPRequest.new()
 
+## Sets up the web request node.
 func _ready() -> void:
 	_http.timeout = 90.0
 	_http.use_threads = true
 	add_child(_http)
 	_http.request_completed.connect(_on_reply)
 
+## Whether an API key has been set.
 static func available() -> bool:
 	return OS.get_environment("ANTHROPIC_API_KEY") != ""
 
+## The text of the advisor guide.
 static func instructions() -> String:
 	return FileAccess.get_file_as_string(GUIDE)
 
+## Sends a city's report to the model.
 func ask(report: Dictionary) -> void:
 	if busy or not available():
 		return
@@ -44,6 +54,7 @@ func ask(report: Dictionary) -> void:
 		return
 	busy = true
 
+## Turns the service's reply into advice, or reports what went wrong.
 func _on_reply(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	busy = false
 	if result != HTTPRequest.RESULT_SUCCESS:

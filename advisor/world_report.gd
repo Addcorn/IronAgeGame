@@ -1,13 +1,14 @@
 class_name WorldReport
 extends RefCounted
-# Sums up one city's situation for an advisor, small enough to send to a
-# language model: a few thousand words at most, and no map.
+## Sums up one city's situation for an advisor, small enough to send to a
+## language model: a few thousand words at most, and no map.
 
+## How many neighbouring cities to describe.
 const NEIGHBOURS := 10
-const KM := Config.TILE_METRES / 1000.0  # km per tile
+const KM := Config.TILE_METRES / 1000.0  ## km per tile
 
-# {"report": ..., "places": {target name -> tile}} - places are kept back, so
-# the game knows where a named thing is without trusting the reply for it.
+## {"report": ..., "places": {target name -> tile}} - places are kept back, so
+## the game knows where a named thing is without trusting the reply for it.
 static func build(game: TerrainGame, city: Settlement) -> Dictionary:
 	var places := {}
 	var centre := city.overlord if city.overlord != null else city
@@ -73,7 +74,7 @@ static func build(game: TerrainGame, city: Settlement) -> Dictionary:
 	}
 	return {"report": report, "places": places}
 
-# Material -> richness within a day's work of a place, with the salts as one.
+## Material -> richness within a day's work of a place, with the salts as one.
 static func _materials(game: TerrainGame, cell: Vector2i) -> Dictionary:
 	var best := {}
 	var found := game.world.deposits.nearby(cell)
@@ -86,8 +87,10 @@ static func _materials(game: TerrainGame, cell: Vector2i) -> Dictionary:
 		best[name] = Deposits.RICHNESS[best[name]]
 	return best
 
+## Weeks of food a settlement has in store.
 static func _weeks(s: Settlement) -> int:
 	return roundi(s.food / maxf(s.food_need(), 0.000001))
 
+## Distance between two tiles in km, to one decimal place.
 static func _km(a: Vector2i, b: Vector2i) -> float:
 	return snappedf(Vector2(a - b).length() * KM, 0.1)

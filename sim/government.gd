@@ -1,11 +1,11 @@
 class_name Government
 extends RefCounted
-# Who rules each settlement, and the council or senate beside them. Held as
-# plain data on settlement.government so it saves as it is:
-#   {form, rulers: [person data], since, senate: {name, seats, factions, voices} or {}, regard}
-# Rulers are separate from the notable houses for now.
+## Who rules each settlement, and the council or senate beside them. Held as
+## plain data on settlement.government so it saves as it is:
+##   {form, rulers: [person data], since, senate: {name, seats, factions, voices} or {}, regard}
+## Rulers are separate from the notable houses for now.
 
-# form -> [title of each ruler, how many, years a term lasts (0 = for life), meaning]
+## form -> [title of each ruler, how many, years a term lasts (0 = for life), meaning]
 const FORMS := {
 	"Overseer": ["Overseer", 1, 4, "Put in charge of the workings and answerable to whoever owns them."],
 	"Village head": ["Village head", 1, 0, "The most respected elder, who settles quarrels and speaks for all."],
@@ -17,10 +17,13 @@ const FORMS := {
 	"Democracy": ["Archon", 3, 1, "The citizens' assembly decides; its officers serve for a year."],
 	"Despotism": ["Despot", 1, 0, "One who seized power and holds it by force and favour."],
 }
+## Family names given to rulers.
 const HOUSES := ["Akamantidai", "Bakchiadai", "Kodridai", "Penthilidai", "Neleidai", "Gephyraioi",
 	"Julii", "Junii", "Manlii", "Papirii", "Quinctii", "Servilii"]
+## The parties a council or senate divides into.
 const FACTIONS := ["Landowners", "Merchants", "Priesthoods", "The commons"]
 
+## Gives a new settlement its rulers.
 static func found(s: Settlement, number: int, world_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, number, "government"])
@@ -45,6 +48,7 @@ static func found(s: Settlement, number: int, world_seed: int) -> void:
 	s.government = {"form": form, "rulers": rulers, "since": Config.START_WEEK - rng.randi_range(0, 150),
 		"senate": senate, "regard": 0.0}
 
+## The council or senate that goes with a form of government.
 static func _senate(s: Settlement, form: String, rng: RandomNumberGenerator) -> Dictionary:
 	var name := "Senate" if s.main_culture() == "Roman" else "Boule"
 	if form == "Democracy":
@@ -65,7 +69,7 @@ static func _senate(s: Settlement, form: String, rng: RandomNumberGenerator) -> 
 	return {"name": name, "seats": maxi(roundi(s.population / 6000.0) * 10, 1000 if form == "Democracy" else 30),
 		"factions": shares, "voices": voices}
 
-# A new holder of power. An heir keeps the house name of the one before.
+## A new holder of power. An heir keeps the house name of the one before.
 static func _someone(s: Settlement, rng: RandomNumberGenerator, week: int, house: String, taken: Array = []) -> Person:
 	var culture := "Roman" if s.main_culture() == "Roman" else "Hellenic"
 	var race := Races.named(s.race)
@@ -81,12 +85,12 @@ static func _someone(s: Settlement, rng: RandomNumberGenerator, week: int, house
 	person.parents = [house]  # for rulers, the name of their house
 	return person
 
-# What a ruler is called, e.g. "Queen".
+## What a ruler is called, e.g. "Queen".
 static func title_of(s: Settlement, person: Person) -> String:
 	var title: String = FORMS[s.government.form][0]
 	return "Queen" if title == "King" and person.female else title
 
-# Once a year for each place: the old die and terms run out.
+## Once a year for each place: the old die and terms run out.
 static func tick(week: int, s: Settlement, rng: RandomNumberGenerator, news: PackedStringArray,
 		keep: Array = []) -> void:
 	var rule: Array = FORMS[s.government.form]

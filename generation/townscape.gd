@@ -1,10 +1,10 @@
 class_name Townscape
 extends RefCounted
-# Decides the shape of each built-up area, on the coarse map. A town grows
-# outwards from its centre over the easiest ground first: along roads and
-# waterfronts, around steep slopes, hills and water.
+## Decides the shape of each built-up area, on the coarse map. A town grows
+## outwards from its centre over the easiest ground first: along roads and
+## waterfronts, around steep slopes, hills and water.
 
-# How hard each kind of ground is to build on. Anything missing can't be built on.
+## How hard each kind of ground is to build on. Anything missing can't be built on.
 const EFFORT := {
 	TerrainData.PLAINS: 1.0, TerrainData.GRASSLAND: 1.0, TerrainData.SAVANNA: 1.0,
 	TerrainData.BEACH: 1.3, TerrainData.DESERT: 1.4, TerrainData.TUNDRA: 1.5,
@@ -12,8 +12,9 @@ const EFFORT := {
 	TerrainData.HILLS: 4.0,
 	TerrainData.WOODED_HILLS: 4.5, TerrainData.SCRUB: 1.3, TerrainData.MOUNTAIN_PASTURE: 2.0,
 }
-const STEPS := 4  # queue buckets per unit of effort
+const STEPS := 4  ## queue buckets per unit of effort
 
+## Gives every settlement its built-up cells.
 static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 		elevation: PackedFloat32Array, river_barrier: PackedByteArray) -> void:
 	var noise := FastNoiseLite.new()  # uneven growth (uses no world randomness)
@@ -28,6 +29,7 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 	for s: Settlement in order:
 		_grow(map, builder, elevation, river_barrier, noise, taken, s)
 
+## Grows one settlement's cells outwards from its centre.
 static func _grow(map: GridMap2D, builder: SettlementBuilder, elevation: PackedFloat32Array,
 		river_barrier: PackedByteArray, noise: FastNoiseLite, taken: Dictionary, s: Settlement) -> void:
 	var w := map.size.x
@@ -75,7 +77,7 @@ static func _grow(map: GridMap2D, builder: SettlementBuilder, elevation: PackedF
 		bucket += 1
 	s.cells = cells
 
-# The effort to spread into cell i, or -1 if the town can't go that way.
+## The effort to spread into cell i, or -1 if the town can't go that way.
 static func _effort(map: GridMap2D, builder: SettlementBuilder,
 		river_barrier: PackedByteArray, i: int) -> float:
 	var on_road := builder.under.has(i)

@@ -1,12 +1,13 @@
 class_name Looks
 extends RefCounted
-# How a person looks, as a sprite code for their race (see races/sprites).
-# Body and features stay with them for life; clothes follow their role and age.
+## How a person looks, as a sprite code for their race (see races/sprites).
+## Body and features stay with them for life; clothes follow their role and age.
 
+## Features a child can take after a parent.
 const INHERITED := ["skin", "hair_colour", "eyes", "coat", "fur", "fins", "horn_colour",
 	"ears", "crest", "ear_fins", "horns", "markings"]
 
-# What people of each race wear, by role. Roles not listed dress as "everyday".
+## What people of each race wear, by role. Roles not listed dress as "everyday".
 const CLOTHES := {
 	"Human": {"male": ["Tunic", "Toga"], "female": ["Long robe", "Toga", "Tunic"],
 		"ruler": ["Toga"], "ruler_female": ["Long robe"], "soldier": ["Bronze cuirass", "Linen armour"]},
@@ -20,7 +21,7 @@ const CLOTHES := {
 	"Minotaur": {"male": ["Loincloth", "Chiton"], "female": ["Chiton"],
 		"ruler": ["Cloak"], "soldier": ["Bronze cuirass", "War skirt"]},
 }
-# Other things worn: trait -> everyday, ruler, priest and soldier choices.
+## Other things worn: trait -> everyday, ruler, priest and soldier choices.
 const EXTRAS := {
 	"headwear": {"everyday": ["None", "None", "None", "Headband"], "ruler": ["Laurel", "Feathered band"],
 		"priest": ["Laurel", "Headband", "Feathered band"], "soldier": ["Crested helmet", "Pot helmet"]},
@@ -33,7 +34,7 @@ const EXTRAS := {
 		"soldier": ["Bronze barding"]},
 }
 
-# The code a person was born with.
+## The code a person was born with.
 static func code(person: Person) -> String:
 	if person.look != "":
 		return person.look
@@ -46,7 +47,7 @@ static func code(person: Person) -> String:
 	# Nobody is born grey-haired; age brings that.
 	return _choose(person.race, out, "hair_colour", ["Umber", "Jet", "Rust", "Straw"], rng)
 
-# Gives a child their parents' colouring and features.
+## Gives a child their parents' colouring and features.
 static func inherit(child: Person, parents: Array) -> void:
 	if not RaceSprites.has(child.race):
 		return
@@ -60,7 +61,7 @@ static func inherit(child: Person, parents: Array) -> void:
 			own[i] = code(like[rng.randi() % like.size()])[i]
 	child.look = own
 
-# Whether their house's offices change how they dress.
+## Whether their house's offices change how they dress.
 static func role_of(person: Person, house: Family, game: TerrainGame) -> String:
 	if game.household == null or house != game.family:
 		return ""
@@ -75,8 +76,8 @@ static func role_of(person: Person, house: Family, game: TerrainGame) -> String:
 				return "soldier"
 	return found
 
-# The sprite to show: {"texture", "scale"}, or nothing for a race without one.
-# "role" is "", "ruler", "priest" or "soldier".
+## The sprite to show: {"texture", "scale"}, or nothing for a race without one.
+## "role" is "", "ruler", "priest" or "soldier".
 static func picture(person: Person, age: int, role := "") -> Dictionary:
 	if not RaceSprites.has(person.race):
 		return {}
@@ -110,7 +111,7 @@ static func picture(person: Person, age: int, role := "") -> Dictionary:
 	return {"texture": RaceSprites.texture(person.race, out, role != "soldier"),
 		"scale": 1.0 if not child else (0.75 if share >= 0.4 else 0.5)}
 
-# Picks one of the named options the race has for a trait, if it has the trait.
+## Picks one of the named options the race has for a trait, if it has the trait.
 static func _choose(race: String, own: String, trait_name: String, wanted: Array,
 		rng: RandomNumberGenerator) -> String:
 	for t: Dictionary in RaceSprites.traits(race):
@@ -126,13 +127,16 @@ static func _choose(race: String, own: String, trait_name: String, wanted: Array
 			return RaceSprites.with_trait(race, own, trait_name, found[rng.randi() % found.size()])
 	return own
 
+## Everyday words for the sprite sheets' hair colour names.
 const HAIR_WORDS := {"Umber": "dark brown", "Jet": "black", "Rust": "auburn", "Straw": "fair", "Ash": "grey"}
+## Everyday words for eye colour names.
 const EYE_WORDS := {"pearl": "pale", "ember": "ember-red", "ice": "ice-blue", "venom": "yellow-green",
 	"blind white": "white, sightless"}
+## Everyday words for skin colour names.
 const SKIN_WORDS := {"Moss": "moss-green", "Forest": "dark green", "Slate": "slate-grey", "Pale foam": "pale"}
-const GREY_AT := 0.8  # share of a lifespan
+const GREY_AT := 0.8  ## share of a lifespan
 
-# The name of the option a person has for a trait, or "" if their race lacks it.
+## The name of the option a person has for a trait, or "" if their race lacks it.
 static func named(person: Person, trait_name: String) -> String:
 	var own := code(person)
 	var traits := RaceSprites.traits(person.race) if own != "" else []
@@ -142,8 +146,8 @@ static func named(person: Person, trait_name: String) -> String:
 			return option if option is String else option.name
 	return ""
 
-# Words for a description that agree with the picture: hair colour, eye colour
-# and anything else worth saying. Empty where the sprite has no say.
+## Words for a description that agree with the picture: hair colour, eye colour
+## and anything else worth saying. Empty where the sprite has no say.
 static func words(person: Person, age: int) -> Dictionary:
 	var hair: String = HAIR_WORDS.get(named(person, "hair_colour"), "")
 	if hair != "" and age >= Races.named(person.race).lifespan * GREY_AT:

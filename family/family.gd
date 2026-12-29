@@ -1,22 +1,27 @@
 class_name Family
 extends RefCounted
-# A household: the two heads and their own children. Wider kin can come later.
+## A household: the two heads and their own children. Wider kin can come later.
 
-var name: String      # "Kleonidai", "Cornelii"
+var name: String      ## "Kleonidai", "Cornelii"
+## Culture the family belongs to.
 var culture: String
+## Race the family belongs to.
 var race := "Human"
-var standing: String  # what the house is known for (description only, for now)
+var standing: String  ## what the house is known for (description only, for now)
+## The city they live in.
 var home: Settlement
-var head: Person      # who leads the house
-var partner: Person   # their husband or wife, or null
-var children: Array[Person] = []  # the younger generation, eldest first
-var elders: Array[Person] = []    # widowed parents and the like
-var opinion := 0.0    # what they think of the player's house, -100 to 100
-var allied := false   # joined to it by marriage
+var head: Person      ## who leads the house
+var partner: Person   ## their husband or wife, or null
+var children: Array[Person] = []  ## the younger generation, eldest first
+var elders: Array[Person] = []    ## widowed parents and the like
+var opinion := 0.0    ## what they think of the player's house, -100 to 100
+var allied := false   ## joined to it by marriage
 
+## The family's name as shown, for example "The Kleonidai".
 func title() -> String:
 	return "The " + name
 
+## Everyone alive in the family: the heads, then the children.
 func members() -> Array[Person]:
 	var all: Array[Person] = [head]
 	if partner != null:
@@ -28,6 +33,7 @@ func members() -> Array[Person]:
 	all.append_array(elders)
 	return all
 
+## The family as plain data for saving.
 func to_data(places: Array[Settlement]) -> Dictionary:
 	return {
 		"name": name, "culture": culture, "race": race, "standing": standing, "home": places.find(home),
@@ -37,6 +43,7 @@ func to_data(places: Array[Settlement]) -> Dictionary:
 		"opinion": opinion, "allied": allied,
 	}
 
+## Rebuilds a family from saved data.
 static func from_data(data: Dictionary, places: Array[Settlement]) -> Family:
 	var family := Family.new()
 	family.name = data.name

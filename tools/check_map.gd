@@ -1,7 +1,8 @@
 extends SceneTree
-# Checks a map file and builds it, without opening the game:
-#   godot --headless --path . -s tools/check_map.gd -- maps/sicily.json
+## Checks a map file and builds it, without opening the game:
+##   godot --headless --path . -s tools/check_map.gd -- maps/sicily.json
 
+## Checks the map file named after --.
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty():

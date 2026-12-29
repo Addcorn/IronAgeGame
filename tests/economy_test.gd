@@ -1,15 +1,20 @@
 extends SceneTree
-# Checks the economy and save/load. Run from the project folder:
-#   godot --headless --path . -s res://tests/economy_test.gd
+## Checks the economy and save/load. Run from the project folder:
+##   godot --headless --path . -s res://tests/economy_test.gd
+
+## Number of checks that failed.
 var fails := 0
+## Counts and prints a failed check.
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		fails += 1
 		if fails < 20: print("FAIL: ", what)
+## Units of a resource held by all these places together.
 func total(list, name) -> float:
 	var t := 0.0
 	for s in list: t += s.goods.get(name, 0.0)
 	return t
+## Runs the checks.
 func _init() -> void:
 	Races.all()
 	check(Races.problems.is_empty(), str(Races.problems))

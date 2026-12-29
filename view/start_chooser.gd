@@ -1,24 +1,38 @@
 class_name StartChooser
 extends CanvasLayer
-# Shown when a new game begins: choose a home city, then one of its families.
+## Shown when a new game begins: choose a home city, then one of its families.
 
+## Emitted when a family is chosen.
 signal chosen(families: Array[Family], index: int)
+## Emitted to return to the start screen.
 signal back_to_menu
 
+## The running game.
 var _game: TerrainGame
+## Cities that can be chosen.
 var _cities: Array[Settlement] = []
+## Scrolls the city list.
 var _scroll := ScrollContainer.new()
+## The city picked.
 var _selected: Settlement
-var _buttons := {}             # city -> its button in the list
+var _buttons := {}             ## city -> its button in the list
+## Holds both pages.
 var _root := Control.new()
+## The city choice page.
 var _city_page := HBoxContainer.new()
+## The family choice page.
 var _family_page := VBoxContainer.new()
+## About the picked city.
 var _details := Label.new()
+## Button that settles in the picked city.
 var _settle := Button.new()
-var _marks := Control.new()    # city markers over the map
+var _marks := Control.new()    ## city markers over the map
+## Heading of the family page.
 var _family_title := Label.new()
+## The family cards.
 var _cards := HFlowContainer.new()
 
+## Builds both pages.
 func setup(game: TerrainGame) -> void:
 	_game = game
 	layer = 4
@@ -34,7 +48,7 @@ func setup(game: TerrainGame) -> void:
 	_make_family_page()
 	select(_cities[0])
 
-# Towns and cities; villages too in a world that has hardly any.
+## Towns and cities; villages too in a world that has hardly any.
 static func eligible(places: Array[Settlement]) -> Array[Settlement]:
 	var found: Array[Settlement] = []
 	var smallest := Config.START_CITY_TYPE
@@ -44,6 +58,7 @@ static func eligible(places: Array[Settlement]) -> Array[Settlement]:
 	found.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	return found
 
+## Builds the city page.
 func _make_city_page() -> void:
 	_city_page.add_theme_constant_override("separation", 14)
 	_root.add_child(_city_page)
@@ -95,12 +110,13 @@ func _make_city_page() -> void:
 	_marks.draw.connect(_draw_marks)
 	_marks.gui_input.connect(_on_map_input)
 
-# Where a settlement falls on the map picture.
+## Where a settlement falls on the map picture.
 func _on_map(s: Settlement) -> Vector2:
 	var side := minf(_marks.size.x, _marks.size.y)
 	var corner := (_marks.size - Vector2(side, side)) / 2.0
 	return corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
 
+## Draws the cities on the map.
 func _draw_marks() -> void:
 	var font := UiTheme.font()
 	for s in _cities:
@@ -116,6 +132,7 @@ func _draw_marks() -> void:
 			_marks.draw_string_outline(font, where, s.title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, UiTheme.INK)
 			_marks.draw_string(font, where, s.title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, UiTheme.PARCHMENT)
 
+## Picks the city clicked on the map.
 func _on_map_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
@@ -126,6 +143,7 @@ func _on_map_input(event: InputEvent) -> void:
 	if _on_map(nearest).distance_to(event.position) < 24.0:
 		select(nearest)
 
+## Picks a city, in the list and on the map.
 func select(s: Settlement) -> void:
 	_selected = s
 	# Setting a button this way skips its group, so release the others by hand.
@@ -143,6 +161,7 @@ func select(s: Settlement) -> void:
 	_settle.text = "Settle in " + s.title
 	_marks.queue_redraw()
 
+## Builds the family page.
 func _make_family_page() -> void:
 	_family_page.add_theme_constant_override("separation", 14)
 	_family_page.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -169,6 +188,7 @@ func _make_family_page() -> void:
 		_city_page.visible = true)
 	_family_page.add_child(back)
 
+## Offers the notable families of a city.
 func show_families(city: Settlement) -> void:
 	var families := FamilyGenerator.generate(city, _game.settlements.find(city), _game.world_seed)
 	_family_title.text = "Choose your family in " + city.title
@@ -179,6 +199,7 @@ func show_families(city: Settlement) -> void:
 	_city_page.visible = false
 	_family_page.visible = true
 
+## Makes one family's card.
 func _card(families: Array[Family], index: int) -> PanelContainer:
 	var family := families[index]
 	var card := PanelContainer.new()
@@ -205,7 +226,7 @@ func _card(families: Array[Family], index: int) -> PanelContainer:
 	column.add_child(pick)
 	return card
 
-# The members of a household, one to a line.
+## The members of a household, one to a line.
 static func describe(family: Family, week: int) -> String:
 	var lines := PackedStringArray([
 		"Head of the house", "    %s, %d" % [family.head.name, family.head.age(week)], "",

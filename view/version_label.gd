@@ -1,7 +1,8 @@
 class_name VersionLabel
 extends CanvasLayer
-# The version number, small and faint in the bottom right of every screen.
+## The version number, small and faint in the bottom right of every screen.
 
+## Puts the version label on screen.
 func _init() -> void:
 	layer = 100  # above menus and pages
 	var label := Label.new()

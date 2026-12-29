@@ -1,28 +1,39 @@
 class_name MusterChart
 extends Control
-# Bar charts for the military tab: how the whole city divides, then the units
-# the fighting men serve in, with each unit's readiness beside it.
+## Bar charts for the military tab: how the whole city divides, then the units
+## the fighting men serve in, with each unit's readiness beside it.
 
+## Chart width in pixels.
 const WIDTH := 760.0
+## Colours of the parts of a bar.
 const PARTS := ["3987e5", "d95926", "199e70", "c98500"]
+## Colour of the unit bars.
 const BAR_COLOUR := Color("3987e5")
+## Height of a row.
 const ROW := 34.0
+## Width of the unit names.
 const NAME_WIDTH := 150.0
+## Longest bar.
 const BAR_WIDTH := 320.0
+## Where the readiness column starts.
 const READY_X := 620.0
 
+## The figures being charted.
 var _muster: Dictionary
-var _hits: Array = []  # [rectangle, what to say when pointed at]
+var _hits: Array = []  ## [rectangle, what to say when pointed at]
 
+## Makes a chart of a city's muster.
 static func make(muster: Dictionary) -> MusterChart:
 	var chart := MusterChart.new()
 	chart._muster = muster
 	chart.custom_minimum_size = Vector2(WIDTH, 170.0 + ROW * (Config.TROOPS.size() + 1))
 	return chart
 
+## Writes a piece of text.
 func _write(at: Vector2, text: String, colour := UiTheme.PARCHMENT, size_of := 15) -> void:
 	draw_string(UiTheme.font(), at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_of, colour)
 
+## Draws the chart.
 func _draw() -> void:
 	_hits.clear()
 	var m := _muster
@@ -69,10 +80,12 @@ func _draw() -> void:
 		_hits.append([Rect2(0, y, WIDTH, ROW), _share(troop, number, m.fighting, "of those who fight")])
 		y += ROW
 
+## Tooltip text for a share of a whole.
 static func _share(label: String, number: int, of: int, what := "") -> String:
 	return "%s: %s (%d%%%s)" % [label, Settlement.commas(number), roundi(100.0 * number / maxi(of, 1)),
 		"" if what == "" else " " + what]
 
+## The tooltip for whatever is under the mouse.
 func _get_tooltip(at: Vector2) -> String:
 	for hit: Array in _hits:
 		if hit[0].has_point(at):

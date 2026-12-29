@@ -1,27 +1,31 @@
 class_name TileArt
 extends RefCounted
-# Paints the placeholder tiles in code, so the game runs with no art files.
-# Atlas columns are terrain ids. Rows are different versions of that terrain,
-# except for hills and mountains, where the rows are light levels.
+## Paints the placeholder tiles in code, so the game runs with no art files.
+## Atlas columns are terrain ids. Rows are different versions of that terrain,
+## except for hills and mountains, where the rows are light levels.
 
+## Versions painted of each ordinary terrain.
 const VARIANTS := 8
-# Field colours: wheat, green crops, ploughed earth, olive grove.
+## Field colours: wheat, green crops, ploughed earth, olive grove.
 const FIELDS := ["cfae4a", "8fae45", "9a7448", "a9a262"]
 
+## Whether a terrain is drawn with hill shading.
 static func has_relief(id: int) -> bool:
 	return id == TerrainData.HILLS or id == TerrainData.ROCK or id == TerrainData.SNOW_PEAK \
 		or id == TerrainData.WOODED_HILLS or id == TerrainData.MOUNTAIN_PASTURE or id == TerrainData.CLIFF
 
+## A colour lightened or darkened for a shade level.
 static func shaded(colour: Color, shade: int) -> Color:
 	var light := (shade - Config.SHADES / 2) * 0.11
 	return colour.lightened(light * 0.8) if light > 0.0 else colour.darkened(-light)
 
-# Which version of a tile to use: looks random, but never changes.
+## Which version of a tile to use: looks random, but never changes.
 static func variant_at(pos: Vector2i) -> int:
 	var h := pos.x * 374761393 + pos.y * 668265263
 	h = (h ^ (h >> 13)) * 1274126177
 	return (h >> 16) & (VARIANTS - 1)
 
+## Paints the tile atlas and builds the tile set.
 static func build(terrains: Array[TerrainType]) -> TileSet:
 	var size := Config.TILE
 	var rows := maxi(VARIANTS, Config.SHADES)
@@ -48,7 +52,7 @@ static func build(terrains: Array[TerrainType]) -> TileSet:
 	tiles.add_source(source, 0)
 	return tiles
 
-# Hills and mountains: a grainy texture in several light levels.
+## Hills and mountains: a grainy texture in several light levels.
 static func _paint_relief(image: Image, t: TerrainType, rng: RandomNumberGenerator) -> void:
 	var speckle := PackedFloat32Array()
 	for i in 64:
@@ -62,7 +66,7 @@ static func _paint_relief(image: Image, t: TerrainType, rng: RandomNumberGenerat
 				image.fill_rect(Rect2i(t.atlas_coords.x * Config.TILE + px, shade * Config.TILE + py, 4, 4), dab)
 		_decorate_relief(image, t.atlas_coords.x, shade, colour)
 
-# What grows or shows on top of the slope.
+## What grows or shows on top of the slope.
 static func _decorate_relief(image: Image, id: int, shade: int, colour: Color) -> void:
 	if id != TerrainData.WOODED_HILLS and id != TerrainData.MOUNTAIN_PASTURE and id != TerrainData.CLIFF:
 		return
@@ -85,6 +89,7 @@ static func _decorate_relief(image: Image, id: int, shade: int, colour: Color) -
 
 # ---------- One flat terrain tile ----------
 
+## Paints one version of a terrain.
 static func _paint(tile: Image, id: int, v: int, base: Color, rng: RandomNumberGenerator) -> void:
 	tile.fill(base)
 	var dark := base.darkened(0.22)
@@ -219,31 +224,33 @@ static func _paint(tile: Image, id: int, v: int, base: Color, rng: RandomNumberG
 
 # ---------- Brushes ----------
 
-# A rectangle, clipped to the tile.
+## A rectangle, clipped to the tile.
 static func _rect(tile: Image, x: int, y: int, w: int, h: int, colour: Color) -> void:
 	tile.fill_rect(Rect2i(x, y, w, h).intersection(Rect2i(0, 0, Config.TILE, Config.TILE)), colour)
 
-# A random point at least `margin` pixels in from the edge.
+## A random point at least `margin` pixels in from the edge.
 static func _spot(rng: RandomNumberGenerator, margin: int) -> Vector2i:
 	return Vector2i(rng.randi_range(margin, Config.TILE - 1 - margin), rng.randi_range(margin, Config.TILE - 1 - margin))
 
+## Scatters small dots.
 static func _speckle(tile: Image, rng: RandomNumberGenerator, colour: Color, count: int, dot: int) -> void:
 	for i in count:
 		var at := _spot(rng, 1)
 		_rect(tile, at.x, at.y, dot, dot, colour)
 
+## A filled circle.
 static func _disc(tile: Image, centre: Vector2i, radius: int, colour: Color) -> void:
 	for dy in range(-radius, radius + 1):
 		var half := int(sqrt(radius * radius - dy * dy + radius * 0.8))
 		_rect(tile, centre.x - half, centre.y + dy, half * 2 + 1, 1, colour)
 
-# A round tree crown with a shadow below and a highlight on the sunny side.
+## A round tree crown with a shadow below and a highlight on the sunny side.
 static func _tree(tile: Image, at: Vector2i, radius: int, leaf: Color) -> void:
 	_disc(tile, at + Vector2i(2, 2), radius, leaf.darkened(0.45))
 	_disc(tile, at, radius, leaf)
 	_disc(tile, at - Vector2i(1, 2), radius / 2, leaf.lightened(0.16))
 
-# A conifer in three tiers, lit from the left, with a shadow to the right.
+## A conifer in three tiers, lit from the left, with a shadow to the right.
 static func _pine(tile: Image, at: Vector2i, leaf: Color) -> void:
 	_rect(tile, at.x - 1, at.y + 5, 2, 3, Color("4a3524"))
 	for row in 12:
@@ -253,6 +260,7 @@ static func _pine(tile: Image, at: Vector2i, leaf: Color) -> void:
 		_rect(tile, at.x - half, y, half, 1, leaf.lightened(0.28))
 		_rect(tile, at.x, y, half, 1, leaf)
 
+## Little crosses of grass.
 static func _tufts(tile: Image, rng: RandomNumberGenerator, colour: Color, count: int) -> void:
 	for i in count:
 		var at := _spot(rng, 4)
@@ -260,13 +268,14 @@ static func _tufts(tile: Image, rng: RandomNumberGenerator, colour: Color, count
 		_rect(tile, at.x - 2, at.y, 1, 2, colour)
 		_rect(tile, at.x + 2, at.y - 1, 1, 3, colour)
 
+## A short water ripple.
 static func _wave(tile: Image, rng: RandomNumberGenerator, colour: Color) -> void:
 	var at := Vector2i(rng.randi_range(2, 18), rng.randi_range(4, 27))
 	_rect(tile, at.x, at.y + 1, 3, 1, colour)
 	_rect(tile, at.x + 3, at.y, 5, 1, colour)
 	_rect(tile, at.x + 8, at.y + 1, 3, 1, colour)
 
-# A curved dune crest: sunlit on one side, shadow on the other.
+## A curved dune crest: sunlit on one side, shadow on the other.
 static func _dune(tile: Image, rng: RandomNumberGenerator, lit: Color, shadow: Color) -> void:
 	var at := Vector2i(rng.randi_range(2, 10), rng.randi_range(9, 24))
 	var width := rng.randi_range(14, 20)

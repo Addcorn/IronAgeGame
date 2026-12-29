@@ -1,14 +1,16 @@
 class_name Farmland
 extends RefCounted
-# Lays out fields around each settlement, on the coarse map (1 cell = 1 hectare),
-# before it is expanded. Bigger populations get more fields. Fields stay on
-# the settlement's side of a medium or large river, unless its buildings are
-# on both sides.
+## Lays out fields around each settlement, on the coarse map (1 cell = 1 hectare),
+## before it is expanded. Bigger populations get more fields. Fields stay on
+## the settlement's side of a medium or large river, unless its buildings are
+## on both sides.
 
+## Ground that can be ploughed (forest is cleared first).
 const FARMABLE := [TerrainData.PLAINS, TerrainData.GRASSLAND, TerrainData.SAVANNA,
 	TerrainData.DENSE_FOREST, TerrainData.RAINFOREST,
 	TerrainData.SCRUB]  # forests are cleared
 
+## Gives every settlement its fields and works out their fertility.
 static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 		river_barrier: PackedByteArray, fertility: PackedByteArray) -> void:
 	var noise := FastNoiseLite.new()  # ragged edges (uses no world randomness)
@@ -73,12 +75,12 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 		if got > 0:  # harvests depend on the ground the fields actually cover
 			s.fertility = quality * 0.01 / got * Config.FERTILITY_SCALE
 
-# Fields can't spread across these.
+## Fields can't spread across these.
 static func _blocked(map: GridMap2D, river_barrier: PackedByteArray, i: int) -> bool:
 	var id := map.tiles[i]
 	return river_barrier[i] == 1 or id <= TerrainData.SHALLOW_WATER or id == TerrainData.LAKE
 
-# Desert can be farmed only where there is fresh water nearby to irrigate it.
+## Desert can be farmed only where there is fresh water nearby to irrigate it.
 static func _farmable(map: GridMap2D, i: int, ground: int) -> bool:
 	if ground in FARMABLE:
 		return true

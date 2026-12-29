@@ -1,10 +1,13 @@
 class_name LoadingScreen
 extends CanvasLayer
-# A progress bar shown while the world is being made.
+## A progress bar shown while the world is being made.
 
+## The progress bar.
 var _bar := ProgressBar.new()
+## Says what is being done.
 var _stage := Label.new()
 
+## Builds the screen.
 func _ready() -> void:
 	layer = 5
 	var back := ColorRect.new()
@@ -24,6 +27,7 @@ func _ready() -> void:
 	_bar.custom_minimum_size = Vector2(520, 26)
 	column.add_child(_bar)
 
+## Sets the stage name and how far through it is.
 func show_progress(stage: String, share: float) -> void:
 	_stage.text = stage
 	_bar.value = share * 100.0

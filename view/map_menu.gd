@@ -1,21 +1,28 @@
 class_name MapMenu
 extends CanvasLayer
-# The start screen: pick a map type, and optionally a seed to repeat a world.
+## The start screen: pick a map type, and optionally a seed to repeat a world.
 
+## Emitted when a map type is picked.
 signal chosen(index: int, world_seed: int)
+## Emitted when a map file is picked.
 signal chosen_file(path: String, world_seed: int)
+## Emitted to continue the saved game.
 signal continue_saved
+## Emitted to start the generation test.
 signal run_generation_test
 
-# The size picked last time, kept while the game is running.
+## The size picked last time, kept while the game is running.
 static var side := Config.STANDARD_SIDE
-# name, scale, roughly how many people a Standard world then starts with
+## name, scale, roughly how many people a Standard world then starts with
 const PEOPLE := [["Very few", 0.25, "110,000"], ["Few", 0.5, "330,000"], ["Standard", 1.0, "500,000"],
 	["Many", 2.0, "1 million"], ["Crowded", 3.0, "1.5 million"]]
 
+## Box for typing a seed.
 var _seed := LineEdit.new()
+## The map type buttons.
 var _buttons := GridContainer.new()
 
+## Builds the menu.
 func _ready() -> void:
 	var back := ColorRect.new()
 	back.color = UiTheme.BACKDROP
@@ -150,12 +157,15 @@ func _ready() -> void:
 	test.pressed.connect(run_generation_test.emit)
 	column.add_child(test)
 
+## Passes on a map type choice.
 func _pick(index: int) -> void:
 	chosen.emit(index, _chosen_seed())
 
+## Passes on a map file choice.
 func _pick_file(path: String) -> void:
 	chosen_file.emit(path, _chosen_seed())
 
+## The typed seed, or a random one.
 func _chosen_seed() -> int:
 	var text := _seed.text.strip_edges()
 	var world_seed := randi_range(1, 999999)

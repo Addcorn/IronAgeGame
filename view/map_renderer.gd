@@ -1,9 +1,10 @@
 class_name MapRenderer
 extends RefCounted
-# Draws the tiles near the camera, the hill shading and the map modes.
+## Draws the tiles near the camera, the hill shading and the map modes.
 
-# Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
+## Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
 const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races"]
+## What the colours of each map mode mean.
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
 	"one colour per centre, grey = out of reach",
@@ -11,6 +12,7 @@ const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"colours below, brighter = richer",
 	"orange = roads between towns, blue dashes = ships, tan = carts within a zone",
 	"each settlement's land in its people's colour"]
+## Colour ramp for each map mode that uses one.
 const RAMPS := [
 	[],
 	["101820", "4f7f4a", "b09060", "ffffff"],
@@ -19,32 +21,46 @@ const RAMPS := [
 	["3fa34d", "e8d44d", "d8382c"],
 ]
 
+## The map mode showing.
 var mode := 0
+## Trade links, for the trade map.
 var network: TradeNetwork
+## Zones, for the zone map.
 var influence: Influence
+## Every settlement.
 var settlements: Array[Settlement]
-var overview_texture: ImageTexture  # one pixel per coarse cell
+var overview_texture: ImageTexture  ## one pixel per coarse cell
+## Shows the current mode's picture over the map.
 var mode_layer := Sprite2D.new()
+## The zoomed-out picture of the land.
 var _overview_image: Image
+## The fertility map's picture.
 var _fertility_image: Image
+## The tile layer for close-up drawing.
 var _layer: TileMapLayer
+## The map camera.
 var _camera: Camera2D
+## The full-detail map.
 var _map: GridMap2D
+## The coarse map.
 var _overview: GridMap2D
+## The generated world.
 var _world: WorldGenerator
+## Terrain kinds.
 var _terrains: Array[TerrainType]
-var _chunks := {}                   # chunks currently drawn
-var _mode_textures := {}            # built the first time each mode is used
-var _detail_relief := FastNoiseLite.new()  # small gullies and spurs
-var _maker: Thread          # draws the map mode pictures ahead of time
-var _made := {}             # mode -> picture, filled in by that thread
-var _guard := Mutex.new()   # for _made
+var _chunks := {}                   ## chunks currently drawn
+var _mode_textures := {}            ## built the first time each mode is used
+var _detail_relief := FastNoiseLite.new()  ## small gullies and spurs
+var _maker: Thread          ## draws the map mode pictures ahead of time
+var _made := {}             ## mode -> picture, filled in by that thread
+var _guard := Mutex.new()   ## for _made
+## Tells the background drawing to give up.
 var _stop := false
 
-# Height, temperature, moisture, movement cost and raw materials.
+## Height, temperature, moisture, movement cost and raw materials.
 const PREDRAWN := [1, 2, 3, 4, 7]
 
-# The zoomed-out picture. Needs no nodes, so it can be made on another thread.
+## The zoomed-out picture. Needs no nodes, so it can be made on another thread.
 func prepare(map: GridMap2D, overview: GridMap2D, world: WorldGenerator,
 		terrains: Array[TerrainType]) -> void:
 	_map = map
@@ -55,6 +71,7 @@ func prepare(map: GridMap2D, overview: GridMap2D, world: WorldGenerator,
 	_build_overview()
 	_build_fertility()  # here, so opening that map doesn't pause the game
 
+## Connects to the tile layer and camera.
 func setup(layer: TileMapLayer, camera: Camera2D) -> void:
 	_layer = layer
 	_camera = camera
@@ -74,6 +91,7 @@ func setup(layer: TileMapLayer, camera: Camera2D) -> void:
 	_maker = Thread.new()
 	_maker.start(_predraw)
 
+## Draws some map mode pictures ahead of time on another thread.
 func _predraw() -> void:
 	var started := Time.get_ticks_usec()
 	for which: int in PREDRAWN:
@@ -86,23 +104,23 @@ func _predraw() -> void:
 	GameLog.write("LOAD", "Map mode pictures drawn in the background in %.2f s" % [
 		(Time.get_ticks_usec() - started) / 1000000.0])
 
-# Stops the background drawing, before the scene goes away.
+## Stops the background drawing, before the scene goes away.
 func finish_drawing() -> void:
 	_stop = true
 	if _maker != null and _maker.is_started():
 		_maker.wait_to_finish()
 	_maker = null
 
-# Vassals have changed: recolour the zone picture, if it has been made.
+## Vassals have changed: recolour the zone picture, if it has been made.
 func recolour_zones() -> void:
 	if _mode_textures.has(5) and influence.repaint(settlements):
 		_mode_textures[5].update(influence.image)
 
-# Has the zone map been looked at yet?
+## Has the zone map been looked at yet?
 func zones_painted() -> bool:
 	return _mode_textures.has(5)
 
-# New streets show up on the zoomed-out picture too.
+## New streets show up on the zoomed-out picture too.
 func built(cells: PackedInt32Array) -> void:
 	if cells.is_empty() or _overview_image == null:
 		return
@@ -112,10 +130,11 @@ func built(cells: PackedInt32Array) -> void:
 		_overview_image.set_pixelv(p, _overview_colour(_overview.tiles[i], p))
 	overview_texture.update(_overview_image)
 
+## The zoomed-out land picture.
 func land_picture() -> Image:
 	return _overview_image
 
-# Zones have changed, so that picture must be drawn again.
+## Zones have changed, so that picture must be drawn again.
 func refresh_zones(zones: Influence) -> void:
 	influence = zones
 	_mode_textures.erase(5)
@@ -123,6 +142,7 @@ func refresh_zones(zones: Influence) -> void:
 	if mode == 5 or mode == 8:
 		set_mode(mode)
 
+## Switches map mode and returns its picture.
 func set_mode(new_mode: int) -> Texture2D:
 	mode = new_mode
 	if mode in PREDRAWN and not _mode_textures.has(mode):
@@ -141,6 +161,7 @@ func set_mode(new_mode: int) -> Texture2D:
 	mode_layer.z_index = -1 if mode == 0 else 1
 	return _mode_textures[mode]
 
+## Draws the zoomed-out land picture.
 func _build_overview() -> void:
 	var w := Config.COARSE_SIZE.x
 	var parts := Parallel.rows(Config.COARSE_SIZE.y, func(first: int, end: int) -> PackedByteArray:
@@ -160,6 +181,7 @@ func _build_overview() -> void:
 		bytes.append_array(part)
 	_overview_image = Image.create_from_data(w, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, bytes)
 
+## Draws the fertility picture.
 func _build_fertility() -> void:
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.35, 0.65, 1.0])
@@ -183,7 +205,7 @@ func _build_fertility() -> void:
 		data[i * 3 + 2] = c.b8
 	_fertility_image = Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
-# The colour of one coarse cell in the zoomed-out picture and minimap.
+## The colour of one coarse cell in the zoomed-out picture and minimap.
 func _overview_colour(id: int, pos: Vector2i) -> Color:
 	var colour := _terrains[id].colour
 	var grain := 0.0
@@ -217,7 +239,7 @@ func _overview_colour(id: int, pos: Vector2i) -> Color:
 		colour = colour.lightened(v) if v > 0.0 else colour.darkened(-v)
 	return colour
 
-# The 0 to 1 value a map mode shows for tile number i (-1 = blocked).
+## The 0 to 1 value a map mode shows for tile number i (-1 = blocked).
 func _mode_value(which: int, i: int) -> float:
 	match which:
 		1: return _world.elevation[i]
@@ -226,7 +248,7 @@ func _mode_value(which: int, i: int) -> float:
 	var terrain := _terrains[_overview.tiles[i]]
 	return maxf(terrain.move_cost - 1.0, 0.0) / 7.0 if terrain.passable else -1.0
 
-# The zones of influence picture, or the trade routes.
+## The zones of influence picture, or the trade routes.
 func _build_mode_texture(which: int) -> ImageTexture:
 	if which == 8:
 		return ImageTexture.create_from_image(network.paint(_overview_image))
@@ -238,6 +260,7 @@ func _build_mode_texture(which: int) -> ImageTexture:
 		influence.repaint(settlements)
 	return ImageTexture.create_from_image(influence.image)
 
+## Draws the picture for a map mode.
 func _build_mode_image(which: int) -> Image:
 	if which == 7:
 		return _build_resources()
@@ -267,8 +290,8 @@ func _build_mode_image(which: int) -> Image:
 		data[i * 3 + 2] = c.b8
 	return Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
-# Each material in its own colour, over a dim grey picture of the land. Where
-# several share the ground their colours are dotted together.
+## Each material in its own colour, over a dim grey picture of the land. Where
+## several share the ground their colours are dotted together.
 func _build_resources() -> Image:
 	var deposits := _world.deposits
 	var lookup := PackedColorArray()  # four shades for each kind: none, poor, good, rich
@@ -293,7 +316,7 @@ func _build_resources() -> Image:
 		data[i * 3 + 2] = c.b8
 	return Image.create_from_data(width, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
-# The dim grey picture of the land that coloured things are drawn over.
+## The dim grey picture of the land that coloured things are drawn over.
 func _plain_ground(i: int) -> Color:
 	var tile := _overview.tiles[i]
 	if tile <= TerrainData.SHALLOW_WATER:
@@ -303,8 +326,8 @@ func _plain_ground(i: int) -> Color:
 		return Color("5a564e")
 	return Color("7c7c80") if tile == TerrainData.SNOW_PEAK else Color("3b3d40")
 
-# The country round each settlement in the colour of its people: every cell
-# takes after the nearest settlement within reach.
+## The country round each settlement in the colour of its people: every cell
+## takes after the nearest settlement within reach.
 func _build_races() -> Image:
 	var width := Config.COARSE_SIZE.x
 	var owner := PackedInt32Array()
@@ -338,7 +361,7 @@ func _build_races() -> Image:
 		data[i * 3 + 2] = c.b8
 	return Image.create_from_data(width, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
-# Height at any point, blended between the coarse cells around it.
+## Height at any point, blended between the coarse cells around it.
 func _height_at(p: Vector2) -> float:
 	var q := p.clamp(Vector2.ZERO, Vector2(Config.COARSE_SIZE) - Vector2(1.001, 1.001))
 	var x := int(q.x)
@@ -348,12 +371,12 @@ func _height_at(p: Vector2) -> float:
 	var bottom := lerpf(_world.elevation[i + Config.COARSE_SIZE.x], _world.elevation[i + Config.COARSE_SIZE.x + 1], q.x - x)
 	return lerpf(top, bottom, q.y - y) + _detail_relief.get_noise_2dv(p) * 0.012
 
-# Sunlight from the north-west: slopes facing it are bright, the far side dark.
+## Sunlight from the north-west: slopes facing it are bright, the far side dark.
 func _shade_at(p: Vector2) -> int:
 	var rise := _height_at(p + Vector2.ONE) - _height_at(p - Vector2.ONE)
 	return clampi(Config.SHADES / 2 + roundi(rise * Config.SHADE_STRENGTH), 0, Config.SHADES - 1)
 
-# Draws only the chunks near the camera, a few per frame.
+## Draws only the chunks near the camera, a few per frame.
 func update_chunks() -> void:
 	if _camera.zoom.x < Config.TILE_ZOOM:
 		if not _chunks.is_empty():
@@ -382,6 +405,7 @@ func update_chunks() -> void:
 				_chunks[chunk] = true
 				drawn += 1
 
+## Draws one block of tiles.
 func _draw_chunk(chunk: Vector2i, show_tiles: bool) -> void:
 	for y in range(chunk.y * Config.CHUNK, mini((chunk.y + 1) * Config.CHUNK, Config.MAP_SIZE.y)):
 		for x in range(chunk.x * Config.CHUNK, mini((chunk.x + 1) * Config.CHUNK, Config.MAP_SIZE.x)):
@@ -390,6 +414,7 @@ func _draw_chunk(chunk: Vector2i, show_tiles: bool) -> void:
 			else:
 				_layer.erase_cell(Vector2i(x, y))
 
+## Draws one tile with its shading.
 func _redraw_cell(pos: Vector2i) -> void:
 	var id := _map.get_terrain(pos)
 	var row: int
@@ -401,6 +426,7 @@ func _redraw_cell(pos: Vector2i) -> void:
 		row = TileArt.variant_at(pos)
 	_layer.set_cell(pos, 0, Vector2i(id, row))
 
+## Redraws a tile that changed.
 func on_cell_changed(pos: Vector2i) -> void:
 	if _chunks.has(pos / Config.CHUNK):
 		_redraw_cell(pos)

@@ -1,24 +1,36 @@
 class_name PerfTest
 extends GameTest
-# Takes the camera through a fixed set of views, measures the frame rate in
-# each and saves a report to the logs folder. About a minute. Esc stops it.
+## Takes the camera through a fixed set of views, measures the frame rate in
+## each and saves a report to the logs folder. About a minute. Esc stops it.
 
-const SETTLE := 1.5    # seconds ignored at the start of each step
+const SETTLE := 1.5    ## seconds ignored at the start of each step
+## Seconds measured at each step.
 const MEASURE := 4.5
 
-var _steps: Array = []          # [name, zoom, what happens]
+var _steps: Array = []          ## [name, zoom, what happens]
+## The step being run.
 var _step := -1
+## Seconds spent on it.
 var _clock := 0.0
+## Time of the previous frame.
 var _last := 0
+## Frame times gathered.
 var _frames := PackedFloat32Array()
+## Result rows.
 var _rows := PackedStringArray()
+## How long each map mode took to switch to.
 var _switches := PackedStringArray()
+## Which way the camera is panning.
 var _direction := 1.0
+## How many map modes have been shown.
 var _modes_shown := 0
 
+## What the camera does during a step.
 enum { STILL, SCROLL, ZOOM, WORLD_MAP, MODES, TIME, TIME_ZONES }
+## Order the map modes are tried in.
 const MODE_ORDER := [1, 2, 3, 4, 6, 7, 5, 0]
 
+## Sets up the list of steps.
 func setup(game: TerrainGame) -> void:
 	_title = "Performance test"
 	super.setup(game)
@@ -36,6 +48,7 @@ func setup(game: TerrainGame) -> void:
 	]
 	_next()
 
+## Moves to the next step.
 func _next() -> void:
 	_step += 1
 	if _step >= _steps.size():
@@ -55,6 +68,7 @@ func _next() -> void:
 	var home := _game.family.home.pos if _game.family != null else _game.unit.pos
 	_game.focus_camera(home)
 
+## Moves the camera and times frames.
 func _process(delta: float) -> void:
 	if _step < 0 or _step >= _steps.size():
 		return
@@ -95,9 +109,11 @@ func _process(delta: float) -> void:
 		GameLog.write("TEST", row)
 		_next()
 
+## Start of the report's file name.
 func report_name() -> String:
 	return "performance_"
 
+## Writes the results.
 func write_report(file: FileAccess) -> void:
 	file.store_line("%-32s %6s %9s %9s %9s %9s" % ["View", "fps", "median ms", "slow 1%", "worst ms", "draws"])
 	for row in _rows:
@@ -109,8 +125,8 @@ func write_report(file: FileAccess) -> void:
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576,
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576])
 
-# Does sharing GDScript work between cores actually help on this PC? It decides
-# whether more of the loading is worth splitting up.
+## Does sharing GDScript work between cores actually help on this PC? It decides
+## whether more of the loading is worth splitting up.
 func _thread_check() -> String:
 	var noise := FastNoiseLite.new()
 	var work := func(first: int, end: int) -> float:
