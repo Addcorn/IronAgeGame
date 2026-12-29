@@ -467,6 +467,8 @@ func _apply_relay(i: int, asked: Dictionary, use: PackedFloat64Array) -> void:
 	var goods := Goods.traded()
 	for via: Settlement in asked:
 		var needed: float = via.population / 1000.0 * use[i] + via.industry_use.get(goods[i], 0.0)
+		if via.gone or not _missing.has(via):
+			continue  # swallowed by a city since the chain was traced
 		if _missing[via][i] >= 1.0:
 			continue  # short itself, and already asking
 		var target := floorf(needed * Config.RESERVE_WEEKS + asked[via])

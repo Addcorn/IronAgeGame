@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2100B - 29 December 2026
+- Fixed an error in trade when a village on a trade chain was swallowed by a city.
+
 ## 0.2100A - 29 December 2026 (**major**)
 - City walls: drawn as solid stone around a town, built with some room to grow. A town fills the inside first, then spreads beyond the wall.
 - Cities start with walls, coastal cities with a harbour. Governments can vote to build either.
