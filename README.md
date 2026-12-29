@@ -51,6 +51,12 @@ town. Command is automatic (an aim), guided (legs: where, when, what) or led in 
 house. Call allies, vassals and other cities to a muster point. Left-click your army to select it, then
 left-click to send it; right-click for orders. Orders to an army you are not with travel by rider.
 
+## The map screen
+
+- **Event log** (bottom right): point at it to open it; the buttons switch kinds of news on and off.
+- **Armies** (right): click one to go to it, Ctrl+click for a quick view.
+- **Info** (top left): point at it for the world's details, click to pin it.
+
 ## Logs and performance
 
 A second window, the log console, opens beside the game and shows the log as it is written: loading times, what each new world contains, your actions, a monthly summary, frame rate, memory and any errors or warnings. Tick boxes filter it, **F3** hides it and the choice is remembered.

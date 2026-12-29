@@ -100,8 +100,9 @@ func fill() -> void:
 	if list.is_empty():
 		_lines.add_child(_line("Nothing to show."))
 	for entry: Dictionary in list.slice(0, MOST):
-		var day := float(entry.day)
-		var line := _line("Y%d w%d  %s" % [int(day / 7.0) / 52 + 1, int(day / 7.0) % 52 + 1, entry.text])
+		var week := int(float(entry.day) / 7.0)  # dated as the clock shows it
+		var line := _line("Y%d %s %d: %s" % [week / 52 + 1, GameClock.SEASONS[week % 52 / 13],
+			week % 52 % 13 + 1, entry.text])
 		var place := int(entry.place)
 		if place >= 0:  # click for the page, Ctrl+click for a quick view
 			var s: Settlement = _game.settlements[place]
