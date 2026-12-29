@@ -42,7 +42,6 @@ static func survey(world: WorldGenerator, tiles: PackedByteArray) -> PackedByteA
 	var elevation := world.elevation
 	var temperature := world.temperature
 	var moisture := world.moisture
-	var water := world.water
 	var parts := Parallel.rows(size.y, func(first: int, end: int) -> PackedByteArray:
 		var out := PackedByteArray()
 		out.resize((end - first) * w)

@@ -133,12 +133,12 @@ func _finish_case() -> void:
 	_game._recalculate_zones_now()
 	var zones_ms := (Time.get_ticks_usec() - started) / 1000.0
 	var f := MapReport.figures(_game)
-	var name: String = MapTypes.LIST[case[0]].name if case[0] is int else (case[0] as String).get_file().get_basename()
-	var stem := "%s_%d_%d" % [name.to_lower().replace(" ", "_"), case[1], case[2]]
+	var entry_name: String = MapTypes.LIST[case[0]].name if case[0] is int else (case[0] as String).get_file().get_basename()
+	var stem := "%s_%d_%d" % [entry_name.to_lower().replace(" ", "_"), case[1], case[2]]
 	_save_pictures(stem)
 	var fps_close: Dictionary = _fps.close
 	var fps_far: Dictionary = _fps.far
-	_write("\t".join(PackedStringArray([stem, name, str(case[1]), str(case[2]), Config.style_name(),
+	_write("\t".join(PackedStringArray([stem, entry_name, str(case[1]), str(case[2]), Config.style_name(),
 		"%.1f" % _game.load_seconds,
 		str(roundi(fps_close.fps)), "%.1f" % fps_close.worst, str(roundi(fps_far.fps)), "%.1f" % fps_far.worst,
 		"%.1f" % worst_week, "%.0f" % zones_ms,

@@ -468,16 +468,16 @@ func _holdings() -> void:
 	var held := []
 	for office: String in Offices.open_in(city):
 		var holder: int = house.offices.get(office, -1)
-		var name := Offices.title(office, city, false)
+		var entry_name := Offices.title(office, city, false)
 		if house.posts.has(office):
 			var person := house.member(house.posts[office].person)
 			if person != null:
 				held.append(["%s: %s" % [Offices.title(office, city, person.female), person.name],
 					[person, _game.family]])
 		elif holder >= 0:
-			held.append(["%s: %s" % [name, _game.families[holder].title()], _game.families[holder]])
+			held.append(["%s: %s" % [entry_name, _game.families[holder].title()], _game.families[holder]])
 		else:
-			held.append(name + ": not yours")
+			held.append(entry_name + ": not yours")
 	_section("Offices of " + city.title, held)
 	_stand_form(house, city)
 	var standing := ["Your favour in the city: %d of 100" % roundi(house.favour), "", "Standing of the houses:"]

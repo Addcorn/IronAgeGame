@@ -53,8 +53,8 @@ func setup(game: TerrainGame) -> void:
 	_search.text_changed.connect(func(_t: String) -> void: refresh())
 	_labelled(filters, "Search", _search)
 	_source.add_item("Anywhere")
-	for name: String in Matches.SOURCES.values():
-		_source.add_item(name)
+	for entry_name: String in Matches.SOURCES.values():
+		_source.add_item(entry_name)
 	_labelled(filters, "From", _source)
 	_trait.add_item("Any trait")
 	for tag: String in Traits.ALL:

@@ -33,9 +33,6 @@ func accept(city: Settlement, reply: Dictionary, asked: Dictionary, source: Stri
 	_mark_done(city.title)
 	return checked.dropped
 
-func objectives_for(city: Settlement) -> Array:
-	return advice.get(city.title, {}).get("objectives", [])
-
 # Once a week: forget stale advice and note what has come about.
 func review(week: int) -> void:
 	for name: String in advice.keys():

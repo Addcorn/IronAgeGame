@@ -66,13 +66,13 @@ func _ready() -> void:
 
 	var bar := HBoxContainer.new()
 	column.add_child(bar)
-	for name: String in FILTERS:
+	for entry_name: String in FILTERS:
 		var box := CheckBox.new()
-		box.text = name
+		box.text = entry_name
 		box.button_pressed = true
-		_shown[name] = true
+		_shown[entry_name] = true
 		box.toggled.connect(func(on: bool) -> void:
-			_shown[name] = on
+			_shown[entry_name] = on
 			_redraw())
 		bar.add_child(box)
 	var folder := Button.new()
@@ -129,9 +129,9 @@ func _kind(line: String) -> String:
 
 func _wanted(line: String) -> bool:
 	var kind := _kind(line)
-	for name: String in FILTERS:
-		if kind in FILTERS[name]:
-			return _shown[name]
+	for entry_name: String in FILTERS:
+		if kind in FILTERS[entry_name]:
+			return _shown[entry_name]
 	return true
 
 func _append(line: String) -> void:

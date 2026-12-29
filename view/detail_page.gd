@@ -336,11 +336,11 @@ func _soldiers(city: Settlement) -> void:
 		serving.append("Fighting strength: that of %s men" % Settlement.commas(roundi(m.strength)))
 	_section("Who serves", serving + [
 		"Overall readiness: %d%%" % roundi(m.overall * 100.0)])
-	_section("Equipment (in reach / needed)", Military.MATERIALS.map(func(material: String) -> String:
-		if m.need[material] <= 0.0:
-			return "%s: none needed" % material
-		return "%s: %s / %s" % [material, Settlement.commas(roundi(minf(m.have[material], m.need[material]))),
-			Settlement.commas(roundi(m.need[material]))]))
+	_section("Equipment (in reach / needed)", Military.MATERIALS.map(func(stuff: String) -> String:
+		if m.need[stuff] <= 0.0:
+			return "%s: none needed" % stuff
+		return "%s: %s / %s" % [stuff, Settlement.commas(roundi(minf(m.have[stuff], m.need[stuff]))),
+			Settlement.commas(roundi(m.need[stuff]))]))
 
 # Each resource: what is held, used, roomed and offered, then last week's deals.
 func _stores(city: Settlement) -> void:
@@ -352,8 +352,8 @@ func _stores(city: Settlement) -> void:
 	table.add_theme_constant_override("v_separation", 3)
 	for heading in ["Resource", "In store", "Used a week", "Can store", "Spare, for sale", "Gathered a week", "To pass on"]:
 		_cell(table, heading, UiTheme.GOLD)
-	for name: String in Goods.names():
-		var info := Goods.info(name)
+	for entry_name: String in Goods.names():
+		var info := Goods.info(entry_name)
 		var row: Array
 		if info.has("kept_as"):
 			if info.kept_as == "food":  # tonnes, handled by the farming system
@@ -363,11 +363,11 @@ func _stores(city: Settlement) -> void:
 			else:
 				row = [city.get(info.kept_as), 0.0, -1.0, 0.0, 0.0, 0.0]
 		elif info.get("money", false):
-			row = [city.goods.get(name, 0.0), 0.0, -1.0, 0.0, 0.0, 0.0]
+			row = [city.goods.get(entry_name, 0.0), 0.0, -1.0, 0.0, 0.0, 0.0]
 		else:
-			row = [city.goods.get(name, 0.0), Market.need(city, name), Market.capacity(city, name),
-				Market.surplus(city, name), Market.output(city, name), city.relay.get(name, 0.0)]
-		var label := link(name + (" (t)" if name == "Food" else ""), {"good": name}, open, _game.hud.quick_view)
+			row = [city.goods.get(entry_name, 0.0), Market.need(city, entry_name), Market.capacity(city, entry_name),
+				Market.surplus(city, entry_name), Market.output(city, entry_name), city.relay.get(entry_name, 0.0)]
+		var label := link(entry_name + (" (t)" if entry_name == "Food" else ""), {"good": entry_name}, open, _game.hud.quick_view)
 		table.add_child(label)
 		for i in row.size():
 			var value: float = row[i]
@@ -403,13 +403,13 @@ func _industry(city: Settlement) -> void:
 		return
 	var staff := Market.staffing(city)
 	var employed := {"craftsmen": 0, "labourers": 0}
-	for name: String in city.buildings:
-		var industry := Goods.industry(name)
-		var workers := roundi(city.buildings[name] * industry.workers * staff[industry.labour])
+	for entry_name: String in city.buildings:
+		var industry := Goods.industry(entry_name)
+		var workers := roundi(city.buildings[entry_name] * industry.workers * staff[industry.labour])
 		employed[industry.labour] += workers
-		var made: Array = city.industry_report.get(name, [0.0, 0.0])
-		_section("%s x %d" % [name, city.buildings[name]], [
-			["About this building", {"industry": name, "city": city}],
+		var made: Array = city.industry_report.get(entry_name, [0.0, 0.0])
+		_section("%s x %d" % [entry_name, city.buildings[entry_name]], [
+			["About this building", {"industry": entry_name, "city": city}],
 			"Workers: %s %s" % [Settlement.commas(workers), industry.labour],
 			["Makes: " + industry.makes, {"good": industry.makes}],
 			"Made last week: %s" % _amount(made[0]),
@@ -427,9 +427,9 @@ func _industry(city: Settlement) -> void:
 static func _amount(value: float) -> String:
 	return Settlement.commas(int(value)) if value >= 10.0 or value == floorf(value) else "%.1f" % value
 
-func _workshop(name: String, city: Settlement) -> void:
-	var industry := Goods.industry(name)
-	_title.text = name
+func _workshop(entry_name: String, city: Settlement) -> void:
+	var industry := Goods.industry(entry_name)
+	_title.text = entry_name
 	_locate.visible = city != null
 	var about := [industry.description, "",
 		["Makes: " + industry.makes, {"good": industry.makes}],
@@ -442,11 +442,11 @@ func _workshop(name: String, city: Settlement) -> void:
 		"Up to: %s" % Config.SETTLEMENT_TYPES[int(industry.max_type)][0].to_lower(),
 		{"coast": "Needs a harbour", "fields": "Needs good land or wild vines"}.get(industry.get("needs", ""), "")])
 	if city != null:
-		_section("In " + city.title, [[city.title, city], "%d standing" % city.buildings.get(name, 0)])
+		_section("In " + city.title, [[city.title, city], "%d standing" % city.buildings.get(entry_name, 0)])
 
-func _good(name: String) -> void:
-	var info := Goods.info(name)
-	_title.text = name
+func _good(entry_name: String) -> void:
+	var info := Goods.info(entry_name)
+	_title.text = entry_name
 	_locate.visible = false
 	_section("About", _wrapped(info.description, 44) + ["",
 		"Worth %s drachma a unit" % str(info.value),
@@ -454,7 +454,7 @@ func _good(name: String) -> void:
 		"%s kg to the cubic metre" % str(info.kg_per_m3)])
 	var from := []
 	for industry: Dictionary in Goods.industries():
-		if industry.makes == name:
+		if industry.makes == entry_name:
 			from.append(["Made by: " + industry.name, {"industry": industry.name}])
 	for source: String in info.get("sources", []):
 		from.append("Gathered from: " + source.replace("_", " "))
@@ -463,13 +463,13 @@ func _good(name: String) -> void:
 	_section("Where it comes from", from)
 	var into := []
 	for industry: Dictionary in Goods.industries():
-		if industry.uses.has(name):
+		if industry.uses.has(entry_name):
 			into.append(["%s, into %s" % [industry.name, industry.makes.to_lower()], {"industry": industry.name}])
 	_section("Used to make", into)
-	var holders := _game.settlements.filter(func(s: Settlement) -> bool: return s.goods.get(name, 0.0) >= 1.0)
-	holders.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.goods[name] > b.goods[name])
+	var holders := _game.settlements.filter(func(s: Settlement) -> bool: return s.goods.get(entry_name, 0.0) >= 1.0)
+	holders.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.goods[entry_name] > b.goods[entry_name])
 	_section("Largest stores", holders.slice(0, 8).map(func(s: Settlement) -> Array:
-		return ["%s: %s" % [s.title, Settlement.commas(int(s.goods[name]))], s]))
+		return ["%s: %s" % [s.title, Settlement.commas(int(s.goods[entry_name]))], s]))
 
 # ---------- Religion ----------
 
@@ -785,16 +785,16 @@ func _politics(city: Settlement) -> void:
 		rows.append_array(["", "Stand for office from the", "Holdings screen."])
 		_section("Offices and the notable houses", rows)
 
-func _trait(name: String) -> void:
-	_title.text = name
+func _trait(entry_name: String) -> void:
+	_title.text = entry_name
 	_locate.visible = false
-	_section("Trait", _wrapped(Traits.meaning(name), 44) + ["", "Opposite: " + Traits.ALL[name][0],
+	_section("Trait", _wrapped(Traits.meaning(entry_name), 44) + ["", "Opposite: " + Traits.ALL[entry_name][0],
 		"Traits affect gifts, elections", "and envy; more is to come."])
 	if _game.household != null:
 		var bearers := []
 		for house: Family in _game.families:
 			for person in house.members():
-				if person.has_trait(name):
+				if person.has_trait(entry_name):
 					bearers.append(["%s of the %s" % [person.name, house.name], [person, house]])
 		_section("In your city's houses", bearers)
 

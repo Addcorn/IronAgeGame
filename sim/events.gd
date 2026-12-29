@@ -64,9 +64,9 @@ static func hold(house: Household, game: TerrainGame, kind: String, guest: int) 
 	return "%s ate, drank and remembered who paid (favour +%d)." % [city.title, roundi(favour)]
 
 # A week's happenings that need no orders from you.
-static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> void:
+static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
 	var house := game.household
-	var of_year := week % 52
+	var of_year := week_number % 52
 	for s: Settlement in game.settlements:
 		if s.gone or s.type == 0 or festival_week(s.religion) != of_year:
 			continue

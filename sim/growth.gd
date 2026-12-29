@@ -58,8 +58,8 @@ static func _busy(game: TerrainGame) -> Dictionary:
 	if game.war != null:
 		for army: Dictionary in game.war.armies:
 			_numbers(army, numbers)
-		for call: Dictionary in game.war.calls:
-			_numbers(call, numbers)
+		for summons: Dictionary in game.war.calls:
+			_numbers(summons, numbers)
 	if game.household != null:
 		for order: Dictionary in game.household.orders:
 			_numbers(order, numbers)

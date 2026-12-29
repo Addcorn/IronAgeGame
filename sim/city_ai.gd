@@ -46,12 +46,12 @@ static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
 
 # The neighbour it would be surest of beating, or -1.
-static func _prey(game: TerrainGame, s: Settlement, week: int) -> int:
+static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
 	var strength := game.war.available(s) * 0.5 * game.war.edge_of(s)
 	var best := -1
 	var odds := SURE_ENOUGH
 	for o: Settlement in _neighbours(game, s):
-		if game.family != null and o == game.family.home and week - Config.START_WEEK < HOME_GRACE:
+		if game.family != null and o == game.family.home and week_number - Config.START_WEEK < HOME_GRACE:
 			continue
 		var chance := War.odds(strength, game.war.garrison(o))
 		if chance > odds:
@@ -59,15 +59,15 @@ static func _prey(game: TerrainGame, s: Settlement, week: int) -> int:
 			best = game.settlements.find(o)
 	return best
 
-static func _choose(game: TerrainGame, s: Settlement, week: int, rng: RandomNumberGenerator) -> Dictionary:
-	var aim := {"kind": "people", "target": -1, "since": week, "tries": 0}
-	var war_allowed := week - Config.START_WEEK >= PEACE_WEEKS
+static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: RandomNumberGenerator) -> Dictionary:
+	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
+	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS
 	var grudge := int(s.government.get("grudge", -1))
 	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) and rng.randf() < 0.3 * boldness(s):
 		aim.kind = "avenge"
 		aim.target = grudge
 	elif war_allowed and s.type >= 4 and rng.randf() < 0.15 * boldness(s):
-		var target := _prey(game, s, week)
+		var target := _prey(game, s, week_number)
 		if target >= 0:
 			aim.kind = "raid" if s.food < s.food_need() * 12.0 or rng.randf() < 0.4 else "conquer"
 			aim.target = target
@@ -80,7 +80,7 @@ static func _choose(game: TerrainGame, s: Settlement, week: int, rng: RandomNumb
 	return aim
 
 # Works a step towards the aim. True once it is done or hopeless.
-static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week: int) -> bool:
+static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_number: int) -> bool:
 	var coin: float = s.goods.get(Goods.MONEY, 0.0)
 	var fund: float = s.government.get("fund", 0.0)
 	match aim.kind:
@@ -98,7 +98,7 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week: int
 				return true
 			return false
 		"people":
-			return s.satisfaction() > 55.0 or week - int(aim.since) > 12
+			return s.satisfaction() > 55.0 or week_number - int(aim.since) > 12
 	var target: Settlement = game.settlements[int(aim.target)]
 	var index := game.settlements.find(s)
 	var busy := 0

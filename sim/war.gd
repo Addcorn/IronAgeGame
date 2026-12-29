@@ -106,9 +106,6 @@ func route(a: Vector2, b: Vector2) -> Dictionary:
 	var days := (km - sea_km) / KM_PER_DAY + sea_km / Config.BOAT_KM_PER_DAY + extra
 	return {"days": maxf(days, 0.05), "path": found.map(func(p: Vector2) -> Array: return [p.x, p.y])}
 
-func days_to(from: Settlement, to: Settlement) -> float:
-	return route(Vector2(from.pos), Vector2(to.pos)).get("days", -1.0)
-
 # Whether no road or sea lane leads from one place to the other.
 func march_problem(from: Settlement, to: Settlement) -> bool:
 	return route(Vector2(from.pos), Vector2(to.pos)).is_empty()
@@ -585,35 +582,35 @@ func summon(host: Dictionary, entries: Array, day: float) -> void:
 
 func expected(host: Dictionary) -> int:
 	var count := 0
-	for call: Dictionary in calls:
-		if int(call.join) == int(host.id):
+	for summons: Dictionary in calls:
+		if int(summons.join) == int(host.id):
 			count += 1
 	for army: Dictionary in armies:
 		if army.get("objective", {}).get("kind", "") == "join" and int(army.objective.army) == int(host.id):
 			count += 1
 	return count
 
-func _answer(call: Dictionary, day: float) -> void:
-	var host := find(int(call.join))
+func _answer(summons: Dictionary, day: float) -> void:
+	var host := find(int(summons.join))
 	if host.is_empty() or host.phase == "return":
 		return
-	var from := town(call.town)
-	if _rng.randf() >= call.chance and not Cheats.yes_man:
-		_say(host, "%s will send no men." % call.name)
+	var from := town(summons.town)
+	if _rng.randf() >= summons.chance and not Cheats.yes_man:
+		_say(host, "%s will send no men." % summons.name)
 		return
-	var men := int(call.men)
+	var men := int(summons.men)
 	var lord := "ally"  # a house's own followers leave no city short
-	if int(call.house) < 0:
+	if int(summons.house) < 0:
 		lord = CITY
 		men = mini(men, available(from))
 		if men < 10:
-			_say(host, "%s has no men to send." % call.name)
+			_say(host, "%s has no men to send." % summons.name)
 			return
 		_game.manager.set_population(from, from.population - men)
 	var army := _new(from, lord, men, edge_of(from), day)
 	army.mine = true
 	army.command = "auto"
-	_say(host, "%s answers the call with %d men." % [call.name, men])
+	_say(host, "%s answers the call with %d men." % [summons.name, men])
 	_set_objective(army, {"kind": "join", "army": int(host.id)}, day)
 	_feed(army, from, men, army.march_days)
 
@@ -734,10 +731,10 @@ func _wait(army: Dictionary, day: float) -> void:
 			_set_objective(army, next.objective, day)
 
 func advance(day: float) -> void:
-	for call: Dictionary in calls.duplicate():
-		if day >= call.arrives:
-			calls.erase(call)
-			_answer(call, day)
+	for summons: Dictionary in calls.duplicate():
+		if day >= summons.arrives:
+			calls.erase(summons)
+			_answer(summons, day)
 	for army: Dictionary in armies.duplicate():
 		if army not in armies:
 			continue

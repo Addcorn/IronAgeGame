@@ -76,15 +76,6 @@ const MINIMAP_SIZE := 220.0     # screen pixels
 # Farmland per person, in hectares (iron age farming needs a lot of land).
 const FARM_HECTARES_PER_PERSON := 0.4
 
-# What one resident gets through in a week (average over all ages).
-const WEEKLY_NEEDS := {
-	"Grain": [4.0, "kg"],
-	"Pulses": [0.3, "kg"],
-	"Olive oil": [0.25, "L"],
-	"Wine": [1.5, "L"],
-	"Meat and cheese": [0.25, "kg"],
-}
-
 # At the start, no more than this share of a settlement's free people may be
 # of a different culture from the rest.
 const MAX_MINORITY_SHARE := 0.1

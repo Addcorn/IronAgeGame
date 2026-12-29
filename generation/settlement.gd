@@ -109,15 +109,15 @@ func weekly_needs() -> Dictionary:
 func recount() -> void:
 	population = 0
 	var kg := 0.0
-	var growth := 0.0
+	var rate := 0.0
 	var human := Races.named("Human").growth_per_1000()
 	for p in pops:
 		population += p.number
 		var folk := Races.named(p.race)
 		kg += p.number * folk.food_kg()
-		growth += p.number * folk.growth_per_1000()
+		rate += p.number * folk.growth_per_1000()
 	_food_kg = kg
-	_growth = growth / (population * maxf(human, 1.0)) if population > 0 else 1.0
+	_growth = rate / (population * maxf(human, 1.0)) if population > 0 else 1.0
 
 # How much these people farm, next to the same number of humans.
 func work_factor() -> float:

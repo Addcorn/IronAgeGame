@@ -60,9 +60,6 @@ func _init(title := "", picture: Variant = null) -> void:
 	column.add_child(_scroll)
 	column.add_child(_choices)
 
-func set_title(title: String) -> void:
-	_title.text = title
-
 func set_picture(picture: Variant) -> void:
 	for child in _picture.get_children():
 		child.queue_free()

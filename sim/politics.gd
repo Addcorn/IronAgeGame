@@ -153,7 +153,7 @@ static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household) 
 			s.government.regard = clampf(float(s.government.regard) + (6.0 if for_it else -8.0), -100.0, 100.0)
 		house.note(text, m.by == "house" or float(m.get("backing", 0.0)) != 0.0, "politics")
 
-static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> void:
+static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
 	var house := game.household
 	for n in game.settlements.size():
 		var s: Settlement = game.settlements[n]
@@ -161,11 +161,11 @@ static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> vo
 			continue
 		var m := motion(s)
 		if not m.is_empty():
-			if week >= int(m.due):
+			if week_number >= int(m.due):
 				decide(s, rng, house)
-		elif (week + n) % EVERY == 0:
+		elif (week_number + n) % EVERY == 0:
 			var kind := choose(s, rng)
-			s.government["motion"] = {"kind": kind, "due": week + DELIBERATE, "by": "rulers", "backing": 0.0}
+			s.government["motion"] = {"kind": kind, "due": week_number + DELIBERATE, "by": "rulers", "backing": 0.0}
 			if house != null and s == house.home():
 				house.note("Before %s: a motion to %s." % [("the " + body(s)) if not s.government.senate.is_empty() else body(s),
 					MOTIONS[kind].name.to_lower()])

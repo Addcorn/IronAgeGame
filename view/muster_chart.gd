@@ -60,10 +60,10 @@ func _draw() -> void:
 			draw_rect(Rect2(NAME_WIDTH, y + 5, maxf(wide, 2.0), 20), BAR_COLOUR)
 		_write(Vector2(NAME_WIDTH + wide + 8, y + 20), Settlement.commas(number))
 		if number > 0:
-			var ready: float = m.readiness[troop]
+			var loaded: float = m.readiness[troop]
 			draw_rect(Rect2(READY_X, y + 9, 90, 12), Color(1, 1, 1, 0.14))
-			draw_rect(Rect2(READY_X, y + 9, 90 * ready, 12), UiTheme.GOLD)
-			_write(Vector2(READY_X + 98, y + 20), "%d%%" % roundi(ready * 100.0))
+			draw_rect(Rect2(READY_X, y + 9, 90 * loaded, 12), UiTheme.GOLD)
+			_write(Vector2(READY_X + 98, y + 20), "%d%%" % roundi(loaded * 100.0))
 		else:
 			_write(Vector2(READY_X, y + 20), "none", UiTheme.FADED)
 		_hits.append([Rect2(0, y, WIDTH, ROW), _share(troop, number, m.fighting, "of those who fight")])

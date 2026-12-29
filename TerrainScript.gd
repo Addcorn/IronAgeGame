@@ -440,10 +440,10 @@ func _update_zones() -> void:
 			return
 		_zone_thread.wait_to_finish()
 		_zone_thread = null
-		var ready := Time.get_ticks_usec()
+		var loaded := Time.get_ticks_usec()
 		_use_zones(_next_zones)
 		GameLog.write("TIME", "Zones reworked: %.2f s in the background, then %.0f ms to show them" % [
-			(ready - _zone_start) / 1000000.0, (Time.get_ticks_usec() - ready) / 1000.0])
+			(loaded - _zone_start) / 1000000.0, (Time.get_ticks_usec() - loaded) / 1000.0])
 	elif _zones_dirty:
 		_zones_dirty = false
 		_zone_thread = Thread.new()

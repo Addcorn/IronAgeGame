@@ -167,9 +167,6 @@ static func _per_m3(info: Dictionary) -> float:
 static func surplus(s: Settlement, name: String) -> float:
 	return floorf(maxf(s.goods.get(name, 0.0) - need(s, name) * Config.RESERVE_WEEKS, 0.0))
 
-static func shortage(s: Settlement, name: String) -> float:
-	return floorf(maxf(need(s, name) * Config.SHORT_WEEKS - s.goods.get(name, 0.0), 0.0))
-
 # Units a week gathered locally.
 static func output(s: Settlement, name: String) -> float:
 	var info := Goods.info(name)
@@ -429,12 +426,12 @@ func _pass_on(links: Dictionary, use: PackedFloat64Array, week: int) -> void:
 				steps[s] = 0
 		if short.is_empty() or frontier.is_empty():
 			continue
-		for step in range(1, Config.RELAY_LINKS + 1):
+		for hop in range(1, Config.RELAY_LINKS + 1):
 			var further: Array[Settlement] = []
 			for s in frontier:
 				for other: Settlement in links[s]:
 					if not steps.has(other):
-						steps[other] = step
+						steps[other] = hop
 						nearer[other] = s
 						further.append(other)
 			frontier = further

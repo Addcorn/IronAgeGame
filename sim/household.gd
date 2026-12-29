@@ -214,9 +214,9 @@ func chance(office: String, person: Person) -> float:
 func why_not(office: String, person: Person) -> String:
 	if posts.has(office):
 		return "Your house already holds it."
-	for campaign: Dictionary in campaigns:
-		if campaign.office == office:
-			return "%s is already standing for it." % campaign.person
+	for bid: Dictionary in campaigns:
+		if bid.office == office:
+			return "%s is already standing for it." % bid.person
 	var bar := Offices.bar(office, home(), person, _game.clock.week, favour)
 	if bar == "" and treasury < Offices.cost(office, home()):
 		return "Your house cannot afford it."
@@ -231,12 +231,12 @@ func stand(office: String, person: Person) -> bool:
 	note("%s is standing for %s." % [person.name, what], false, "politics")
 	return true
 
-func _decide(campaign: Dictionary) -> void:
-	var office: String = campaign.office
-	var person := member(campaign.person)
+func _decide(bid: Dictionary) -> void:
+	var office: String = bid.office
+	var person := member(bid.person)
 	var city := home()
 	if person == null:
-		note("%s's candidacy lapses." % campaign.person, true, "politics")
+		note("%s's candidacy lapses." % bid.person, true, "politics")
 		return
 	var what := Offices.title(office, city, person.female).to_lower()
 	if _rng.randf() < chance(office, person):
@@ -519,10 +519,10 @@ func describe(kind: String, order: Dictionary) -> String:
 
 # Moves every order on as far as the day allows.
 func advance(day: float) -> void:
-	for campaign: Dictionary in campaigns.duplicate():
-		if day >= campaign.day:
-			campaigns.erase(campaign)
-			_decide(campaign)
+	for bid: Dictionary in campaigns.duplicate():
+		if day >= bid.day:
+			campaigns.erase(bid)
+			_decide(bid)
 	for order: Dictionary in orders.duplicate():
 		while order in orders and day >= order.until:
 			match int(order.phase):
@@ -566,8 +566,8 @@ func _arrive(order: Dictionary) -> void:
 # Whether the other side says yes depends on what they think of you.
 func _answer(order: Dictionary, to: Settlement) -> void:
 	var regard: float = _game.families[order.house].opinion if order.house >= 0 else to.government.regard
-	var chance := clampf(0.35 + regard / 100.0 + favour / 200.0, 0.05, 0.95)
-	order.accepted = _rng.randf() < chance or Cheats.yes_man
+	var odds := clampf(0.35 + regard / 100.0 + favour / 200.0, 0.05, 0.95)
+	order.accepted = _rng.randf() < odds or Cheats.yes_man
 	order.result = "They agree to the match." if order.accepted else "They refuse the match."
 
 func _finish(order: Dictionary) -> void:

@@ -20,7 +20,6 @@ func _init() -> void:
 		game._generate(case[0], case[1])
 		var list := game.settlements
 		var money0 := total(list, Goods.MONEY)
-		var silver0 := total(list, "Silver")
 		var ms := []
 		var deals := 0
 		var swaps := 0
@@ -50,7 +49,6 @@ func _init() -> void:
 		var built := {}
 		var relayed := 0
 		var demands := 0
-		var vineyards_ok := true
 		for s in list:
 			for b in s.buildings: built[b] = built.get(b, 0) + s.buildings[b]
 			for b in s.industry_report: made[b] = made.get(b, 0.0) + s.industry_report[b][0]

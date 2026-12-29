@@ -15,7 +15,6 @@ const SHARES := [["None", 0.0], ["A quarter", 0.25], ["Half", 0.5], ["All", 1.0]
 
 # preset may hold aim and target (a town), from "attack" or "defend" on a menu.
 static func raise(game: TerrainGame, preset := {}) -> EventWindow:
-	var war := game.war
 	var home := game.household.home()
 	var aimed: Settlement = preset.get("target")
 	var state := {"command": "auto", "leader": 0, "city": 2 if game.household.commands_city() else 0,
@@ -175,12 +174,12 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 			plan.allies.reduce(func(sum: int, e: Dictionary) -> int: return sum + int(e.men), 0))
 	w.text(summary + "." + ("" if why == "" else "\n" + why))
 	w.choice("Raise the army", func() -> void:
-		var army := war.raise(plan, game.clock.day())
-		if army.is_empty():
+		var force := war.raise(plan, game.clock.day())
+		if force.is_empty():
 			return
-		game.hud.show_armies(army)
-		if army.command == "semi":
-			leg(game, army), why)
+		game.hud.show_armies(force)
+		if force.command == "semi":
+			leg(game, force), why)
 	w.choice("Cancel", Callable())
 
 # A button that stays lit while chosen.
@@ -198,18 +197,18 @@ static func _summons_box(entry: Dictionary) -> Button:
 
 # ---------- A standing army ----------
 
-static func doing(game: TerrainGame, army: Dictionary) -> String:
+static func doing(game: TerrainGame, force: Dictionary) -> String:
 	var war := game.war
-	match army.phase:
-		"return": return "Returning home to %s." % war.town(army.home).title
-		"siege": return "Besieging %s." % war.town(army.target).title
+	match force.phase:
+		"return": return "Returning home to %s." % war.town(force.home).title
+		"siege": return "Besieging %s." % war.town(force.target).title
 		"march":
-			return "Marching to %s: %d days to go." % [war.describe(army.objective).trim_prefix("march to "),
-				maxi(ceili(army.until - game.clock.day()), 0)] if army.objective.kind == "move" \
-				else "On the way to %s: %d days to go." % [war.describe(army.objective), maxi(ceili(army.until - game.clock.day()), 0)]
-	if army.has("then"):
-		return "Gathering; %d contingents still to come. Then: %s." % [war.expected(army), war.describe(army.then)]
-	if army.objective.kind == "defend":
+			return "Marching to %s: %d days to go." % [war.describe(force.objective).trim_prefix("march to "),
+				maxi(ceili(force.until - game.clock.day()), 0)] if force.objective.kind == "move" \
+				else "On the way to %s: %d days to go." % [war.describe(force.objective), maxi(ceili(force.until - game.clock.day()), 0)]
+	if force.has("then"):
+		return "Gathering; %d contingents still to come. Then: %s." % [war.expected(force), war.describe(force.then)]
+	if force.objective.kind == "defend":
 		return "Standing guard."
 	return "Waiting for orders."
 
@@ -244,22 +243,22 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	return game.hud.popup(w)
 
 # Sends an order and says how long it will take to get there.
-static func send(game: TerrainGame, army: Dictionary, objective: Dictionary, leg_of_many := false, wait := 0.0) -> void:
-	if army.is_empty():
+static func send(game: TerrainGame, force: Dictionary, objective: Dictionary, leg_of_many := false, wait := 0.0) -> void:
+	if force.is_empty():
 		return
-	var delay := game.war.order(army, objective, game.clock.day(), leg_of_many, wait)
+	var delay := game.war.order(force, objective, game.clock.day(), leg_of_many, wait)
 	game.toolbar.say("Order given." if delay <= 0.0 else "A rider takes the order: %d days." % ceili(delay))
 	game.hud.redraw()
 
 # One leg for a guided army.
-static func leg(game: TerrainGame, army: Dictionary) -> EventWindow:
-	if army.is_empty():
+static func leg(game: TerrainGame, force: Dictionary) -> EventWindow:
+	if force.is_empty():
 		return null
 	var w := EventWindow.new("Add a leg", "war")
-	w.key = str(army.id)
-	var home := game.war.town(army.home)
+	w.key = str(force.id)
+	var home := game.war.town(force.home)
 	var state := {"at": null, "town": null, "wait": 0, "then": "move"}
-	_fill_leg(game, w, int(army.id), state, home)
+	_fill_leg(game, w, int(force.id), state, home)
 	return game.hud.popup(w)
 
 static func _fill_leg(game: TerrainGame, w: EventWindow, id: int, state: Dictionary, home: Settlement) -> void:
@@ -335,9 +334,9 @@ static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
 				tick.button_pressed = true)
 		var id := int(host.id)
 		w.choice("Send the riders", func() -> void:
-			var army := war.find(id)
-			if not army.is_empty():
-				war.summon(army, callable.filter(func(e: Dictionary) -> bool: return wanted.get(e.name, false)),
+			var force := war.find(id)
+			if not force.is_empty():
+				war.summon(force, callable.filter(func(e: Dictionary) -> bool: return wanted.get(e.name, false)),
 					game.clock.day())
 				game.toolbar.say("Riders are on their way."))
 	w.choice("Cancel", Callable())

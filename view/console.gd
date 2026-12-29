@@ -196,8 +196,8 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 				order.back = 0.0
 				order.days = 0.0
 			house.advance(day + 1.0)
-			for call: Dictionary in war.calls:
-				call.arrives = day
+			for summons: Dictionary in war.calls:
+				summons.arrives = day
 			war.advance(day)
 			for army: Dictionary in war.armies:
 				if war.is_mine(army) and army.phase in ["march", "return"]:

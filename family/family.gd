@@ -45,9 +45,9 @@ static func from_data(data: Dictionary, places: Array[Settlement]) -> Family:
 	family.standing = data.standing
 	family.home = places[int(data.home)]
 	family.head = Person.from_data(data.head)
-	var partner: Variant = data.get("partner", data.get("wife"))
-	if partner != null:
-		family.partner = Person.from_data(partner)
+	var spouse_of_head: Variant = data.get("partner", data.get("wife"))
+	if spouse_of_head != null:
+		family.partner = Person.from_data(spouse_of_head)
 	for child in data.children:
 		family.children.append(Person.from_data(child))
 	for elder in data.get("elders", []):

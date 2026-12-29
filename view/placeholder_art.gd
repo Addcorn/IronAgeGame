@@ -23,12 +23,12 @@ static func thumb(person: Person, p_age: int, p_role := "") -> PlaceholderArt:
 	return art
 
 # The line for a list: a link, with a little picture if it leads to a person.
-static func beside(link: Control, subject: Variant, game: TerrainGame) -> Control:
-	if not (subject is Array and subject[0] is Person):
+static func beside(link: Control, sitter: Variant, game: TerrainGame) -> Control:
+	if not (sitter is Array and sitter[0] is Person):
 		return link
 	var row := HBoxContainer.new()
-	var person: Person = subject[0]
-	row.add_child(thumb(person, person.age(game.clock.week), Looks.role_of(person, subject[1], game)))
+	var person: Person = sitter[0]
+	row.add_child(thumb(person, person.age(game.clock.week), Looks.role_of(person, sitter[1], game)))
 	row.add_child(link)
 	return row
 

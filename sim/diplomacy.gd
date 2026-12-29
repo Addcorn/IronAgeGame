@@ -33,7 +33,7 @@ func tick(week: int, zones: Influence) -> PackedStringArray:
 			for s: Settlement in members[centre]:
 				total += s.population
 			people[centre] = total
-		_update_loyalty(week, members, people, rng, news)
+		_update_loyalty(week, people, rng, news)
 		_seek_vassals(week, zones, people, rng, news)
 	return news
 
@@ -89,7 +89,7 @@ func _pay_tribute(week: int, members: Dictionary) -> void:
 		lord.food += sent * (1.0 - minf(km * per_km, 0.6))
 		lord.luxury_goods += crates
 
-func _update_loyalty(week: int, members: Dictionary, people: Dictionary,
+func _update_loyalty(week: int, people: Dictionary,
 		rng: RandomNumberGenerator, news: PackedStringArray) -> void:
 	for s in _list:
 		var lord := s.suzerain

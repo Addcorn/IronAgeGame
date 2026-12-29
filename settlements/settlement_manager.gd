@@ -4,8 +4,6 @@ extends RefCounted
 
 signal changed(settlement: Settlement)
 
-const STOCKS := ["food", "construction_materials", "luxury_goods"]
-
 var list: Array[Settlement]
 var _ground := {}  # coarse cell -> the settlement built there
 
@@ -82,35 +80,8 @@ func change_pop(s: Settlement, p: Pop, amount: int) -> void:
 		s.pops.erase(p)
 	_after_pop_change(s)
 
-func change_satisfaction(s: Settlement, p: Pop, amount: float) -> void:
-	p.satisfaction = clampf(p.satisfaction + amount, 0.0, 100.0)
-	changed.emit(s)
-
 func _after_pop_change(s: Settlement) -> void:
 	s.recount()
-	changed.emit(s)
-
-# stock is one of STOCKS. A negative amount uses it up; it stops at zero.
-func add_stock(s: Settlement, stock: String, amount: int) -> void:
-	assert(stock in STOCKS, "Unknown stock: " + stock)
-	s.set(stock, maxi(int(s.get(stock)) + amount, 0))  # whole units
-	changed.emit(s)
-
-func add_animals(s: Settlement, kind: String, amount: int) -> void:
-	assert(s.farm_animals.has(kind), "Unknown animal: " + kind)
-	s.farm_animals[kind] = maxi(s.farm_animals[kind] + amount, 0)
-	changed.emit(s)
-
-func set_religion(s: Settlement, cult: String) -> void:
-	assert(not Religion.path_of(cult).is_empty(), "Unknown cult: " + cult)
-	s.religion = cult
-	changed.emit(s)
-
-func set_status(s: Settlement, status: Settlement.Status, parent: Settlement = null,
-		holder: Settlement = null) -> void:
-	s.status = status
-	s.parent = parent
-	s.holder = holder
 	changed.emit(s)
 
 # ---------- A new world ----------
