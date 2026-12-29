@@ -40,6 +40,12 @@ static func _towns(game: TerrainGame, from: Settlement, keep: Settlement) -> Arr
 		near.append(keep)
 	return near
 
+## A count in brief: 850, 4.2k or 41k.
+static func _short(n: int) -> String:
+	if n < 1000:
+		return str(n)
+	return "%.1fk" % (n / 1000.0) if n < 10000 else "%dk" % roundi(n / 1000.0)
+
 ## A town's name and distance as a list entry.
 static func _town_line(s: Settlement, from: Settlement) -> Array:
 	return ["%s, %d km" % [s.title, roundi(Household._km(Vector2(s.pos), Vector2(from.pos)))], s]
@@ -142,7 +148,11 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 				var ours: bool = s == home or s.suzerain == home or s.overlord == home
 				return ours if state.aim == "defend" else not ours)
 			if not towns.is_empty():
-				var lines := towns.map(func(s: Settlement) -> Array: return _town_line(s, home))
+				var lines := towns.map(func(s: Settlement) -> Array:
+					var line := _town_line(s, home)
+					line[0] = "%s: %s people, %s defenders" % [line[0], _short(s.population),
+						_short(int(war.available(s) * War.DEFENDERS))]
+					return line)
 				var at := _index_of(lines, state.target)
 				state.target = lines[at][1]
 				w.option("Against" if state.aim != "defend" else "Place", lines, at, func(i: int) -> void:
@@ -210,7 +220,7 @@ static func _summons_box(entry: Dictionary) -> Button:
 	tick.text = "%s (%s): %d men, %d%%" % [entry.name, kind, entry.men, roundi(entry.chance * 100.0)]
 	tick.clip_text = true
 	tick.custom_minimum_size.x = EventWindow.WIDTH - 40.0
-	tick.tooltip_text = "%s\nThe rider takes %d days to reach them." % [tick.text, ceili(entry.days)]
+	tick.tooltip_text = "%s\nThe rider takes %s to reach them." % [tick.text, Words.days(ceili(entry.days))]
 	return tick
 
 # ---------- Forts ----------
@@ -223,8 +233,8 @@ static func build_fort(game: TerrainGame) -> void:
 		w.kind = "fort"
 		w.key = "new"
 		if why == "":
-			w.text("Build the %s?\nIt costs %d drachmae and takes %d days. Armies and allies can muster there." % [
-				game.war.fort_name(tile).replace("Fort", "fort"), War.FORT_COST, int(War.FORT_DAYS)])
+			w.text("Build the %s?\nIt costs %d drachmae and takes %s. Armies and allies can muster there." % [
+				game.war.fort_name(tile).replace("Fort", "fort"), War.FORT_COST, Words.days(int(War.FORT_DAYS))])
 		else:
 			w.text(why)
 		w.choice("Build it", func() -> void:
@@ -243,7 +253,7 @@ static func fort(game: TerrainGame, id: int) -> void:
 	w.kind = "fort"
 	w.key = str(id)
 	w.text("Ready. A place for your armies and allies to gather." if f.built
-		else "Being built: %d days to go." % maxi(ceili(f.ready - game.clock.day()), 0))
+		else "Being built: %s to go." % Words.days(maxi(ceili(f.ready - game.clock.day()), 0)))
 	if f.built:
 		w.choice("Muster an army here...", func() -> void: muster_at(game, id))
 	w.choice("Pull it down", func() -> void:
@@ -263,18 +273,18 @@ static func muster_at(game: TerrainGame, id: int) -> void:
 static func doing(game: TerrainGame, force: Dictionary) -> String:
 	var war := game.war
 	if war.at_home(force):
-		return "Standing ready at home; stood down in %d days unless used." % maxi(
-			ceili(force.home_since + War.HOME_DAYS - game.clock.day()), 0)
+		return "Standing ready at home; stood down in %s unless used." % Words.days(maxi(
+			ceili(force.home_since + War.HOME_DAYS - game.clock.day()), 0))
 	match force.phase:
 		"return": return "Returning home to %s." % war.town(force.home).title
 		"siege": return "Besieging %s; it may hold out %d more days." % [war.town(force.target).title, maxi(ceili(force.siege), 0)]
-		"battle": return "Fighting; it will be decided in %d days." % maxi(ceili(force.until - game.clock.day()), 1)
+		"battle": return "Fighting; it will be decided in %s." % Words.days(maxi(ceili(force.until - game.clock.day()), 1))
 		"raid": return "%s in the country round %s." % ["Plundering" if force.get("burning", false) else "Moving on",
 			war.town(force.target).title]
 		"march":
-			return "Marching to %s: %d days to go." % [war.describe(force.objective).trim_prefix("march to "),
-				maxi(ceili(force.until - game.clock.day()), 0)] if force.objective.kind == "move" \
-				else "On the way to %s: %d days to go." % [war.describe(force.objective), maxi(ceili(force.until - game.clock.day()), 0)]
+			return "Marching to %s: %s to go." % [war.describe(force.objective).trim_prefix("march to "),
+				Words.days(maxi(ceili(force.until - game.clock.day()), 0))] if force.objective.kind == "move" \
+				else "On the way to %s: %s to go." % [war.describe(force.objective), Words.days(maxi(ceili(force.until - game.clock.day()), 0))]
 	if force.has("then"):
 		return "Gathering; %d contingents still to come. Then: %s." % [war.expected(force), war.describe(force.then)]
 	if force.objective.kind == "defend":
@@ -297,9 +307,9 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	lines.append(doing(game, chosen))
 	for step: Dictionary in chosen.queue:
 		lines.append("Next: %s%s" % [war.describe(step.objective),
-			" after %d days" % step.wait if step.wait > 0 else ""])
+			" after %s" % Words.days(step.wait) if step.wait > 0 else ""])
 	for message: Dictionary in chosen.post:
-		lines.append("A rider is on the way (%d days): %s." % [maxi(ceili(message.arrives - game.clock.day()), 0),
+		lines.append("A rider is on the way (%s): %s." % [Words.days(maxi(ceili(message.arrives - game.clock.day()), 0)),
 			war.describe(message.objective)])
 	lines.append_array(BattleReports.army_lines(chosen))
 	w.text("\n".join(lines))
@@ -355,7 +365,7 @@ static func send(game: TerrainGame, force: Dictionary, objective: Dictionary, le
 	if force.is_empty():
 		return
 	var delay := game.war.order(force, objective, game.clock.day(), leg_of_many, wait)
-	game.toolbar.say("Order given." if delay <= 0.0 else "A rider takes the order: %d days." % ceili(delay))
+	game.toolbar.say("Order given." if delay <= 0.0 else "A rider takes the order: %s." % Words.days(ceili(delay)))
 	game.hud.redraw()
 
 ## One leg for a guided army.

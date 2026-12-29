@@ -229,7 +229,7 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 			for s: Settlement in near:
 				var army := war.march(s, "ally", men, home, "raid", _game.clock.day(), 1.0)
 				if not army.is_empty():
-					return "%d men of %s are marching on you: %d days." % [men, s.title, ceili(army.march_days)]
+					return "%d men of %s are marching on you: %s." % [men, s.title, Words.days(ceili(army.march_days))]
 			return "No one can reach you."
 		"ally":
 			var friend := _town(rest)

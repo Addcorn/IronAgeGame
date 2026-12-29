@@ -17,7 +17,7 @@ static func save(game: TerrainGame) -> void:
 		button.pressed.connect(func() -> void:
 			game.save_game(file)
 			window.close())
-		window.add(button)
+		window.add(_row(button, file) if taken else button)
 	window.text("Autosave (keeps the last %d)" % SaveGame.AUTOSAVES)
 	var every := OptionButton.new()
 	for i in SaveGame.AUTOSAVE_CHOICES.size():
@@ -44,8 +44,25 @@ static func fill_load(window: EventWindow, open: Callable) -> void:
 		button.pressed.connect(func() -> void:
 			window.close()
 			open.call(file))
-		window.add(button)
+		window.add(_row(button, file))
 	window.choice("Close", Callable())
+
+## A save's button with another beside it to delete it, pressed twice to be sure.
+static func _row(button: Button, file: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(button)
+	var bin := Button.new()
+	bin.text = "Delete"
+	bin.focus_mode = Control.FOCUS_NONE
+	bin.pressed.connect(func() -> void:
+		if bin.text == "Delete":
+			bin.text = "Sure?"
+		else:
+			SaveGame.delete(file)
+			row.visible = false)
+	row.add_child(bin)
+	return row
 
 ## Offers every save to load.
 static func load_list(game: TerrainGame) -> void:

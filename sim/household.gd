@@ -24,6 +24,7 @@ var retinue := 0            ## armed men your house keeps
 var renown := {}            ## rival house index (as text) -> fame from their own events
 var intrigue := {}          ## glory, wounds and quarrels (see Intrigue)
 var auto_pause := true      ## stop the clock when a report comes in
+var quiet: Array = []       ## kinds of report that don't stop it (see PAUSE_KINDS)
 ## The running game.
 var _game: TerrainGame
 ## Random numbers for the house's fortunes.
@@ -37,6 +38,10 @@ func setup(game: TerrainGame) -> void:
 ## The player's home city.
 func home() -> Settlement:
 	return _game.family.home
+
+## Kinds of report that can stop the clock -> what they are called.
+const PAUSE_KINDS := {"war": "War", "house": "Your house and its orders", "family": "Family",
+	"politics": "Politics", "city": "Your city"}
 
 ## Number of the player's house among the city's families.
 func player_index() -> int:
@@ -55,7 +60,7 @@ func note(text: String, important := false, kind := "house") -> void:
 		log.pop_back()
 	GameLog.write("HOUSE", text)
 	if important:
-		if auto_pause:
+		if auto_pause and ("house" if kind == "" else kind) not in quiet:
 			_game.clock.set_speed(0)
 		reported.emit(text)
 
@@ -731,7 +736,7 @@ func position_of(order: Dictionary) -> Vector2:
 ## The house as plain data for saving.
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
-		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause,
+		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause, "quiet": quiet,
 		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "taken": taken}
 
 ## Restores the house from saved data.
@@ -764,3 +769,4 @@ func from_data(data: Dictionary) -> void:
 	ledger = data.get("ledger", [])
 	last_change = int(data.get("last_change", balance()))
 	auto_pause = data.auto_pause
+	quiet = data.get("quiet", [])

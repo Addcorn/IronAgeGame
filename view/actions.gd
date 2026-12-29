@@ -105,8 +105,8 @@ static func _event(game: TerrainGame, kind: String, text: String, guest := -1) -
 	var words := "%s (%d drachmae)" % [text, q.cost]
 	return _act(words, func() -> void:
 		var what: String = game.household.describe(kind, order)
-		game.hud.confirm(Events.KINDS[kind].name, "Arrange %s?\nIt costs %d drachmae and takes %d days." % [
-			what, q.cost, ceili(q.days + q.work)], "feast", "Yes, arrange it",
+		game.hud.confirm(Events.KINDS[kind].name, "Arrange %s?\nIt costs %d drachmae and takes %s." % [
+			what, q.cost, Words.days(ceili(q.days + q.work))], "feast", "Yes, arrange it",
 			func() -> void: game.household.send(kind, order)), why)
 
 ## Menu entry that opens the raise-army window.
@@ -139,6 +139,13 @@ static func _army(game: TerrainGame, id: int) -> Array:
 	out.append(_act("Call others to join it...", func() -> void: ArmyWindows.summons(game, war.find(id)), why))
 	out.append(_act("Halt", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "hold"}), why))
 	out.append(_act("Return home", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "return"}), why))
+	if army.phase == "siege" and why == "":
+		var day := game.clock.day()
+		out.append(_act("Assault the walls%s" % ("" if Battles.engines_ready(army, day) else " (no engines yet: costly)"),
+			func() -> void: Battles.storm(war, war.find(id), game.clock.day())))
+		out.append(_act("Offer terms (about %d%% to be taken)" % roundi(Battles.terms_chance(war, army, day) * 100.0),
+			func() -> void: Battles.offer_terms(war, war.find(id), game.clock.day()),
+			"" if day >= army.get("terms_after", 0.0) else "They refused not long ago."))
 	return out
 
 ## Entries for a fort.
@@ -204,8 +211,8 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		out.append(_act("Lobby or propose a motion...", _orders(game, {})))
 		out.append(_raise(game, "Raise an army..."))
 		if s.coastal:
-			out.append(_act("Build %d warships (%d drachmae, %d days)" % [Fleets.BATCH, Fleets.BATCH * Fleets.SHIP_PRICE,
-				int(Fleets.BUILD_DAYS)],
+			out.append(_act("Build %d warships (%d drachmae, %s)" % [Fleets.BATCH, Fleets.BATCH * Fleets.SHIP_PRICE,
+				Words.days(int(Fleets.BUILD_DAYS))],
 				func() -> void: game.fleets.build(game.clock.day()), game.fleets.build_problem()))
 	if s in house.building_places():
 		out.append(_act("Build here...", _orders(game, {"kind": "build", "place": s})))
@@ -230,7 +237,7 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 					s.title, roundi(Alliances.chance(game, s) * 100.0)], "war", "Send the envoy",
 					func() -> void:
 						var days := Alliances.offer(game, s, game.clock.day())
-						game.household.note("An envoy rides to %s; an answer is due in %d days." % [s.title, ceili(days)])),
+						game.household.note("An envoy rides to %s; an answer is due in %s." % [s.title, Words.days(ceili(days))])),
 				Alliances.problem(game, s)))
 		var there := game.settlements.find(s)
 		if s.coastal and s.suzerain != home and s.overlord != home:

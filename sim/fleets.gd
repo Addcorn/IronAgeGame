@@ -134,7 +134,7 @@ func build(day: float) -> bool:
 		return false
 	_game.household._spend(-BATCH * SHIP_PRICE, "%d new ships" % BATCH)
 	building.append({"ready": day + BUILD_DAYS, "ships": BATCH})
-	_game.household.note("The shipwrights lay down %d warships. They will be ready in %d days." % [BATCH, int(BUILD_DAYS)],
+	_game.household.note("The shipwrights lay down %d warships. They will be ready in %s." % [BATCH, Words.days(int(BUILD_DAYS))],
 		true, "war")
 	return true
 

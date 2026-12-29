@@ -133,8 +133,8 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 		return true
 	aim.tries = int(aim.tries) + 1
 	if game.household != null and target == game.family.home:
-		game.household.note("%s is marching on %s with %d men: %d days away." % [s.title, target.title, men,
-			ceili(army.march_days)], true, "war")
+		game.household.note("%s is marching on %s with %d men: %s away." % [s.title, target.title, men,
+			Words.days(ceili(army.march_days))], true, "war")
 	return false
 
 ## The public fund goes first, then the town's own coin.

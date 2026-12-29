@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3102A - 30 December 2026
+- Right-clicking a besieging army offers to assault the walls or offer terms.
+- The list of places to march on shows each one's people and likely defenders.
+- You can choose which kinds of report pause the game.
+- Old saves and autosaves can be deleted from the save and load windows.
+- "1 days" now reads "1 day".
+
 ## 0.3101A - 30 December 2026
 - Noble houses now hold and receive opinions, and resent raids on their town.
 - City, house and character pages and Ctrl+click quick views show their approval of your house, its head and your city.

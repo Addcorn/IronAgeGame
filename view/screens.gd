@@ -314,14 +314,14 @@ func _orders() -> void:
 			box.add_child(_note("No one of your house is free to marry."))
 	if not order.is_empty():
 		var q := house.quote(kind, order)
-		var trip := "Delivered in your own city." if q.days == 0.0 else "By %s: %d days there." % [q.by, ceili(q.days)]
+		var trip := "Delivered in your own city." if q.days == 0.0 else "By %s: %s there." % [q.by, Words.days(ceili(q.days))]
 		if q.days < 0.0:
 			trip = ""
 		var lines := [trip]
 		if q.work > 0.0:
-			lines.append("%d days to carry out." % ceili(q.work))
+			lines.append("%s to carry out." % Words.days(ceili(q.work)))
 		if q.back > 0.0:
-			lines.append("%d days back with the news." % ceili(q.back))
+			lines.append("%s back with the news." % Words.days(ceili(q.back)))
 		lines.append("Costs %d drachmae." % q.cost)
 		if not q.ok:
 			lines.append(q.why)
@@ -341,8 +341,8 @@ func _orders() -> void:
 	var away := []
 	for item: Dictionary in house.orders:
 		var stage: String = ["on the way", "being carried out", "coming back"][int(item.phase)]
-		away.append("%s: %s, %d days" % [item.title.substr(0, 1).to_upper() + item.title.substr(1), stage,
-			maxi(ceili(item.until - now), 0)])
+		away.append("%s: %s, %s" % [item.title.substr(0, 1).to_upper() + item.title.substr(1), stage,
+			Words.days(maxi(ceili(item.until - now), 0))])
 	_section("Under way", away if not away.is_empty() else ["Nothing.", "Orders are only carried out",
 		"while the clock is running."])
 	var events := _section("Event log", [])
@@ -352,6 +352,16 @@ func _orders() -> void:
 	pause.button_pressed = house.auto_pause
 	pause.toggled.connect(func(on: bool) -> void: house.auto_pause = on)
 	events.add_child(pause)
+	for about: String in Household.PAUSE_KINDS:
+		var tick := CheckBox.new()
+		tick.text = "    for " + String(Household.PAUSE_KINDS[about]).to_lower()
+		tick.focus_mode = Control.FOCUS_NONE
+		tick.button_pressed = about not in house.quiet
+		tick.toggled.connect(func(on: bool) -> void:
+			house.quiet.erase(about)
+			if not on:
+				house.quiet.append(about))
+		events.add_child(tick)
 	for e: Dictionary in house.log.slice(0, 25):  # below the switch, so it stays on screen
 		var entry := Label.new()
 		entry.text = "Year %d, week %d: %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1, e.text]
@@ -531,7 +541,7 @@ func _stand_form(house: Household, city: Settlement) -> void:
 	var why := "No one of your house is free to stand."
 	if person != null:
 		why = house.why_not(office, person)
-		lines.append("Costs %d drachmae. Answer in %d days." % [Offices.cost(office, city), Config.CAMPAIGN_DAYS])
+		lines.append("Costs %d drachmae. Answer in %s." % [Offices.cost(office, city), Words.days(Config.CAMPAIGN_DAYS)])
 		lines.append("Chance of success: %d%%" % roundi(house.chance(office, person) * 100.0))
 	if why != "":
 		lines.append(why)
@@ -549,8 +559,8 @@ func _stand_form(house: Household, city: Settlement) -> void:
 			button.text, func() -> void: house.stand(office, person)))
 	box.add_child(button)
 	for campaign: Dictionary in house.campaigns:
-		box.add_child(_note("%s: answer in %d days" % [campaign.person,
-			maxi(ceili(campaign.day - _game.clock.day()), 0)]))
+		box.add_child(_note("%s: answer in %s" % [campaign.person,
+			Words.days(maxi(ceili(campaign.day - _game.clock.day()), 0))]))
 
 ## The finances screen.
 func _finances() -> void:

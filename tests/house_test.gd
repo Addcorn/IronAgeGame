@@ -27,6 +27,21 @@ func week() -> void:
 	game.household.advance(game.clock.day())
 	game.war.advance(game.clock.day())
 
+## Wording, pause choices and deleting saves.
+func _small_things() -> void:
+	check(Words.days(1) == "1 day" and Words.days(3) == "3 days", "days wording")
+	var house := game.household
+	house.quiet = ["city"]
+	game.clock.set_speed(2)
+	house.note("quiet one", true, "city")
+	check(game.clock.speed > 0, "a silenced report stopped the clock")
+	house.note("loud one", true, "war")
+	check(game.clock.speed == 0, "a report did not stop the clock")
+	house.quiet = []
+	check(SaveGame.save(game, SaveGame.slot_path(2)), "save to delete")
+	SaveGame.delete(SaveGame.slot_path(2))
+	check(not FileAccess.file_exists(SaveGame.slot_path(2)), "save not deleted")
+
 ## Reinforcements are let through the walls of the town their host is in.
 func _guests_pass_walls() -> void:
 	var war := game.war
@@ -416,6 +431,7 @@ func run() -> void:
 		game.walls_changed()
 	Alliances.leave(game, victim, friend)
 	Cheats.yes_man = false
+	_small_things()
 	_guests_pass_walls()
 	_opinions()
 	# Merchants carry goods from cheap markets to dear ones.

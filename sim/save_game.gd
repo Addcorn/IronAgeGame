@@ -33,6 +33,12 @@ static func auto_path(n: int) -> String:
 static func autosave_weeks() -> int:
 	return int(Settings.get_value("autosave", 13))
 
+## Removes a saved game. Its kept world goes at the next save, if unused.
+static func delete(file: String) -> void:
+	if FileAccess.file_exists(file):
+		DirAccess.remove_absolute(file)
+		_worlds_of.erase(file)
+
 ## Writes over the oldest autosave.
 static func autosave(game: TerrainGame) -> void:
 	var oldest := auto_path(1)

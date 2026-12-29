@@ -22,12 +22,12 @@ Last tidied 29 December 2026. Ticked items are in the game; "partly" says what i
 
 ## Found in long test games (30 December)
 - [ ] Huge maps at 4x stutter badly (about 120 fps, slowest frames 75 to 150 ms) once zones keep reworking
-- [ ] Right-clicking a besieging army should offer "Assault the walls" and "Offer terms" (now only under Details)
+- [x] Right-clicking a besieging army should offer "Assault the walls" and "Offer terms" (now only under Details)
 - [ ] A short hitch (about 55 ms) still shows every few seconds at 4x; find what it is
-- [ ] Show each town's size and likely strength in the "Against" list when raising an army
-- [ ] "The rider takes 1 days" should read "1 day"
-- [ ] Choose which reports pause the game, instead of all or none
-- [ ] Old saves, autosaves and test slots can't be deleted from the game
+- [x] Show each town's size and likely strength in the "Against" list when raising an army
+- [x] "The rider takes 1 days" should read "1 day"
+- [x] Choose which reports pause the game, instead of all or none
+- [x] Old saves, autosaves and test slots can't be deleted from the game
 
 ## 1. Player actions
 **How it works:** you lead one house. It earns drachmae each month from estates and office, and spends

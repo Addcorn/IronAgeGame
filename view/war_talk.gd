@@ -21,7 +21,7 @@ static func peace(game: TerrainGame, to: int) -> EventWindow:
 		var coin := "" if terms == "even" else " (%d drachmae)" % Peace.tribute(war, to if terms == "they_pay" else here)
 		w.choice("%s%s: %d%% likely" % [TERMS[terms], coin, roundi(Peace.chance(war, to, terms) * 100.0)], func() -> void:
 			var days := Peace.offer(war, to, terms, game.clock.day())
-			game.household.note("Envoys ride to %s; an answer is due in %d days." % [town.title, ceili(days)], true, "war"))
+			game.household.note("Envoys ride to %s; an answer is due in %s." % [town.title, Words.days(ceili(days))], true, "war"))
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
