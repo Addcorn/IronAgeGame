@@ -226,6 +226,27 @@ func run() -> void:
 	check(game.family.members().map(func(p: Person) -> String: return p.name) == names, "family saved")
 	check(not game.settlements[0].government.is_empty(), "governments saved")
 
+	# Pictures: every race draws, and children take after their parents.
+	for race: String in ["Human", "Goblin", "Triton", "Centaur", "Minotaur"]:
+		for female: bool in [false, true]:
+			var sample := Person.new("Test", female, Config.START_WEEK - 40 * 52)
+			sample.race = race
+			for role: String in ["", "ruler", "priest", "soldier"]:
+				var shown := Looks.picture(sample, 40, role)
+				check(not shown.is_empty() and shown.texture != null, "no picture of a %s %s" % [race, role])
+	for family: Family in game.families:
+		for child: Person in family.children:
+			var colour := RaceSprites.traits(child.race).map(func(t: Dictionary) -> String: return t.name).find("skin")
+			if colour >= 0:
+				check(Looks.code(child)[colour] in [Looks.code(family.head)[colour], Looks.code(family.partner)[colour]],
+					"child does not take after a parent: " + child.name)
+			check(Person.from_data(child.to_data()).look == child.look, "look lost on saving")
+
+	var young := Person.new("Test", false, Config.START_WEEK - 5 * 52)
+	for n in 60:
+		young.name = "Test%d" % n
+		check(Looks.named(young, "hair_colour") != "Ash", "a grey-haired child")
+
 	# Twenty years.
 	var marched := {}
 	var vassals_before := game.settlements.filter(func(s: Settlement) -> bool: return s.suzerain != null).size()

@@ -16,6 +16,7 @@ var race := "Human"
 var traits: Array[String] = []
 var parents: Array = []   # their names, where known
 var spouse: Person        # a grown child's husband or wife, living with the house
+var look := ""            # sprite code, where inherited; see Looks
 
 func _init(p_name := "", p_female := false, p_born := 0) -> void:
 	name = p_name
@@ -44,10 +45,17 @@ func description(week: int) -> String:
 		hair = "white"
 	var eyes: String = EYES[rng.randi() % EYES.size()]
 	var build: String = BUILDS[rng.randi() % BUILDS.size()]
-	var extra: String = ", and " + RACE_LOOK[race] if RACE_LOOK.has(race) else ""
-	var text := "%s, with %s hair, %s eyes%s." % [build, hair, eyes, extra]
+	var extra: String = RACE_LOOK.get(race, "")
+	var seen := Looks.words(self, age(week))  # agree with their picture
+	if seen.hair != "":
+		hair = seen.hair
+	if seen.eyes != "":
+		eyes = seen.eyes
+		extra = seen.also
+	var head := "%s hair, " % hair if Looks.named(self, "hair_colour") != "" or code_free() else ""
+	var text := "%s, with %s%s eyes%s." % [build, head, eyes, ", and " + extra if extra != "" else ""]
 	if age(week) < Races.named(race).adult_age:
-		text = "A child with %s hair and %s eyes." % [hair, eyes]
+		text = "A child with %s%s eyes." % [head.replace(", ", " and "), eyes]
 	if not traits.is_empty():
 		var said := PackedStringArray(traits.map(func(t: String) -> String: return t.to_lower()))
 		var last := said[said.size() - 1]
@@ -55,8 +63,12 @@ func description(week: int) -> String:
 		text += " Known as %s." % (last if said.is_empty() else ", ".join(said) + " and " + last)
 	return text
 
+# True for a race without sprites, whose looks are only words.
+func code_free() -> bool:
+	return not RaceSprites.has(race)
+
 func to_data() -> Array:
-	return [name, female, born, race, traits, parents, spouse.to_data() if spouse != null else null]
+	return [name, female, born, race, traits, parents, spouse.to_data() if spouse != null else null, look]
 
 static func from_data(data: Array) -> Person:
 	var person := Person.new(data[0], data[1], int(data[2]))
@@ -67,6 +79,8 @@ static func from_data(data: Array) -> Person:
 		person.parents = data[5]
 		if data[6] != null:
 			person.spouse = Person.from_data(data[6])
+		if data.size() > 7:
+			person.look = data[7]
 	else:
 		person.give_traits("old", Config.START_WEEK)
 	return person

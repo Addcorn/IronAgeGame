@@ -1,0 +1,520 @@
+{
+ "size": [72, 72],
+ "columns": 12,
+ "layers": [
+  {
+   "name": "clothing_back",
+   "depends": [
+    "clothing",
+    "body"
+   ],
+   "cells": [-1, -1, -1, -1, -1, -1, -1, -1, 47, 50]
+  },
+  {
+   "name": "gear_back",
+   "depends": [
+    "gear"
+   ],
+   "cells": [-1, 53, -1, -1, -1]
+  },
+  {
+   "name": "hood_back",
+   "depends": [
+    "clothing",
+    "body"
+   ],
+   "cells": [-1, -1, -1, -1, -1, -1, -1, -1, 49, 52]
+  },
+  {
+   "name": "hair_back",
+   "depends": [
+    "hair",
+    "body"
+   ],
+   "cells": [-1, -1, -1, -1, -1, -1, -1, -1, 36, 38]
+  },
+  {
+   "name": "legs",
+   "depends": [
+    "body",
+    "leg_injury"
+   ],
+   "cells": [1, 5, 6, 7, 12, 16, 17, 18]
+  },
+  {
+   "name": "body",
+   "depends": [
+    "body"
+   ],
+   "cells": [0, 11]
+  },
+  {
+   "name": "clothing",
+   "depends": [
+    "clothing",
+    "body"
+   ],
+   "cells": [39, 40, 41, 42, 43, 44, 45, 46, 48, 51]
+  },
+  {
+   "name": "weapon",
+   "depends": [
+    "weapon",
+    "arm_injury"
+   ],
+   "cells": [60, 60, 60, -1, 61, 61, 61, -1, 62, 62, 62, -1, 63, 63, 63, -1, 64, 64, 64, -1]
+  },
+  {
+   "name": "off_arm",
+   "depends": [
+    "body",
+    "arm_injury"
+   ],
+   "cells": [2, 8, 9, 2, 13, 19, 20, 13]
+  },
+  {
+   "name": "main_arm",
+   "depends": [
+    "body",
+    "arm_injury"
+   ],
+   "cells": [3, 3, 3, 10, 14, 14, 14, 21]
+  },
+  {
+   "name": "arm_wounds",
+   "depends": [
+    "wounds",
+    "body"
+   ],
+   "cells": [-1, -1, -1, -1, 72, 73, 75, 76]
+  },
+  {
+   "name": "gear",
+   "depends": [
+    "gear",
+    "body"
+   ],
+   "cells": [-1, -1, 54, 54, 55, 55, 56, 57, 58, 59]
+  },
+  {
+   "name": "ears",
+   "depends": [
+    "ears",
+    "body"
+   ],
+   "cells": [22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  },
+  {
+   "name": "head",
+   "depends": [
+    "body"
+   ],
+   "cells": [4, 15]
+  },
+  {
+   "name": "hair",
+   "depends": [
+    "hair",
+    "body"
+   ],
+   "cells": [-1, -1, 32, 32, 33, 33, 34, 34, 35, 37]
+  },
+  {
+   "name": "wounds",
+   "depends": [
+    "wounds"
+   ],
+   "cells": [-1, 70, 71, 74]
+  },
+  {
+   "name": "headwear",
+   "depends": [
+    "headwear",
+    "body"
+   ],
+   "cells": [-1, -1, 65, 66, 67, 67, 68, 68, 69, 69]
+  }
+ ],
+ "shapes": [
+  {
+   "name": "ears",
+   "options": [
+    "Long",
+    "Drooping",
+    "Notched",
+    "Bat",
+    "Ringed"
+   ]
+  },
+  {
+   "name": "hair",
+   "options": [
+    "Bald",
+    "Side tufts",
+    "Mohawk",
+    "Topknot",
+    "Lank"
+   ]
+  },
+  {
+   "name": "clothing",
+   "options": [
+    "Rags",
+    "Leather jerkin",
+    "Patched tunic",
+    "Fur vest",
+    "Hooded cloak"
+   ]
+  },
+  {
+   "name": "gear",
+   "options": [
+    "None",
+    "Trader's pack",
+    "Coin pouches",
+    "Scrap armour",
+    "Satchel"
+   ]
+  },
+  {
+   "name": "weapon",
+   "options": [
+    "Dagger",
+    "Pickaxe",
+    "Short spear",
+    "Cleaver",
+    "Studded club"
+   ]
+  },
+  {
+   "name": "headwear",
+   "options": [
+    "None",
+    "Pot helmet",
+    "Eyepatch",
+    "War paint",
+    "Feathered band"
+   ]
+  }
+ ],
+ "colours": [
+  {
+   "name": "skin",
+   "swatch": [
+    "skin",
+    3
+   ],
+   "options": [
+    {
+     "name": "Moss",
+     "ramps": {}
+    },
+    {
+     "name": "Olive",
+     "ramps": {
+      "skin": ["24240e", "52521c", "7c7c30", "a4a244", "ccc868"]
+     }
+    },
+    {
+     "name": "Forest",
+     "ramps": {
+      "skin": ["0c1c14", "204028", "34603a", "4c804e", "74a470"]
+     }
+    },
+    {
+     "name": "Ochre",
+     "ramps": {
+      "skin": ["3a200e", "7a4a1c", "a87028", "cc943c", "e8bc64"]
+     }
+    },
+    {
+     "name": "Slate",
+     "ramps": {
+      "skin": ["181e24", "384650", "566a6e", "788e8e", "a0b4ac"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "hair_colour",
+   "swatch": [
+    "hair",
+    3
+   ],
+   "options": [
+    {
+     "name": "Umber",
+     "ramps": {}
+    },
+    {
+     "name": "Jet",
+     "ramps": {
+      "hair": ["08080e", "14141d", "22222f", "343444", "4c4c60"]
+     }
+    },
+    {
+     "name": "Rust",
+     "ramps": {
+      "hair": ["2c0c0c", "5c1f14", "8a371a", "b45424", "d97c3a"]
+     }
+    },
+    {
+     "name": "Straw",
+     "ramps": {
+      "hair": ["4a2e16", "86602a", "b88c3e", "dcb65c", "f4dc90"]
+     }
+    },
+    {
+     "name": "Ash",
+     "ramps": {
+      "hair": ["34343e", "66666f", "92929a", "bababd", "e0e0de"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "cloth",
+   "swatch": [
+    "cloth",
+    3
+   ],
+   "options": [
+    {
+     "name": "Crimson",
+     "ramps": {}
+    },
+    {
+     "name": "Tyrian purple",
+     "ramps": {
+      "cloth": ["1e0c2c", "432056", "69347e", "9250a2", "bc7cc4"]
+     }
+    },
+    {
+     "name": "Olive",
+     "ramps": {
+      "cloth": ["161c10", "36421e", "566630", "7a8a44", "a4b062"]
+     }
+    },
+    {
+     "name": "Aegean blue",
+     "ramps": {
+      "cloth": ["0c1a34", "1a3a66", "285c94", "4484bc", "78b0da"]
+     }
+    },
+    {
+     "name": "Undyed wool",
+     "ramps": {
+      "cloth": ["3c3026", "80705a", "ac9c80", "cfc2a4", "ece4cc"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "leather",
+   "swatch": [
+    "leather",
+    3
+   ],
+   "options": [
+    {
+     "name": "Tan",
+     "ramps": {}
+    },
+    {
+     "name": "Black hide",
+     "ramps": {
+      "leather": ["0f0c10", "242226", "3c383c", "565254", "72706e"]
+     }
+    },
+    {
+     "name": "Red hide",
+     "ramps": {
+      "leather": ["2c0c0c", "5a1c18", "843024", "a84a34", "cc7450"]
+     }
+    },
+    {
+     "name": "Pale hide",
+     "ramps": {
+      "leather": ["3e2c1e", "806444", "ac8c60", "ceb082", "ecd6aa"]
+     }
+    },
+    {
+     "name": "Mossy",
+     "ramps": {
+      "leather": ["181c10", "364020", "506030", "708048", "94a068"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "eyes",
+   "swatch": [
+    "eye",
+    3
+   ],
+   "options": [
+    {
+     "name": "Red",
+     "ramps": {}
+    },
+    {
+     "name": "Yellow",
+     "ramps": {
+      "eye": ["1a0e10", "6a4408", "201008", "ffd23c", "fff6c0"]
+     }
+    },
+    {
+     "name": "Orange",
+     "ramps": {
+      "eye": ["1a0e10", "6a2408", "200c08", "ff8a2c", "ffe0b0"]
+     }
+    },
+    {
+     "name": "Pale",
+     "ramps": {
+      "eye": ["1a0e10", "4c4c54", "10101c", "e4e8ec", "ffffff"]
+     }
+    },
+    {
+     "name": "Violet",
+     "ramps": {
+      "eye": ["1a0e10", "401868", "10081c", "c068f4", "f0d8ff"]
+     }
+    }
+   ]
+  }
+ ],
+ "states": [
+  {
+   "name": "body",
+   "options": [
+    "Male",
+    "Female"
+   ]
+  },
+  {
+   "name": "arm_injury",
+   "options": [
+    "Whole",
+    "Lost arm",
+    "Lost hand",
+    "Lost weapon arm"
+   ],
+   "roll": 1
+  },
+  {
+   "name": "leg_injury",
+   "options": [
+    "Whole",
+    "Lost right leg",
+    "Lost left leg",
+    "Lost both"
+   ],
+   "roll": 1
+  },
+  {
+   "name": "wounds",
+   "options": [
+    "None",
+    "Lost eye",
+    "Scars",
+    "Bandages"
+   ],
+   "roll": 1
+  }
+ ],
+ "base": {
+  "hair": ["170c14", "2c1a22", "432630", "5c3438", "7a4844"],
+  "cloth": ["2e0d1e", "661a2c", "96272f", "c2413a", "e06a4a"],
+  "steel": ["1d2233", "47536e", "7787a0", "b0c0cd", "eaf4f4"],
+  "wood": ["2a1710", "4d2c1c", "70442a", "946038", "b07c4a"],
+  "leather": ["23120f", "43241a", "633622", "84502f", "a56d42"],
+  "gold": ["4a2a14", "8f5a1e", "cf922c", "f2c84b", "fff0a0"],
+  "bronze": ["33190f", "6e3a1c", "a4602c", "cf8c46", "f0c47c"],
+  "hoof": ["120c14", "241a24", "3a2c36", "574552", "78656c"],
+  "eye": ["1a0e10", "62100e", "200809", "f03c28", "ffc0a0"],
+  "linen": ["3a3440", "8c8478", "bdb4a0", "ded6c2", "f8f4e6"],
+  "scar": ["5c1a22", "8c3438", "bc5a54", "dc8a7e", "f2bcae"],
+  "skin": ["16240f", "365420", "568030", "78a83e", "a2cc5e"],
+  "innerear": ["4a2a20", "5e3e2a", "86603c", "9c7848", "b08a58"]
+ },
+ "cell_names": [
+  "body",
+  "legs",
+  "off arm",
+  "main arm",
+  "head",
+  "legs (Lost right leg)",
+  "legs (Lost left leg)",
+  "legs (Lost both)",
+  "off arm (Lost arm)",
+  "off arm (Lost hand)",
+  "main arm (Lost weapon arm)",
+  "body (Female)",
+  "legs (Female)",
+  "off arm (Female)",
+  "main arm (Female)",
+  "head (Female)",
+  "legs (Female, Lost right leg)",
+  "legs (Female, Lost left leg)",
+  "legs (Female, Lost both)",
+  "off arm (Female, Lost arm)",
+  "off arm (Female, Lost hand)",
+  "main arm (Female, Lost weapon arm)",
+  "ears - Long",
+  "ears - Long (Female)",
+  "ears - Drooping",
+  "ears - Drooping (Female)",
+  "ears - Notched",
+  "ears - Notched (Female)",
+  "ears - Bat",
+  "ears - Bat (Female)",
+  "ears - Ringed",
+  "ears - Ringed (Female)",
+  "hair - Side tufts",
+  "hair - Mohawk",
+  "hair - Topknot",
+  "hair - Lank",
+  "hair back - Lank",
+  "hair - Lank (Female)",
+  "hair back - Lank (Female)",
+  "clothing - Rags",
+  "clothing - Rags (Female)",
+  "clothing - Leather jerkin",
+  "clothing - Leather jerkin (Female)",
+  "clothing - Patched tunic",
+  "clothing - Patched tunic (Female)",
+  "clothing - Fur vest",
+  "clothing - Fur vest (Female)",
+  "clothing back - Hooded cloak",
+  "clothing - Hooded cloak",
+  "hood back - Hooded cloak",
+  "clothing back - Hooded cloak (Female)",
+  "clothing - Hooded cloak (Female)",
+  "hood back - Hooded cloak (Female)",
+  "gear back - Trader's pack",
+  "gear - Trader's pack",
+  "gear - Coin pouches",
+  "gear - Scrap armour",
+  "gear - Scrap armour (Female)",
+  "gear - Satchel",
+  "gear - Satchel (Female)",
+  "weapon - Dagger",
+  "weapon - Pickaxe",
+  "weapon - Short spear",
+  "weapon - Cleaver",
+  "weapon - Studded club",
+  "headwear - Pot helmet",
+  "headwear - Pot helmet (Female)",
+  "headwear - Eyepatch",
+  "headwear - War paint",
+  "headwear - Feathered band",
+  "wounds - Lost eye",
+  "wounds - Scars",
+  "arm wounds - Scars",
+  "arm wounds - Scars (Female)",
+  "wounds - Bandages",
+  "arm wounds - Bandages",
+  "arm wounds - Bandages (Female)"
+ ]
+}
