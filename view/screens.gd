@@ -213,9 +213,20 @@ func _orders() -> void:
 	var house := _game.household
 	var box := _section("Send an order", ["Treasury: %s drachmae" % Settlement.commas(int(house.treasury))])
 	var kind: String = _choice(box, "What", "kind", [["Build in a town", "build"],
-		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"]])
+		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"], ["Hold a feast or festival", "event"]])
 	var order := {}
-	if kind == "build":
+	if kind == "event":
+		kind = _choice(box, "Which", "event", Events.KINDS.keys().map(
+			func(k: String) -> Array: return [Events.KINDS[k].name, k]))
+		order = {"to": house.home(), "house": -1}
+		if kind == "banquet":
+			var guest: Variant = _choice(box, "For", "guest", _people_to_deal_with().filter(
+				func(o: Array) -> bool: return o[1].house >= 0))
+			order = {} if guest == null else {"to": house.home(), "house": guest.house}
+		var cult: String = house.home().religion
+		var until: int = posmod(Events.festival_week(cult) - _game.clock.week, 52)
+		box.add_child(_note("%s's own festival is in %d weeks." % [house.home().title, until]))
+	elif kind == "build":
 		var place: Settlement = _choice(box, "Where", "place",
 			house.building_places().map(func(s: Settlement) -> Array: return [s.title, s]))
 		var industry: Variant = _choice(box, "Building", "industry", [["Warehouse (more storage)", "Warehouse"]]
@@ -239,7 +250,7 @@ func _orders() -> void:
 		var amount: int = _choice(box, "Value", "gift", [["25 drachmae", 25], ["100 drachmae", 100], ["400 drachmae", 400]])
 		if target != null:
 			order = {"to": target.to, "house": target.house, "amount": amount}
-	else:
+	elif kind == "marry":
 		var person: Variant = _choice(box, "Who", "person",
 			house.unmarried().map(func(p: Person) -> Array: return [p.name, p.name]))
 		var target: Variant = _choice(box, "Into which family", "marry_to", _people_to_deal_with())

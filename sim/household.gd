@@ -16,6 +16,8 @@ var offices := {}           # office -> index of the house holding it
 var posts := {}             # your own offices: office -> {person, until} (week; 0 = for life)
 var campaigns: Array = []   # candidacies not yet decided: {office, person, day}
 var heir := ""              # name of the child chosen to follow the head
+var last_held := {}         # event kind -> week you last held one
+var renown := {}            # rival house index (as text) -> fame from their own events
 var auto_pause := true      # stop the clock when a report comes in
 var _game: TerrainGame
 var _rng := RandomNumberGenerator.new()
@@ -79,6 +81,7 @@ func _spend(amount: int, what: String) -> void:
 		ledger.pop_back()
 
 func week_passed(week: int) -> void:
+	Events.week(_game, week, _rng)
 	_check_posts(week)
 	last_change = balance()
 	treasury = maxf(treasury + last_change, 0.0)
@@ -129,7 +132,7 @@ func standing_of(i: int) -> float:
 			if other != house:
 				score += 8.0 if other.allied or other.opinion > 40.0 else (-8.0 if other.opinion < -30.0 else 0.0)
 	else:
-		score = 15.0 + absi(hash([_game.world_seed, house.name])) % 25
+		score = 15.0 + absi(hash([_game.world_seed, house.name])) % 25 + renown.get(str(i), 0.0)
 	for pair: Array in [["Charming", 8], ["Ambitious", 6], ["Honest", 3], ["Intelligent", 4], ["Blunt", -4], ["Lazy", -6]]:
 		if house.head.has_trait(pair[0]):
 			score += pair[1]
@@ -371,6 +374,15 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 		q.why = "There is no way there."
 		return q
 	match kind:
+		"feast", "banquet", "festival":
+			var event: Dictionary = Events.KINDS[kind]
+			q.cost = Events.cost(kind, to)
+			q.work = event.days
+			q.back = 0.0
+			var since: int = _game.clock.week - int(last_held.get(kind, -999))
+			if since < event.wait:
+				q.why = "Too soon after the last one: wait %d weeks." % (event.wait - since)
+				return q
 		"build":
 			q.cost = Config.WAREHOUSE_COST if order.industry == "Warehouse" \
 				else 60 + int(Goods.industry(order.industry).workers) * 10
@@ -399,6 +411,8 @@ func send(kind: String, order: Dictionary) -> bool:
 	var q := quote(kind, order)
 	if not q.ok:
 		return false
+	if kind in Events.KINDS:
+		last_held[kind] = _game.clock.week
 	var data := order.duplicate()
 	data.to = _game.settlements.find(order.to)
 	data.kind = kind
@@ -424,6 +438,9 @@ func describe(kind: String, order: Dictionary) -> String:
 	if order.get("house", -1) >= 0:
 		who = "the " + _game.families[order.house].name
 	match kind:
+		"feast": return "a public feast in %s" % to.title
+		"banquet": return "a banquet for the %s" % _game.families[order.house].name
+		"festival": return "a festival in %s, at your expense" % to.title
 		"build": return "build a %s in %s" % [order.industry.to_lower(), to.title]
 		"buy": return "buy %d %s from %s" % [order.amount, order.good.to_lower(), to.title]
 		"gift": return "a gift of %d drachmae to %s" % [order.amount, who]
@@ -485,6 +502,8 @@ func _answer(order: Dictionary, to: Settlement) -> void:
 func _finish(order: Dictionary) -> void:
 	var to: Settlement = _game.settlements[int(order.to)]
 	match order.kind:
+		"feast", "banquet", "festival":
+			order.result = Events.hold(self, _game, order.kind, int(order.get("house", -1)))
 		"build":
 			if order.industry == "Warehouse":
 				to.warehouses += 1
@@ -578,9 +597,12 @@ func position_of(order: Dictionary) -> Vector2:
 
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
-		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause}
+		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause,
+		"last_held": last_held, "renown": renown}
 
 func from_data(data: Dictionary) -> void:
+	last_held = data.get("last_held", {})
+	renown = data.get("renown", {})
 	treasury = data.treasury
 	favour = data.favour
 	log = data.log

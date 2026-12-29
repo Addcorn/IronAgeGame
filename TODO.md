@@ -126,7 +126,8 @@ calendar; hidden population groups for parasitic races.
 - [x] Religions, religion tab and temples (partly: temples have no cost or effect)
 - [ ] Faith and culture change and spread during play
 - [ ] Migration
-- [ ] Gods' favour, holy sites and festivals
+- [x] Feasts, banquets and festivals, held by you, rival houses and cities
+- [ ] Gods' favour and holy sites
 - [ ] Races' diets matter by food, unique goods affect mood, skills affect output and war
 - [ ] Parasitic races (changelings, goblin growth through hosts) and symbiotic races
 - [ ] In-game race creator

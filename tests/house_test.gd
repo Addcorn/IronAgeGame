@@ -159,6 +159,15 @@ func run() -> void:
 		if city.warehouses > stores:
 			break
 	check(city.warehouses == stores + 1 and Market.capacity(city, "Timber") > room, "warehouse adds room")
+	house.treasury += 1000.0
+	var liked: float = game.families[1].opinion if game.families[0] == game.family else game.families[0].opinion
+	var guest := 1 if game.families[0] == game.family else 0
+	for event: String in Events.KINDS:
+		check(house.send(event, {"to": city, "house": guest}), event + " held")
+		check(not house.quote(event, {"to": city, "house": guest}).ok, event + " has to wait")
+	for i in 4:
+		week()
+	check(game.families[guest].opinion > liked, "guests warmed to you")
 	var free := house.unmarried()
 	if not free.is_empty():
 		check(house.send("marry", {"to": city, "house": 1, "person": free[0].name}), "match proposed")
