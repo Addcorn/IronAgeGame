@@ -9,13 +9,13 @@ const COLOURS := {
 	"ERROR": "ff6b6b", "WARNING": "ffc857", "STUTTER": "ffc857", "LOAD": "8ab4f8",
 	"FPS": "9be39b", "TIME": "9be39b", "MEMORY": "9be39b", "TEST": "c9a0ff",
 	"MAP": "7fd6d0", "ACTION": "e8e2d0", "GAME": "ffffff", "NEWS": "e0c080",
-	"SYSTEM": "9a9a9a", "STATUS": "b8d080",
+	"WORLD": "9be39b", "SYSTEM": "9a9a9a", "STATUS": "b8d080",
 }
 ## Filter buttons and the kinds of line each covers.
 const FILTERS := {
 	"Problems": ["ERROR", "WARNING", "STUTTER"],
 	"Loading": ["LOAD", "MAP", "SYSTEM"],
-	"Speed": ["FPS", "TIME", "MEMORY"],
+	"Speed": ["FPS", "TIME", "MEMORY", "WORLD"],
 	"Play": ["GAME", "ACTION", "NEWS", "STATUS", "TEST"],
 }
 

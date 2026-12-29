@@ -193,6 +193,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 		else (1.0 if GenerationTest.active() else float(Settings.get_value("population", 1.0)))
 	Races.reload()  # pick up edited race files without restarting
 	stored = WorldStore.fetch(saved.get("world", ""))
+	var began := Time.get_ticks_msec()
 	_loading = LoadingScreen.new()
 	add_child(_loading)
 	_load_thread = Thread.new()
@@ -203,6 +204,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	_load_thread.wait_to_finish()
 	_load_thread = null
 	_finish_setup()
+	GameLog.write("LOAD", "World ready after %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	if not saved.is_empty():
 		if SaveGame.apply(self, saved):
 			_recalculate_zones_now()
@@ -210,7 +212,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 				chronicle.baseline()
 			hud.panel.refresh_if_open(clock.week)
 			toolbar.say("Game loaded.")
-			GameLog.write("GAME", "Save loaded at week %d" % clock.week)
+			GameLog.write("GAME", "Save loaded at week %d, %.1f s in all" % [clock.week, (Time.get_ticks_msec() - began) / 1000.0])
 		else:
 			GameLog.write("GAME", "The save did not match this world")
 			toolbar.say("That save doesn't match this version, so a fresh world was made.")
@@ -802,20 +804,29 @@ func _process(delta: float) -> void:
 		SaveGame.autosave(self)
 	_pan_camera(delta)
 	clock.advance(delta)
+	var t := Time.get_ticks_usec()  # each part is timed, to explain stutters
 	if household != null:
 		household.advance(clock.day())
+		t = perf.lap("Household", t)
 		war.advance(clock.day())
+		t = perf.lap("War", t)
 		caravans.advance(clock.day())
+		t = perf.lap("Merchants", t)
 		fleets.advance(clock.day())
+		t = perf.lap("Fleets", t)
 		var merchants_seen: bool = not caravans.list.is_empty() and _camera.zoom.x >= Caravans.SEEN_ZOOM and clock.speed > 0
 		if not household.orders.is_empty() or not war.armies.is_empty() or not fleets.list.is_empty() or merchants_seen:
 			hud.redraw()  # messengers and armies on the move
 	if economy != null and economy.market != null:
 		economy.market.step()
+	t = perf.lap("Market", Time.get_ticks_usec())
 	_update_zones()
+	t = perf.lap("Zones", t)
 	toolbar.refresh(delta)
 	renderer.update_chunks()
+	t = perf.lap("Map chunks", t)
 	hud.refresh()
+	t = perf.lap("Screen panels", t)
 	var state := [_camera.position, _camera.zoom, unit.pos, get_viewport_rect().size]
 	if state != _last_view:  # only redraw these when something has changed
 		_last_view = state
@@ -823,6 +834,7 @@ func _process(delta: float) -> void:
 		_overlay.queue_redraw()
 	router.update()
 	_walk(delta)
+	perf.lap("Routes", t)
 
 ## Moves the player's unit along its journey.
 func _walk(delta: float) -> void:

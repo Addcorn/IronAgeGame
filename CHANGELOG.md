@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3001A - 29 December 2026
+- Fuller diagnostics for testing: every part of a frame is timed, stutters say what was slow, the log counts armies, fleets and merchants, and world loading is timed.
+
 ## 0.3000A - 29 December 2026 (**major**)
 - Navies: build warships, give fleets orders, fight at sea with a battle report.
 - Blockades cut a port off from sea trade and help a siege; great ports fight back.
