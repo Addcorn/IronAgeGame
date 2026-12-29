@@ -1,0 +1,18 @@
+[
+  {"name": "Vineyard", "description": "Terraced vines and a press floor.", "makes": "Grapes", "uses": {}, "per_week": 8, "workers": 20, "labour": "labourers", "min_type": 1, "max_type": 2, "needs": "fields"},
+  {"name": "Wine press", "description": "Grapes are trodden and the juice sealed in jars.", "makes": "Wine", "uses": {"Grapes": 1.0, "Pottery": 0.1}, "per_week": 8, "workers": 8, "labour": "labourers", "min_type": 1, "max_type": 7},
+  {"name": "Pottery", "description": "Wheels and kilns.", "makes": "Pottery", "uses": {"Clay": 1.0, "Timber": 0.3}, "per_week": 10, "workers": 8, "labour": "craftsmen", "min_type": 2, "max_type": 7},
+  {"name": "Brick kiln", "description": "Clay is moulded and fired.", "makes": "Bricks and tiles", "uses": {"Clay": 1.0, "Timber": 0.3}, "per_week": 10, "workers": 10, "labour": "labourers", "min_type": 2, "max_type": 7},
+  {"name": "Smithy", "description": "A forge, an anvil and bellows.", "makes": "Tools", "uses": {"Iron": 1.0, "Timber": 0.5}, "per_week": 4, "workers": 5, "labour": "craftsmen", "min_type": 2, "max_type": 7},
+  {"name": "Spear maker", "description": "Shafts are turned and points forged.", "makes": "Arms", "uses": {"Iron": 0.5, "Timber": 1.0}, "per_week": 4, "workers": 6, "labour": "craftsmen", "min_type": 3, "max_type": 7},
+  {"name": "Bronze foundry", "description": "Crucibles for casting bronze.", "makes": "Bronze", "uses": {"Copper": 1.0, "Tin": 0.2}, "per_week": 4, "workers": 6, "labour": "craftsmen", "min_type": 3, "max_type": 7},
+  {"name": "Armourer", "description": "Helmets, greaves and shields.", "makes": "Armour", "uses": {"Bronze": 1.0, "Hides": 1.0}, "per_week": 2, "workers": 8, "labour": "craftsmen", "min_type": 4, "max_type": 7},
+  {"name": "Tannery", "description": "Pits of bark liquor, kept well away from the crowds.", "makes": "Leather", "uses": {"Hides": 1.0}, "per_week": 6, "workers": 6, "labour": "labourers", "min_type": 1, "max_type": 4},
+  {"name": "Weaving house", "description": "Looms working fleeces into cloth.", "makes": "Cloth", "uses": {"Wool": 1.0}, "per_week": 6, "workers": 10, "labour": "labourers", "min_type": 2, "max_type": 7},
+  {"name": "Dye works", "description": "Vats of purple from crushed snails.", "makes": "Purple cloth", "uses": {"Cloth": 1.0, "Shellfish": 2.0}, "per_week": 2, "workers": 6, "labour": "craftsmen", "min_type": 3, "max_type": 7},
+  {"name": "Salting house", "description": "Fish are split, salted and dried.", "makes": "Salted fish", "uses": {"Fish": 1.0, "Salt": 0.3}, "per_week": 8, "workers": 6, "labour": "labourers", "min_type": 1, "max_type": 4},
+  {"name": "Cartwright", "description": "Wheels, axles and wagon beds.", "makes": "Carts", "uses": {"Timber": 6.0, "Iron": 1.0}, "per_week": 1, "workers": 8, "labour": "craftsmen", "min_type": 2, "max_type": 7},
+  {"name": "Shipyard", "description": "Slips where hulls are planked and rigged.", "makes": "Ships", "uses": {"Timber": 20.0, "Iron": 3.0, "Cloth": 2.0}, "per_week": 0.5, "workers": 30, "labour": "craftsmen", "min_type": 3, "max_type": 7, "needs": "coast"},
+  {"name": "Sculptor's workshop", "description": "Where masters and apprentices carve.", "makes": "Statues", "uses": {"Marble": 3.0, "Tools": 0.2}, "per_week": 0.5, "workers": 6, "labour": "craftsmen", "min_type": 5, "max_type": 7},
+  {"name": "Goldsmith", "description": "Fine work in precious metal.", "makes": "Jewellery", "uses": {"Gold": 0.2, "Silver": 1.0}, "per_week": 1, "workers": 4, "labour": "craftsmen", "min_type": 4, "max_type": 7}
+]

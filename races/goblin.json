@@ -1,0 +1,105 @@
+{
+  "name": "Goblin",
+  "plural": "Goblins",
+  "description": "Small, sharp-eyed and short-lived, goblins crowd their hill and forest towns with miners, tinkers and dealers in whatever others throw away. Their great households run on captive labour: between a quarter and two fifths of a goblin town is enslaved.",
+  "nature": {
+    "kind": "independent",
+    "description": "A self-sustaining people who build towns of their own and keep many slaves."
+  },
+  "sexes": [
+    "male",
+    "female"
+  ],
+  "life": {
+    "lifespan": 35,
+    "adult_age": 12,
+    "births_per_1000": 50.0
+  },
+  "movement_speed": 0.9,
+  "diet": {
+    "Grain": 2.6,
+    "Pulses": 0.3,
+    "Olive oil": 0.1,
+    "Wine": 1.0,
+    "Meat and cheese": 0.4
+  },
+  "goods": [
+    {
+      "name": "Iron",
+      "mood_without": -8
+    }
+  ],
+  "skills": {
+    "farming": 0.7,
+    "fishing": 0.8,
+    "mining": 1.5,
+    "crafting": 1.3,
+    "trading": 1.1,
+    "fighting": 0.7,
+    "sailing": 0.8
+  },
+  "spawn": {
+    "homeland": [
+      "hills",
+      "forest"
+    ],
+    "share_of_world": 0.1,
+    "merchants": 1.0,
+    "slaves": 0.8,
+    "enclave_chance": 0.0,
+    "enclave_share": 0.0
+  },
+  "relations": {
+    "Centaur": -15,
+    "Human": -5
+  },
+  "names": {
+    "male": [
+      "Skarn",
+      "Nib",
+      "Grubnik",
+      "Tetch",
+      "Rikkit",
+      "Snib",
+      "Morlu",
+      "Gavrik"
+    ],
+    "female": [
+      "Snikka",
+      "Mog",
+      "Tilla",
+      "Grizzet",
+      "Nettle",
+      "Rukka",
+      "Vix",
+      "Orla"
+    ],
+    "houses": [
+      "Deepdelvers",
+      "Coppernails",
+      "Sootfingers",
+      "Tallowhands",
+      "Greyhollows",
+      "Flintmouths"
+    ]
+  },
+  "portraits": {
+    "sheet": "portraits/goblin.png",
+    "cell": [
+      128,
+      128
+    ],
+    "columns": [
+      "child",
+      "adult",
+      "elder"
+    ],
+    "variants": 4
+  },
+  "colour": "#6aa84f",
+  "slave_share": [
+    0.25,
+    0.4
+  ],
+  "military_dimorphism": 40
+}

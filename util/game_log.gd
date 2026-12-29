@@ -7,6 +7,7 @@ extends RefCounted
 
 const KEEP := 10              # this many of each kind of file are kept
 const SAME_ERROR_LIMIT := 5   # then an error that keeps repeating is dropped
+const UNREAD_LIMIT := 2000
 
 static var path := ""
 static var _file: FileAccess
@@ -14,6 +15,15 @@ static var _mutex := Mutex.new()
 static var _started := false
 static var _seen := {}        # error -> times logged
 static var _catcher: Logger
+static var _unread := PackedStringArray()  # lines the console has yet to show
+
+# The lines written since this was last called.
+static func take_unread() -> PackedStringArray:
+	_mutex.lock()
+	var lines := _unread
+	_unread = PackedStringArray()
+	_mutex.unlock()
+	return lines
 
 static func folder() -> String:
 	return "res://logs" if OS.has_feature("editor") else "user://logs/game"
@@ -63,11 +73,14 @@ static func system_lines() -> PackedStringArray:
 	])
 
 static func write(kind: String, text: String) -> void:
-	if _file == null:
-		return
+	var line := "[%9.3f] %-7s %s" % [Time.get_ticks_msec() / 1000.0, kind, text]
 	_mutex.lock()
-	_file.store_line("[%9.3f] %-7s %s" % [Time.get_ticks_msec() / 1000.0, kind, text])
-	_file.flush()  # so nothing is lost if the game is stopped or crashes
+	_unread.append(line)
+	if _unread.size() > UNREAD_LIMIT:
+		_unread = _unread.slice(_unread.size() - UNREAD_LIMIT)
+	if _file != null:
+		_file.store_line(line)
+		_file.flush()  # so nothing is lost if the game is stopped or crashes
 	_mutex.unlock()
 
 # Catches Godot's own errors and warnings.

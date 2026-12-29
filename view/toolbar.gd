@@ -44,6 +44,7 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Main menu (F10)", _game.open_menu)
 	row.add_child(VSeparator.new())
 	_button(row, "Advisor (I)", _game.toggle_advisor)
+	_button(row, "Log (F3)", LogConsole.toggle)
 	row.add_child(VSeparator.new())
 	_button(row, "Test FPS (P)", _game.run_performance_test)
 	_button(row, "Test units (U)", _game.run_unit_test)

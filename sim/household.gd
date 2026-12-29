@@ -1,0 +1,436 @@
+class_name Household
+extends RefCounted
+# The player's side of things: coin, standing in the city, offices, orders on
+# their way, and the record of what has happened. Times are in days, since an
+# order can arrive part way through a week.
+
+signal reported(text: String)
+
+const OFFICES := {
+	"Treasurer": "Keeps the city's accounts. A larger stipend.",
+	"Master of works": "Oversees building. Your workshops cost half.",
+	"High priest": "Leads the rites. Your gifts count for half as much again.",
+	"Strategos": "Commands the muster. It will matter once armies march.",
+}
+
+var treasury := 300.0
+var favour := 20.0          # standing in the city, 0 to 100
+var log: Array = []         # newest first: {day, text}
+var orders: Array = []      # plain data, so they save as they are
+var offices := {}           # office -> index of the house holding it
+var heir := ""              # name of the child chosen to follow the head
+var auto_pause := true      # stop the clock when a report comes in
+var _game: TerrainGame
+var _rng := RandomNumberGenerator.new()
+
+func setup(game: TerrainGame) -> void:
+	_game = game
+	_rng.seed = hash([game.world_seed, "household"])
+
+func home() -> Settlement:
+	return _game.family.home
+
+func player_index() -> int:
+	return _game.families.find(_game.family)
+
+func holds(office: String) -> bool:
+	return offices.get(office, -1) == player_index()
+
+func note(text: String, important := false) -> void:
+	log.push_front({"day": _game.clock.day(), "text": text})
+	if log.size() > 80:
+		log.pop_back()
+	GameLog.write("HOUSE", text)
+	if important:
+		if auto_pause:
+			_game.clock.set_speed(0)
+		reported.emit(text)
+
+# ---------- Money and standing ----------
+
+# A month's money, line by line.
+func income() -> Dictionary:
+	var house: Family = _game.family
+	var allies := _game.families.filter(func(f: Family) -> bool: return f.allied and f != house).size()
+	var lines := {"Estates": 30 + house.members().size() * 2,
+		"Share of the city's business": roundi(home().population / 4000.0)}
+	var stipends := 0
+	for office: String in offices:
+		if holds(office):
+			stipends += 50 if office == "Treasurer" else 30
+	if stipends > 0:
+		lines["Office stipends"] = stipends
+	if allies > 0:
+		lines["Trade with kin by marriage"] = allies * 10
+	lines["Keeping the household"] = -house.members().size() * 4
+	return lines
+
+func week_passed(week: int) -> void:
+	if week % 4 == 0:
+		for amount: int in income().values():
+			treasury += amount
+		treasury = maxf(treasury, 0.0)
+		_rivalry()
+	for i in _game.families.size():
+		var house: Family = _game.families[i]
+		var mine := house == _game.family
+		var others: Array[Family] = []
+		if not mine:
+			others = _game.families
+		for item in Dynasty.tick(week, house, others, heir if mine else "", _rng):
+			note(item, mine)
+	if week % 52 == 0:
+		_election()
+	for n in _game.settlements.size():
+		if n % 52 == week % 52:
+			var s: Settlement = _game.settlements[n]
+			var news := PackedStringArray()
+			Government.tick(week, s, _rng, news)
+			if s == home() or s.overlord == home() or home().overlord == s:
+				for item in news:
+					note(item, s == home())
+
+# Rivals envy an office holder, and those who dislike you talk.
+func _rivalry() -> void:
+	favour = move_toward(favour, 20.0, 0.5)
+	var held := offices.values().has(player_index())
+	for house: Family in _game.families:
+		if house == _game.family:
+			continue
+		if not house.allied:
+			house.opinion = move_toward(house.opinion, 0.0, 0.5)
+			if held and house.head.has_trait("Ambitious"):
+				house.opinion = maxf(house.opinion - 1.5, -100.0)
+		if house.opinion < -30.0 and _rng.randf() < 0.2:
+			favour = maxf(favour - 4.0, 0.0)
+			note("%s are speaking against you in the city." % house.title())
+
+# How each house would fare if the city voted today, before luck.
+func standing_of(i: int) -> float:
+	var house: Family = _game.families[i]
+	var score := 0.0
+	if house == _game.family:
+		score = favour
+		for other: Family in _game.families:
+			if other != house:
+				score += 8.0 if other.allied or other.opinion > 40.0 else (-8.0 if other.opinion < -30.0 else 0.0)
+	else:
+		score = 15.0 + absi(hash([_game.world_seed, house.name])) % 25
+	for pair: Array in [["Charming", 8], ["Ambitious", 6], ["Honest", 3], ["Intelligent", 4], ["Blunt", -4], ["Lazy", -6]]:
+		if house.head.has_trait(pair[0]):
+			score += pair[1]
+	return score
+
+# Once a year the offices are filled, no house taking two.
+func _election() -> void:
+	var scores := {}
+	for i in _game.families.size():
+		scores[i] = standing_of(i) + _rng.randf_range(0.0, 20.0)
+	var ranked := scores.keys()
+	ranked.sort_custom(func(a: int, b: int) -> bool: return scores[a] > scores[b])
+	offices.clear()
+	var won := ""
+	var names := OFFICES.keys()
+	for i in mini(names.size(), ranked.size()):
+		offices[names[i]] = ranked[i]
+		if ranked[i] == player_index():
+			won = names[i]
+	note("Elections in %s: %s" % [home().title, "your house is chosen as " + won.to_lower() + "."
+		if won != "" else "your house wins no office this year."], true)
+
+# ---------- Getting there ----------
+
+static func _km(a: Vector2, b: Vector2) -> float:
+	return a.distance_to(b) * Config.TILE_METRES / 1000.0
+
+# The quickest way for a messenger: by road and track, or by ship.
+# {days, by, path (tile positions)}; days is -1 if there is no way.
+func travel(from: Settlement, to: Settlement) -> Dictionary:
+	if from == to:
+		return {"days": 0.0, "by": "on foot", "path": [from.pos, to.pos]}
+	var best := {"days": -1.0, "by": "", "path": []}
+	if from.island == to.island:
+		best = {"days": _km(from.pos, to.pos) * Config.ROAD_DETOUR / Config.RIDER_KM_PER_DAY,
+			"by": "rider", "path": [from.pos, to.pos]}
+	if from.coastal and to.coastal or from.island != to.island:
+		var lanes: SeaLanes = _game.sea_lanes
+		var a := lanes.nearest_water(from.pos)
+		var b := lanes.nearest_water(to.pos)
+		if a.x >= 0 and b.x >= 0:
+			var cells := lanes.route(a, b)
+			if not cells.is_empty():
+				var path := [from.pos]
+				for cell in cells:
+					path.append(lanes.tile_of(cell))
+				path.append(to.pos)
+				var sea := 0.0
+				var shore := 0.0
+				for i in path.size() - 1:
+					if i == 0 or i == path.size() - 2:
+						shore += _km(path[i], path[i + 1])
+					else:
+						sea += _km(path[i], path[i + 1])
+				var days: float = sea / Config.BOAT_KM_PER_DAY + shore / Config.RIDER_KM_PER_DAY + Config.HARBOUR_DAYS
+				if best.days < 0.0 or days < best.days:
+					best = {"days": days, "by": "ship", "path": path}
+	return best
+
+# ---------- Orders ----------
+
+# Where you may build: your city, the places in its zone and its vassals.
+func building_places() -> Array[Settlement]:
+	var found: Array[Settlement] = [home()]
+	for s: Settlement in _game.settlements:
+		if s != home() and (s.overlord == home() or s.suzerain == home()):
+			found.append(s)
+	return found
+
+func buildable(place: Settlement) -> Array:
+	return Goods.industries().filter(func(i: Dictionary) -> bool:
+		return place.type >= i.min_type and place.type <= i.max_type \
+			and (i.get("needs", "") != "coast" or place.coastal))
+
+# The nearest places with a resource to spare.
+func sellers(good: String) -> Array:
+	var found := _game.settlements.filter(func(s: Settlement) -> bool:
+		return s != home() and Market.surplus(s, good) >= 1.0 and Diplomacy.will_trade(home(), s))
+	found.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(home().pos) < b.pos.distance_squared_to(home().pos))
+	return found.slice(0, 10)
+
+# Those of the house old enough and free to marry.
+func unmarried() -> Array:
+	var house: Family = _game.family
+	var adult := Races.named(house.race).adult_age
+	var found := house.children.filter(func(p: Person) -> bool:
+		return p.spouse == null and p.age(_game.clock.week) >= adult)
+	if house.partner == null:
+		found.push_front(house.head)
+	return found
+
+# What an order would cost and how long it would take, or why it can't be given.
+# kind: "build" {to, industry}, "buy" {to, good, amount}, "gift" {to, house, amount},
+# "marry" {to, house, person}. "house" is -1 when dealing with a town's ruler.
+func quote(kind: String, order: Dictionary) -> Dictionary:
+	var to: Settlement = order.to
+	var way := travel(home(), to)
+	var q := {"ok": false, "why": "", "cost": 0, "days": way.days, "work": 0.0, "back": way.days,
+		"by": way.by, "path": way.path}
+	if way.days < 0.0:
+		q.why = "There is no way there."
+		return q
+	match kind:
+		"build":
+			var industry := Goods.industry(order.industry)
+			q.cost = 60 + int(industry.workers) * 10
+			if holds("Master of works"):
+				q.cost /= 2
+			q.work = Config.BUILD_DAYS
+		"buy":
+			q.cost = ceili(order.amount * Goods.info(order.good).value * (1.0 + Config.CARRIAGE_SHARE))
+			q.work = 2.0
+			q.back = way.days * (1.0 if way.by == "ship" else Config.RIDER_KM_PER_DAY / Config.CART_KM_PER_DAY)
+		"gift":
+			q.cost = order.amount
+		"marry":
+			q.cost = Config.DOWRY
+			q.work = 7.0
+			if order.person not in unmarried().map(func(p: Person) -> String: return p.name):
+				q.why = "No one of that name is free to marry."
+				return q
+	if treasury < q.cost:
+		q.why = "Your house cannot afford it."
+		return q
+	q.ok = true
+	return q
+
+func send(kind: String, order: Dictionary) -> bool:
+	var q := quote(kind, order)
+	if not q.ok:
+		return false
+	treasury -= q.cost
+	var data := order.duplicate()
+	data.to = _game.settlements.find(order.to)
+	data.kind = kind
+	data.cost = q.cost
+	data.by = q.by
+	data.work = q.work
+	data.days = q.days
+	data.back = q.back
+	data.path = q.path.map(func(p: Vector2) -> Array: return [p.x, p.y])
+	data.phase = 0
+	data.from = _game.clock.day()
+	data.until = data.from + maxf(q.days, 0.01)
+	data.title = describe(kind, order)
+	data.result = ""
+	orders.append(data)
+	note("Sent by %s: %s (%.0f days there)" % [q.by, data.title, ceilf(q.days)])
+	return true
+
+func describe(kind: String, order: Dictionary) -> String:
+	var to: Settlement = order.to
+	var who: String = "the ruler of " + to.title
+	if order.get("house", -1) >= 0:
+		who = "the " + _game.families[order.house].name
+	match kind:
+		"build": return "build a %s in %s" % [order.industry.to_lower(), to.title]
+		"buy": return "buy %d %s from %s" % [order.amount, order.good.to_lower(), to.title]
+		"gift": return "a gift of %d drachmae to %s" % [order.amount, who]
+	return "offer %s in marriage to %s" % [order.person, who]
+
+# Moves every order on as far as the day allows.
+func advance(day: float) -> void:
+	for order: Dictionary in orders.duplicate():
+		while order in orders and day >= order.until:
+			match int(order.phase):
+				0:
+					_arrive(order)
+					order.phase = 1
+					order.from = order.until
+					order.until += maxf(order.work, 0.01)
+				1:
+					_finish(order)
+					order.phase = 2
+					order.from = order.until
+					order.until += maxf(order.back, 0.01)
+				2:
+					orders.erase(order)
+					_report(order)
+
+func _arrive(order: Dictionary) -> void:
+	var to: Settlement = _game.settlements[int(order.to)]
+	match order.kind:
+		"gift":
+			var warmth := 5.0 if order.amount <= 25 else (12.0 if order.amount <= 100 else 25.0)
+			if holds("High priest"):
+				warmth *= 1.5
+			var taker: Person
+			if order.house >= 0:
+				taker = _game.families[order.house].head
+			else:
+				taker = Person.from_data(to.government.rulers[0])
+			warmth *= 1.5 if taker.has_trait("Greedy") else (0.7 if taker.has_trait("Proud") else 1.0)
+			if order.house >= 0:
+				var house: Family = _game.families[order.house]
+				house.opinion = minf(house.opinion + warmth, 100.0)
+			else:
+				to.government.regard = minf(to.government.regard + warmth, 100.0)
+				favour = minf(favour + warmth / 8.0, 100.0)
+			order.result = "%s received your gift warmly (+%d)." % [taker.name, roundi(warmth)]
+		"marry":
+			_answer(order, to)
+
+# Whether the other side says yes depends on what they think of you.
+func _answer(order: Dictionary, to: Settlement) -> void:
+	var regard: float = _game.families[order.house].opinion if order.house >= 0 else to.government.regard
+	var chance := clampf(0.35 + regard / 100.0 + favour / 200.0, 0.05, 0.95)
+	order.accepted = _rng.randf() < chance
+	order.result = "They agree to the match." if order.accepted else "They refuse the match."
+
+func _finish(order: Dictionary) -> void:
+	var to: Settlement = _game.settlements[int(order.to)]
+	match order.kind:
+		"build":
+			to.buildings[order.industry] = to.buildings.get(order.industry, 0) + 1
+			favour = minf(favour + 4.0, 100.0)
+			order.result = "The new %s is at work." % order.industry.to_lower()
+		"buy":
+			var got := floorf(minf(order.amount, to.goods.get(order.good, 0.0)))
+			to.goods[order.good] = to.goods.get(order.good, 0.0) - got
+			var paid: float = got * Goods.info(order.good).value
+			to.goods[Goods.MONEY] = to.goods.get(Goods.MONEY, 0.0) + paid
+			order.got = got
+			order.refund = order.cost - ceili(paid * (1.0 + Config.CARRIAGE_SHARE))
+
+func _report(order: Dictionary) -> void:
+	match order.kind:
+		"buy":
+			var got: float = order.got
+			home().goods[order.good] = home().goods.get(order.good, 0.0) + got
+			treasury += order.refund
+			favour = minf(favour + got / 20.0, 100.0)
+			order.result = "%d %s reached the city's stores." % [int(got), order.good.to_lower()]
+		"marry":
+			if order.accepted:
+				_wed(order)
+			else:
+				treasury += order.cost  # the dowry comes home
+	note("Report: %s. %s" % [order.title.substr(0, 1).to_upper() + order.title.substr(1), order.result], true)
+
+# A husband or wife joins the house, or one of the daughters leaves it.
+func _wed(order: Dictionary) -> void:
+	var mine: Family = _game.family
+	var person: Person = null
+	for p: Person in mine.members():
+		if p.name == order.person:
+			person = p
+	if person == null or person.spouse != null or (person == mine.head and mine.partner != null):
+		order.result = "But %s was no longer free." % order.person
+		treasury += order.cost
+		return
+	var to: Settlement = _game.settlements[int(order.to)]
+	var theirs: Family = _game.families[order.house] if order.house >= 0 else null
+	if theirs != null:
+		theirs.opinion = minf(theirs.opinion + 40.0, 100.0)
+		theirs.allied = true
+	else:
+		to.government.regard = minf(to.government.regard + 40.0, 100.0)
+		favour = minf(favour + 6.0, 100.0)
+	if person.female and person != mine.head:
+		mine.children.erase(person)
+		order.result = "%s has gone to live with her husband's people." % person.name
+		return
+	var kin: String = theirs.name if theirs != null else Person.from_data(to.government.rulers[0]).parents[0]
+	var spouse := Person.new("", not person.female,
+		_game.clock.week - (Races.named(mine.race).adult_age + 2 + _rng.randi() % 8) * 52)
+	spouse.race = mine.race
+	spouse.name = FamilyGenerator.new_name(mine.culture, mine.race, spouse.female, kin, _rng,
+		mine.members().map(func(p: Person) -> String: return p.name))
+	spouse.give_traits(_rng.seed, _game.clock.week)
+	if person == mine.head:
+		mine.partner = spouse
+	else:
+		person.spouse = spouse
+	order.result = "%s has married %s." % [person.name, spouse.name]
+
+# Where a messenger is now, or Vector2(-1, -1) while busy at the far end.
+func position_of(order: Dictionary) -> Vector2:
+	if int(order.phase) == 1:
+		return Vector2(-1, -1)
+	var path: Array = order.path
+	var share := clampf((_game.clock.day() - order.from) / maxf(order.until - order.from, 0.01), 0.0, 1.0)
+	if int(order.phase) == 2:
+		share = 1.0 - share
+	var total := 0.0
+	for i in path.size() - 1:
+		total += Vector2(path[i][0], path[i][1]).distance_to(Vector2(path[i + 1][0], path[i + 1][1]))
+	var along := share * total
+	for i in path.size() - 1:
+		var a := Vector2(path[i][0], path[i][1])
+		var b := Vector2(path[i + 1][0], path[i + 1][1])
+		var length := a.distance_to(b)
+		if along <= length:
+			return a.lerp(b, along / maxf(length, 0.001))
+		along -= length
+	return Vector2(path[-1][0], path[-1][1])
+
+# ---------- Saving ----------
+
+func to_data() -> Dictionary:
+	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
+		"offices": offices, "heir": heir, "auto_pause": auto_pause}
+
+func from_data(data: Dictionary) -> void:
+	treasury = data.treasury
+	favour = data.favour
+	log = data.log
+	orders = data.orders
+	offices = {}
+	for office in data.offices:
+		offices[office] = int(data.offices[office])
+	for order: Dictionary in orders:
+		for key in ["house", "amount", "to", "phase"]:
+			if order.has(key):
+				order[key] = int(order[key])
+	heir = data.heir
+	auto_pause = data.auto_pause

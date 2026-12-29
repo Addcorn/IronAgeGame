@@ -8,6 +8,7 @@ enum Kind { CITY, PERSON, CREST }
 
 var kind := Kind.CITY
 var subject: Variant  # Settlement, Person or Family
+var age := 30         # for a person, to pick the right portrait
 
 static func make(p_kind: Kind, p_subject: Variant) -> PlaceholderArt:
 	var art := PlaceholderArt.new()
@@ -23,7 +24,14 @@ static func make(p_kind: Kind, p_subject: Variant) -> PlaceholderArt:
 func _draw() -> void:
 	match kind:
 		Kind.CITY: _city()
-		Kind.PERSON: _person()
+		Kind.PERSON:
+			var who := subject as Person
+			var face := Races.named(who.race).portrait(who.female, age, absi(hash([who.name, who.born])))
+			if face != null:  # from the race's portrait sheet
+				draw_rect(Rect2(Vector2.ZERO, size), Color("5a4a38"))
+				draw_texture_rect(face, Rect2(Vector2(0, size.y - size.x), Vector2(size.x, size.x)), false)
+			else:
+				_person()
 		Kind.CREST: _crest()
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
 	draw_string(UiTheme.font(), Vector2(8, size.y - 8), "Placeholder picture",

@@ -116,6 +116,8 @@ static func check(data: Variant) -> PackedStringArray:
 		if names.has(s.name):
 			bad.append("two settlements are called " + s.name)
 		names[s.name] = true
+		if s.has("race") and not Races.has(str(s.race)):
+			bad.append(s.name + ': "race" is not a race the game knows')
 		if s.has("culture") and not s.culture in Pop.CULTURES:
 			bad.append(s.name + ': "culture" must be one of ' + ", ".join(PackedStringArray(Pop.CULTURES)))
 	for s: Variant in data.get("settlements", []):

@@ -1,0 +1,112 @@
+{
+  "name": "Minotaur",
+  "plural": "Minotaurs",
+  "description": "Broad, bull-headed hill folk who think in generations and build in stone. A minotaur does the work of two at a quarry face or in a shield line, needs the food of two to do it, and has few children to replace him.",
+  "nature": {
+    "kind": "independent",
+    "description": "A self-sustaining people who hold the high ground and rarely move."
+  },
+  "sexes": [
+    "male",
+    "female"
+  ],
+  "life": {
+    "lifespan": 65,
+    "adult_age": 18,
+    "births_per_1000": 21.0
+  },
+  "movement_speed": 0.85,
+  "diet": {
+    "Grain": 6.5,
+    "Pulses": 0.7,
+    "Olive oil": 0.3,
+    "Wine": 1.5,
+    "Meat and cheese": 0.6
+  },
+  "goods": [
+    {
+      "name": "Stone",
+      "mood_without": -6
+    },
+    {
+      "name": "Salt",
+      "mood_without": -6
+    }
+  ],
+  "skills": {
+    "farming": 0.9,
+    "fishing": 0.6,
+    "mining": 1.4,
+    "crafting": 1.2,
+    "trading": 0.8,
+    "fighting": 1.4,
+    "sailing": 0.6
+  },
+  "spawn": {
+    "homeland": [
+      "hills"
+    ],
+    "share_of_world": 0.1,
+    "merchants": 0.4,
+    "slaves": 1.0,
+    "enclave_chance": 0.0,
+    "enclave_share": 0.0
+  },
+  "relations": {
+    "Centaur": -10
+  },
+  "names": {
+    "male": [
+      "Asterion",
+      "Taurion",
+      "Keraon",
+      "Brontes",
+      "Daidon",
+      "Minas",
+      "Rhadon",
+      "Deukar",
+      "Katreus",
+      "Glaukon",
+      "Androgeon",
+      "Tauros"
+    ],
+    "female": [
+      "Pasia",
+      "Europe",
+      "Phaidra",
+      "Akalle",
+      "Xenodike",
+      "Akaste",
+      "Boopis",
+      "Damalis",
+      "Io",
+      "Telephassa",
+      "Argia",
+      "Kressa"
+    ],
+    "houses": [
+      "Asterionidai",
+      "Minoidai",
+      "Keratidai",
+      "Tauridai",
+      "Labrandai",
+      "Knosiadai"
+    ]
+  },
+  "portraits": {
+    "sheet": "portraits/minotaur.png",
+    "cell": [
+      128,
+      128
+    ],
+    "columns": [
+      "child",
+      "adult",
+      "elder"
+    ],
+    "variants": 4
+  },
+  "colour": "#8e6bbf",
+  "cavalry": "never",
+  "military_dimorphism": 0
+}

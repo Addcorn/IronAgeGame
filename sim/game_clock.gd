@@ -12,6 +12,10 @@ var speed := 0                 # position in SPEEDS
 var _resume := 1               # speed to go back to after a pause
 var _timer := 0.0
 
+# The time in days, for things that happen part way through a week.
+func day() -> float:
+	return (week + clampf(_timer / Config.SECONDS_PER_WEEK, 0.0, 0.999)) * 7.0
+
 func advance(delta: float) -> void:
 	if speed == 0:
 		return
@@ -26,7 +30,10 @@ func step() -> void:
 	week_passed.emit()
 
 func set_speed(value: int) -> void:
+	var was := speed
 	speed = clampi(value, 0, SPEEDS.size() - 1)
+	if speed != was:
+		GameLog.write("ACTION", "Time %s" % ("paused" if speed == 0 else "at %dx" % int(SPEEDS[speed])))
 	if speed > 0:
 		_resume = speed
 

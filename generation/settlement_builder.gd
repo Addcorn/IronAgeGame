@@ -160,6 +160,7 @@ func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	s.pos = spot
 	s.title = wanted.name
 	s.set_culture = wanted.get("culture", "")
+	s.set_race = wanted.get("race", "")
 	s.set_mother = wanted.get("colony_of", "")
 	_names[s.title] = true
 	_add(s)

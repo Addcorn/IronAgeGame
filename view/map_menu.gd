@@ -5,6 +5,7 @@ extends CanvasLayer
 signal chosen(index: int, world_seed: int)
 signal chosen_file(path: String, world_seed: int)
 signal continue_saved
+signal run_generation_test
 
 # The size picked last time, kept while the game is running.
 static var side := Config.STANDARD_SIDE
@@ -63,6 +64,20 @@ func _ready() -> void:
 	note.text = "(map files are always Standard)"
 	row.add_child(note)
 
+	var style_row := HBoxContainer.new()
+	style_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	style_row.add_theme_constant_override("separation", 10)
+	column.add_child(style_row)
+	var style_label := Label.new()
+	style_label.text = "World style"
+	style_row.add_child(style_label)
+	var styles := OptionButton.new()
+	styles.add_item("Gameplay - varied country, plenty of good land")
+	styles.add_item("Realism - one climate, more hills, scarcer metals")
+	styles.select(1 if Settings.get_value("realism", false) else 0)
+	styles.item_selected.connect(func(i: int) -> void: Settings.set_value("realism", i == 1))
+	style_row.add_child(styles)
+
 	_buttons.columns = 2
 	_buttons.add_theme_constant_override("h_separation", 12)
 	_buttons.add_theme_constant_override("v_separation", 10)
@@ -94,6 +109,11 @@ func _ready() -> void:
 	if Config.WORLD_SEED != 0:
 		_seed.text = str(Config.WORLD_SEED)
 	column.add_child(_seed)
+
+	var test := Button.new()
+	test.text = "Run generation test (every map at every size, over an hour)"
+	test.pressed.connect(run_generation_test.emit)
+	column.add_child(test)
 
 func _pick(index: int) -> void:
 	chosen.emit(index, _chosen_seed())

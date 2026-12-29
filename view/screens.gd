@@ -3,7 +3,7 @@ extends PanelContainer
 # The full-page views opened from the top bar. They are deliberately simple:
 # each one is a few headed blocks of text, ready to be built out.
 
-enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY }
+enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY, ORDERS }
 
 signal changed(screen: int)  # -1 when closed
 signal show_on_map(settlement: Settlement)
@@ -14,6 +14,8 @@ var _game: TerrainGame
 var _title := Label.new()
 var _sections := HFlowContainer.new()
 var _locate := Button.new()
+var _pick := {}      # what is chosen in each list on the Orders screen
+var _lists: Array[OptionButton] = []
 
 func setup(game: TerrainGame) -> void:
 	_game = game
@@ -76,6 +78,11 @@ func close() -> void:
 func refresh() -> void:
 	if current < 0:
 		return
+	# Don't pull a list out from under the mouse when a week passes.
+	for list in _lists:
+		if is_instance_valid(list) and list.get_popup().visible:
+			return
+	_lists.clear()
 	for old in _sections.get_children():
 		_sections.remove_child(old)
 		old.queue_free()
@@ -88,8 +95,9 @@ func refresh() -> void:
 		HOLDINGS: _holdings()
 		FINANCES: _finances()
 		DIPLOMACY: _diplomacy(home)
+		ORDERS: _orders()
 
-func _section(heading: String, lines: Array) -> void:
+func _section(heading: String, lines: Array) -> VBoxContainer:
 	var box := PanelContainer.new()
 	box.custom_minimum_size.x = 340.0
 	var column := VBoxContainer.new()
@@ -101,30 +109,186 @@ func _section(heading: String, lines: Array) -> void:
 	column.add_child(HSeparator.new())
 	for line: Variant in lines:
 		if line is Array:  # [text, subject]: a link to its page
-			column.add_child(DetailPage.link(line[0], subject_pressed.emit.bind(line[1])))
+			column.add_child(DetailPage.link(line[0], line[1], subject_pressed.emit,
+				_game.hud.quick_view))
 		else:
 			var body := Label.new()
 			body.text = line
 			column.add_child(body)
 	_sections.add_child(box)
+	return column
+
+func _named(person: Person, family: Family) -> Array:
+	var age := person.age(_game.clock.week)
+	return ["%s, %s%s" % [person.name, "infant" if age < 1 else str(age),
+		"" if person.traits.is_empty() else " - " + ", ".join(PackedStringArray(person.traits)).to_lower()],
+		[person, family]]
 
 func _family(family: Family) -> void:
-	var week := _game.clock.week
 	_title.text = "%s of %s" % [family.title(), family.home.title]
-	_section("Heads of the house", [[family.title(), family], family.standing, "",
-		["%s, %d" % [family.head.name, family.head.age(week)], [family.head, family]],
-		["%s, %d" % [family.wife.name, family.wife.age(week)], [family.wife, family]]])
+	var heads := [[family.title(), family], family.standing, "", _named(family.head, family)]
+	if family.partner != null:
+		heads.append(_named(family.partner, family))
+	_section("Heads of the house", heads)
 	var children := []
 	for child in family.children:
-		var age := child.age(week)
-		children.append(["%s, %s (%s)" % [child.name, "infant" if age < 1 else str(age),
-			"daughter" if child.female else "son"], [child, family]])
-	_section("Children", children if not children.is_empty() else ["No children"])
+		children.append(_named(child, family))
+		if child.spouse != null:
+			children.append(_named(child.spouse, family))
+	_section("The younger generation", children if not children.is_empty() else ["No children"])
+	if not family.elders.is_empty():
+		_section("Elders", family.elders.map(func(p: Person) -> Array: return _named(p, family)))
+	var house := _game.household
+	if house != null and not family.children.is_empty():
+		var box := _section("Heir", ["Who follows the head of the house."])
+		var options := [["The eldest grown child", ""]]
+		for child in family.children:
+			options.append([child.name, child.name])
+		var chosen := 0
+		for i in options.size():
+			if options[i][1] == house.heir:
+				chosen = i
+		var list := _list(options, chosen)
+		list.item_selected.connect(func(i: int) -> void:
+			house.heir = options[i][1]
+			house.note("%s is named heir." % (options[i][0])))
+		box.add_child(list)
 	var others := []
 	for other in _game.families:
 		if other != family:
-			others.append(["%s: %s" % [other.title(), other.standing.to_lower()], other])
+			others.append(["%s: %s, %s%s" % [other.title(), other.standing.to_lower(),
+				_feeling(other.opinion), ", kin by marriage" if other.allied else ""], other])
 	_section("Other notable houses", others)
+
+static func _feeling(opinion: float) -> String:
+	var word := "indifferent"
+	if opinion > 40.0: word = "friendly"
+	elif opinion > 10.0: word = "warm"
+	elif opinion < -30.0: word = "hostile"
+	elif opinion < -10.0: word = "cool"
+	return "%s (%+d)" % [word, roundi(opinion)]
+
+func _list(options: Array, chosen: int) -> OptionButton:
+	var list := OptionButton.new()
+	list.focus_mode = Control.FOCUS_NONE
+	for option: Array in options:
+		list.add_item(option[0])
+	if not options.is_empty():
+		list.select(clampi(chosen, 0, options.size() - 1))
+	_lists.append(list)
+	return list
+
+# A labelled list on the order form; returns what is chosen, or null.
+func _choice(box: VBoxContainer, label: String, key: String, options: Array) -> Variant:
+	var text := Label.new()
+	text.text = label
+	box.add_child(text)
+	var chosen: int = clampi(_pick.get(key, 0), 0, maxi(options.size() - 1, 0))
+	var list := _list(options, chosen)
+	list.item_selected.connect(func(i: int) -> void:
+		_pick[key] = i
+		refresh.call_deferred())
+	box.add_child(list)
+	return options[chosen][1] if not options.is_empty() else null
+
+# The houses of your city, then the rulers of the nearest towns and cities.
+func _people_to_deal_with() -> Array:
+	var house := _game.household
+	var found := []
+	for i in _game.families.size():
+		if _game.families[i] != _game.family:
+			found.append(["%s (here)" % _game.families[i].title(), {"to": house.home(), "house": i}])
+	var towns := _game.settlements.filter(func(s: Settlement) -> bool:
+		return s != house.home() and s.type >= Config.TOWN_TYPE)
+	var here: Vector2i = house.home().pos
+	towns.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(here) < b.pos.distance_squared_to(here))
+	for s: Settlement in towns.slice(0, 25):
+		var ruler := Person.from_data(s.government.rulers[0])
+		found.append(["%s %s of %s" % [Government.title_of(s, ruler), ruler.name, s.title], {"to": s, "house": -1}])
+	return found
+
+func _orders() -> void:
+	_title.text = "Orders"
+	var house := _game.household
+	var box := _section("Send an order", ["Treasury: %s drachmae" % Settlement.commas(int(house.treasury))])
+	var kind: String = _choice(box, "What", "kind", [["Build a workshop", "build"],
+		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"]])
+	var order := {}
+	if kind == "build":
+		var place: Settlement = _choice(box, "Where", "place",
+			house.building_places().map(func(s: Settlement) -> Array: return [s.title, s]))
+		var industry: Variant = _choice(box, "Building", "industry", house.buildable(place).map(
+			func(i: Dictionary) -> Array: return ["%s (makes %s)" % [i.name, i.makes.to_lower()], i.name]))
+		if industry != null:
+			order = {"to": place, "industry": industry}
+	elif kind == "buy":
+		var good: String = _choice(box, "Goods", "good",
+			Array(Goods.traded()).map(func(g: String) -> Array: return [g, g]))
+		var seller: Variant = _choice(box, "From (nearest with some to spare)", "seller", house.sellers(good).map(
+			func(s: Settlement) -> Array: return ["%s, %s spare" % [s.title,
+				Settlement.commas(int(Market.surplus(s, good)))], s]))
+		var amount: int = _choice(box, "How many", "amount", [["10", 10], ["50", 50], ["200", 200]])
+		if seller != null:
+			order = {"to": seller, "good": good, "amount": amount}
+		else:
+			box.add_child(_note("No one has any to spare."))
+	elif kind == "gift":
+		var target: Variant = _choice(box, "To", "gift_to", _people_to_deal_with())
+		var amount: int = _choice(box, "Value", "gift", [["25 drachmae", 25], ["100 drachmae", 100], ["400 drachmae", 400]])
+		if target != null:
+			order = {"to": target.to, "house": target.house, "amount": amount}
+	else:
+		var person: Variant = _choice(box, "Who", "person",
+			house.unmarried().map(func(p: Person) -> Array: return [p.name, p.name]))
+		var target: Variant = _choice(box, "Into which family", "marry_to", _people_to_deal_with())
+		if person != null and target != null:
+			order = {"to": target.to, "house": target.house, "person": person}
+		else:
+			box.add_child(_note("No one of your house is free to marry."))
+	if not order.is_empty():
+		var q := house.quote(kind, order)
+		var trip := "Delivered in your own city." if q.days == 0.0 else "By %s: %d days there." % [q.by, ceili(q.days)]
+		if q.days < 0.0:
+			trip = ""
+		var lines := [trip]
+		if q.work > 0.0:
+			lines.append("%d days to carry out." % ceili(q.work))
+		if q.back > 0.0:
+			lines.append("%d days back with the news." % ceili(q.back))
+		lines.append("Costs %d drachmae." % q.cost)
+		if not q.ok:
+			lines.append(q.why)
+		box.add_child(_note("\n".join(PackedStringArray(lines.filter(func(l: String) -> bool: return l != "")))))
+		var send := Button.new()
+		send.text = "Send"
+		send.focus_mode = Control.FOCUS_NONE
+		send.disabled = not q.ok
+		send.pressed.connect(func() -> void:
+			house.send(kind, order)
+			refresh.call_deferred())
+		box.add_child(send)
+	var now := _game.clock.day()
+	var away := []
+	for item: Dictionary in house.orders:
+		var stage: String = ["on the way", "being carried out", "coming back"][int(item.phase)]
+		away.append("%s: %s, %d days" % [item.title.substr(0, 1).to_upper() + item.title.substr(1), stage,
+			maxi(ceili(item.until - now), 0)])
+	_section("Under way", away if not away.is_empty() else ["Nothing.", "Orders are only carried out",
+		"while the clock is running."])
+	var events := _section("Event log", house.log.slice(0, 25).map(func(e: Dictionary) -> String:
+		return "Year %d, week %d: %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1, e.text]))
+	var pause := CheckButton.new()
+	pause.text = "Pause when a report comes in"
+	pause.focus_mode = Control.FOCUS_NONE
+	pause.button_pressed = house.auto_pause
+	pause.toggled.connect(func(on: bool) -> void: house.auto_pause = on)
+	events.add_child(pause)
+
+func _note(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	return label
 
 func _city(city: Settlement) -> void:
 	_title.text = city.title
@@ -132,7 +296,7 @@ func _city(city: Settlement) -> void:
 	_section("Overview", [city.type_name(), city.status_text(),
 		"Population: " + Settlement.commas(city.population),
 		"Satisfaction: %d%%" % roundi(city.satisfaction()),
-		"Worships " + faith[2]])
+		["Worships " + faith[2], {"faith": city.religion}]])
 	var classes := []
 	for c in Pop.SocialClass.values():
 		var number := city.class_total(c)
@@ -161,13 +325,39 @@ func _city(city: Settlement) -> void:
 
 func _holdings() -> void:
 	_title.text = "Holdings"
-	_section("Your property", ["Your house owns nothing yet.",
-		"Estates, workshops, ships and herds", "will be listed here."])
+	var house := _game.household
+	var offices := []
+	for office: String in Household.OFFICES:
+		var held: int = house.offices.get(office, -1)
+		offices.append([office + ": vacant until the election"] if held < 0 else
+			["%s: %s" % [office, _game.families[held].title()], _game.families[held]])
+	_section("Offices of " + house.home().title, offices.map(func(o: Array) -> Variant:
+		return o if o.size() > 1 else o[0]))
+	var about := []
+	for office: String in Household.OFFICES:
+		about.append(office + ": " + Household.OFFICES[office])
+	_section("What an office brings", about)
+	var standing := ["Your favour in the city: %d of 100" % roundi(house.favour),
+		"Election each spring. Current strength:"]
+	for i in _game.families.size():
+		standing.append(["%s: %d" % [_game.families[i].title(), roundi(house.standing_of(i))], _game.families[i]])
+	_section("Standing", standing)
 
 func _finances() -> void:
 	_title.text = "Finances"
-	_section("Treasury", ["There is no money in the game yet.",
-		"Your house's income and spending", "will be shown here."])
+	var house := _game.household
+	var lines := house.income()
+	var net := 0
+	var rows := []
+	for key: String in lines:
+		rows.append("%s: %+d" % [key, lines[key]])
+		net += lines[key]
+	rows.append("")
+	rows.append("Each month: %+d drachmae" % net)
+	_section("Treasury", ["%s drachmae" % Settlement.commas(int(house.treasury))])
+	_section("Each month", rows)
+	_section("Spending", ["Orders are paid for when they are sent.", "Unspent purchase money and refused",
+		"dowries come back with the news."])
 
 func _diplomacy(city: Settlement) -> void:
 	_title.text = "Diplomacy"
@@ -184,5 +374,7 @@ func _diplomacy(city: Settlement) -> void:
 	_section("Your city's standing", standing)
 	var vassals := []
 	for vassal in _game.diplomacy.vassals_of(centre):
-		vassals.append("%s, loyalty %d%%" % [vassal.title, roundi(vassal.loyalty)])
+		vassals.append(["%s, loyalty %d%%" % [vassal.title, roundi(vassal.loyalty)], vassal])
 	_section("Vassals of " + centre.title, vassals if not vassals.is_empty() else ["None"])
+	var demands := city.tribute_log.slice(0, 10).map(func(d: Dictionary) -> Array: return [d.text, d["with"]])
+	_section("Recent tribute demands", demands if not demands.is_empty() else ["None yet"])

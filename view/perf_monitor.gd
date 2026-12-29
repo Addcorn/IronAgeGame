@@ -42,8 +42,10 @@ func _process(_delta: float) -> void:
 	var first := _last == 0
 	_last = now
 	# Not while choosing a family, or during the performance test.
-	if first or not _game.is_processing() or _game.testing:
+	if not _game.is_processing() or _game.testing:
 		_last = 0
+		return
+	if first:  # nothing to measure from yet
 		return
 	_frames.append(ms)
 	_span += ms / 1000.0
@@ -52,6 +54,10 @@ func _process(_delta: float) -> void:
 		GameLog.write("STUTTER", "%d ms frame (%s)" % [roundi(ms), context()])
 	if _span >= EVERY:
 		GameLog.write("FPS", "%s (%s)" % [summary(_frames), context()])
+		GameLog.write("MEMORY", "game %d MB, video %d MB, %d draw calls" % [
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 		for what in _times:
 			var t: Array = _times[what]
 			GameLog.write("TIME", "%s: %d times, average %.1f ms, worst %.1f ms" % [what, t[0], t[1] / t[0], t[2]])

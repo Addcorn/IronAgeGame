@@ -6,6 +6,8 @@ extends RefCounted
 var short_count := 0      # settlements that went hungry last week
 var sea_lanes: SeaLanes
 var network: TradeNetwork
+var market: Market
+var spread_work := false  # true in play: the market's week runs over a few frames
 var _manager: SettlementManager
 var _list: Array[Settlement]
 var _seed: int
@@ -32,12 +34,14 @@ func tick(week: int) -> void:
 			herds += s.farm_animals[kind] * Config.ANIMAL_FOOD_KG[kind]
 		# Never more beasts than there are people to tend them.
 		herds = minf(herds, s.population * 60.0) / 52000.0 * (1.2 if season < 2 else 0.8)
-		s.produced = crop + herds
+		s.produced = (crop + herds) * s.work_factor()
 		s.food += s.produced
 	_trade_over_land()
 	_trade_between_towns()
 	_trade_by_sea()
 	_eat_and_grow()
+	if market != null:
+		market.tick(network, week, spread_work)
 
 # The share of the year's crop brought in during this week.
 func _harvest_share(week: int) -> float:
@@ -182,7 +186,7 @@ func _eat_and_grow() -> void:
 			short_count += 1
 			change = -Config.STARVATION_RATE * s.hunger
 		elif s.food > need * Config.GROWTH_STORE_WEEKS:
-			change = Config.GROWTH_RATE * clampf(s.satisfaction() / 50.0, 0.2, 1.5)
+			change = Config.GROWTH_RATE * s.growth_factor() * clampf(s.satisfaction() / 50.0, 0.2, 1.5)
 		for p in s.pops:
 			if s.hunger > 0.01:
 				p.satisfaction = maxf(p.satisfaction - 6.0 * s.hunger, 0.0)

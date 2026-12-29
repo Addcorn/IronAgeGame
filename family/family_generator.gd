@@ -27,15 +27,26 @@ static func generate(city: Settlement, city_number: int, world_seed: int) -> Arr
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, city_number, "families"])
 	var culture := "Roman" if city.main_culture() == "Roman" else "Hellenic"
-	var houses := _shuffled(ROMAN_HOUSES if culture == "Roman" else GREEK_HOUSES, rng)
+	# A race that can't form households of its own leaves the city to humans.
+	var race := Races.named(city.race)
+	if not race.can_form_households():
+		race = Races.named("Human")
+	var own := _own_names(race)
+	var houses := _shuffled(race.houses if own else (ROMAN_HOUSES if culture == "Roman" else GREEK_HOUSES), rng)
 	var standings := _shuffled(STANDINGS, rng)
 	var families: Array[Family] = []
 	for n in Config.NOTABLE_FAMILIES:
 		var family := Family.new()
 		family.culture = culture
 		family.home = city
+		family.race = race.name
 		family.standing = standings[n % standings.size()]
-		_people(family, houses[n], houses, rng)
+		_people(family, houses[n % houses.size()], houses, rng)
+		for person in family.members():
+			person.race = race.name
+			person.give_traits(world_seed, Config.START_WEEK)
+		for child in family.children:
+			child.parents = [family.head.name, family.partner.name]
 		families.append(family)
 	return families
 
@@ -44,20 +55,22 @@ static func _people(family: Family, house: String, houses: Array, rng: RandomNum
 	var ages: Array[int] = []
 	var count := rng.randi_range(0, Config.MAX_CHILDREN)
 	if count > 0:  # the eldest first, so that young households are as common as old
-		var eldest := rng.randi_range(0, Config.OLDEST_CHILD)
+		var eldest := rng.randi_range(0, mini(Config.OLDEST_CHILD, int(Races.named(family.race).lifespan * 35.0 / 55.0)))
 		ages.append(eldest)
 		for i in count - 1:  # brothers and sisters are born within twenty years
 			ages.append(rng.randi_range(maxi(eldest - 20, 0), eldest))
 		ages.sort()
 		ages.reverse()
 
-	var youngest_allowed := Config.ADULT_AGE
-	var oldest_allowed := 50  # for a mother with no children
+	var race := Races.named(family.race)
+	var adult := race.adult_age
+	var youngest_allowed := adult + 2  # youngest head of a house
+	var oldest_allowed := maxi(int(race.lifespan * 50.0 / 55.0), youngest_allowed)  # a mother with no children
 	if count > 0:
-		youngest_allowed = maxi(Config.ADULT_AGE, ages[0] + Config.PARENT_GAP)
+		youngest_allowed = maxi(adult + 2, ages[0] + adult)
 		oldest_allowed = mini(ages[count - 1] + 44, youngest_allowed + 14)
 	var mother := rng.randi_range(youngest_allowed, oldest_allowed)
-	var father := clampi(mother + rng.randi_range(-3, 12), youngest_allowed, maxi(75, youngest_allowed))
+	var father := clampi(mother + rng.randi_range(-3, 12), youngest_allowed, maxi(int(race.lifespan * 75.0 / 55.0), youngest_allowed))
 
 	# Weeks since each one's birthday. A parent's is never less than a child's,
 	# so the gap between them can't dip under the minimum between birthdays.
@@ -66,9 +79,10 @@ static func _people(family: Family, house: String, houses: Array, rng: RandomNum
 		spare.append(rng.randi_range(0, 51))
 	var latest: int = 0 if spare.is_empty() else spare.max()
 
-	var roman := family.culture == "Roman"
-	var men := _shuffled(ROMAN_MEN if roman else GREEK_MEN, rng)
-	var women := _shuffled(GREEK_WOMEN, rng)
+	var own := _own_names(race)
+	var roman := family.culture == "Roman" and not own
+	var men := _shuffled(race.male_names if own else (ROMAN_MEN if roman else GREEK_MEN), rng)
+	var women := _shuffled(race.female_names if own else GREEK_WOMEN, rng)
 	var nomen := house.trim_suffix("us") + "a"  # Cornelius -> Cornelia
 	family.name = house.trim_suffix("us") + "i" if roman else house  # Cornelii
 	family.head = Person.new(men.pop_back() + " " + house if roman else men.pop_back(),
@@ -77,7 +91,7 @@ static func _people(family: Family, house: String, houses: Array, rng: RandomNum
 	if roman:  # she keeps the name of the house she was born into
 		var others := houses.filter(func(h: String) -> bool: return h != house)
 		wife_name = others[rng.randi() % others.size()].trim_suffix("us") + "a"
-	family.wife = Person.new(wife_name, true, _born(mother, rng.randi_range(latest, 51)))
+	family.partner = Person.new(wife_name, true, _born(mother, rng.randi_range(latest, 51)))
 
 	var girls: Array[bool] = []
 	for i in count:
@@ -94,6 +108,35 @@ static func _people(family: Family, house: String, houses: Array, rng: RandomNum
 		else:
 			given = men.pop_back() + " " + house
 		family.children.append(Person.new(given, girls[i], _born(ages[i], spare[i])))
+
+# A name for someone new: a baby, a kinsman or a ruler. "house" is the plural
+# family name, needed only for Romans. "taken" holds names to avoid.
+static func new_name(culture: String, race_name: String, female: bool, house: String,
+		rng: RandomNumberGenerator, taken: Array = []) -> String:
+	var race := Races.named(race_name)
+	var own := _own_names(race)
+	var name := ""
+	for attempt in 30:
+		if culture == "Roman" and not own:
+			var nomen := house.trim_suffix("i") + "us" if house.ends_with("i") else house
+			if female:
+				name = nomen.trim_suffix("us") + "a"
+				if name in taken:
+					name += " " + ORDER[rng.randi() % ORDER.size()]
+			else:
+				name = ROMAN_MEN[rng.randi() % ROMAN_MEN.size()] + " " + nomen
+		else:
+			var list: Array = (race.female_names if female else race.male_names) if own \
+				else (GREEK_WOMEN if female else GREEK_MEN)
+			name = list[rng.randi() % list.size()]
+		if name not in taken:
+			break
+	return name
+
+# Whether a race has enough names of its own to fill a household.
+static func _own_names(race: Race) -> bool:
+	return race.male_names.size() > Config.MAX_CHILDREN and race.female_names.size() > Config.MAX_CHILDREN \
+		and race.houses.size() > 0
 
 static func _born(age: int, weeks: int) -> int:
 	return Config.START_WEEK - age * 52 - weeks

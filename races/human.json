@@ -1,0 +1,70 @@
+{
+  "name": "Human",
+  "plural": "Humans",
+  "description": "Farmers, sailors and city builders found wherever land can be worked. Humans have no single great gift, but they adapt to any country, trade with anybody and fill more cities than any other people.",
+  "nature": {
+    "kind": "independent",
+    "description": "A self-sustaining people who found and run cities of their own."
+  },
+  "sexes": [
+    "male",
+    "female"
+  ],
+  "life": {
+    "lifespan": 55,
+    "adult_age": 16,
+    "births_per_1000": 31.2
+  },
+  "movement_speed": 1.0,
+  "diet": {
+    "Grain": 4.0,
+    "Pulses": 0.3,
+    "Olive oil": 0.25,
+    "Wine": 1.5,
+    "Meat and cheese": 0.25
+  },
+  "goods": [
+    {
+      "name": "Salt",
+      "mood_without": -5
+    }
+  ],
+  "skills": {
+    "farming": 1.0,
+    "fishing": 1.0,
+    "mining": 1.0,
+    "crafting": 1.0,
+    "trading": 1.2,
+    "fighting": 1.0,
+    "sailing": 1.0
+  },
+  "spawn": {
+    "homeland": [],
+    "share_of_world": 0.0,
+    "merchants": 3.0,
+    "slaves": 1.0,
+    "enclave_chance": 0.0,
+    "enclave_share": 0.0
+  },
+  "relations": {},
+  "names": {
+    "male": [],
+    "female": [],
+    "houses": []
+  },
+  "portraits": {
+    "sheet": "portraits/human.png",
+    "cell": [
+      128,
+      128
+    ],
+    "columns": [
+      "child",
+      "adult",
+      "elder"
+    ],
+    "variants": 4
+  },
+  "colour": "#d9a066",
+  "military_dimorphism": 80
+}

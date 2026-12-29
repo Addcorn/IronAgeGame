@@ -34,7 +34,7 @@ func total_population() -> int:
 func set_population(s: Settlement, people: int) -> void:
 	people = maxi(people, 0)
 	if s.pops.is_empty():
-		s.pops.append(Pop.new(Pop.SocialClass.LOW, _culture_of(s.religion), "Human", s.religion, people))
+		s.pops.append(Pop.new(Pop.SocialClass.LOW, _culture_of(s.religion), s.race, s.religion, people))
 	else:
 		var old := 0
 		for p in s.pops:
@@ -107,7 +107,9 @@ func set_status(s: Settlement, status: Settlement.Status, parent: Settlement = n
 # ---------- A new world ----------
 
 # Gives every settlement its standing, religion, people, stores and herds.
-func fill_starting_values(rng: RandomNumberGenerator) -> void:
+# Give the land to have races settle in their homelands; without it (as for
+# historical maps) everyone is human unless the map says otherwise.
+func fill_starting_values(rng: RandomNumberGenerator, land: GridMap2D = null) -> void:
 	# Places outside any zone are whoever lives in that region. Those inside
 	# one take after their zone, unless the map says otherwise.
 	for s in list:
@@ -115,14 +117,24 @@ func fill_starting_values(rng: RandomNumberGenerator) -> void:
 			s.set_culture = s.area_culture
 	_assign_standing(rng)
 	_apply_mothers()
+	# Races draw on their own numbers, so they don't disturb anything else.
+	var race_rng := RandomNumberGenerator.new()
+	race_rng.seed = hash([rng.seed, "races"])
+	for s in list:
+		s.race = s.set_race if s.set_race != "" else "Human"
+	if land != null:
+		RacePlacer.place(list, land, race_rng)
 	for s in list:
 		_make_pops(s, rng)
+	_add_newcomers(race_rng, land != null)
 
+	for s in list:
 		var people := float(s.population)
 		var outpost := s.type == 0
 		s.food = s.food_need() * rng.randf_range(44.0, 60.0)  # lasts to next harvest
 		s.construction_materials = roundi(people * (0.5 if outpost else 0.05) * rng.randf_range(0.6, 1.4))
 		s.luxury_goods = roundi(people * (0.012 if s.type >= 3 else 0.003) * rng.randf_range(0.3, 1.7))
+		s.farm_animals["Horses"] = roundi(people * Config.HORSES_PER_PERSON)
 		var herd := {"Sheep": 0.6, "Goats": 0.25, "Cattle": 0.08, "Pigs": 0.12}
 		for kind in herd:
 			s.farm_animals[kind] = roundi(people * herd[kind] * rng.randf_range(0.6, 1.4) * (0.2 if outpost else 1.0))
@@ -276,6 +288,9 @@ func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 			else (rng.randf_range(0.15, 0.3) if town else rng.randf_range(0.03, 0.12)),
 		Pop.SocialClass.REFUGEE: rng.randf_range(0.01, 0.05) if rng.randf() < 0.1 else 0.0,
 	}
+	var habit: Array = Races.named(s.race).slave_share
+	if not habit.is_empty():
+		share[Pop.SocialClass.SLAVE] = rng.randf_range(habit[0], habit[1])
 	var mood := {Pop.SocialClass.HIGH: 70.0, Pop.SocialClass.MIDDLE: 62.0, Pop.SocialClass.LOW: 50.0,
 		Pop.SocialClass.SLAVE: 25.0, Pop.SocialClass.REFUGEE: 30.0}
 	var count := {}
@@ -306,11 +321,121 @@ func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 		var locals: int = count[c] - strangers
 		var feeling: float = mood[c] + rng.randf_range(-10.0, 10.0)
 		if locals > 0:
-			s.pops.append(Pop.new(c, home, "Human", s.religion, locals, feeling))
+			s.pops.append(Pop.new(c, home, s.race, s.religion, locals, feeling))
 		if strangers > 0:
 			var culture: String = Pop.CULTURES[rng.randi() % Pop.CULTURES.size()]
 			while culture == home:
 				culture = Pop.CULTURES[rng.randi() % Pop.CULTURES.size()]
 			# Foreigners keep a faith of their own.
 			var faith: String = cults[rng.randi() % cults.size()]
-			s.pops.append(Pop.new(c, culture, "Human", faith, strangers, feeling - 5.0))
+			s.pops.append(Pop.new(c, culture, s.race, faith, strangers, feeling - 5.0))
+	s.recount()
+
+# ---------- Newcomers ----------
+
+# Says where foreigners came from, and brings in other races: merchant
+# quarters in the big cities, some of the slaves, and small communities of
+# races that live inside other peoples' towns.
+func _add_newcomers(rng: RandomNumberGenerator, mixed: bool) -> void:
+	var by_culture := {}  # culture -> towns that could send people
+	var by_race := {}
+	for s in list:
+		if s.type >= Config.TOWN_TYPE:
+			by_culture.get_or_add(s.main_culture(), []).append(s)
+			by_race.get_or_add(s.race, []).append(s)
+	for s in list:
+		for p in s.pops:
+			if p.culture != s.main_culture() and rng.randf() < 0.7:
+				p.origin = _origin(s, by_culture.get(p.culture, []).filter(
+					func(c: Settlement) -> bool: return c.race == p.race), rng)
+	if not mixed:
+		return
+	for s in list:
+		_foreign_slaves(s, by_race, rng)
+		if s.type >= Config.MERCHANT_TYPE:
+			_merchants(s, by_race, rng)
+		if s.type >= Config.TOWN_TYPE:
+			_enclaves(s, rng)
+		s.recount()
+
+# The name of one of these places, favouring the nearer ones, or "".
+func _origin(s: Settlement, from: Array, rng: RandomNumberGenerator) -> String:
+	var best: Settlement = null
+	for n in 3:
+		if from.is_empty():
+			break
+		var c: Settlement = from[rng.randi() % from.size()]
+		if c != s and (best == null or Vector2(c.pos - s.pos).length_squared() < Vector2(best.pos - s.pos).length_squared()):
+			best = c
+	return "" if best == null else best.title
+
+# A race other than the town's own, weighted by how often it turns up as such.
+func _other_race(s: Settlement, by_race: Dictionary, weight: String, rng: RandomNumberGenerator) -> Race:
+	var choices: Array = Races.all().filter(func(r: Race) -> bool:
+		return r.name != s.race and r.get(weight) > 0.0 and (by_race.has(r.name) or r.homeland.is_empty()))
+	var total := 0.0
+	for r: Race in choices:
+		total += r.get(weight)
+	var roll := rng.randf() * total
+	for r: Race in choices:
+		roll -= r.get(weight)
+		if roll <= 0.0:
+			return r
+	return null
+
+# Moves some of a group into a new group of another race.
+func _split(s: Settlement, from: Pop, number: int, race: String, culture: String,
+		faith: String, origin: String) -> void:
+	number = mini(number, from.number - 1)
+	if number <= 0:
+		return
+	from.number -= number
+	s.pops.append(Pop.new(from.social_class, culture, race, faith, number, from.satisfaction - 3.0, origin))
+
+func _foreign_slaves(s: Settlement, by_race: Dictionary, rng: RandomNumberGenerator) -> void:
+	for p in s.pops.duplicate():
+		if p.social_class != Pop.SocialClass.SLAVE:
+			continue
+		var race := _other_race(s, by_race, "slaves", rng)
+		if race == null:
+			continue
+		var origin := _origin(s, by_race.get(race.name, []), rng)
+		var home := _find(by_race.get(race.name, []), origin)
+		_split(s, p, int(p.number * rng.randf_range(0.0, Config.FOREIGN_SLAVE_SHARE)), race.name,
+			home.main_culture() if home != null else p.culture,
+			home.religion if home != null else p.religion, origin)
+
+# Small trading quarters, some newly arrived and some born here.
+func _merchants(s: Settlement, by_race: Dictionary, rng: RandomNumberGenerator) -> void:
+	var trading := s.pops.filter(func(p: Pop) -> bool:
+		return p.social_class == Pop.SocialClass.MIDDLE and p.race == s.race and p.culture == s.main_culture())
+	if trading.is_empty():
+		return
+	for n in rng.randi_range(1, 3):
+		var race := _other_race(s, by_race, "merchants", rng)
+		if race == null:
+			continue
+		var origin := _origin(s, by_race.get(race.name, []), rng)
+		var home := _find(by_race.get(race.name, []), origin)
+		if home == null:
+			continue
+		var born_here := rng.randf() < 0.3
+		_split(s, trading[0], int(s.population * rng.randf_range(0.004, 0.015)), race.name,
+			home.main_culture(), home.religion, "" if born_here else origin)
+
+# Races that cannot found towns of their own, living quietly in other people's.
+func _enclaves(s: Settlement, rng: RandomNumberGenerator) -> void:
+	for race: Race in Races.all():
+		if race.name == s.race or race.enclave_share <= 0.0 or rng.randf() >= race.enclave_chance:
+			continue
+		var common := s.pops.filter(func(p: Pop) -> bool:
+			return p.social_class == Pop.SocialClass.LOW and p.race == s.race)
+		if not common.is_empty():
+			_split(s, common[0], int(s.population * race.enclave_share * rng.randf_range(0.5, 1.5)),
+				race.name, common[0].culture, common[0].religion, "")
+
+func _find(places: Array, title: String) -> Settlement:
+	for s: Settlement in places:
+		if s.title == title:
+			return s
+	return null

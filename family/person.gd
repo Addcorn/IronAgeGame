@@ -1,11 +1,21 @@
 class_name Person
 extends RefCounted
-# One named person. More can be added here (traits, what they think of you)
-# once the player can talk to people.
+# One named person.
+
+const BUILDS := ["Tall and lean", "Short and sturdy", "Broad-shouldered", "Slight", "Of middling height",
+	"Long-limbed", "Heavy-set", "Wiry"]
+const HAIR := ["black", "dark brown", "chestnut", "auburn", "fair", "dark, curling"]
+const EYES := ["brown", "hazel", "grey", "green", "blue", "dark"]
+const RACE_LOOK := {"Centaur": "a bay coat", "Goblin": "sallow green skin", "Minotaur": "curving horns",
+	"Triton": "a faint sheen of scales"}
 
 var name: String
 var female := false
 var born := 0  # week of birth on the game clock; negative for before the start
+var race := "Human"
+var traits: Array[String] = []
+var parents: Array = []   # their names, where known
+var spouse: Person        # a grown child's husband or wife, living with the house
 
 func _init(p_name := "", p_female := false, p_born := 0) -> void:
 	name = p_name
@@ -16,8 +26,47 @@ func _init(p_name := "", p_female := false, p_born := 0) -> void:
 func age(week: int) -> int:
 	return floori((week - born) / 52.0)
 
+func has_trait(tag: String) -> bool:
+	return tag in traits
+
+# Gives a new person their character; the same person always gets the same.
+func give_traits(salt: Variant, week: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([salt, name, born, "traits"])
+	traits = Traits.pick(rng, 1 if age(week) < Races.named(race).adult_age else rng.randi_range(2, 3))
+
+# A few plain words about how they look and what they are like.
+func description(week: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([name, born, "looks"])
+	var hair: String = HAIR[rng.randi() % HAIR.size()]
+	if age(week) > Races.named(race).lifespan * 0.9:
+		hair = "white"
+	var eyes: String = EYES[rng.randi() % EYES.size()]
+	var build: String = BUILDS[rng.randi() % BUILDS.size()]
+	var extra: String = ", and " + RACE_LOOK[race] if RACE_LOOK.has(race) else ""
+	var text := "%s, with %s hair, %s eyes%s." % [build, hair, eyes, extra]
+	if age(week) < Races.named(race).adult_age:
+		text = "A child with %s hair and %s eyes." % [hair, eyes]
+	if not traits.is_empty():
+		var said := PackedStringArray(traits.map(func(t: String) -> String: return t.to_lower()))
+		var last := said[said.size() - 1]
+		said.remove_at(said.size() - 1)
+		text += " Known as %s." % (last if said.is_empty() else ", ".join(said) + " and " + last)
+	return text
+
 func to_data() -> Array:
-	return [name, female, born]
+	return [name, female, born, race, traits, parents, spouse.to_data() if spouse != null else null]
 
 static func from_data(data: Array) -> Person:
-	return Person.new(data[0], data[1], int(data[2]))
+	var person := Person.new(data[0], data[1], int(data[2]))
+	if data.size() > 3:  # older saves have no races
+		person.race = data[3]
+	if data.size() > 4:
+		person.traits.assign(data[4])
+		person.parents = data[5]
+		if data[6] != null:
+			person.spouse = Person.from_data(data[6])
+	else:
+		person.give_traits("old", Config.START_WEEK)
+	return person

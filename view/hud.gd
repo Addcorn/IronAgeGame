@@ -16,7 +16,9 @@ var _markers := Control.new()     # settlement names over the main view
 var _world_marks := Control.new() # settlement names over the world map
 var _list := PanelContainer.new()
 var _legend := PanelContainer.new()  # the raw materials key
+var _race_key := PanelContainer.new()
 var panel := SettlementPanel.new()
+var quick := QuickCard.new()  # Ctrl+click on a name
 var _backdrop := ColorRect.new()  # behind the world map
 var _list_text := Label.new()
 var _hits: Array = []             # clickable [area, settlement] on the main view
@@ -39,15 +41,26 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_make_minimap()
 	_make_hover()
 	_make_legend()
+	_make_race_key()
 	_make_settlement_ui()
 	add_child(panel)
 	panel.setup(game.manager, game.influence, game.diplomacy, game.world.deposits)
-	panel.name_clicked.connect(game.focus_on)
+	panel.name_clicked.connect(func(subject: Variant) -> void:
+		# Ctrl looks without leaving the map; a plain click opens the page.
+		if _ctrl_held():
+			if subject is Settlement:
+				game.focus_on(subject)
+			else:
+				quick_view(subject)
+		else:
+			show_page(subject))
 	add_child(screens)  # over the map and panels, under the bar
 	screens.setup(game)
 	add_child(page)  # over the screens too
 	page.setup(game)
 	screens.subject_pressed.connect(show_page)
+	add_child(quick)  # over every page
+	quick.setup(show_page)
 	add_child(top_bar)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.custom_minimum_size.y = TopBar.HEIGHT
@@ -66,12 +79,32 @@ func settlement_at_screen(point: Vector2) -> Settlement:
 			return hits[i][1]
 	return null
 
+static func _ctrl_held() -> bool:
+	return Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META)
+
+# The small card for anything that has a page.
+func quick_view(subject: Variant) -> void:
+	var brief := page.brief(subject)
+	quick.open(subject, brief[0], brief[1])
+
 func show_page(subject: Variant) -> void:
+	quick.hide()
 	_list.visible = false
 	panel.hide()
 	game.advisor.hide()
 	page.close()
 	page.open(subject)
+	if not game.testing:
+		GameLog.write("ACTION", "Page opened: " + _describe(subject))
+
+func _describe(subject: Variant) -> String:
+	if subject is Settlement:
+		return subject.title
+	if subject is Family:
+		return "house of the " + subject.name
+	if subject is Array:
+		return "a family member"
+	return page.brief(subject)[0]
 
 # True while a full page is hiding the map.
 func covered() -> bool:
@@ -84,6 +117,8 @@ func toggle_screen(screen: int) -> void:
 	game.advisor.hide()
 	screens.toggle(screen)
 	top_bar.mark(screens.current)
+	if screens.current >= 0 and not game.testing:
+		GameLog.write("ACTION", "Screen opened: " + TopBar.SCREENS[screens.current])
 
 func toggle_world_map() -> void:
 	screens.close()
@@ -106,6 +141,8 @@ func show_settlement(s: Settlement) -> void:
 	game.advisor.hide()
 	_list.visible = false
 	panel.open(s)
+	if not game.testing:
+		GameLog.write("ACTION", "Panel opened: " + s.title)
 
 # Called every frame.
 func refresh() -> void:
@@ -113,6 +150,9 @@ func refresh() -> void:
 	_minimap.visible = not world_map.visible and not covered()
 	_markers.visible = not world_map.visible
 	_legend.visible = game.renderer.mode == 7 and not covered() \
+		and not panel.visible and not _list.visible \
+		and not game.advisor.visible
+	_race_key.visible = game.renderer.mode == 9 and not covered() \
 		and not panel.visible and not _list.visible \
 		and not game.advisor.visible
 	_update_info()
@@ -174,6 +214,20 @@ func _make_settlement_ui() -> void:
 	_list.visible = false
 	add_child(_list)
 
+# Your riders and ships: a pale diamond at where each one has got to.
+func _draw_messengers(canvas: Control, place: Callable) -> void:
+	if game.household == null:
+		return
+	for order: Dictionary in game.household.orders:
+		var at := game.household.position_of(order)
+		if at.x < 0.0:
+			continue
+		var p: Vector2 = place.call(at)
+		var shape := PackedVector2Array([p + Vector2(0, -7), p + Vector2(7, 0), p + Vector2(0, 7), p + Vector2(-7, 0)])
+		canvas.draw_colored_polygon(shape, Color("8ecbff") if order.by == "ship" else Color("fff3b0"))
+		shape.append(shape[0])
+		canvas.draw_polyline(shape, Color.BLACK, 1.5)
+
 # Every settlement, largest first.
 func _fill_list() -> void:
 	var total := 0
@@ -210,6 +264,8 @@ func _draw_markers() -> void:
 	var zoom := game._camera.zoom.x
 	var smallest := 3 if zoom < 0.2 else (2 if zoom < 0.4 else 0)
 	var to_screen := game.get_viewport().get_canvas_transform() * game.global_transform
+	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
+		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE))
 	var screen := Rect2(Vector2(-150, -20), _markers.size + Vector2(170, 40))
 	for s in game.settlements:
 		var at := to_screen * game.map_to_local(s.pos)
@@ -220,6 +276,8 @@ func _draw_world_marks() -> void:
 	_world_hits.clear()
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
 	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
+	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
+		return corner + tile / Vector2(Config.MAP_SIZE) * side)
 	for s in game.settlements:
 		var at := corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
 		# The zone map also names every vassal, however small.
@@ -265,6 +323,30 @@ func _make_legend() -> void:
 	_legend.offset_top = -80.0
 	_legend.offset_bottom = -80.0
 
+# The same corner, for the races map.
+func _make_race_key() -> void:
+	var column := VBoxContainer.new()
+	for race: Race in Races.all():
+		var row := HBoxContainer.new()
+		var swatch := ColorRect.new()
+		swatch.color = race.colour
+		swatch.custom_minimum_size = Vector2(12, 12)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(swatch)
+		var label := Label.new()
+		label.text = race.plural
+		label.add_theme_font_size_override("font_size", 13)
+		row.add_child(label)
+		column.add_child(row)
+	_race_key.add_child(column)
+	_race_key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_race_key)
+	_race_key.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_race_key.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_race_key.offset_left = 10.0
+	_race_key.offset_top = -80.0
+	_race_key.offset_bottom = -80.0
+
 # Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
 	var vassals := 0
@@ -294,6 +376,10 @@ func _update_info() -> void:
 		var material := game.world.deposits.describe(game.hovered / Config.DETAIL)
 		if material != "":
 			lines.append(material)
+		if game.renderer.mode == 9:
+			var here := game.manager.at(game.hovered)
+			if here != null:
+				lines.append("A %s %s" % [here.race, here.type_name().to_lower()])
 		if game.renderer.mode == 5:
 			var centre := game.influence.centre_at(game.hovered, game.settlements)
 			lines.append("Zone of " + (centre.full_name() if centre != null else "no one"))

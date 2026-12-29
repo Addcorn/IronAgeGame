@@ -6,8 +6,10 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 
 1. Install [Godot 4.8](https://godotengine.org/download).
 2. In Godot's Project Manager choose **Import** and pick `project.godot`.
-3. Press **F5** (or the play button). Pick a world size and type, and type a seed if you want a particular world again.
+3. Press **F5** (or the play button). Pick a world size, style and type, and type a seed if you want a particular world again.
 4. Choose your home city, then one of its five notable families.
+
+**World style.** *Gameplay* (the default) gives varied country with plenty of good land. *Realism* gives one regional climate, much more hill country and fewer metal deposits, as around the ancient Mediterranean. Map files are not changed by this setting. A save remembers its style.
 
 ## Controls
 
@@ -27,6 +29,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | + and - | Faster or slower |
 | F5 / F9 | Save / load |
 | F10 | Back to the start screen |
+| F3 | Show or hide the log console |
 | P | Performance test (frame rate) |
 | U | Unit test (many units moving at once) |
 | Esc | Close the screen or panel, then quit |
@@ -36,6 +39,10 @@ The bar along the top opens five screens: Family, City, Holdings, Finances and D
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
 
 ## Logs and performance
+
+A second window, the log console, opens beside the game and shows the log as it is written: loading times, what each new world contains, your actions, a monthly summary, frame rate, memory and any errors or warnings. Tick boxes filter it, **F3** hides it and the choice is remembered.
+
+**Generation test.** The button at the bottom of the start screen builds every map type at every size, twice (once in each style), then every map file. It measures frame rate, plays twelve weeks and saves a picture of each world and a table (`report.tsv`) in `logs/generation_.../`. It takes over an hour; Esc stops it.
 
 Run from the editor, the game writes to the `logs/` folder (not kept in Git), holding the last ten files of each kind:
 
@@ -56,7 +63,7 @@ Run from the editor, the game writes to the `logs/` folder (not kept in Git), ho
 
 The numbers behind all this are in `config.gd`. World types are in `generation/map_types.gd`.
 
-Raw materials (map mode 8): salt three ways (rock salt in the hills, sea-salt pans on warm, dry, low shores, and brine boiled on cool shores or inland); timber in the forests; fish in rivers, lakes and coastal waters; shellfish in warm shallows; grapes, iron, copper, tin, silver, gold, marble and building stone in the hills and mountains. Gold also turns up in upland streams. Tin, silver, marble and gold come in only a few districts. Each settlement's panel lists what lies within 5 km. Nothing is mined or harvested yet. Map files can list historical deposits (see `maps/MAP_GUIDE.md`), and the five real-world maps do; their positions are approximate. The amounts and patch sizes are in `generation/deposits.gd`.
+Raw materials (map mode 8): salt three ways (rock salt in the hills, sea-salt pans on warm, dry, low shores, and brine boiled on cool shores or inland); timber in the forests; fish in rivers, lakes and coastal waters; shellfish in warm shallows; grapes, iron, copper, tin, silver, gold, marble and building stone in the hills and mountains. Gold also turns up in upland streams. Tin, silver, marble and gold come in only a few districts. Each settlement's panel lists what lies within 5 km. Clay lies along low ground and is dug for pots and bricks. Map files can list historical deposits (see `maps/MAP_GUIDE.md`), and the five real-world maps do; their positions are approximate. The amounts and patch sizes are in `generation/deposits.gd`.
 
 Advisor (**I**): suggests up to three aims for your city, such as a colony at a particular harbour. "Built-in advice" uses plain rules offline. "Copy request" and "Paste reply" let you use any Claude chat. "Ask Claude" calls the API directly and works only if the `ANTHROPIC_API_KEY` environment variable is set; each question is billed to that key. Nothing acts on the aims yet: that needs the computer-run cities' own AI. The instructions Claude follows are in `advisor/ADVISOR_GUIDE.md`.
 
@@ -78,3 +85,59 @@ On the Family screen and city pages, houses and family members are links to thei
 | `family/` | People and households |
 | `movement/` | Paths on land and sea. Long trips go from settlement to settlement (`router.gd`): only the leg just ahead is planned, on other threads, and each leg is remembered |
 | `view/` | Drawing and interface |
+
+## Races
+
+Each race is a JSON file in `races/` (see `races/RACE_GUIDE.md`), and players can add
+their own. Humans, Centaurs, Goblins, Minotaurs and Tritons come built in. Races hold
+homelands, realms are mostly of one people, large towns have merchant quarters, and
+some slaves come from elsewhere. Click a race on a city page to read about it.
+
+## Soldiers, resources and the races map
+
+A city page has a Military tab: every able-bodied male citizen serves, split into six
+kinds of unit by class, with readiness from the timber, hides, metal and horses within
+reach. One cell of ground can hold several raw materials. The Races map is key 0.
+
+## Stores, trade and coin
+
+`goods/goods.json` is the database of resources. A city's Stores tab shows what it
+holds, uses, can store and has spare. Each week towns buy what they are short of from
+neighbours and trade partners, by swapping goods or for Silver Drachmas, and strike
+new coin from silver when low. Women can be called up per city on the Military tab.
+
+## Workshops, tribute and religion
+
+`goods/industries.json` lists the buildings: what each makes and uses, its workers
+(craftsmen are middle class; labourers are slaves and the lower class) and which
+sizes of settlement can have it. A shortage is passed along the chain of trading
+places, each asking for half as much as the one before, to sell onwards. Each month
+lords call on vassals, occupied places and satellites for goods or drachmas.
+A city's Industry and Religion tabs show its workshops, faiths and temples.
+
+**Screen convention:** every name on screen opens its full page on a click and a
+quick view on Ctrl+click. Keep to this for anything new (`DetailPage.link`).
+
+## Your house, orders and government
+
+**Money.** Your house earns each month from its estates, its share of the city's business, any offices and
+kin by marriage, and pays to keep its members. See Finances.
+
+**Offices.** Each spring the city fills four offices. A house's strength comes from its favour and its
+head's traits; envious houses speak against you, gifts and marriages win them over. See Holdings.
+
+**Orders.** The Orders screen sends a rider or a ship to build a workshop, buy goods, give a gift or
+propose a marriage. Nothing happens until the messenger arrives, and you only hear the result once the
+news is back. Riders cover 40 km a day, ships 80, goods by cart 20 (see `config.gd`). Riders and ships
+show as diamonds on the map. Orders move only while the clock runs.
+
+**Family.** People age, marry, have children and die. Choose an heir on the Family screen. Children of
+your house marry only when you arrange it.
+
+**Government.** Every settlement has a Politics tab. Hamlets have a village head; villages a head,
+elders or a governor; towns elders, a governor or a mayor; cities a monarch, aristocrats, a despot or,
+rarely, a democracy. Many large places also have a senate or council of their own.
+
+**Traits.** The common list is in `family/traits.gd`. Test for one with `person.has_trait("Greedy")`.
+
+Tests are in `tests/`; see `tests/README.md`.

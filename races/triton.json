@@ -1,0 +1,106 @@
+{
+  "name": "Triton",
+  "plural": "Tritons",
+  "description": "Grey-green people of the shore with webbed hands and a fish's patience. Tritons are the finest sailors and fishers afloat or ashore, but they tire on long marches and sicken without salt.",
+  "nature": {
+    "kind": "independent",
+    "description": "A self-sustaining people who build their towns on the water's edge."
+  },
+  "sexes": [
+    "male",
+    "female"
+  ],
+  "life": {
+    "lifespan": 70,
+    "adult_age": 18,
+    "births_per_1000": 26.0
+  },
+  "movement_speed": 0.8,
+  "diet": {
+    "Grain": 2.5,
+    "Pulses": 0.2,
+    "Olive oil": 0.2,
+    "Wine": 1.0,
+    "Meat and cheese": 0.1,
+    "Fish": 2.0
+  },
+  "goods": [
+    {
+      "name": "Salt",
+      "mood_without": -12
+    }
+  ],
+  "skills": {
+    "farming": 0.7,
+    "fishing": 1.6,
+    "mining": 0.6,
+    "crafting": 0.9,
+    "trading": 1.3,
+    "fighting": 0.8,
+    "sailing": 1.6
+  },
+  "spawn": {
+    "homeland": [
+      "coast"
+    ],
+    "share_of_world": 0.12,
+    "merchants": 1.5,
+    "slaves": 0.5,
+    "enclave_chance": 0.0,
+    "enclave_share": 0.0
+  },
+  "relations": {},
+  "names": {
+    "male": [
+      "Nereus",
+      "Proteus",
+      "Glaukos",
+      "Phorkys",
+      "Palaimon",
+      "Aigaios",
+      "Thaumas",
+      "Pontios",
+      "Halios",
+      "Kymon",
+      "Delphis",
+      "Aktaion"
+    ],
+    "female": [
+      "Thetis",
+      "Galateia",
+      "Amphitrite",
+      "Kymothoe",
+      "Nesaie",
+      "Speio",
+      "Thalia",
+      "Doris",
+      "Panope",
+      "Halimede",
+      "Eudora",
+      "Kalypso"
+    ],
+    "houses": [
+      "Nereidai",
+      "Halidai",
+      "Pontidai",
+      "Proteidai",
+      "Kymidai",
+      "Delphinidai"
+    ]
+  },
+  "portraits": {
+    "sheet": "portraits/triton.png",
+    "cell": [
+      128,
+      128
+    ],
+    "columns": [
+      "child",
+      "adult",
+      "elder"
+    ],
+    "variants": 4
+  },
+  "colour": "#3d9fc4",
+  "military_dimorphism": 15
+}

@@ -43,6 +43,9 @@ const DEFAULTS := {
 	"wetness": 0.0,        # added to moisture
 	"max_lake_km2": 15.0,
 	"all_islands": true,   # false = settle only the largest landmass
+	"lakes": [],           # hand-placed: [x, y, half across, half down, degrees]
+	"hills": true,         # false = no hill country (low coral or sand)
+	"marsh": true,         # false = no swamps or salt marsh (sandy, stony shores)
 }
 
 const LIST := [
@@ -129,7 +132,7 @@ const LIST := [
 		"roughness": 0.1,
 		"ranges": 2,
 		"warmth": 0.1,
-		"wetness": 0.1,
+		"wetness": -0.05,
 	},
 	{
 		"name": "Fjord Coast",
@@ -151,9 +154,6 @@ const LIST := [
 		"background": 0.49,
 		"shapes": [
 			{"shape": "line", "points": [[62, -5], [50, 30], [53, 62], [40, 105]], "width": 9, "height": 0.35},
-			{"shape": "blob", "at": [56, 17], "size": [3, 10], "angle": 18, "height": 0.3},
-			{"shape": "blob", "at": [51, 48], "size": [3.5, 13], "angle": -5, "height": 0.3},
-			{"shape": "blob", "at": [47, 80], "size": [3, 10], "angle": 16, "height": 0.3},
 		],
 		"ridges": [
 			{"points": [[49, -5], [37, 30], [40, 62], [27, 105]], "width": 7, "tall": 0.9},
@@ -161,20 +161,23 @@ const LIST := [
 		],
 		"roughness": 0.085,
 		"warmth": 0.1,
-		"max_lake_km2": 150.0,
+		"max_lake_km2": 3.0,
+		"lakes": [[56, 17, 2.2, 10, 18], [51.5, 46, 2.8, 14, -5], [47, 80, 2.0, 10, 16]],
 	},
 	{
 		"name": "Atoll",
 		"about": "A broken ring of low, sandy islands around a lagoon.",
 		"shapes": [
-			{"shape": "ring", "at": [50, 50], "radius": 32, "width": 6, "height": 0.39},
-			{"shape": "scatter", "count": 5, "size": [2, 4], "area": [40, 40, 60, 60], "height": 0.37},
+			{"shape": "ring", "at": [50, 50], "radius": 32, "width": 3.6, "height": 0.37},
+			{"shape": "scatter", "count": 5, "size": [1.5, 3], "area": [40, 40, 60, 60], "height": 0.36},
 		],
-		"carve": [{"shape": "gaps", "at": [50, 50], "radius": 32, "count": 5, "width": 1.6}],
-		"roughness": 0.11,
+		"carve": [{"shape": "gaps", "at": [50, 50], "radius": 32, "count": 11, "width": 1.3}],
+		"roughness": 0.1,
 		"coast_warp": 4.0,
 		"warmth": 0.2,
-		"wetness": 0.05,
+		"wetness": 0.18,
+		"hills": false,
+		"marsh": false,
 		"all_islands": true,
 	},
 	{

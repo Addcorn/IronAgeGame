@@ -4,35 +4,54 @@ extends RefCounted
 
 var name: String      # "Kleonidai", "Cornelii"
 var culture: String
+var race := "Human"
 var standing: String  # what the house is known for (description only, for now)
 var home: Settlement
-var head: Person      # male head
-var wife: Person      # female head
-var children: Array[Person] = []  # eldest first
+var head: Person      # who leads the house
+var partner: Person   # their husband or wife, or null
+var children: Array[Person] = []  # the younger generation, eldest first
+var elders: Array[Person] = []    # widowed parents and the like
+var opinion := 0.0    # what they think of the player's house, -100 to 100
+var allied := false   # joined to it by marriage
 
 func title() -> String:
 	return "The " + name
 
 func members() -> Array[Person]:
-	var all: Array[Person] = [head, wife]
+	var all: Array[Person] = [head]
+	if partner != null:
+		all.append(partner)
 	all.append_array(children)
+	for child in children:
+		if child.spouse != null:
+			all.append(child.spouse)
+	all.append_array(elders)
 	return all
 
 func to_data(places: Array[Settlement]) -> Dictionary:
 	return {
-		"name": name, "culture": culture, "standing": standing, "home": places.find(home),
-		"head": head.to_data(), "wife": wife.to_data(),
+		"name": name, "culture": culture, "race": race, "standing": standing, "home": places.find(home),
+		"head": head.to_data(), "partner": partner.to_data() if partner != null else null,
 		"children": children.map(func(c: Person) -> Array: return c.to_data()),
+		"elders": elders.map(func(c: Person) -> Array: return c.to_data()),
+		"opinion": opinion, "allied": allied,
 	}
 
 static func from_data(data: Dictionary, places: Array[Settlement]) -> Family:
 	var family := Family.new()
 	family.name = data.name
 	family.culture = data.culture
+	family.race = data.get("race", "Human")
 	family.standing = data.standing
 	family.home = places[int(data.home)]
 	family.head = Person.from_data(data.head)
-	family.wife = Person.from_data(data.wife)
+	var partner: Variant = data.get("partner", data.get("wife"))
+	if partner != null:
+		family.partner = Person.from_data(partner)
 	for child in data.children:
 		family.children.append(Person.from_data(child))
+	for elder in data.get("elders", []):
+		family.elders.append(Person.from_data(elder))
+	family.opinion = data.get("opinion", 0.0)
+	family.allied = data.get("allied", false)
 	return family

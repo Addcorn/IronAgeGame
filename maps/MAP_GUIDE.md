@@ -133,7 +133,7 @@ known ancient sources instead:
 
 `type` is one of `timber`, `fish`, `shellfish`, `grapes`, `stone`, `marble`,
 `iron`, `copper`, `tin`, `silver`, `gold`, `rock_salt`, `salt_pans` (sun-dried
-sea salt, warm shores) or `brine` (salt boiled from springs or sea water).
+sea salt, warm shores) or `brine` (salt boiled from springs or sea water). `clay` is for potting and brick clay.
 `radius_km` defaults to 1 (never under 500 m on the map), `richness` to
 `good`. `note` is for readers only.
 

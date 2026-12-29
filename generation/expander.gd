@@ -37,7 +37,8 @@ static func expand(coarse: GridMap2D, builder: SettlementBuilder,
 				var cx := clampi((x + (wobble_x[k] - 128) / 24) / Config.DETAIL, 0, cw - 1)
 				var cy := clampi((y + (wobble_y[k] - 128) / 24) / Config.DETAIL, 0, coarse.size.y - 1)
 				var here := (y / Config.DETAIL) * cw + x / Config.DETAIL
-				out[(y - first) * w + x] = source[here] if steady[here] else source[cy * cw + cx]
+				var ground: int = source[here] if steady[here] else source[cy * cw + cx]
+				out[(y - first) * w + x] = _shore(source, coarse.size, x, y, wobble_x[k], wobble_y[k], ground)
 		return out)
 	var tiles := PackedByteArray()
 	for part in parts:
@@ -58,6 +59,34 @@ static func expand(coarse: GridMap2D, builder: SettlementBuilder,
 	for s in builder.list:
 		s.pos *= Config.DETAIL
 		_footprint(full, s, cw, rng)
+
+# Lake shores are drawn from the four nearest coarse cells blended together, so
+# they run in curves and diagonals rather than 2 x 2 steps.
+static func _shore(source: PackedByteArray, size: Vector2i, x: int, y: int,
+		wobble_x: int, wobble_y: int, ground: int) -> int:
+	if ground == TerrainData.RIVER:
+		return ground
+	var fx := clampf((x + (wobble_x - 128) / 40.0 + 0.5) / Config.DETAIL - 0.5, 0.0, size.x - 1.001)
+	var fy := clampf((y + (wobble_y - 128) / 40.0 + 0.5) / Config.DETAIL - 0.5, 0.0, size.y - 1.001)
+	var i := int(fy) * size.x + int(fx)
+	var a := source[i]
+	var b := source[i + 1]
+	var c := source[i + size.x]
+	var d := source[i + size.x + 1]
+	var lake := TerrainData.LAKE
+	if a != lake and b != lake and c != lake and d != lake:
+		return ground
+	var across := fx - int(fx)
+	var share := lerpf(lerpf(float(a == lake), float(b == lake), across),
+		lerpf(float(c == lake), float(d == lake), across), fy - int(fy))
+	if share > 0.5:
+		return lake
+	if ground != lake:
+		return ground
+	for other in [a, b, c, d]:
+		if other != lake:
+			return other
+	return ground
 
 # Scatters buildings over the town's shape, thicker towards the middle.
 static func _footprint(map: GridMap2D, s: Settlement, coarse_width: int,

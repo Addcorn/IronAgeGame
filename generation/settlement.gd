@@ -9,6 +9,22 @@ enum Status { CITY_STATE, COLONY, OCCUPIED_CITY_STATE, OCCUPIED_COLONY,
 
 var title: String
 var set_culture := ""  # given by a map file, or empty to be decided
+var set_race := ""     # likewise
+var race := "Human"    # the people the place belongs to
+var goods := {}          # resource name -> units in store, coin included
+var sources := {}        # resource name -> how rich a source lies nearby (1 to 3)
+var deals: Array = []    # last week's trades, for the screen
+var government := {}      # who rules here (see sim/government.gd)
+var women_fight := false # whether women may be called to serve
+var coastal := false      # whether there is sea close enough for a harbour
+var buildings := {}      # industry name -> how many stand here
+var industry_use := {}   # resource name -> units those buildings want a week
+var industry_report := {}  # industry name -> [units made last week, share of full work]
+var relay := {}          # resource name -> units wanted to pass on to others
+var tribute_log: Array = []  # recent demands made or met, newest first
+var tribute_heard := 0   # week of the last demand
+var _food_kg := 0.0    # eaten each week by everyone here
+var _growth := 1.0     # how fast they multiply, next to humans
 var set_mother := ""   # the city a map file says this is a colony of
 var area_culture := "" # who a map file says lives in this part of the world
 var type: int
@@ -22,7 +38,7 @@ var religion: String            # the official cult; each pop has its own
 var food: float                 # tonnes of grain and other stores
 var construction_materials: int # cartloads of timber, stone and clay
 var luxury_goods: int           # crates of wine, oil, dyed cloth, silver
-var farm_animals := {"Sheep": 0, "Goats": 0, "Cattle": 0, "Pigs": 0}
+var farm_animals := {"Sheep": 0, "Goats": 0, "Cattle": 0, "Pigs": 0, "Horses": 0}
 var farmland_hectares: int
 var overlord: Settlement  # the larger centre whose zone this joins, or null
 var status := Status.CITY_STATE
@@ -68,18 +84,39 @@ func type_name() -> String:
 	return Config.SETTLEMENT_TYPES[type][0]
 
 # What the whole settlement needs each week, rounded down to whole kg or L.
-# Worked out when asked, so it follows the population.
+# Worked out when asked, so it follows the people and what each race eats.
 func weekly_needs() -> Dictionary:
 	var needs := {}
-	for item in Config.WEEKLY_NEEDS:
-		needs[item] = floori(population * Config.WEEKLY_NEEDS[item][0] + 0.000001)
+	for p in pops:
+		var diet: Dictionary = Races.named(p.race).diet
+		for item in diet:
+			needs[item] = needs.get(item, 0.0) + p.number * diet[item]
+	for item in needs:
+		needs[item] = floori(needs[item] + 0.000001)
 	return needs
 
 # Sets population to the number of people in the pops.
 func recount() -> void:
 	population = 0
+	var kg := 0.0
+	var growth := 0.0
+	var human := Races.named("Human").growth_per_1000()
 	for p in pops:
 		population += p.number
+		var folk := Races.named(p.race)
+		kg += p.number * folk.food_kg()
+		growth += p.number * folk.growth_per_1000()
+	_food_kg = kg
+	_growth = growth / (population * maxf(human, 1.0)) if population > 0 else 1.0
+
+# How much these people farm, next to the same number of humans.
+func work_factor() -> float:
+	var usual := population * Races.named("Human").food_kg()
+	return lerpf(1.0, _food_kg / usual, Config.APPETITE_WORK) if usual > 0.0 else 1.0
+
+# How fast this mix of people multiplies, next to an all-human town.
+func growth_factor() -> float:
+	return _growth
 
 func class_total(social_class: Pop.SocialClass) -> int:
 	var total := 0
@@ -106,13 +143,9 @@ func breakdown(key: String) -> Dictionary:
 		totals[value] = totals.get(value, 0) + p.number
 	return totals
 
-# Tonnes of food eaten each week (everything on the list except wine).
+# Tonnes of food eaten each week (wine isn't counted).
 func food_need() -> float:
-	var kg := 0.0
-	for item in Config.WEEKLY_NEEDS:
-		if item != "Wine":
-			kg += Config.WEEKLY_NEEDS[item][0]
-	return population * kg / 1000.0
+	return _food_kg / 1000.0
 
 # The culture most of its people share.
 func main_culture() -> String:

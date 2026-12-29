@@ -1,0 +1,113 @@
+{
+  "name": "Centaur",
+  "plural": "Centaurs",
+  "description": "Horse-bodied herders and hunters of the open country. Centaurs cover ground faster than anyone and hit hard in the field, but they eat heavily, raise few young and distrust anything with a deck under it.",
+  "nature": {
+    "kind": "independent",
+    "description": "A self-sustaining people who keep to their own herds, halls and laws."
+  },
+  "sexes": [
+    "male",
+    "female"
+  ],
+  "life": {
+    "lifespan": 80,
+    "adult_age": 18,
+    "births_per_1000": 20.0
+  },
+  "movement_speed": 1.6,
+  "diet": {
+    "Grain": 6.0,
+    "Pulses": 0.5,
+    "Olive oil": 0.2,
+    "Wine": 2.0,
+    "Meat and cheese": 0.8
+  },
+  "goods": [
+    {
+      "name": "Wine",
+      "mood_without": -8
+    },
+    {
+      "name": "Iron",
+      "mood_without": -4
+    }
+  ],
+  "skills": {
+    "farming": 0.8,
+    "fishing": 0.5,
+    "mining": 0.6,
+    "crafting": 0.8,
+    "trading": 0.9,
+    "fighting": 1.5,
+    "sailing": 0.4
+  },
+  "spawn": {
+    "homeland": [
+      "plains"
+    ],
+    "share_of_world": 0.12,
+    "merchants": 0.6,
+    "slaves": 0.3,
+    "enclave_chance": 0.0,
+    "enclave_share": 0.0
+  },
+  "relations": {
+    "Goblin": -15,
+    "Minotaur": -10
+  },
+  "names": {
+    "male": [
+      "Cheiron",
+      "Nessos",
+      "Pholos",
+      "Eurytos",
+      "Asbolos",
+      "Hylaios",
+      "Petraios",
+      "Oreios",
+      "Agrios",
+      "Dryalos",
+      "Melaneus",
+      "Krotos"
+    ],
+    "female": [
+      "Hylonome",
+      "Melanippe",
+      "Okyrhoe",
+      "Hippe",
+      "Thero",
+      "Philyra",
+      "Endeis",
+      "Chariklo",
+      "Aganippe",
+      "Leukippe",
+      "Arne",
+      "Ainippe"
+    ],
+    "houses": [
+      "Ixionidai",
+      "Philyridai",
+      "Pholidai",
+      "Hippasidai",
+      "Lapithoi",
+      "Kentaurides"
+    ]
+  },
+  "portraits": {
+    "sheet": "portraits/centaur.png",
+    "cell": [
+      128,
+      128
+    ],
+    "columns": [
+      "child",
+      "adult",
+      "elder"
+    ],
+    "variants": 4
+  },
+  "colour": "#c0504d",
+  "cavalry": "always",
+  "military_dimorphism": 30
+}

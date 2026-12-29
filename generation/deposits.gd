@@ -1,11 +1,12 @@
 class_name Deposits
 extends RefCounted
-# Raw materials in the ground, the woods and the water: one kind at most on
-# each coarse cell (1 hectare), with how rich it is. Worked out from the
-# natural land and the world's seed, so it needs no saving.
+# Raw materials in the ground, the woods and the water. Each coarse cell
+# (1 hectare) can hold several, each with its own richness: wooded hills may
+# give both timber and iron. Worked out from the natural land and the world's
+# seed, so it needs no saving.
 
 enum { NONE, TIMBER, FISH, SHELLFISH, GRAPES, STONE, MARBLE, IRON, COPPER, TIN, SILVER, GOLD,
-	ROCK_SALT, SALT_PAN, BRINE }
+	ROCK_SALT, SALT_PAN, BRINE, CLAY }
 
 # name, map colour. In the order of the ids above.
 # Salt came three ways in the Iron Age: dug as rock salt (Hallstatt); left by
@@ -15,17 +16,18 @@ const KINDS := [
 	["", "000000"], ["Timber", "2f6b37"], ["Fish", "55b4d8"], ["Shellfish", "2fe0c0"],
 	["Grapes", "9b45d0"], ["Building stone", "b8b8b8"], ["Marble", "ff8fc8"], ["Iron", "c4452c"],
 	["Copper", "f08a24"], ["Tin", "b6f25a"], ["Silver", "ffffff"], ["Gold", "ffd814"],
-	["Rock salt", "d9c2a0"], ["Sea salt pans", "fff3b0"], ["Brine (boiled for salt)", "7d8cff"],
+	["Rock salt", "d9c2a0"], ["Sea salt pans", "fff3b0"], ["Brine (boiled for salt)", "7d8cff"], ["Clay", "b5651d"],
 ]
 # For each kind found in patches, on a Standard world: how many districts,
 # patches in each, how far apart a district's patches lie, and patch radius
-# (distances in coarse cells of 100 m). Later ones are never written over.
+# (distances in coarse cells of 100 m).
 const PATCHES := {
 	FISH: [90, 1, 0, 18], SHELLFISH: [50, 1, 0, 9],
 	STONE: [50, 1, 0, 11], GRAPES: [30, 3, 40, 12], IRON: [16, 2, 35, 12],
 	COPPER: [6, 3, 45, 10], MARBLE: [4, 2, 30, 10], TIN: [3, 3, 40, 9],
 	SILVER: [3, 2, 35, 9], GOLD: [4, 2, 50, 8],
 	ROCK_SALT: [2, 2, 30, 8], SALT_PAN: [12, 1, 0, 7], BRINE: [7, 1, 0, 6],
+	CLAY: [70, 1, 0, 12],  # last, so the others stay where they were
 }
 # Scarce enough that a map listing one of these means "only there".
 const ONLY_WHERE_LISTED := [MARBLE, COPPER, TIN, SILVER, GOLD, ROCK_SALT, SALT_PAN]
@@ -34,11 +36,12 @@ const REACH := 50  # coarse cells a settlement works around itself (5 km)
 # What a map file may call each kind.
 const FILE_NAMES := {"timber": TIMBER, "fish": FISH, "shellfish": SHELLFISH, "grapes": GRAPES,
 	"stone": STONE, "marble": MARBLE, "iron": IRON, "copper": COPPER, "tin": TIN, "silver": SILVER,
-	"gold": GOLD, "rock_salt": ROCK_SALT, "salt_pans": SALT_PAN, "brine": BRINE}
+	"gold": GOLD, "rock_salt": ROCK_SALT, "salt_pans": SALT_PAN, "brine": BRINE, "clay": CLAY}
 
 var size: Vector2i
-var kind := PackedByteArray()
-var richness := PackedByteArray()  # 1 to 3
+# Two bits for each kind: 0 = none, 1 to 3 = how rich.
+var veins := PackedInt32Array()
+var _nearby := {}  # cell -> what nearby() found there
 
 var _world: WorldGenerator
 var _tiles: PackedByteArray
@@ -48,10 +51,7 @@ func survey(world: WorldGenerator, tiles: PackedByteArray) -> void:
 	size = world.size
 	_world = world
 	_tiles = tiles
-	kind.resize(tiles.size())
-	kind.fill(NONE)
-	richness.resize(tiles.size())
-	richness.fill(0)
+	_nearby = {}
 	var rng := RandomNumberGenerator.new()  # its own, so the world itself is unchanged
 	rng.seed = hash([world.rng.seed, "deposits"])
 	_woods_and_fresh_water(rng)
@@ -73,34 +73,60 @@ func survey(world: WorldGenerator, tiles: PackedByteArray) -> void:
 
 # Woods that have been cleared for fields and houses give no timber.
 func clear_felled(tiles: PackedByteArray) -> void:
-	for i in kind.size():
-		if kind[i] == TIMBER and (tiles[i] == TerrainData.FARMLAND or tiles[i] == TerrainData.BUILDING):
-			kind[i] = NONE
-			richness[i] = 0
+	_nearby = {}
+	for i in veins.size():
+		if tiles[i] == TerrainData.FARMLAND or tiles[i] == TerrainData.BUILDING:
+			veins[i] = veins[i] & ~(3 << _shift(TIMBER))
 
-func kind_at(cell: Vector2i) -> int:
-	return kind[cell.y * size.x + cell.x]
+static func _shift(what: int) -> int:
+	return (what - 1) * 2
 
-# "Iron (rich)", or "" where there is nothing.
+# How rich cell number i is in a kind: 0 if it has none.
+func grade_of(i: int, what: int) -> int:
+	return (veins[i] >> _shift(what)) & 3
+
+func _put(i: int, what: int, grade: int) -> void:
+	veins[i] = (veins[i] & ~(3 << _shift(what))) | (grade << _shift(what))
+
+# Every kind on cell number i.
+func kinds_of(i: int) -> Array[int]:
+	var found: Array[int] = []
+	var bits := veins[i]
+	var what := 1
+	while bits != 0:
+		if bits & 3:
+			found.append(what)
+		bits >>= 2
+		what += 1
+	return found
+
+# "Timber (good), Iron (rich)", or "" where there is nothing.
 func describe(cell: Vector2i) -> String:
 	var i := cell.y * size.x + cell.x
-	if kind[i] == NONE:
-		return ""
-	return "%s (%s)" % [KINDS[kind[i]][0], RICHNESS[richness[i]]]
+	return ", ".join(PackedStringArray(kinds_of(i).map(func(what: int) -> String:
+		return "%s (%s)" % [KINDS[what][0], RICHNESS[grade_of(i, what)]])))
 
 # What can be worked from a place: kind -> [hectares, best richness].
 func nearby(cell: Vector2i, reach := REACH) -> Dictionary:
+	var key := Vector3i(cell.x, cell.y, reach)
+	if _nearby.has(key):
+		return _nearby[key]
 	var found := {}
 	for y in range(maxi(cell.y - reach, 0), mini(cell.y + reach + 1, size.y)):
-		for x in range(maxi(cell.x - reach, 0), mini(cell.x + reach + 1, size.x)):
-			var i := y * size.x + x
-			var what := kind[i]
-			if what == NONE or (Vector2i(x, y) - cell).length_squared() > reach * reach:
-				continue
-			if not found.has(what):
-				found[what] = [0, 0]
-			found[what][0] += 1
-			found[what][1] = maxi(found[what][1], richness[i])
+		var half := int(sqrt(maxf(reach * reach - (y - cell.y) * (y - cell.y), 0.0)))
+		for x in range(maxi(cell.x - half, 0), mini(cell.x + half + 1, size.x)):
+			var bits := veins[y * size.x + x]
+			var what := 1
+			while bits != 0:
+				var grade := bits & 3
+				if grade:
+					if not found.has(what):
+						found[what] = [0, 0]
+					found[what][0] += 1
+					found[what][1] = maxi(found[what][1], grade)
+				bits >>= 2
+				what += 1
+	_nearby[key] = found
 	return found
 
 func _woods_and_fresh_water(rng: RandomNumberGenerator) -> void:
@@ -110,10 +136,8 @@ func _woods_and_fresh_water(rng: RandomNumberGenerator) -> void:
 	var tiles := _tiles
 	var width := size.x
 	var parts := Parallel.rows(size.y, func(first: int, end: int) -> Array:
-		var what := PackedByteArray()
-		var how := PackedByteArray()
-		what.resize((end - first) * width)
-		how.resize((end - first) * width)
+		var found := PackedInt32Array()
+		found.resize((end - first) * width)
 		for y in range(first, end):
 			for x in width:
 				var ground := tiles[y * width + x]
@@ -124,18 +148,14 @@ func _woods_and_fresh_water(rng: RandomNumberGenerator) -> void:
 				elif ground == TerrainData.RIVER or ground == TerrainData.LAKE:
 					here = FISH
 				if here != NONE:
-					var j := (y - first) * width + x
-					what[j] = here
-					how[j] = clampi(2 + roundi(patchy.get_noise_2d(x, y) * 2.0), 1, 3)
-		return [what, how])
-	kind = PackedByteArray()
-	richness = PackedByteArray()
+					found[(y - first) * width + x] = clampi(2 + roundi(patchy.get_noise_2d(x, y) * 2.0), 1, 3) << _shift(here)
+		return found)
+	veins = PackedInt32Array()
 	for part in parts:
-		kind.append_array(part[0])
-		richness.append_array(part[1])
+		veins.append_array(part)
 
 # One site from a map file. History outranks the terrain: it needs only to be
-# on land (or in water, for fishing), and writes over whatever chance put there.
+# on land (or in water, for fishing), and sits alongside whatever is there.
 func _place(data: Dictionary, site: Dictionary, rng: RandomNumberGenerator) -> void:
 	var what: int = FILE_NAMES[site.type]
 	var grade := RICHNESS.find(site.get("richness", "good"))
@@ -154,8 +174,7 @@ func _place(data: Dictionary, site: Dictionary, rng: RandomNumberGenerator) -> v
 				var water := ground <= TerrainData.SHALLOW_WATER or ground == TerrainData.RIVER or ground == TerrainData.LAKE
 				if water != wet:
 					continue
-				kind[i] = what
-				richness[i] = grade
+				_put(i, what, grade)
 				made += 1
 		if made >= 6:
 			return
@@ -164,6 +183,8 @@ func _scatter(what: int, rng: RandomNumberGenerator) -> void:
 	var rule: Array = PATCHES[what]
 	var taken: Array[Vector2i] = []  # where districts already are
 	var wanted := Config.scaled(rule[0])
+	if Config.realism and what in [COPPER, TIN, SILVER, GOLD, MARBLE]:
+		wanted = maxi(roundi(wanted * Config.REALISM_METAL_SHARE), 1)
 	for attempt in 60000:
 		if taken.size() >= wanted:
 			break
@@ -194,10 +215,9 @@ func _patch(what: int, centre: Vector2i, radius: int, grade: int, rng: RandomNum
 			if Vector2(Vector2i(x, y) - centre).length() > reach * rng.randf_range(0.6, 1.3):
 				continue
 			var i := y * size.x + x
-			if kind[i] >= GRAPES or not _suits(what, Vector2i(x, y)):
+			if not _suits(what, Vector2i(x, y)):
 				continue
-			kind[i] = what
-			richness[i] = grade
+			_put(i, what, maxi(grade, grade_of(i, what)))
 
 # Can this kind be found on this cell?
 func _suits(what: int, cell: Vector2i) -> bool:

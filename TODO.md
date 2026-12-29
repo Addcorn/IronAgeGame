@@ -1,155 +1,169 @@
 # TODO
 
+Last tidied 29 December 2026. Ticked items are in the game; "partly" says what is still missing.
+
 ## My list
 <!-- Add your own items here. -->
-- [ ] Settlement information (population, stocks, religion) changes during gameplay
-- [ ] Edit map type settings from inside the game (for now: generation/map_types.gd)
 
-### People and culture
-- [ ] Population (pop) system
-- [ ] Different races
-- [ ] Cultures
-- [ ] Gods and goddesses
-- [ ] Holy sites
+## Suggested order
+1. Play the house loop and say what is dull or missing.
+2. Make shortages matter, so trade and workshops have consequences.
+3. Let rulers and senates act, and let your house deal with them.
+4. Armies on the map, then war.
+5. Computer-run cities that act on their own goals.
 
-### Diplomacy and politics
-- [ ] Diplomacy
-- [ ] Allies and allied settlements
-- [ ] Allies drifting between factions
-- [ ] Punish allies who don't help
-- [x] Vassal states
-- [ ] Hostages
+## Decide first
+- [ ] Your role: head of a ruling family (what is built), or also trader or general
+- [ ] Winning and losing, or an open sandbox
+- [ ] Real time with pause (what there is now), or turns
+- [ ] A name for the game (still "New Game Project")
 
-- [ ] Give computer-run cities an AI that carries out advisor objectives, starting with founding a colony.
-- [ ] Consult the advisor for computer-run cities every season or so, with a limit on what it may spend.
+---
 
-### Advisor and computer-run cities (proposed, not started)
-- [ ] City AI that turns an objective into steps, starting with founding a colony (gather settlers, food and ships, sail, build).
-- [ ] Personalities for rival cities and their ruling houses (cautious, greedy, warlike, pious, trading).
-- [ ] Limited knowledge: an advisor only sees what its city has scouted or heard.
-- [ ] Objectives with stages, progress, a budget, and a way to give up.
-- [ ] Memory of past advice and what came of it, sent with the next report.
-- [ ] Grudges, debts and friendships between cities that feed into advice.
-- [ ] Consult computer cities seasonally or after big events, with a spending cap.
-- [ ] Advisor for the player's house, offering suggestions in character.
-- [ ] A log showing what each city was advised and did, for tuning.
-- [ ] A difficulty setting for how often and how well rivals are advised.
+## 1. Player actions
+**How it works:** you lead one house. It earns drachmae each month from estates and office, and spends
+them on orders. An order takes weeks, costs coin and goods from the city's stores, and reports back in an
+event log. Important events pause the game.
+**Needs:** a house treasury; an Orders tab on your city (build, recruit, buy, gift); a queue of orders
+with progress; a saved event log; a list of which events pause.
+- [x] Pick a starting city and see your family and the other houses
+- [x] House treasury, income and spending
+- [x] Orders: build a workshop, buy goods, send a gift, arrange a marriage (partly: no recruiting)
+- [x] Orders travel at the speed of a rider or a ship, and report back
+- [ ] Messengers that can be intercepted, and news from far away arriving late
+- [ ] Messengers following roads instead of a straight line
+- [ ] Strategos, Treasurer and High Priest unlock orders of their own
+- [ ] Property your house owns (Holdings shows offices only)
+- [x] Event log, so news doesn't vanish
+- [ ] Auto-pause on events you choose (partly: one switch on the Orders screen)
+- [x] Standing in the city: offices, favour and rivalry between houses
+- [x] Family over time: ageing, births, deaths, marriages and an heir
 
-### Economy
-- [ ] Trade
-- [ ] Off-map trade
+## 2. Economy
+**How it works now:** each week towns gather raw materials, workshops turn them into goods, shortages are
+passed down the chain of trading places, and goods are swapped or bought for drachmae.
+**How it should work:** prices rise where something is scarce, merchants carry it for profit, and going
+without has a cost.
+**Needs:** a price per resource per town; a wants list per city; merchant characters with a purse, cargo
+and route; travel time and losses; a mood and growth effect for each unmet need.
+- [x] Raw materials gathered, resource database, stores per town
+- [x] Workshops and second-level goods, with workers by class
+- [x] Trade by swap or coin, demand passed along a chain, monthly tribute demands
+- [ ] Unmet needs affect mood, growth and workshop output
+- [ ] Prices by supply and demand
+- [ ] Cities with wants; merchants and caravans doing the trades
+- [ ] Transport time, cost and losses
+- [ ] Food traded for coin in the same market
+- [ ] Use for construction materials and luxury goods, or fold them into the new goods
+- [ ] Workshops built, closed and upgraded during play
+- [ ] Scarce salt and iron: more sources or longer-range trade
+- [ ] Off-map trade through ports and map edges
+- [ ] Granaries, harbours, markets and walls
+- [ ] Trade routes map shows what moves along each (partly: routes are drawn)
+- [ ] Technology
+
+## 3. War
+**How it works:** a city calls up citizens from the muster on its Military tab. They leave their jobs, so
+workshops and farms slow. The army is a unit on the map, eats from a supply line, and fights by troop
+type, equipment and numbers. Winners besiege, then occupy, tax or enslave.
+**Needs:** an army object with units and supplies; equipment taken from stores of arms and armour; a
+battle calculation; siege and occupation states; casualties removed from the population.
+- [x] Muster by class, with readiness, women's service and dimorphism
+- [ ] Equipment drawn from stores and used up
+- [ ] Laws and customs for who serves
+- [ ] Raising armies on the map (replace the red dot with armies, envoys and traders)
+- [ ] Marching, supply, battles and sieges
+- [ ] Navies, blockades and piracy
+- [ ] Conquest, occupation, enslavement and refugees
+- [ ] Fog of war and scouting
+
+## 4. Politics and diplomacy
+**How it works:** every pair of powers has an opinion built from race, culture, faith, debts and past
+deeds. Offers (alliance, vassalage, marriage, hostages) are accepted or refused on that score and on
+relative strength. Broken promises are remembered.
+**Needs:** a stored opinion per pair with its reasons; treaties with terms and end dates; a Diplomacy
+screen where you make and answer offers.
+- [x] Vassal states with loyalty and revolt
+- [x] Tribute paid and demanded (partly: you can't set rates yet)
 - [ ] Tax: reach limited by cart speed, rivers and ships
 - [ ] Tax: demand more from outlying settlements, so more arrives but it annoys them
-- [ ] Technology
-- [ ] Buildings
+- [ ] Alliances; allies drifting between factions; punishing allies who don't help
+- [ ] Vassals sending soldiers
+- [ ] Loyalty through gifts, festivals, marriages and hostages
+- [ ] Offer, demand or refuse vassalage yourself
+- [ ] Organised revolts
+- [x] Named rulers with traits and succession, councils and senates
+- [ ] Rulers, councils and senates make decisions and vote
+- [ ] Interactions between senate and ruler
+- [ ] Revolutions that change the form of government
+- [ ] Notable houses able to take a seat on the council or the crown
 
-### War
-- [ ] War
-- [ ] Armies
-- [ ] Navies
+## 5. Computer-run cities and the advisor
+**How it works:** each season a city picks a goal (found a colony, secure iron, punish a neighbour),
+breaks it into the same orders you can give, and spends within a budget. It only knows what it has seen.
+**Needs:** section 1's orders first; goals with stages, budget and a way to give up; a personality per
+city and house; memory of what was tried; a log for tuning.
+- [x] Advisor groundwork (advice and report files)
+- [ ] City AI that carries out a goal, starting with founding a colony
+- [ ] Consult the advisor each season or after big events, with a spending cap
+- [ ] Personalities, grudges, debts and friendships
+- [ ] Limited knowledge, and memory of past advice
+- [ ] An advisor for your house, speaking in character
+- [ ] Advice log and difficulty setting
 
-### World
-- [ ] Weather system
+## 6. People, faith and races
+**How it works:** people move away from hunger and war, and culture and faith spread slowly along trade
+routes and through rule. Temples cost stone and marble, collect offerings and lift mood; festivals cost
+goods and lift it further. Changelings quietly replace a town's elite until found out.
+**Needs:** a weekly migration and conversion step; temple building costs and effects; a festival
+calendar; hidden population groups for parasitic races.
+- [x] Populations with class, culture, race, faith, origin and satisfaction
+- [x] Five races, homelands, mixed cities, races map mode
+- [x] Religions, religion tab and temples (partly: temples have no cost or effect)
+- [ ] Faith and culture change and spread during play
+- [ ] Migration
+- [ ] Gods' favour, holy sites and festivals
+- [ ] Races' diets matter by food, unique goods affect mood, skills affect output and war
+- [ ] Parasitic races (changelings, goblin growth through hosts) and symbiotic races
+- [ ] In-game race creator
+- [x] Character descriptions and traits from a common list
+- [ ] More mechanics for traits (so far: gifts, elections and envy)
+- [ ] Proper portrait art
+
+## 7. World
+**How it works:** each season rolls weather by region; droughts and floods change harvests, storms close
+sea lanes, and disease travels with traders and armies.
+**Needs:** a weather state per region; effects on harvest, travel and health; roads and colonies that can
+be added after the world is made.
+- [ ] Weather, droughts, floods and disease
 - [ ] Wandering rivers
+- [ ] New roads and colonies during play
+- [ ] Towns visibly growing and shrinking on the map
 
-## Claude's suggestions
+## 8. Interface
+**How it works:** every name opens a full page on a click and a quick view on Ctrl+click. Numbers that
+change can say why on hover.
+**Needs:** a record of what changed each number; weekly history for graphs; a settings file.
+- [x] City pages with tabs, click and Ctrl+click on names
+- [x] Legends for the resources and races maps
+- [ ] "Why is this rising or falling?" tooltips
+- [ ] Graphs of population, food, coin and loyalty
+- [ ] Sortable, searchable settlement list
+- [ ] Stop names overlapping on the world map
+- [ ] Map showing who serves whom
+- [ ] Settings (interface size, keys, sound), tutorial, sound and music
+- [ ] Edit map type settings in game (for now: generation/map_types.gd)
 
-### Next: make the world tick
-- [x] A game clock: pause, speed controls, weeks and seasons
-- [x] Settlements eat their weekly needs from their stores
-- [x] Farmland and animals produce food, with harvests depending on season and terrain
-- [x] Shortages and surpluses change population over time
-
-### Then: connect the settlements
-- [x] Trade within a zone of influence: surplus moves by ox cart, barge and road
-- [x] Recalculate zones when settlements grow, shrink or roads change
-- [x] Boats and sea routes, so units and goods can reach other islands
-
-### Quality of life
-- [x] Save and load a game (seed, map type and everything that has changed)
-- [x] Return to the start screen without restarting
-- [x] Loading bar, with world generation on a separate thread
-- [x] Shorten loading (about 25-35 seconds in testing)
-
-### Polish
-- [x] Rivers on flat ground sometimes run in straight parallel lines
-- [x] In world map view, the zoomed view shows at the sides of the map: add a solid backdrop
-- [ ] Give the project a real name (it is still "New Game Project")
-- [x] Replace the short README with how to run the game and its controls
-- [x] Delete the unused new_script.gd template
-
-### Decide early
-- [ ] What the player does: ruler, trader, general or something else?
-- [ ] Real time with pause, or turns?
-
-## Itemised list
-
-### Decide first
-- [ ] 1. Choose your role: ruler (my pick), trader or general.
-- [ ] 2. Define winning and losing, or keep it an open sandbox.
-- [ ] 3. Name the game.
-
-### Player and core loop
-- [x] 4. Pick your starting city on the world map.
-- [ ] 5. Add a treasury with coin, income and spending.
-- [ ] 6. Add orders for your city: build, recruit, trade and set tax.
-- [ ] 7. Replace the single red dot with envoys, traders and armies.
-- [ ] 8. Add fog of war and scouting.
-- [ ] 9. Add an event log, so news doesn't vanish after a few seconds.
-- [ ] 10. Auto-pause on important events, with your choice of which.
-
-### Economy
-- [ ] 11. Make wine, oil and luxuries matter to satisfaction.
-- [ ] 12. Produce timber, stone, ore and salt from the right terrain. (Deposits, salt included, are placed and mapped; still to do: working them.)
-- [ ] 13. Add iron smelting, textiles and other workshops.
-- [ ] 14. Give construction materials a use.
-- [ ] 15. Set prices by supply and demand.
-- [ ] 16. Show trade routes on the map, with what moves along them.
-- [ ] 17. Add off-map trade through ports and map edges.
-- [ ] 18. Add buildings: granaries, harbours, markets, walls and temples.
-
-### Politics and diplomacy
-- [ ] 19. Set tribute rates, with higher demands costing loyalty.
-- [ ] 20. Let vassals send soldiers, and punish those that don't.
-- [ ] 21. Win loyalty with gifts, festivals, marriages or hostages.
-- [ ] 22. Add alliances, and let allies drift between factions.
-- [ ] 23. Offer, demand or refuse vassalage yourself.
-- [ ] 24. Make revolts organised, with vassals rising together against a weak leader.
-- [ ] 25. Add named rulers with traits and succession.
-
-### War
-- [ ] 26. Raise armies from population classes, so war costs workers.
-- [ ] 27. Feed armies from supply lines.
-- [ ] 28. Add marching, battles and sieges.
-- [ ] 29. Add navies, blockades and piracy.
-- [ ] 30. Handle conquest, occupation, enslavement and refugees.
-
-### People and world
-- [ ] 31. Let culture and faith spread slowly through trade and rule.
-- [ ] 32. Let people migrate away from hunger and war.
-- [ ] 33. Add weather, droughts, floods and disease.
-- [ ] 34. Add gods' favour, holy sites and festivals.
-- [ ] 35. Grow and shrink towns visibly on the map.
-- [ ] 36. Build new roads and found new colonies during play.
-- [ ] 37. Add races, if you still want a fantasy element.
-- [ ] 38. Add technology.
-
-### Interface
-- [ ] 39. Stop names overlapping on the world map.
-- [ ] 40. Add a map legend and a relationship view showing who serves whom.
-- [ ] 41. Split the settlement panel into tabs, as it's getting crowded.
-- [ ] 42. Make the settlement list sortable and searchable.
-- [ ] 43. Add graphs of population, food and loyalty over time.
-- [ ] 44. Add tooltips explaining why a number is rising or falling.
-- [ ] 45. Add a settings screen for interface size, key bindings and sound.
-- [ ] 46. Add a short tutorial.
-- [ ] 47. Add sound and music.
-
-### Fixes and foundations
-- [ ] 48. Balance poor maps, where population fell by up to about a fifth in my tests.
-- [ ] 49. Add several save slots and autosave.
-- [ ] 50. Keep old saves working when world generation changes. At present they can fail to load.
-- [ ] 51. Shorten loading further from about 20 seconds.
-- [ ] 52. Add automated tests to the project, so new features don't quietly break old ones.
-- [ ] 53. Make zone recalculation work from a copy of the data, to avoid rare glitches from its background thread.
-- [ ] 54. Test properly on your Windows PC, including frame rate.
+## 9. Fixes and foundations
+- [x] Clock, weekly eating and harvests, zones, sea routes
+- [x] Save and load, main menu, loading bar, tested on Windows PC
+- [ ] Keep old saves working when world generation changes
+- [ ] Autosave and several save slots
+- [x] Headless tests in the project (tests/ folder)
+- [ ] Time the weekly market on your PC (partly: a TIME line is now logged each season)
+- [ ] Goblin towns can fall just under 25% slaves once newcomers arrive (new)
+- [x] Back up to GitHub (v0.6 branch)
+- [ ] Balance poor maps and atolls (poorer soil, more fishing)
+- [ ] Faster loading, and faster zone updates on Huge worlds
+- [ ] Zone recalculation works from a copy of the data
+- [ ] Scale population with usable land in the realism style

@@ -4,8 +4,16 @@ extends RefCounted
 # It keeps its own centre, later starts paying tribute, and can break away
 # again if its loyalty falls too far.
 
+const UNFRIENDLY := -10.0  # combined feelings at or below this end all dealings
+
 var _list: Array[Settlement]
 var _seed: int
+
+# Only friendly or neutral places deal. There is no war yet, so this goes by race.
+static func will_trade(a: Settlement, b: Settlement) -> bool:
+	var feeling: float = Races.named(a.race).relations.get(b.race, 0.0) \
+		+ Races.named(b.race).relations.get(a.race, 0.0)
+	return feeling > UNFRIENDLY
 
 func _init(manager: SettlementManager, world_seed: int) -> void:
 	_list = manager.list

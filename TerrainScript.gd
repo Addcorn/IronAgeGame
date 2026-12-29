@@ -5,6 +5,7 @@
 # The bar along the top opens the family, city, holdings, finance and
 # diplomacy screens.
 # Space pauses or resumes time, + and - change its speed.
+# F3 shows or hides the log console.
 # F5 saves, F9 loads, F10 goes back to the start screen.
 # P runs the performance test, U the unit test. Logs are written to the logs folder.
 # Map modes: 1 terrain, 2 height, 3 temperature, 4 moisture, 5 movement cost,
@@ -37,12 +38,14 @@ var sea_lanes: SeaLanes
 var toolbar: Toolbar
 var families: Array[Family] = []  # the notable houses of the player's city
 var family: Family                # the one the player leads
+var household: Household           # their coin, offices and orders
 var chooser: StartChooser
 var map_type := 0
 var map_file := ""  # set instead of map_type for a map loaded from a file
 var world_seed := 0
 var ready_to_play := false
-var testing := false  # the performance test has the camera
+var testing := false  # a test has the camera
+var load_seconds := 0.0
 var perf := PerfMonitor.new()
 var hovered := Vector2i(-1, -1)
 var _timer := 0.0
@@ -66,9 +69,13 @@ static var _pending: Dictionary = {}
 
 func _ready() -> void:
 	GameLog.start()
+	LogConsole.ensure(self)
 	set_process(false)
 	set_process_input(false)
 	set_process_unhandled_input(false)
+	if GenerationTest.active():
+		_build_test_world()
+		return
 	if not _pending.is_empty():
 		var data := _pending
 		_pending = {}
@@ -93,7 +100,20 @@ func _ready() -> void:
 		menu.queue_free()
 		map_file = saved_map
 		begin_loading(int(data.map_type), int(data.seed), data))
+	menu.run_generation_test.connect(func() -> void: GenerationTest.begin(get_tree()))
 	add_child(menu)
+
+# One world of the generation test.
+func _build_test_world() -> void:
+	var case := GenerationTest.current()
+	var test := GenerationTest.new()
+	add_child(test)
+	MapMenu.side = case[1]
+	Config.realism = case[3]
+	if case[0] is String:
+		map_file = case[0]
+	await begin_loading(-1 if case[0] is String else case[0], case[2])
+	test.measure(self)
 
 # Builds the world on another thread, so the progress bar can move.
 func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
@@ -102,8 +122,14 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	if not saved.is_empty():
 		side = int(saved.get("size", Config.STANDARD_SIDE))
 	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" else side)
-	GameLog.write("GAME", "%s: %s, seed %d, %d x %d tiles" % ["New world" if saved.is_empty() else "Loading a save",
-		map_file if map_file != "" else MapTypes.LIST[type].name, chosen_seed, Config.MAP_SIZE.x, Config.MAP_SIZE.y])
+	if not saved.is_empty():
+		Config.realism = saved.get("realism", false)
+	elif not GenerationTest.active():
+		Config.realism = Settings.get_value("realism", false)
+	GameLog.write("GAME", "%s: %s, seed %d, %d x %d tiles, %s style" % ["New world" if saved.is_empty() else "Loading a save",
+		map_file if map_file != "" else MapTypes.LIST[type].name, chosen_seed, Config.MAP_SIZE.x, Config.MAP_SIZE.y,
+		Config.style_name()])
+	Races.reload()  # pick up edited race files without restarting
 	_loading = LoadingScreen.new()
 	add_child(_loading)
 	_load_thread = Thread.new()
@@ -125,7 +151,9 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 			toolbar.say("That save doesn't match this version, so a fresh world was made.")
 		focus_camera(unit.pos)
 	_loading.queue_free()
-	if family == null:  # a new game, or a save from before there were families
+	if GenerationTest.active():
+		_set_playing(true)
+	elif family == null:  # a new game, or a save from before there were families
 		choose_start()
 
 # ---------- Your family ----------
@@ -142,16 +170,27 @@ func choose_start() -> void:
 func start_as(houses: Array[Family], index: int) -> void:
 	families = houses
 	family = houses[index]
+	start_household()
+	if not family.children.is_empty():
+		household.heir = family.children[0].name
 	GameLog.write("GAME", "Playing the %s of %s" % [family.name, family.home.title])
 	if chooser != null:
 		chooser.queue_free()
 		chooser = null
 	_set_playing(true)
 	journey = null
+	unit.speed = Races.named(family.race).movement_speed
 	move_unit(family.home.pos)
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
 	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
+
+func start_household() -> void:
+	household = Household.new()
+	household.setup(self)
+	household.reported.connect(func(text: String) -> void:
+		if toolbar != null:
+			toolbar.say(text))
 
 func _set_playing(playing: bool) -> void:
 	hud.visible = playing
@@ -215,7 +254,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 	manager = SettlementManager.new(settlements)
 	var stores := RandomNumberGenerator.new()
 	stores.seed = world.rng.seed
-	manager.fill_starting_values(stores)
+	manager.fill_starting_values(stores, overview if map_file == "" else null)
 	sea_lanes = SeaLanes.new(overview)
 	economy = Economy.new(manager, chosen_seed, sea_lanes)
 	diplomacy = Diplomacy.new(manager, chosen_seed)
@@ -224,6 +263,12 @@ func _generate(type: int, chosen_seed: int) -> void:
 	network = TradeNetwork.new(influence)
 	network.update(economy.trade_groups(), sea_lanes)
 	economy.network = network
+	_report("Stocking the markets...", 0.94)
+	economy.market = Market.new(settlements, world.deposits)
+	economy.spread_work = true
+	economy.market.prepare(chosen_seed, sea_lanes)
+	for n in settlements.size():
+		Government.found(settlements[n], n, chosen_seed)
 	pathfinder = Pathfinder.new(map, terrains)
 	router = Router.new(self)
 	_report("Drawing the map...", 0.95)
@@ -266,8 +311,10 @@ func _finish_setup() -> void:
 	set_process_unhandled_input(true)
 	perf.setup(self)
 	add_child(perf)
-	GameLog.write("LOAD", "Ready after %.2f s, %d settlements" % [
-		(Time.get_ticks_usec() - _load_start) / 1000000.0, settlements.size()])
+	load_seconds = (Time.get_ticks_usec() - _load_start) / 1000000.0
+	GameLog.write("LOAD", "Ready after %.2f s, %d settlements" % [load_seconds, settlements.size()])
+	for line in MapReport.lines(self):
+		GameLog.write("MAP", line)
 
 # ---------- Time ----------
 
@@ -277,6 +324,8 @@ func _on_week() -> void:
 	var after_economy := Time.get_ticks_usec()
 	var news := diplomacy.tick(clock.week, influence)
 	director.review(clock.week)
+	if household != null:
+		household.week_passed(clock.week)
 	perf.add_time("Weekly economy", (after_economy - started) / 1000.0)
 	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
 	for item in news:
@@ -294,7 +343,26 @@ func _on_week() -> void:
 	if hud.page.visible:
 		hud.page.refresh()
 	_last_view = []  # names and numbers on the map may have changed
-	perf.add_time("Whole weekly update", (Time.get_ticks_usec() - started) / 1000.0)
+	var ms := (Time.get_ticks_usec() - started) / 1000.0
+	perf.add_time("Whole weekly update", ms)
+	if ms > Config.SLOW_WEEK_MS:
+		GameLog.write("WARNING", "Week %d took %.0f ms to work out" % [clock.week, ms])
+	if clock.week % 4 == 0:
+		_log_status()
+
+# A monthly line on how the world is doing.
+func _log_status() -> void:
+	var hungry := 0
+	var food := 0.0
+	var vassals := 0
+	for s in settlements:
+		food += s.food
+		if s.hunger > 0.01:
+			hungry += 1
+		if s.suzerain != null:
+			vassals += 1
+	GameLog.write("STATUS", "week %d: %s people, %d hungry places, %s t of food stored, %d places in vassal zones" % [
+		clock.week, Settlement.commas(manager.total_population()), hungry, Settlement.commas(roundi(food)), vassals])
 
 func _vassals_changed() -> void:
 	renderer.recolour_zones()
@@ -408,6 +476,8 @@ func toggle_advisor() -> void:
 	advisor.toggle()
 
 func set_mode(new_mode: int) -> void:
+	if new_mode != renderer.mode and not testing:
+		GameLog.write("ACTION", "Map mode: " + MapRenderer.MODE_NAMES[new_mode])
 	hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -419,12 +489,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_screen(Screens.FAMILY)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
 		set_mode(event.physical_keycode - KEY_1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_0:
+		set_mode(9)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		clock.toggle_pause()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_EQUAL, KEY_KP_ADD]:
 		clock.set_speed(clock.speed + 1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
 		clock.set_speed(clock.speed - 1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
+		LogConsole.toggle()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F5:
 		save_game()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
@@ -470,11 +544,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.show_settlement(town)
 			if map.has_cell(target):
 				journey = router.journey(unit.pos, target)
+				GameLog.write("ACTION", "Unit sent from %s to %s" % [unit.pos, target])
 				_overlay.queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # Esc closes the panel, then quits
-		if hud.page.visible:
+		if hud.quick.visible:
+			hud.quick.hide()
+		elif hud.page.visible:
 			hud.page.go_back()
 		elif hud.screens.current >= 0:
 			hud.screens.close()
@@ -519,6 +596,12 @@ func _zoom_camera(factor: float) -> void:
 func _process(delta: float) -> void:
 	_pan_camera(delta)
 	clock.advance(delta)
+	if household != null:
+		household.advance(clock.day())
+		if not household.orders.is_empty():
+			hud.redraw()  # messengers on the move
+	if economy != null and economy.market != null:
+		economy.market.step()
 	_update_zones()
 	toolbar.refresh(delta)
 	renderer.update_chunks()
@@ -536,6 +619,7 @@ func _walk(delta: float) -> void:
 		return
 	router.feed(journey)
 	if journey.failed:
+		GameLog.write("ACTION", "The unit found no way there")
 		toolbar.say("There is no way there.")
 	if journey.failed or journey.done():
 		journey = null
@@ -545,7 +629,7 @@ func _walk(delta: float) -> void:
 	if path.is_empty():
 		return  # the way ahead is still being worked out
 	_timer += delta
-	if _timer >= Config.STEP_TIME:
+	if _timer >= Config.STEP_TIME / unit.speed:
 		_timer = 0.0
 		var next: Vector2i = path.pop_back()
 		# Boats cover more ground with each step.

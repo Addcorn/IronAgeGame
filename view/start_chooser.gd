@@ -134,7 +134,7 @@ func select(s: Settlement) -> void:
 	if s.overlord != null:
 		zone = "In the zone of " + s.overlord.title
 	_details.text = "%s\n%s of %s people\n%s culture, worships %s\nFarmland: %s hectares\n%s" % [
-		s.title, s.type_name(), Settlement.commas(s.population), s.main_culture(), faith[2],
+		s.title, s.type_name(), Settlement.commas(s.population), "%s, %s" % [Races.named(s.race).plural, s.main_culture()], faith[2],
 		Settlement.commas(s.farmland_hectares), zone]
 	_settle.text = "Settle in " + s.title
 	_marks.queue_redraw()
@@ -205,7 +205,7 @@ func _card(families: Array[Family], index: int) -> PanelContainer:
 static func describe(family: Family, week: int) -> String:
 	var lines := PackedStringArray([
 		"Head of the house", "    %s, %d" % [family.head.name, family.head.age(week)], "",
-		"Lady of the house", "    %s, %d" % [family.wife.name, family.wife.age(week)], ""])
+		"Lady of the house", "    %s, %d" % [family.partner.name, family.partner.age(week)], ""])
 	if family.children.is_empty():
 		lines.append("No children")
 	else:

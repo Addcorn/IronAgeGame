@@ -2,7 +2,7 @@ class_name SettlementPanel
 extends PanelContainer
 # The information box for the settlement that was clicked.
 
-signal name_clicked(settlement: Settlement)  # a settlement's name in the text
+signal name_clicked(subject: Variant)  # a settlement's or a religion's name in the text
 
 var _manager: SettlementManager
 var _shown: Settlement
@@ -121,7 +121,11 @@ func use_zones(zones: Influence) -> void:
 		_refresh()
 
 func _on_name_clicked(meta: Variant) -> void:
-	name_clicked.emit(_manager.list[int(str(meta))])
+	var text := str(meta)
+	if text.begins_with("faith:"):
+		name_clicked.emit({"faith": text.trim_prefix("faith:")})
+	else:
+		name_clicked.emit(_manager.list[int(text)])
 
 func _on_changed(s: Settlement) -> void:
 	if s == _shown:
@@ -154,7 +158,7 @@ func _refresh() -> void:
 		"",
 		_head("Religion"),
 		"%s %s" % [faith[0], faith[1].to_lower()],
-		"    " + faith[2],
+		"    [url=faith:%s][color=#8ecbff]%s[/color][/url]" % [faith[2], faith[2]],
 		"",
 		_head("Stores"),
 		"Food: %s (%s)" % [_tonnes(s.food), _weeks(s)],
@@ -171,7 +175,7 @@ func _refresh() -> void:
 	var weekly := PackedStringArray([_head("Needed each week")])
 	var needs := s.weekly_needs()
 	for item in needs:
-		weekly.append("%s: %s %s" % [item, Settlement.commas(needs[item]), Config.WEEKLY_NEEDS[item][1]])
+		weekly.append("%s: %s %s" % [item, Settlement.commas(needs[item]), Races.unit(item)])
 	weekly.append("")
 	if s.overlord != null:
 		weekly.append("In the zone of " + _link(s.overlord))
@@ -218,4 +222,10 @@ func _describe_people(s: Settlement) -> String:
 			lines.append("    %s: %s" % [names[i], Settlement.commas(totals[names[i]])])
 		if names.size() > 4:
 			lines.append("    and %d more" % (names.size() - 4))
+	var strangers := s.pops.filter(func(p: Pop) -> bool: return p.origin != "")
+	strangers.sort_custom(func(a: Pop, b: Pop) -> bool: return a.number > b.number)
+	if not strangers.is_empty():
+		lines.append("Come from elsewhere:")
+		for p: Pop in strangers.slice(0, 4):
+			lines.append("    %s %s from %s" % [Settlement.commas(p.number), p.race, p.origin])
 	return "\n".join(lines)

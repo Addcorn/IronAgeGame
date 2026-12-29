@@ -3,13 +3,14 @@ extends RefCounted
 # Draws the tiles near the camera, the hill shading and the map modes.
 
 # Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races"]
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
 	"one colour per centre, grey = out of reach",
 	"brown = poor, green = rich, dark = nothing grows",
 	"colours below, brighter = richer",
-	"orange = roads between towns, blue dashes = ships, tan = carts within a zone"]
+	"orange = roads between towns, blue dashes = ships, tan = carts within a zone",
+	"each settlement's land in its people's colour"]
 const RAMPS := [
 	[],
 	["101820", "4f7f4a", "b09060", "ffffff"],
@@ -219,6 +220,8 @@ func _mode_value(which: int, i: int) -> float:
 func _build_mode_texture(which: int) -> ImageTexture:
 	if which == 8:
 		return ImageTexture.create_from_image(network.paint(_overview_image))
+	if which == 9:
+		return ImageTexture.create_from_image(_build_races())
 	if influence.image == null:
 		influence.paint(settlements, _overview_image)
 	else:
@@ -254,7 +257,8 @@ func _build_mode_image(which: int) -> Image:
 		data[i * 3 + 2] = c.b8
 	return Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
-# Each material in its own colour, over a dim grey picture of the land.
+# Each material in its own colour, over a dim grey picture of the land. Where
+# several share the ground their colours are dotted together.
 func _build_resources() -> Image:
 	var deposits := _world.deposits
 	var lookup := PackedColorArray()  # four shades for each kind: none, poor, good, rich
@@ -262,26 +266,67 @@ func _build_resources() -> Image:
 		var colour := Color(what[1])
 		for grade in 4:
 			lookup.append(colour.darkened([0.0, 0.4, 0.18, 0.0][grade]))
+	var width := Config.COARSE_SIZE.x
 	var data := PackedByteArray()
 	data.resize(_overview.tiles.size() * 3)
 	for i in _overview.tiles.size():
-		var what := deposits.kind[i]
 		var c: Color
-		if what != Deposits.NONE:
-			c = lookup[what * 4 + deposits.richness[i]]
-		elif _overview.tiles[i] <= TerrainData.SHALLOW_WATER:
-			c = Color("14233b")
-		elif _overview.tiles[i] in [TerrainData.HILLS, TerrainData.ROCK, TerrainData.WOODED_HILLS,
-				TerrainData.MOUNTAIN_PASTURE, TerrainData.CLIFF]:
-			c = Color("5a564e")
-		elif _overview.tiles[i] == TerrainData.SNOW_PEAK:
-			c = Color("7c7c80")
+		if deposits.veins[i] != 0:
+			var here := deposits.kinds_of(i)
+			# Blocks of 2 x 2 cells, so the dots still show when zoomed out.
+			var what: int = here[((i % width) / 2 + (i / width) / 2) % here.size()]
+			c = lookup[what * 4 + deposits.grade_of(i, what)]
 		else:
-			c = Color("3b3d40")
+			c = _plain_ground(i)
 		data[i * 3] = c.r8
 		data[i * 3 + 1] = c.g8
 		data[i * 3 + 2] = c.b8
-	return Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
+	return Image.create_from_data(width, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
+
+# The dim grey picture of the land that coloured things are drawn over.
+func _plain_ground(i: int) -> Color:
+	var tile := _overview.tiles[i]
+	if tile <= TerrainData.SHALLOW_WATER:
+		return Color("14233b")
+	if tile in [TerrainData.HILLS, TerrainData.ROCK, TerrainData.WOODED_HILLS,
+			TerrainData.MOUNTAIN_PASTURE, TerrainData.CLIFF]:
+		return Color("5a564e")
+	return Color("7c7c80") if tile == TerrainData.SNOW_PEAK else Color("3b3d40")
+
+# The country round each settlement in the colour of its people: every cell
+# takes after the nearest settlement within reach.
+func _build_races() -> Image:
+	var width := Config.COARSE_SIZE.x
+	var owner := PackedInt32Array()
+	var far := PackedFloat32Array()
+	owner.resize(_overview.tiles.size())
+	owner.fill(-1)
+	far.resize(_overview.tiles.size())
+	far.fill(INF)
+	for n in settlements.size():
+		var s := settlements[n]
+		var centre := s.pos / Config.DETAIL
+		var reach: int = Config.RACE_MAP_REACH[s.type]
+		for y in range(maxi(centre.y - reach, 0), mini(centre.y + reach + 1, Config.COARSE_SIZE.y)):
+			for x in range(maxi(centre.x - reach, 0), mini(centre.x + reach + 1, width)):
+				var i := y * width + x
+				var gap := Vector2(x - centre.x, y - centre.y).length() / reach
+				if gap <= 1.0 and gap < far[i] and _overview.tiles[i] > TerrainData.SHALLOW_WATER:
+					far[i] = gap
+					owner[i] = n
+	var colours := {}
+	for race: Race in Races.all():
+		colours[race.name] = race.colour
+	var data := PackedByteArray()
+	data.resize(_overview.tiles.size() * 3)
+	for i in _overview.tiles.size():
+		var c := _plain_ground(i)
+		if owner[i] >= 0:
+			c = c.lerp(colours.get(settlements[owner[i]].race, Color.WHITE), 0.85)
+		data[i * 3] = c.r8
+		data[i * 3 + 1] = c.g8
+		data[i * 3 + 2] = c.b8
+	return Image.create_from_data(width, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
 # Height at any point, blended between the coarse cells around it.
 func _height_at(p: Vector2) -> float:

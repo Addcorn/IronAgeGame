@@ -161,7 +161,8 @@ func _make_climate() -> void:
 		for x in size.x:
 			var i := y * size.x + x
 			var e := elevation[i]
-			var t: float = latitude * 0.75 + 0.125 + t_noise.get_noise_2d(x, y) * 0.45 + settings.warmth
+			var t: float = Config.BASE_WARMTH + (latitude - 0.5) * Config.LATITUDE_SPREAD[Config.realism] \
+				+ t_noise.get_noise_2d(x, y) * Config.WARMTH_NOISE[Config.realism] + settings.warmth
 			temperature[i] = clampf(t - maxf(e - 0.5, 0.0) * 0.7, 0.0, 1.0)
 			shadow = maxf(shadow * 0.97, maxf(e - 0.65, 0.0))
 			var m: float = 0.5 + m_noise.get_noise_2d(x, y) * 0.9 - shadow * 0.8 + settings.wetness
@@ -253,7 +254,10 @@ func _placed_ridges() -> Array:
 # Hills wrap the foot of each range, plus scattered patches of hill country.
 func _raise_hills() -> void:
 	hills.resize(size.x * size.y)
+	if not settings.hills:
+		return
 	var region := _noise(0.008, 3)   # where hill country is
+	var amount := Config.REALISM_HILL_AMOUNT if Config.realism else Config.HILL_AMOUNT
 	var bumps := _noise(0.045, 3)    # individual hills
 	for y in size.y:
 		for x in size.x:
@@ -261,7 +265,7 @@ func _raise_hills() -> void:
 			var e := elevation[i]
 			if e < 0.34 or e > 0.8:
 				continue
-			var strength := clampf((region.get_noise_2d(x, y) - Config.HILL_AMOUNT) * 4.0, 0.0, 1.0)
+			var strength := clampf((region.get_noise_2d(x, y) - amount) * 4.0, 0.0, 1.0)
 			strength = maxf(strength, smoothstep(0.6, 0.72, e))  # foothills
 			var bump := clampf(bumps.get_noise_2d(x, y) * 1.5 + 0.35, 0.0, 1.0)
 			if strength * bump > 0.2:
@@ -401,7 +405,9 @@ func _flow_water() -> void:
 				var j := y * size.x + x
 				if elevation[j] >= 0.3 and elevation[j] < filled[i]:
 					water[j] = TerrainData.LAKE
+	_smooth_lakes()
 	_limit_lakes()
+	_place_lakes()
 
 	# A medium or large river also divides the land along the main channel
 	# above it, so fields can't slip round where it is still narrow.
@@ -451,6 +457,56 @@ func _paint_stream(from: int, to: int, width: int, barrier: bool) -> void:
 			var j := by * size.x + bx
 			moisture[j] = minf(moisture[j] + 0.03, 1.0)
 
+# Water flow is worked out on a coarser grid, which leaves square shores. Each
+# cell near a lake takes the weighted vote of those around it, with a little
+# noise so the shore wanders.
+func _smooth_lakes() -> void:
+	var w := size.x
+	var near := {}
+	for i in water.size():
+		if water[i] != TerrainData.LAKE:
+			continue
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				near[i + dy * w + dx] = true
+	var wander := FastNoiseLite.new()  # its own, so nothing else in the world moves
+	wander.seed = hash([rng.seed, "shores"])
+	wander.frequency = 0.11
+	var weight := [1, 4, 6, 4, 1]
+	var before := water.duplicate()
+	for i: int in near:
+		var x := i % w
+		var y := i / w
+		if i < 0 or x < 2 or x >= w - 2 or y < 2 or y >= size.y - 2 or elevation[i] < 0.3:
+			continue
+		var votes := 0
+		for dy in 5:
+			var row := i + (dy - 2) * w - 2
+			for dx in 5:
+				if before[row + dx] == TerrainData.LAKE:
+					votes += weight[dy] * weight[dx]
+		var wet := votes / 256.0 + wander.get_noise_2d(x, y) * 0.28 > 0.45
+		if wet:
+			water[i] = TerrainData.LAKE
+		elif water[i] == TerrainData.LAKE:
+			water[i] = 0
+
+# Lakes a map type places by hand, such as those along a rift.
+func _place_lakes() -> void:
+	var unit := size.x / 100.0
+	var ragged := _noise(0.02, 3)
+	for lake in settings.lakes:  # [x, y, half across, half down, degrees]
+		var at := Vector2(lake[0], lake[1]) * unit
+		var half := Vector2(lake[2], lake[3]) * unit
+		var angle := deg_to_rad(lake[4])
+		var reach := int(maxf(half.x, half.y) * 1.4) + 1
+		for y in range(maxi(int(at.y) - reach, 0), mini(int(at.y) + reach, size.y)):
+			for x in range(maxi(int(at.x) - reach, 0), mini(int(at.x) + reach, size.x)):
+				var d := ((Vector2(x, y) - at).rotated(-angle) / half).length()
+				var i := y * size.x + x
+				if d < 1.0 + ragged.get_noise_2d(x, y) * 0.6 and elevation[i] >= 0.3:
+					water[i] = TerrainData.LAKE
+
 # Any lake over the limit keeps only its deepest part.
 func _limit_lakes() -> void:
 	var limit := int(settings.max_lake_km2 * 1000000.0 / pow(Config.TILE_METRES * Config.DETAIL, 2))
@@ -498,7 +554,8 @@ func _assign_biomes() -> PackedByteArray:
 		elif e < 0.3: id = TerrainData.SHALLOW_WATER
 		elif water[i] != 0: id = water[i]
 		elif e < 0.325 and _by_sea(i):
-			id = TerrainData.SALT_MARSH if marsh.get_noise_2d(i % size.x, i / size.x) > 0.3 else TerrainData.BEACH
+			id = TerrainData.SALT_MARSH if settings.marsh \
+					and marsh.get_noise_2d(i % size.x, i / size.x) > 0.45 else TerrainData.BEACH
 		elif e > 0.34 and e <= 0.87 and _sea_beside(i): id = TerrainData.CLIFF
 		elif e > 0.87: id = TerrainData.SNOW_PEAK
 		elif e > 0.8: id = TerrainData.ROCK
@@ -511,6 +568,8 @@ func _assign_biomes() -> PackedByteArray:
 			var row := 0 if t < 0.35 else (1 if t < 0.65 else 2)
 			var col := 0 if m < 0.38 else (1 if m < 0.62 else 2)
 			id = matrix[row][col]
+			if id == TerrainData.ICE and t >= Config.ICE_WARMTH:
+				id = TerrainData.TAIGA  # cold and wet, but not frozen all year
 			if id == TerrainData.DESERT and m > Config.DESERT_MOISTURE:
 				id = TerrainData.SAVANNA  # dry scrub rather than bare sand
 			# Warm, dryish country grows thorny evergreen scrub in places.
@@ -518,7 +577,7 @@ func _assign_biomes() -> PackedByteArray:
 					and scrub.get_noise_2d(i % size.x, i / size.x) > 0.12:
 				id = TerrainData.SCRUB
 			if e < Config.SWAMP_MAX_HEIGHT and m > Config.SWAMP_MIN_MOISTURE and t >= 0.35 \
-					and not settings.has("custom"):
+					and settings.marsh and not settings.has("custom"):
 				var pool := pools.get_noise_2d(i % size.x, i / size.x)
 				id = TerrainData.BOG_WATER if pool > 0.25 else TerrainData.SWAMP
 		tiles[i] = id

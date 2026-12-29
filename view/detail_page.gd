@@ -7,10 +7,12 @@ var _game: TerrainGame
 var _title := Label.new()
 var _back := Button.new()
 var _locate := Button.new()
+var _tabs := HBoxContainer.new()  # the views of a city's page
+var _tab := 0
 var _picture := VBoxContainer.new()
 var _sections := HFlowContainer.new()
 var _scroll := ScrollContainer.new()
-var _trail: Array = []  # what has been opened: Settlement, Family or [Person, Family]
+var _trail: Array = []  # what has been opened: Settlement, Family, Race or [Person, Family]
 
 func setup(game: TerrainGame) -> void:
 	_game = game
@@ -27,6 +29,15 @@ func setup(game: TerrainGame) -> void:
 	UiTheme.heading(_title, 28)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_title)
+	for tab in ["City", "Military", "Stores", "Industry", "Religion", "Politics"]:
+		var choose := Button.new()
+		choose.text = tab
+		choose.toggle_mode = true
+		var number := _tabs.get_child_count()
+		_button(_tabs, choose, func() -> void:
+			_tab = number
+			refresh())
+	top.add_child(_tabs)
 	_locate.text = "Show on the map"
 	_button(top, _locate, _show_on_map)
 	var shut := Button.new()
@@ -58,9 +69,10 @@ func _button(row: HBoxContainer, button: Button, action: Callable) -> void:
 	button.pressed.connect(action)
 	row.add_child(button)
 
-# A Settlement, a Family, or [Person, their Family].
+# A Settlement, a Family, a Race, or [Person, their Family].
 func open(subject: Variant) -> void:
 	_trail.append(subject)
+	_tab = 0
 	refresh()
 	_scroll.scroll_vertical = 0
 	show()
@@ -78,8 +90,19 @@ func close() -> void:
 
 func _show_on_map() -> void:
 	var subject: Variant = _trail.back()
-	var place: Settlement = subject if subject is Settlement else \
-		(subject.home if subject is Family else subject[1].home)
+	if subject is Race:
+		return
+	var place: Settlement
+	if subject is Settlement:
+		place = subject
+	elif subject is Family:
+		place = subject.home
+	elif subject is Array:
+		place = subject[1].home
+	else:
+		place = subject.get("city")
+	if place == null:
+		return
 	close()
 	_game.hud.screens.close()
 	_game.focus_on(place)
@@ -93,10 +116,37 @@ func refresh() -> void:
 			old.queue_free()
 	_back.visible = _trail.size() > 1
 	var subject: Variant = _trail.back()
-	if subject is Settlement:
+	_tabs.visible = subject is Settlement
+	for i in _tabs.get_child_count():
+		(_tabs.get_child(i) as Button).set_pressed_no_signal(i == _tab)
+	if subject is Settlement and _tab == 1:
+		_soldiers(subject)
+	elif subject is Settlement and _tab == 2:
+		_stores(subject)
+	elif subject is Settlement and _tab == 3:
+		_industry(subject)
+	elif subject is Settlement and _tab == 4:
+		_religion(subject)
+	elif subject is Settlement and _tab == 5:
+		_politics(subject)
+	elif subject is Settlement:
 		_city(subject)
 	elif subject is Family:
 		_house(subject)
+	elif subject is Race:
+		_race(subject)
+	elif subject is Dictionary and subject.has("faith"):
+		_faith(subject.faith)
+	elif subject is Dictionary and subject.has("temple"):
+		_temple(subject.temple, subject.city)
+	elif subject is Dictionary and subject.has("trait"):
+		_trait(subject["trait"])
+	elif subject is Dictionary and subject.has("person"):
+		_ruler(subject)
+	elif subject is Dictionary and subject.has("good"):
+		_good(subject.good)
+	elif subject is Dictionary:
+		_workshop(subject.industry, subject.get("city"))
 	else:
 		_person(subject[0], subject[1])
 
@@ -116,15 +166,15 @@ func _section(heading: String, lines: Array) -> void:
 	column.add_child(HSeparator.new())
 	for line: Variant in lines:
 		if line is Array:
-			column.add_child(link(line[0], open.bind(line[1])))
+			column.add_child(link(line[0], line[1], open, _game.hud.quick_view))
 		else:
 			var body := Label.new()
 			body.text = line
 			column.add_child(body)
 	_sections.add_child(box)
 
-# A name that can be clicked.
-static func link(text: String, action: Callable) -> Button:
+# A name that can be clicked for its full page, or Ctrl+clicked for a quick view.
+static func link(text: String, subject: Variant, open_page: Callable, quick: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.flat = true
@@ -135,7 +185,11 @@ static func link(text: String, action: Callable) -> Button:
 	var none := StyleBoxEmpty.new()
 	for state in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, none)
-	button.pressed.connect(action)
+	button.pressed.connect(func() -> void:
+		if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META):
+			quick.call(subject)
+		else:
+			open_page.call(subject))
 	return button
 
 # The notable houses of a city: the player's own list for the home city.
@@ -158,7 +212,7 @@ func _city(city: Settlement) -> void:
 		"Population: " + Settlement.commas(city.population),
 		"Satisfaction: %d%%" % roundi(city.satisfaction()),
 		"Main culture: " + city.main_culture(),
-		"Worships %s (%s)" % [faith[2], faith[0]]]
+		["Worships %s (%s)" % [faith[2], faith[0]], {"faith": city.religion}]]
 	if city.parent != null:
 		overview.append(["Parent city: " + city.parent.title, city.parent])
 	if city.holder != null:
@@ -181,8 +235,12 @@ func _city(city: Settlement) -> void:
 		var totals := city.breakdown(group[1])
 		var names := totals.keys()
 		names.sort_custom(func(a: String, b: String) -> bool: return totals[a] > totals[b])
-		_section(group[0], names.map(func(n: String) -> String:
-			return "%s: %s" % [n, Settlement.commas(totals[n])]))
+		_section(group[0], names.map(func(n: String) -> Variant:
+			var line := "%s: %s" % [n, Settlement.commas(totals[n])]
+			if group[1] == "religion":
+				return [line, {"faith": n}]
+			return [line, Races.named(n)] if group[1] == "race" else line))
+	_section("Who they are", _peoples(city))
 
 	var stores := ["Food: %s tonnes (%d weeks)" % [Settlement.commas(roundi(city.food)),
 			roundi(city.food / maxf(city.food_need(), 0.000001))],
@@ -200,7 +258,7 @@ func _city(city: Settlement) -> void:
 	_section("Land and herds", land)
 	var needs := city.weekly_needs()
 	_section("Needed each week", needs.keys().map(func(item: String) -> String:
-		return "%s: %s %s" % [item, Settlement.commas(needs[item]), Config.WEEKLY_NEEDS[item][1]]))
+		return "%s: %s %s" % [item, Settlement.commas(needs[item]), Races.unit(item)]))
 
 	var found := _game.world.deposits.nearby(city.pos / Config.DETAIL)
 	var materials := []
@@ -231,13 +289,339 @@ func _city(city: Settlement) -> void:
 		trade.append(["%s by %s, %d km" % [partner[0].title, partner[1], roundi(partner[2])], partner[0]])
 	_section("Trades with", trade if not trade.is_empty() else ["No one beyond its own zone"])
 
+func _soldiers(city: Settlement) -> void:
+	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
+	_locate.visible = true
+	var centre := city.overlord if city.overlord != null else city
+	var partners := []
+	for partner: Array in _game.network.partners_of(centre):
+		partners.append(partner[0])
+	var m := Military.muster(city, _game.settlements, _game.world.deposits, partners)
+	_sections.add_child(MusterChart.make(m))
+	var law := CheckButton.new()
+	law.text = "Women may be called up"
+	law.focus_mode = Control.FOCUS_NONE
+	law.button_pressed = city.women_fight
+	law.disabled = not "female" in Races.named(city.race).sexes
+	law.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	law.toggled.connect(func(on: bool) -> void:
+		city.women_fight = on
+		refresh.call_deferred())
+	_sections.add_child(law)
+	var serving := ["Every able-bodied citizen, men and women." if city.women_fight else "Every able-bodied male citizen.",
+		"Aged %d and over, not too old" % m.service_age,
+		"or unfit. Slaves and outsiders", "are not counted.",
+		"Men: %s" % Settlement.commas(m.fighting - m.women_fighting)]
+	if m.women_fighting > 0:
+		serving.append("Women: %s, each fighting at %d%%" % [Settlement.commas(m.women_fighting),
+			roundi(100.0 - Races.named(city.race).military_dimorphism)])
+		serving.append("Fighting strength: that of %s men" % Settlement.commas(roundi(m.strength)))
+	_section("Who serves", serving + [
+		"Overall readiness: %d%%" % roundi(m.overall * 100.0)])
+	_section("Equipment (in reach / needed)", Military.MATERIALS.map(func(material: String) -> String:
+		if m.need[material] <= 0.0:
+			return "%s: none needed" % material
+		return "%s: %s / %s" % [material, Settlement.commas(roundi(minf(m.have[material], m.need[material]))),
+			Settlement.commas(roundi(m.need[material]))]))
+
+# Each resource: what is held, used, roomed and offered, then last week's deals.
+func _stores(city: Settlement) -> void:
+	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
+	_locate.visible = true
+	var table := GridContainer.new()
+	table.columns = 7
+	table.add_theme_constant_override("h_separation", 24)
+	table.add_theme_constant_override("v_separation", 3)
+	for heading in ["Resource", "In store", "Used a week", "Can store", "Spare, for sale", "Gathered a week", "To pass on"]:
+		_cell(table, heading, UiTheme.GOLD)
+	for name: String in Goods.names():
+		var info := Goods.info(name)
+		var row: Array
+		if info.has("kept_as"):
+			if info.kept_as == "food":  # tonnes, handled by the farming system
+				var need := city.food_need()
+				row = [city.food, need, need * Config.MAX_STORE_WEEKS,
+					maxf(city.food - need * Config.TRADE_KEEP_WEEKS, 0.0), city.produced, 0.0]
+			else:
+				row = [city.get(info.kept_as), 0.0, -1.0, 0.0, 0.0, 0.0]
+		elif info.get("money", false):
+			row = [city.goods.get(name, 0.0), 0.0, -1.0, 0.0, 0.0, 0.0]
+		else:
+			row = [city.goods.get(name, 0.0), Market.need(city, name), Market.capacity(city, name),
+				Market.surplus(city, name), Market.output(city, name), city.relay.get(name, 0.0)]
+		var label := link(name + (" (t)" if name == "Food" else ""), {"good": name}, open, _game.hud.quick_view)
+		table.add_child(label)
+		for i in row.size():
+			var value: float = row[i]
+			var text := "no limit" if value < 0.0 else \
+				(Settlement.commas(int(value)) if value >= 10.0 or value == floorf(value) else "%.1f" % value)
+			_cell(table, text, UiTheme.FADED if value == 0.0 else UiTheme.PARCHMENT)
+	var box := PanelContainer.new()
+	box.add_child(table)
+	_sections.add_child(box)
+	var deals := []
+	for deal: Dictionary in city.deals.slice(0, 16):
+		deals.append([deal.text, deal["with"]] if deal.has("with") else deal.text)
+	if city.deals.size() > 16:
+		deals.append("and %d more" % (city.deals.size() - 16))
+	_section("Trade last week", deals if not deals.is_empty() else ["Nothing yet. Trade happens weekly."])
+	var demands := city.tribute_log.slice(0, 10).map(func(d: Dictionary) -> Array: return [d.text, d["with"]])
+	_section("Tribute demands", demands if not demands.is_empty() else ["None yet. They come monthly."])
+
+func _cell(table: GridContainer, text: String, colour := UiTheme.PARCHMENT) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", colour)
+	table.add_child(label)
+	return label
+
+# ---------- Industry ----------
+
+func _industry(city: Settlement) -> void:
+	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
+	_locate.visible = true
+	if city.buildings.is_empty():
+		_section("Industry", ["No workshops here."])
+		return
+	var staff := Market.staffing(city)
+	var employed := {"craftsmen": 0, "labourers": 0}
+	for name: String in city.buildings:
+		var industry := Goods.industry(name)
+		var workers := roundi(city.buildings[name] * industry.workers * staff[industry.labour])
+		employed[industry.labour] += workers
+		var made: Array = city.industry_report.get(name, [0.0, 0.0])
+		_section("%s x %d" % [name, city.buildings[name]], [
+			["About this building", {"industry": name, "city": city}],
+			"Workers: %s %s" % [Settlement.commas(workers), industry.labour],
+			["Makes: " + industry.makes, {"good": industry.makes}],
+			"Made last week: %s" % _amount(made[0]),
+			"Working at %d%% of full" % roundi(made[1] * 100.0)]
+			+ (industry.uses as Dictionary).keys().map(func(input: String) -> Array:
+				return ["Uses %s: %s in store" % [input.to_lower(),
+					Settlement.commas(int(city.goods.get(input, 0.0)))], {"good": input}]))
+	var labour := city.class_total(Pop.SocialClass.SLAVE) + city.class_total(Pop.SocialClass.LOW)
+	_section("Workforce", [
+		"Craftsmen (middle class): %s of %s" % [Settlement.commas(employed.craftsmen),
+			Settlement.commas(city.class_total(Pop.SocialClass.MIDDLE))],
+		"Labourers (slaves and lower class): %s of %s" % [Settlement.commas(employed.labourers),
+			Settlement.commas(labour)]])
+
+static func _amount(value: float) -> String:
+	return Settlement.commas(int(value)) if value >= 10.0 or value == floorf(value) else "%.1f" % value
+
+func _workshop(name: String, city: Settlement) -> void:
+	var industry := Goods.industry(name)
+	_title.text = name
+	_locate.visible = city != null
+	var about := [industry.description, "",
+		["Makes: " + industry.makes, {"good": industry.makes}],
+		"%s a week when fully worked" % _amount(industry.per_week)]
+	for input: String in industry.uses:
+		about.append(["Each needs %s %s" % [str(industry.uses[input]), input.to_lower()], {"good": input}])
+	_section("The work", about)
+	_section("Where it can stand", ["%d %s each" % [industry.workers, industry.labour],
+		"From: %s" % Config.SETTLEMENT_TYPES[int(industry.min_type)][0].to_lower(),
+		"Up to: %s" % Config.SETTLEMENT_TYPES[int(industry.max_type)][0].to_lower(),
+		{"coast": "Needs a harbour", "fields": "Needs good land or wild vines"}.get(industry.get("needs", ""), "")])
+	if city != null:
+		_section("In " + city.title, [[city.title, city], "%d standing" % city.buildings.get(name, 0)])
+
+func _good(name: String) -> void:
+	var info := Goods.info(name)
+	_title.text = name
+	_locate.visible = false
+	_section("About", _wrapped(info.description, 44) + ["",
+		"Worth %s drachma a unit" % str(info.value),
+		"A unit weighs %s kg" % str(info.kg_per_unit),
+		"%s kg to the cubic metre" % str(info.kg_per_m3)])
+	var from := []
+	for industry: Dictionary in Goods.industries():
+		if industry.makes == name:
+			from.append(["Made by: " + industry.name, {"industry": industry.name}])
+	for source: String in info.get("sources", []):
+		from.append("Gathered from: " + source.replace("_", " "))
+	for animal: String in info.get("herd", {}):
+		from.append("Taken from: " + animal.to_lower())
+	_section("Where it comes from", from)
+	var into := []
+	for industry: Dictionary in Goods.industries():
+		if industry.uses.has(name):
+			into.append(["%s, into %s" % [industry.name, industry.makes.to_lower()], {"industry": industry.name}])
+	_section("Used to make", into)
+	var holders := _game.settlements.filter(func(s: Settlement) -> bool: return s.goods.get(name, 0.0) >= 1.0)
+	holders.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.goods[name] > b.goods[name])
+	_section("Largest stores", holders.slice(0, 8).map(func(s: Settlement) -> Array:
+		return ["%s: %s" % [s.title, Settlement.commas(int(s.goods[name]))], s]))
+
+# ---------- Religion ----------
+
+func _religion(city: Settlement) -> void:
+	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
+	_locate.visible = true
+	var path := Religion.path_of(city.religion)
+	_section("Official cult", [[city.religion, {"faith": city.religion}],
+		"%s, %s" % [path[0], path[1]], Religion.INFO[city.religion][0]])
+	var followers := city.breakdown("religion")
+	var cults := followers.keys()
+	cults.sort_custom(func(a: String, b: String) -> bool: return followers[a] > followers[b])
+	_section("Who worships what", cults.map(func(cult: String) -> Array:
+		return ["%s: %s (%d%%)" % [cult, Settlement.commas(followers[cult]),
+			roundi(100.0 * followers[cult] / maxf(city.population, 1.0))], {"faith": cult}]))
+	_section("Temples and shrines", Religion.temples(city).map(func(t: Dictionary) -> Array:
+		return [t.name + (" (official)" if t.official else ""), {"temple": t, "city": city}]))
+
+func _temple(temple: Dictionary, city: Settlement) -> void:
+	_title.text = temple.name
+	_locate.visible = true
+	var info: Array = Religion.INFO[temple.cult]
+	_section("The " + temple.rank.to_lower(), [["In " + city.title, city],
+		["Dedicated to " + temple.cult, {"faith": temple.cult}],
+		"Worshippers: " + Settlement.commas(temple.followers),
+		"Priests and attendants: %d" % temple.priests,
+		"The city's official cult" if temple.official else "Kept by a minority"])
+	_section("Observance", ["Festival: " + info[2], "Offering: " + info[3]])
+
+func _faith(cult: String) -> void:
+	_title.text = cult
+	_locate.visible = false
+	var path := Religion.path_of(cult)
+	var info: Array = Religion.INFO[cult]
+	_section("%s: %s" % [path[0], path[1]], [info[0], ""] + _wrapped(info[1], 46) + ["",
+		"Festival: " + info[2], "Offering: " + info[3]])
+	var total := 0
+	var official: Array[Settlement] = []
+	for s in _game.settlements:
+		total += s.breakdown("religion").get(cult, 0)
+		if s.religion == cult:
+			official.append(s)
+	official.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
+	var places: Array = ["Followers in the world: " + Settlement.commas(total),
+		"Official in %d settlements" % official.size()]
+	for s in official.slice(0, 10):
+		places.append([s.title, s])
+	_section("Following", places)
+	var kin := []
+	for other: String in Religion.TREE[path[0]][path[1]]:
+		if other != cult:
+			kin.append([other, {"faith": other}])
+	_section("Related cults", kin)
+
+# ---------- Quick views ----------
+
+# [title, lines] for the small card, for anything that has a page.
+func brief(subject: Variant) -> Array:
+	var lines := PackedStringArray()
+	if subject is Settlement:
+		lines = PackedStringArray([subject.type_name(), subject.status_text(),
+			"Population: " + Settlement.commas(subject.population),
+			"Satisfaction: %d%%" % roundi(subject.satisfaction()),
+			"Worships " + subject.religion])
+		return [subject.title, lines]
+	if subject is Family:
+		lines = PackedStringArray([subject.standing, "Home: " + subject.home.title,
+			"Head: " + subject.head.name, "Members: %d" % subject.members().size()])
+		return [subject.title(), lines]
+	if subject is Race:
+		lines = PackedStringArray(_wrapped(subject.description, 46))
+		return [subject.plural, lines]
+	if subject is Dictionary and subject.has("person"):
+		lines = PackedStringArray(_wrapped(subject.person.description(_game.clock.week), 46))
+		return ["%s %s" % [subject.role, subject.person.name], lines]
+	if subject is Dictionary and subject.has("trait"):
+		return [subject["trait"], PackedStringArray(_wrapped(Traits.meaning(subject["trait"]), 46))]
+	if subject is Array:
+		var person: Person = subject[0]
+		var house: Family = subject[1]
+		lines = PackedStringArray([_role(person, house), "Age: " + _age(person, _game.clock.week),
+			house.title(), "Lives in " + house.home.title] + _wrapped(person.description(_game.clock.week), 46))
+		return [person.name, lines]
+	if subject.has("faith"):
+		var info: Array = Religion.INFO[subject.faith]
+		var path := Religion.path_of(subject.faith)
+		lines = PackedStringArray(["%s, %s" % [path[0], path[1]], info[0], "Festival: " + info[2]])
+		return [subject.faith, lines]
+	if subject.has("temple"):
+		var t: Dictionary = subject.temple
+		lines = PackedStringArray(["In " + subject.city.title, "Worshippers: " + Settlement.commas(t.followers),
+			"Priests and attendants: %d" % t.priests])
+		return [t.name, lines]
+	if subject.has("good"):
+		var info := Goods.info(subject.good)
+		lines = PackedStringArray(_wrapped(info.description, 46))
+		lines.append("Worth %s drachma a unit" % str(info.value))
+		return [subject.good, lines]
+	var industry := Goods.industry(subject.industry)
+	lines = PackedStringArray(_wrapped(industry.description, 46))
+	lines.append("Makes " + industry.makes.to_lower())
+	lines.append("%d %s each" % [industry.workers, industry.labour])
+	return [subject.industry, lines]
+
+# Every group that isn't simply the townsfolk: who they are and where from.
+func _peoples(city: Settlement) -> Array:
+	var groups := city.pops.filter(func(p: Pop) -> bool:
+		return p.origin != "" or p.race != city.race or p.culture != city.main_culture())
+	groups.sort_custom(func(a: Pop, b: Pop) -> bool: return a.number > b.number)
+	var lines := []
+	for p: Pop in groups.slice(0, 12):
+		var kind := "slaves" if p.social_class == Pop.SocialClass.SLAVE else \
+			("refugees" if p.social_class == Pop.SocialClass.REFUGEE else p.class_title().to_lower() + " class")
+		var line := "%s %s %s, %s, %s" % [Settlement.commas(p.number), p.culture, Races.named(p.race).plural,
+			kind, "from " + p.origin if p.origin != "" else "born here"]
+		var home := _game.settlements.filter(func(s: Settlement) -> bool: return s.title == p.origin)
+		lines.append(line if home.is_empty() else [line, home[0]])
+	return lines
+
+# ---------- A race ----------
+
+func _race(race: Race) -> void:
+	_title.text = race.plural
+	_locate.visible = false
+	for female: bool in [false, true]:
+		var sex := "female" if female else "male"
+		var face := race.portrait(female, race.adult_age, 0) if sex in race.sexes else null
+		if face != null:
+			var picture := TextureRect.new()
+			picture.texture = face
+			picture.custom_minimum_size = Vector2(200, 200)
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_picture.add_child(picture)
+	var about := Label.new()
+	about.text = race.description
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.custom_minimum_size.x = 660.0
+	_sections.add_child(about)
+	_section("Nature: " + race.kind, _wrapped(race.nature, 40))
+	_section("Life", ["Lives about %d years" % roundi(race.lifespan), "Grown at %d" % race.adult_age,
+		"%.1f births per 1,000 a year" % race.births_per_1000,
+		"Growth when fed: %.1f%% a year" % (race.growth_per_1000() / 10.0),
+		"Travels at %.0f%% of human pace" % (race.movement_speed * 100.0),
+		"Women fight at %d%% of a man" % roundi(100.0 - race.military_dimorphism)])
+	_section("Eats each week", race.diet.keys().map(func(item: String) -> String:
+		return "%s: %s %s" % [item, str(race.diet[item]), Races.unit(item)]))
+	_section("Goods they miss", race.goods.map(func(g: Dictionary) -> String: return str(g.name)))
+	_section("Skills (not yet used)", race.skills.keys().map(func(s: String) -> String:
+		return "%s: %d%%" % [s.capitalize(), roundi(race.skills[s] * 100.0)]))
+
+static func _wrapped(text: String, width: int) -> Array:
+	var lines := []
+	var line := ""
+	for word in text.split(" ", false):
+		if line != "" and line.length() + word.length() + 1 > width:
+			lines.append(line)
+			line = ""
+		line += ("" if line == "" else " ") + word
+	if line != "":
+		lines.append(line)
+	return lines
+
 # ---------- A house ----------
 
 func _house(house: Family) -> void:
 	_title.text = "%s of %s" % [house.title(), house.home.title]
 	_locate.visible = true
 	_picture.add_child(PlaceholderArt.make(PlaceholderArt.Kind.CREST, house))
-	var about := [house.standing, "Culture: " + house.culture, ["Home: " + house.home.title, house.home]]
+	var about := [house.standing, ["Race: " + house.race, Races.named(house.race)], "Culture: " + house.culture,
+		["Home: " + house.home.title, house.home]]
 	if _game.family != null and house == _game.family:
 		about.append("This is your house")
 	_section("The house", about)
@@ -255,38 +639,119 @@ func _house(house: Family) -> void:
 func _person(person: Person, house: Family) -> void:
 	_title.text = person.name
 	_locate.visible = true
-	_picture.add_child(PlaceholderArt.make(PlaceholderArt.Kind.PERSON, person))
 	var week := _game.clock.week
+	var art := PlaceholderArt.make(PlaceholderArt.Kind.PERSON, person)
+	art.age = person.age(week)
+	_picture.add_child(art)
 	_section("About", [_role(person, house), "Age: " + _age(person, week),
 		"Born in " + _season(person.born),
+		["Race: " + person.race, Races.named(person.race)],
 		"Culture: " + house.culture,
 		["House: " + house.title(), house],
 		["Lives in " + house.home.title, house.home]])
+	_character(person, week)
 	var kin := []
-	var relations := []
-	if person == house.head:
-		relations.append(["Wife", house.wife])
-	elif person == house.wife:
-		relations.append(["Husband", house.head])
-	else:
-		relations.append(["Father", house.head])
-		relations.append(["Mother", house.wife])
-	for child in house.children:
-		if child != person:
-			var parent := person == house.head or person == house.wife
-			var word := ("Daughter" if child.female else "Son") if parent \
-				else ("Sister" if child.female else "Brother")
-			relations.append([word, child])
-	for pair: Array in relations:
-		kin.append(["%s: %s, %s" % [pair[0], pair[1].name, _age(pair[1], week)], [pair[1], house]])
+	for other: Person in house.members():
+		if other == person:
+			continue
+		var word := ""
+		if (person == house.head and other == house.partner) or (person == house.partner and other == house.head) \
+				or person.spouse == other or other.spouse == person:
+			word = "Wife" if other.female else "Husband"
+		elif other.name in person.parents:
+			word = "Mother" if other.female else "Father"
+		elif person.name in other.parents:
+			word = "Daughter" if other.female else "Son"
+		elif not person.parents.is_empty() and person.parents == other.parents:
+			word = "Sister" if other.female else "Brother"
+		if word != "":
+			kin.append(["%s: %s, %s" % [word, other.name, _age(other, week)], [other, house]])
 	_section("Close family", kin)
+
+func _character(person: Person, week: int) -> void:
+	_section("Character", _wrapped(person.description(week), 44))
+	_section("Traits", person.traits.map(func(t: String) -> Array: return [t, {"trait": t}]))
 
 func _role(person: Person, house: Family) -> String:
 	if person == house.head:
 		return "Head of the house"
-	if person == house.wife:
-		return "Lady of the house"
+	if person == house.partner:
+		return "Lady of the house" if person.female else "Consort of the house"
+	if person in house.elders:
+		return "Elder of the house"
+	for child in house.children:
+		if child.spouse == person:
+			return "Married into the house"
 	return "Daughter of the house" if person.female else "Son of the house"
+
+# ---------- Rulers and politics ----------
+
+func _ruler(subject: Dictionary) -> void:
+	var person: Person = subject.person
+	var city: Settlement = subject.city
+	var week := _game.clock.week
+	_title.text = "%s %s" % [subject.role, person.name]
+	_locate.visible = true
+	var art := PlaceholderArt.make(PlaceholderArt.Kind.PERSON, person)
+	art.age = person.age(week)
+	_picture.add_child(art)
+	var about := ["%s of %s" % [subject.role, city.title], "Age: " + _age(person, week),
+		["Race: " + person.race, Races.named(person.race)], [city.title, city]]
+	if not person.parents.is_empty():
+		about.insert(1, "Of the " + person.parents[0])
+	_section("About", about)
+	_character(person, week)
+
+func _politics(city: Settlement) -> void:
+	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
+	_locate.visible = true
+	var government: Dictionary = city.government
+	var rule: Array = Government.FORMS[government.form]
+	var lines := [government.form, ""] + _wrapped(rule[3], 44)
+	if rule[2] > 0:
+		lines.append("Terms of %d year%s" % [rule[2], "" if rule[2] == 1 else "s"])
+	if government.form == "Governor":
+		var sender: Settlement = city.overlord if city.overlord != null else city.parent
+		if sender != null:
+			lines.append(["Appointed from " + sender.title, sender])
+	_section("Government", lines)
+	_section("Rulers", government.rulers.map(func(data: Array) -> Array:
+		var person := Person.from_data(data)
+		var role := Government.title_of(city, person)
+		return ["%s %s, %d" % [role, person.name, person.age(_game.clock.week)],
+			{"person": person, "city": city, "role": role}]))
+	var senate: Dictionary = government.senate
+	if not senate.is_empty():
+		var seats := ["%s seats" % Settlement.commas(int(senate.seats)), ""]
+		for faction: String in senate.factions:
+			seats.append("%s: %d%%" % [faction, int(senate.factions[faction])])
+		seats.append("")
+		seats.append("Leading voices:")
+		for voice: Array in senate.voices:
+			var person := Person.from_data(voice[1])
+			seats.append(["%s, for %s" % [person.name, str(voice[0]).to_lower()],
+				{"person": person, "city": city, "role": "Senator" if senate.name == "Senate" else "Councillor"}])
+		_section(senate.name, seats)
+	var house := _game.household
+	if house != null and city == house.home():
+		_section("Offices held by the notable houses", Household.OFFICES.keys().map(func(office: String) -> Variant:
+			var held: int = house.offices.get(office, -1)
+			if held < 0:
+				return office + ": filled at the spring election"
+			return ["%s: %s" % [office, _game.families[held].title()], _game.families[held]]))
+
+func _trait(name: String) -> void:
+	_title.text = name
+	_locate.visible = false
+	_section("Trait", _wrapped(Traits.meaning(name), 44) + ["", "Opposite: " + Traits.ALL[name][0],
+		"Traits affect gifts, elections", "and envy; more is to come."])
+	if _game.household != null:
+		var bearers := []
+		for house: Family in _game.families:
+			for person in house.members():
+				if person.has_trait(name):
+					bearers.append(["%s of the %s" % [person.name, house.name], [person, house]])
+		_section("In your city's houses", bearers)
 
 static func _age(person: Person, week: int) -> String:
 	var years := person.age(week)

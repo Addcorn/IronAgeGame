@@ -3,7 +3,7 @@ extends PanelContainer
 # Always along the top of the main map: your house, the screens, the totals.
 
 const HEIGHT := 52.0
-const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy"]
+const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy", "Orders"]
 
 signal screen_pressed(screen: int)
 
@@ -34,7 +34,7 @@ func _init() -> void:
 	for i in SCREENS.size():
 		var button := Button.new()
 		button.text = SCREENS[i]
-		button.custom_minimum_size.x = 104.0
+		button.custom_minimum_size.x = 96.0
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE  # so Space and the arrows still work
 		button.pressed.connect(screen_pressed.emit.bind(i))
