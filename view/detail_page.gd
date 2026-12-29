@@ -307,6 +307,8 @@ func _city(city: Settlement) -> void:
 		ties.append(["In the zone of " + centre.title, centre])
 	if centre.suzerain != null:
 		ties.append(["%s is a vassal of %s" % [centre.title, centre.suzerain.title], centre.suzerain])
+	for ally in Alliances.of(_game, centre):
+		ties.append(["Allied with %s" % ally.title, ally])
 		ties.append("Loyalty: %d%% (%s)" % [roundi(centre.loyalty), Diplomacy.mood(centre.loyalty)])
 	for vassal in _game.diplomacy.vassals_of(city):
 		ties.append(["Vassal: %s, loyalty %d%%" % [vassal.title, roundi(vassal.loyalty)], vassal])

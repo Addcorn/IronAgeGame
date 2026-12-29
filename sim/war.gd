@@ -260,7 +260,42 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 	army.from = day
 	army.until = day + way.days
 	army.march_days = way.days
+	if objective.kind in ["take", "raid", "pillage"] and int(army.get("rallied", -1)) != int(army.target):
+		army.rallied = int(army.target)
+		var from := town(army.home)
+		var against := town(army.target)
+		if Alliances.allied(_game, from, against):
+			Alliances.leave(_game, from, against)
+			if against.government.has("regard"):
+				against.government.regard = maxf(against.government.regard - Alliances.BETRAYAL, -100.0)
+		Alliances.rally(_game, against, from, day)
 	return true
+
+## Sends part of a town's men to stand with another until the danger passes.
+func relieve(from: Settlement, to: Settlement, day: float) -> Dictionary:
+	var index := _index(to)
+	for army: Dictionary in armies:
+		if int(army.get("relief", -1)) == index and int(army.home) == _index(from):
+			return {}  # already on its way
+	var men := int(available(from) * Alliances.CONTINGENT)
+	if men < Alliances.FEWEST or march_problem(from, to):
+		return {}
+	var army := _new(from, CITY, men, edge_of(from), day)
+	army.relief = index
+	army.command = "auto"
+	if not _set_objective(army, {"kind": "defend", "town": index}, day):
+		armies.erase(army)
+		return {}
+	_game.manager.set_population(from, from.population - men)
+	_feed(army, from, men, army.march_days)
+	_say(army, "%s sends %d men to help %s." % [from.title, men, to.title])
+	return army
+
+## Whether anyone is still marching on or besieging a town.
+func threatened(index: int) -> bool:
+	return armies.any(func(a: Dictionary) -> bool:
+		return int(a.target) == index and int(a.home) != index and a.phase in ["march", "siege"] \
+			and not a.has("relief") and a.get("objective", {}).get("kind", "") in ["take", "raid", "pillage"])
 
 ## How long a rider takes to reach an army with new orders.
 func order_delay(army: Dictionary, day: float) -> float:
@@ -617,6 +652,10 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 		return true
 	if _mine(a) and _mine(b):
 		return false
+	# Men sent to help a town fight whoever comes against it.
+	if b.has("relief") and int(b.relief) == int(a.target) and int(a.home) != int(b.relief) \
+			and not a.has("relief") and a.phase in ["march", "siege"]:
+		return true
 	if int(a.target) == int(b.home) and a.phase in ["march", "siege"]:
 		return true
 	# Your armies bar the way of anyone coming for your city.
@@ -693,7 +732,11 @@ func callable() -> Array:
 		var km := Household._km(Vector2(s.pos), Vector2(home.pos))
 		var kind := ""
 		var chance := 1.0
-		if vassal:
+		var ally := Alliances.allied(_game, home, s)
+		if ally:
+			kind = "allies"
+			chance = 0.9
+		elif vassal:
 			if not commands:
 				continue
 			kind = "vassals"
@@ -897,6 +940,9 @@ func advance(day: float) -> void:
 		if at_home(army) and day - army.home_since >= HOME_DAYS and not army.has("then"):
 			disband(army)
 			continue
+		if army.has("relief") and army.phase != "return" and not threatened(int(army.relief)):
+			recall(army, day)
+			continue
 		if army.men < 1:
 			armies.erase(army)
 			_say(army, "Nothing is left of the army from %s." % town(army.home).title)
@@ -922,6 +968,7 @@ func advance(day: float) -> void:
 					_arrive(army, day)
 			"siege": _besiege(army, day)
 			"return": _come_home(army, day)
+	Alliances.envoys_due(_game, day)
 	_merge(day)
 	_clashes(day)
 	_watch_borders(day)

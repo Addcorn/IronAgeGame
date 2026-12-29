@@ -49,6 +49,7 @@ static func _related(a: Settlement, b: Settlement) -> bool:
 static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 	return game.settlements.filter(func(o: Settlement) -> bool:
 		return not o.gone and o.type >= 2 and o.island == s.island and not _related(s, o) \
+			and not Alliances.allied(game, s, o) \
 			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
 
 ## The neighbour it would be surest of beating, or -1.
@@ -70,7 +71,8 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
 	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS
 	var grudge := int(s.government.get("grudge", -1))
-	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) and rng.randf() < 0.3 * boldness(s):
+	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) \
+			and not Alliances.allied(game, s, game.settlements[grudge]) and rng.randf() < 0.3 * boldness(s):
 		aim.kind = "avenge"
 		aim.target = grudge
 	elif war_allowed and s.type >= 4 and rng.randf() < 0.15 * boldness(s):
@@ -111,9 +113,11 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 	var busy := 0
 	for army: Dictionary in game.war.armies:
 		if army.lord == War.CITY:
-			busy += 1
+			busy += 0 if army.has("relief") else 1
 			if int(army.home) == index:
 				return false  # wait for it to come back
+	if Alliances.allied(game, s, target):
+		return true
 	if int(aim.tries) > 0 and (_related(s, target) or int(aim.tries) >= 2 or aim.kind == "raid"):
 		return true
 	if busy >= MAX_ARMIES or (game.family != null and s == game.family.home):
@@ -146,6 +150,9 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 		if s.gone or not thinks(s):
 			continue
 		s.government["fund"] = s.government.get("fund", 0.0) + s.population / 1000.0 * DUES
+		Alliances.seek(game, s, game.settlements.filter(func(o: Settlement) -> bool:
+			return o != s and not o.gone and o.island == s.island and not _related(s, o) \
+				and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES), rng)
 		var aim: Dictionary = s.government.get("aim", {})
 		if aim.is_empty() or week_number - int(aim.since) > PATIENCE:
 			aim = _choose(game, s, week_number, rng)

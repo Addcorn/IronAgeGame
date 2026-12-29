@@ -17,6 +17,7 @@ const COMMANDS := [
 	["weeks", "X", "Run the game forward X weeks"],
 	["instant", "", "Finish every march and errand of yours now"],
 	["enemy", "[X]", "Send an enemy army of X men against your city"],
+	["ally", "town", "Make a town your city's ally"],
 	["walls", "town", "Build a town's walls at once"],
 	["harbour", "town", "Open a harbour at once"],
 	["clear_armies", "", "Remove every army"],
@@ -229,6 +230,12 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 				if not army.is_empty():
 					return "%d men of %s are marching on you: %d days." % [men, s.title, ceili(army.march_days)]
 			return "No one can reach you."
+		"ally":
+			var friend := _town(rest)
+			if friend == null or friend == _game.family.home:
+				return "No other town of that name."
+			Alliances.join(_game, _game.family.home, friend)
+			return "Done."
 		"walls", "harbour":
 			var town := _town(rest)
 			if town == null:

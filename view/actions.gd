@@ -208,6 +208,21 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		out.append(_act("Send a gift to the ruler...", _orders(game, {"kind": "gift",
 			"gift_to": {"to": s, "house": -1}}), ruled))
 		out.append(_act("Seek a marriage here...", _marry(game, null, s), ruled if ruled != "" else _nobody_free(game)))
+		if Alliances.allied(game, home, s):
+			out.append(_act("Break the alliance", func() -> void:
+				game.hud.confirm("Break the alliance", "End your city's alliance with %s?" % s.title, "war",
+					"Yes, end it", func() -> void:
+						Alliances.leave(game, home, s)
+						s.government.regard = maxf(s.government.get("regard", 0.0) - Alliances.BETRAYAL, -100.0)),
+				"" if game.household.commands_city() else "Only the city's leader or general can."))
+		elif s.type >= Config.TOWN_TYPE:
+			out.append(_act("Offer an alliance...", func() -> void:
+				game.hud.confirm("Offer an alliance", "Send an envoy to %s?\nChance they accept: %d%%." % [
+					s.title, roundi(Alliances.chance(game, s) * 100.0)], "war", "Send the envoy",
+					func() -> void:
+						var days := Alliances.offer(game, s, game.clock.day())
+						game.household.note("An envoy rides to %s; an answer is due in %d days." % [s.title, ceili(days)])),
+				Alliances.problem(game, s)))
 		var own := s.overlord == home or s.suzerain == home
 		var no_war := "It already answers to your city." if own else \
 			("" if not game.war.march_problem(home, s) else "There is no way there.")

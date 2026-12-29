@@ -597,5 +597,7 @@ func _diplomacy(city: Settlement) -> void:
 	for vassal in _game.diplomacy.vassals_of(centre):
 		vassals.append(["%s, loyalty %d%%" % [vassal.title, roundi(vassal.loyalty)], vassal])
 	_section("Vassals of " + centre.title, vassals if not vassals.is_empty() else ["None"])
+	var allies := Alliances.of(_game, centre).map(func(s: Settlement) -> Array: return [s.title, s])
+	_section("Allies of " + centre.title, allies if not allies.is_empty() else ["None"])
 	var demands := city.tribute_log.slice(0, 10).map(func(d: Dictionary) -> Array: return [d.text, d["with"]])
 	_section("Recent tribute demands", demands if not demands.is_empty() else ["None yet"])

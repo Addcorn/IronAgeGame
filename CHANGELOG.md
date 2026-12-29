@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2200A - 29 December 2026 (**major**)
+- Alliances: offer one from a town's right-click menu (an envoy rides there and back), break it the same way. AI cities ally too, and allies don't attack each other.
+- When a town is attacked, its allies, vassals and lord send soldiers, who go home once the danger passes.
+- Allied cities answer your muster calls far more readily. Diplomacy and city pages list allies.
+- Console command: ally <town>.
+
 ## 0.2100B - 29 December 2026
 - Fixed an error in trade when a village on a trade chain was swallowed by a city.
 

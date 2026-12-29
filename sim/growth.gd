@@ -205,6 +205,7 @@ static func _absorb(game: TerrainGame, big: Settlement, small: Settlement) -> vo
 	big.harbour = big.harbour or small.harbour
 	small.walled = PackedInt32Array()
 	small.harbour = false
+	small.government.erase("allies")
 	small.gone = true
 	small.absorbed_by = big
 	_cut_ties(game, big, small)
@@ -232,6 +233,8 @@ static func _cut_ties(game: TerrainGame, big: Settlement, small: Settlement) -> 
 			s.status = Settlement.Status.CITY_STATE if s.type >= Config.CITY_STATE_TYPE else Settlement.Status.INDEPENDENT
 			s.parent = null
 			s.holder = null
+		if s.government.get("allies", []).any(func(i: Variant) -> bool: return int(i) == number):
+			s.government["allies"] = s.government.allies.filter(func(i: Variant) -> bool: return int(i) != number)
 		if int(s.government.get("grudge", -1)) == number:
 			s.government.erase("grudge")
 		if int(s.government.get("aim", {}).get("target", -1)) == number:

@@ -100,6 +100,41 @@ func run() -> void:
 	for n in SaveGame.AUTOSAVES + 1:
 		SaveGame.autosave(game)
 	check(SaveGame.all().filter(func(e: Dictionary) -> bool: return e.name.begins_with("Autosave")).size() == SaveGame.AUTOSAVES, "autosaves rotate")
+	# Alliances: envoys, friends rallying to a town under attack.
+	var courts := game.settlements.filter(func(s: Settlement) -> bool:
+		return not s.gone and s.type >= Config.TOWN_TYPE and s != game.family.home and s.island == game.family.home.island \
+			and s.overlord == null and s.suzerain == null)
+	courts.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(game.family.home.pos) < b.pos.distance_squared_to(game.family.home.pos))
+	var victim: Settlement = courts[0]
+	var friend: Settlement = courts[1]
+	var raider: Settlement = courts[2]
+	Alliances.join(game, victim, friend)
+	check(Alliances.allied(game, friend, victim) and CityAI._neighbours(game, friend).all(func(o: Settlement) -> bool: return o != victim), "allies")
+	game.war.armies.clear()
+	Cheats.yes_man = true
+	var helped := false
+	for attempt in 20:  # an ally may refuse
+		Alliances.join(game, victim, friend)
+		game.war.armies.clear()
+		check(not game.war.march(raider, War.CITY, 100, victim, "raid", game.clock.day()).is_empty(), "attack")
+		if game.war.armies.any(func(a: Dictionary) -> bool: return a.has("relief") and game.war.town(a.home) == friend):
+			helped = true
+			break
+	check(helped, "ally sent no one")
+	var attacker: Dictionary = game.war.armies[0]
+	game.war.disband(attacker)
+	game.war.advance(game.clock.day())
+	check(game.war.armies.all(func(a: Dictionary) -> bool: return not a.has("relief") or a.phase == "return"), "relief stayed")
+	game.war.armies.clear()
+	Alliances.join(game, game.family.home, friend)
+	check(game.war.callable().any(func(c: Dictionary) -> bool: return c.town == game.settlements.find(friend) and c.kind == "allies") or game.war.available(friend) * 0.4 < 10.0, "ally not callable")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save allies")
+	check(Alliances.allied(game, game.family.home, friend), "alliance not saved")
+	Alliances.leave(game, game.family.home, friend)
+	check(not Alliances.allied(game, game.family.home, friend), "leave")
+	Alliances.leave(game, victim, friend)
+	Cheats.yes_man = false
 	# Walls: a town fills the room inside them before building beyond.
 	var walled_cities := game.settlements.filter(func(s: Settlement) -> bool: return not s.walled.is_empty())
 	check(not walled_cities.is_empty() and walled_cities.all(func(s: Settlement) -> bool: return s.type >= Walls.FOUNDED_TYPE), "founded walls")
