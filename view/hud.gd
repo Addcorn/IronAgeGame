@@ -19,6 +19,9 @@ var _legend := PanelContainer.new()  # the raw materials key
 var _race_key := PanelContainer.new()
 var panel := SettlementPanel.new()
 var quick := QuickCard.new()  # Ctrl+click on a name
+var matches := MatchPage.new() # searching for a husband or wife
+var menu := PopupMenu.new()   # right-click
+var _menu_actions: Array = []
 var _backdrop := ColorRect.new()  # behind the world map
 var _list_text := Label.new()
 var _hits: Array = []             # clickable [area, settlement] on the main view
@@ -59,6 +62,11 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	add_child(page)  # over the screens too
 	page.setup(game)
 	screens.subject_pressed.connect(show_page)
+	add_child(matches)
+	matches.setup(game)
+	add_child(menu)
+	menu.id_pressed.connect(_on_menu)
+	menu.theme = UiTheme.theme()
 	add_child(quick)  # over every page
 	quick.setup(show_page)
 	add_child(top_bar)
@@ -89,6 +97,7 @@ func quick_view(subject: Variant) -> void:
 
 func show_page(subject: Variant) -> void:
 	quick.hide()
+	matches.hide()
 	_list.visible = false
 	panel.hide()
 	game.advisor.hide()
@@ -108,9 +117,10 @@ func _describe(subject: Variant) -> String:
 
 # True while a full page is hiding the map.
 func covered() -> bool:
-	return page.visible or screens.current >= 0
+	return page.visible or matches.visible or screens.current >= 0
 
 func toggle_screen(screen: int) -> void:
+	matches.hide()
 	page.close()
 	_list.visible = false
 	panel.hide()
@@ -121,12 +131,14 @@ func toggle_screen(screen: int) -> void:
 		GameLog.write("ACTION", "Screen opened: " + TopBar.SCREENS[screens.current])
 
 func toggle_world_map() -> void:
+	matches.hide()
 	screens.close()
 	page.close()
 	game.advisor.hide()
 	world_map.visible = not world_map.visible
 
 func toggle_list() -> void:
+	matches.hide()
 	screens.close()
 	page.close()
 	game.advisor.hide()
@@ -136,6 +148,7 @@ func toggle_list() -> void:
 		panel.hide()  # they share the same corner
 
 func show_settlement(s: Settlement) -> void:
+	matches.hide()
 	screens.close()
 	page.close()
 	game.advisor.hide()
@@ -143,6 +156,72 @@ func show_settlement(s: Settlement) -> void:
 	panel.open(s)
 	if not game.testing:
 		GameLog.write("ACTION", "Panel opened: " + s.title)
+
+# Opens a screen with its lists set.
+func show_screen(screen: int, want := {}) -> void:
+	matches.hide()
+	page.close()
+	_list.visible = false
+	panel.hide()
+	game.advisor.hide()
+	screens.show_with(screen, want)
+	top_bar.mark(screens.current)
+
+func show_orders(want: Dictionary) -> void:
+	show_screen(Screens.ORDERS, want)
+
+func find_match(person: Person = null, only: Variant = null) -> void:
+	show_screen(Screens.FAMILY)
+	matches.open(person, only)
+
+# ---------- Right-click ----------
+
+# What a control, or anything holding it, stands for. Names and pictures carry it.
+static func subject_of(control: Control) -> Variant:
+	while control != null:
+		if control.has_meta("subject"):
+			return control.get_meta("subject")
+		control = control.get_parent() as Control
+	return null
+
+func open_menu_for(subject: Variant, at: Vector2) -> bool:
+	if subject == null:
+		return false
+	_menu_actions = Actions.of(game, subject)
+	menu.clear()
+	menu.add_separator(Actions.title(game, subject))
+	menu.add_item("Open full page", 0)
+	menu.set_item_metadata(menu.item_count - 1, subject)
+	for i in _menu_actions.size():
+		var action: Dictionary = _menu_actions[i]
+		menu.add_item(action.text, i + 1)
+		menu.set_item_disabled(menu.item_count - 1, not action.ok)
+		menu.set_item_tooltip(menu.item_count - 1, action.why)
+	quick.hide()
+	menu.reset_size()
+	menu.position = Vector2i(at)
+	menu.popup()
+	return true
+
+func _on_menu(id: int) -> void:
+	if id == 0:
+		show_page(menu.get_item_metadata(1))
+		return
+	_menu_actions[id - 1].run.call()
+	screens.refresh()
+	page.refresh()
+
+func _input(event: InputEvent) -> void:
+	if game == null or game.household == null or not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
+		return
+	var over := get_viewport().gui_get_hovered_control()
+	var subject: Variant = subject_of(over)
+	if subject == null and over == null and not covered():
+		subject = settlement_at_screen(event.position)
+		if subject == null and not world_map.visible:
+			subject = game.manager.at(game.local_to_map(game.get_local_mouse_position()))
+	if open_menu_for(subject, event.position):
+		get_viewport().set_input_as_handled()
 
 # Called every frame.
 func refresh() -> void:

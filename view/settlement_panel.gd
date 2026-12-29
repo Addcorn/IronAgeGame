@@ -72,6 +72,7 @@ func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomac
 	hide()
 
 func open(s: Settlement) -> void:
+	set_meta("subject", s)  # for the right-click menu
 	_shown = s
 	_refresh()
 	show()

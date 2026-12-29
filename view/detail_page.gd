@@ -149,6 +149,15 @@ func refresh() -> void:
 		_workshop(subject.industry, subject.get("city"))
 	else:
 		_person(subject[0], subject[1])
+	if not (subject is Settlement and _tab not in [0, 4]):
+		_actions(subject)
+
+# What your house can do about the page's subject, as buttons.
+func _actions(subject: Variant) -> void:
+	var box := Actions.box(_game, subject, refresh)
+	if box != null:
+		_sections.add_child(box)
+		_sections.move_child(box, 0)  # first, where it is easy to find
 
 # A boxed list. Each line is plain text, or [text, subject] for a link to it.
 func _section(heading: String, lines: Array) -> void:
@@ -176,6 +185,8 @@ func _section(heading: String, lines: Array) -> void:
 # A name that can be clicked for its full page, or Ctrl+clicked for a quick view.
 static func link(text: String, subject: Variant, open_page: Callable, quick: Callable) -> Button:
 	var button := Button.new()
+	if subject != null:
+		button.set_meta("subject", subject)  # for the right-click menu
 	button.text = text
 	button.flat = true
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -653,6 +664,8 @@ func _person(person: Person, house: Family) -> void:
 	var art := PlaceholderArt.make(PlaceholderArt.Kind.PERSON, person)
 	art.age = person.age(week)
 	art.role = Looks.role_of(person, house, _game)
+	art.set_meta("subject", [person, house])
+	art.mouse_filter = Control.MOUSE_FILTER_PASS
 	_picture.add_child(art)
 	_section("About", [_role(person, house), "Age: " + _age(person, week),
 		"Born in " + _season(person.born),

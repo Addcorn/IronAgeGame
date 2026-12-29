@@ -69,6 +69,10 @@ func days_to(from: Settlement, to: Settlement) -> float:
 	return _route(from, to).get("days", -1.0)
 
 # Puts an army on the road. The caller has already decided they may.
+# Whether no road or sea lane leads from one place to the other.
+func march_problem(from: Settlement, to: Settlement) -> bool:
+	return _route(from, to).is_empty()
+
 func march(home: Settlement, lord: String, men: int, target: Settlement, aim: String, day: float,
 		edge := -1.0) -> Dictionary:
 	var way := _route(home, target)

@@ -247,6 +247,58 @@ func run() -> void:
 		young.name = "Test%d" % n
 		check(Looks.named(young, "hair_colour") != "Ash", "a grey-haired child")
 
+	# Actions and matchmaking.
+	var town: Settlement = game.settlements.filter(func(s: Settlement) -> bool:
+		return s != city and s.type >= Config.START_CITY_TYPE)[0]
+	for subject: Variant in [city, town, game.family, game.families[1], [game.family.head, game.family],
+			{"faith": city.religion}, {"person": Person.from_data(town.government.rulers[0]), "city": town, "role": "King"}]:
+		var actions := Actions.of(game, subject)
+		check(not actions.is_empty(), "no actions for " + Actions.title(game, subject))
+		for action: Dictionary in actions:
+			check(action.ok or action.why != "", "no reason given: " + action.text)
+	for female: bool in [false, true]:
+		var mine := Person.new("Seeker %s" % female, female, Config.START_WEEK - 20 * 52)
+		mine.race = game.family.race
+		game.family.children.append(mine)
+		house.treasury = 5000.0
+		var found := Matches.find(game, mine)
+		check(found.size() > 5, "too few matches")
+		check(found.all(func(m: Dictionary) -> bool: return m.person.female != female), "match of the same sex")
+		check(found.map(func(m: Dictionary) -> String: return Matches.key(m.person)) \
+			== Matches.find(game, mine).map(func(m: Dictionary) -> String: return Matches.key(m.person)), "matches change")
+		var wanted: Dictionary = found.filter(func(m: Dictionary) -> bool: return m.house < 0)[0]
+		var accepted := false
+		for attempt in 40:
+			house.treasury = 5000.0
+			wanted.to.government.regard = 100.0
+			if not house.send("marry", Matches.order(wanted, mine.name)):
+				break
+			var order: Dictionary = house.orders.back()
+			check(not house.quote("marry", Matches.order(wanted, mine.name)).ok, "proposed to twice")
+			for w in 40:
+				week()
+				if order not in house.orders:
+					break
+			if Matches.key(wanted.person) in house.taken:
+				accepted = true
+				break
+		check(accepted, "no proposal was ever accepted")
+		if accepted and not female and mine in game.family.children:
+			check(mine.spouse != null and mine.spouse.name == wanted.person.name, "the chosen bride did not join")
+		check(Matches.find(game, mine).all(func(m: Dictionary) -> bool:
+			return Matches.key(m.person) != Matches.key(wanted.person)), "still on offer after marrying")
+
+	# The menu's lists arrive on the Orders screen already chosen.
+	game.hud.show_orders({"kind": "gift", "gift_to": {"to": town, "house": -1}})
+	check(game.hud.screens._pick.kind == 2, "gift not chosen")
+	check(game.hud.screens._people_to_deal_with()[game.hud.screens._pick.gift_to][1].to == town, "town not chosen")
+	game.hud.show_orders({"war_target": town})
+	check(game.hud.screens._pick.has("war_target"), "target not chosen")
+	game.hud.screens.close()
+	for subject: Variant in [{"trait": "Kind"}, Races.named("Human"), {"good": "Wine"}]:
+		check(game.hud.open_menu_for(subject, Vector2.ZERO), "no menu")
+	game.hud.menu.hide()
+
 	# Twenty years.
 	var marched := {}
 	var vassals_before := game.settlements.filter(func(s: Settlement) -> bool: return s.suzerain != null).size()

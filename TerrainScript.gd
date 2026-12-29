@@ -567,6 +567,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # Esc closes the panel, then quits
 		if hud.quick.visible:
 			hud.quick.hide()
+		elif hud.matches.visible:
+			hud.matches.hide()
 		elif hud.page.visible:
 			hud.page.go_back()
 		elif hud.screens.current >= 0:
@@ -595,6 +597,8 @@ func move_camera(target: Vector2) -> void:
 	_camera.position = target.clamp(half, Vector2(Config.MAP_SIZE * Config.TILE) - half)
 
 func _pan_camera(delta: float) -> void:
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return  # typing, not steering
 	var dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	dir.x += int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A))
 	dir.y += int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))

@@ -16,6 +16,8 @@ var _sections := HFlowContainer.new()
 var _locate := Button.new()
 var _pick := {}      # what is chosen in each list on the Orders screen
 var _lists: Array[OptionButton] = []
+var _want := {}       # values to choose in lists when next drawn
+var _town: Settlement # a town asked for by name, kept in the lists
 
 func setup(game: TerrainGame) -> void:
 	_game = game
@@ -58,6 +60,22 @@ func setup(game: TerrainGame) -> void:
 	offset_bottom = -66.0  # leaves the date and speed buttons usable
 	hide()
 
+# Opens a screen with some of its lists set, by key and value.
+func show_with(screen: int, want: Dictionary) -> void:
+	if _game.family == null:
+		return
+	current = screen
+	_want = want
+	for key: String in ["place", "seller", "war_target"]:
+		if want.has(key):
+			_town = want[key]
+	if want.has("gift_to"):
+		_town = want.gift_to.to
+	refresh()
+	_want = {}
+	show()
+	changed.emit(current)
+
 # Opens a screen, or closes it if it is already open.
 func toggle(screen: int) -> void:
 	if screen == current:
@@ -96,6 +114,12 @@ func refresh() -> void:
 		FINANCES: _finances()
 		DIPLOMACY: _diplomacy(home)
 		ORDERS: _orders()
+	var about: Variant = {FAMILY: _game.family, CITY: home}.get(current)
+	if about != null:
+		var actions := Actions.box(_game, about, refresh)
+		if actions != null:
+			_sections.add_child(actions)
+			_sections.move_child(actions, 0)
 
 func _section(heading: String, lines: Array) -> VBoxContainer:
 	var box := PanelContainer.new()
@@ -183,6 +207,10 @@ func _choice(box: VBoxContainer, label: String, key: String, options: Array) -> 
 	var text := Label.new()
 	text.text = label
 	box.add_child(text)
+	if _want.has(key):
+		for i in options.size():
+			if typeof(options[i][1]) == typeof(_want[key]) and options[i][1] == _want[key]:
+				_pick[key] = i
 	var chosen: int = clampi(_pick.get(key, 0), 0, maxi(options.size() - 1, 0))
 	var list := _list(options, chosen)
 	list.item_selected.connect(func(i: int) -> void:
@@ -203,7 +231,10 @@ func _people_to_deal_with() -> Array:
 	var here: Vector2i = house.home().pos
 	towns.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(here) < b.pos.distance_squared_to(here))
-	for s: Settlement in towns.slice(0, 25):
+	var near := towns.slice(0, 25)
+	if _town in towns and _town not in near:
+		near.append(_town)
+	for s: Settlement in near:
 		var ruler := Person.from_data(s.government.rulers[0])
 		found.append(["%s %s of %s" % [Government.title_of(s, ruler), ruler.name, s.title], {"to": s, "house": -1}])
 	return found
@@ -239,7 +270,11 @@ func _orders() -> void:
 	elif kind == "buy":
 		var good: String = _choice(box, "Goods", "good",
 			Array(Goods.traded()).map(func(g: String) -> Array: return [g, g]))
-		var seller: Variant = _choice(box, "From (nearest with some to spare)", "seller", house.sellers(good).map(
+		var offering := house.sellers(good)
+		if _town != null and _town != house.home() and _town not in offering and Market.surplus(_town, good) >= 1.0 \
+				and Diplomacy.will_trade(house.home(), _town):
+			offering.append(_town)
+		var seller: Variant = _choice(box, "From (nearest with some to spare)", "seller", offering.map(
 			func(s: Settlement) -> Array: return ["%s, %s spare" % [s.title,
 				Settlement.commas(int(Market.surplus(s, good)))], s]))
 		var amount: int = _choice(box, "How many", "amount", [["10", 10], ["50", 50], ["200", 200]])
@@ -333,7 +368,10 @@ func _warfare(house: Household) -> void:
 		return s != city and s.type >= 2 and s.overlord != city and s.suzerain != city and s.pos.distance_to(city.pos) * Config.TILE_METRES < 80000.0)
 	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(city.pos) < b.pos.distance_squared_to(city.pos))
-	var target: Variant = _choice(box, "Against", "war_target", near.slice(0, 20).map(
+	var targets := near.slice(0, 20)
+	if _town != null and _town != city and _town not in targets:
+		targets.append(_town)
+	var target: Variant = _choice(box, "Against", "war_target", targets.map(
 		func(s: Settlement) -> Array: return ["%s, %d km" % [s.title,
 			roundi(s.pos.distance_to(city.pos) * Config.TILE_METRES / 1000.0)], s]))
 	var forces := [["Your retinue", [War.HOUSE, 1.0]]]

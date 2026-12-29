@@ -77,5 +77,18 @@ static func theme() -> Theme:
 	t.set_stylebox("scroll", "VScrollBar", box(INK, INK, 0, 3.0))
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		t.set_stylebox(state, "VScrollBar", box(BRONZE, GOLD, 0, 3.0))
+	# Menus: the right-click list and drop-downs.
+	var sheet := box(WOOD, BRONZE, 2, 6.0, 6)
+	sheet.bg_color.a = 1.0
+	t.set_stylebox("panel", "PopupMenu", sheet)
+	t.set_stylebox("hover", "PopupMenu", box(Color("43331f"), GOLD, 1, 4.0))
+	t.set_stylebox("separator", "PopupMenu", line)
+	t.set_stylebox("labeled_separator_left", "PopupMenu", line)
+	t.set_stylebox("labeled_separator_right", "PopupMenu", line)
+	t.set_color("font_color", "PopupMenu", PARCHMENT)
+	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	t.set_color("font_disabled_color", "PopupMenu", FADED)
+	t.set_color("font_separator_color", "PopupMenu", GOLD)
+	t.set_constant("v_separation", "PopupMenu", 8)
 	_theme = t
 	return t

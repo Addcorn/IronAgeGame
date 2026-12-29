@@ -17,6 +17,7 @@ var posts := {}             # your own offices: office -> {person, until} (week;
 var campaigns: Array = []   # candidacies not yet decided: {office, person, day}
 var heir := ""              # name of the child chosen to follow the head
 var last_held := {}         # event kind -> week you last held one
+var taken: Array = []        # people married into or out of the world, by Matches.key
 var retinue := 0            # armed men your house keeps
 var renown := {}            # rival house index (as text) -> fame from their own events
 var auto_pause := true      # stop the clock when a report comes in
@@ -410,6 +411,14 @@ func unmarried() -> Array:
 		found.push_front(house.head)
 	return found
 
+# A good the town would sell you, or "".
+func sellers_include(s: Settlement) -> String:
+	if s != home() and Diplomacy.will_trade(home(), s):
+		for good: String in Goods.traded():
+			if Market.surplus(s, good) >= 1.0:
+				return good
+	return ""
+
 # What an order would cost and how long it would take, or why it can't be given.
 # kind: "build" {to, industry}, "buy" {to, good, amount}, "gift" {to, house, amount},
 # "marry" {to, house, person}. "house" is -1 when dealing with a town's ruler.
@@ -449,6 +458,12 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 			if order.person not in unmarried().map(func(p: Person) -> String: return p.name):
 				q.why = "No one of that name is free to marry."
 				return q
+			if order.has("match"):
+				var wanted := Matches.key(Person.from_data(order.match))
+				if wanted in taken or orders.any(func(o: Dictionary) -> bool:
+						return o.kind == "marry" and o.has("match") and Matches.key(Person.from_data(o.match)) == wanted):
+					q.why = "They are already spoken for."
+					return q
 	if treasury < q.cost:
 		q.why = "Your house cannot afford it."
 		return q
@@ -485,6 +500,8 @@ func describe(kind: String, order: Dictionary) -> String:
 	var who: String = "the ruler of " + to.title
 	if order.get("house", -1) >= 0:
 		who = "the " + _game.families[order.house].name
+	if order.has("match"):
+		who = "%s of %s" % [order.match[0], to.title]
 	match kind:
 		"feast": return "a public feast in %s" % to.title
 		"banquet": return "a banquet for the %s" % _game.families[order.house].name
@@ -597,6 +614,18 @@ func _wed(order: Dictionary) -> void:
 		return
 	var to: Settlement = _game.settlements[int(order.to)]
 	var theirs: Family = _game.families[order.house] if order.house >= 0 else null
+	var chosen: Person = null  # someone picked by name, on the other side
+	if order.has("match"):
+		chosen = Person.from_data(order.match)
+		if theirs != null:  # still free in their own house?
+			var still := theirs.children.filter(func(p: Person) -> bool:
+				return p.name == chosen.name and p.born == chosen.born and p.spouse == null)
+			if still.is_empty():
+				order.result = "But %s was no longer free." % chosen.name
+				_spend(order.cost, "dowry returned")
+				return
+			chosen = still[0]
+		taken.append(Matches.key(chosen))
 	if theirs != null:
 		theirs.opinion = minf(theirs.opinion + 40.0, 100.0)
 		theirs.allied = true
@@ -606,6 +635,19 @@ func _wed(order: Dictionary) -> void:
 	if person.female and person != mine.head:
 		mine.children.erase(person)
 		order.result = "%s has gone to live with her husband's people." % person.name
+		if chosen != null:
+			order.result = "%s has married %s and gone to live with his people." % [person.name, chosen.name]
+			if theirs != null:
+				chosen.spouse = person
+		return
+	if chosen != null:
+		if theirs != null:
+			theirs.children.erase(chosen)
+		if person == mine.head:
+			mine.partner = chosen
+		else:
+			person.spouse = chosen
+		order.result = "%s has married %s." % [person.name, chosen.name]
 		return
 	var kin: String = theirs.name if theirs != null else Person.from_data(to.government.rulers[0]).parents[0]
 	var spouse := Person.new("", not person.female,
@@ -646,11 +688,12 @@ func position_of(order: Dictionary) -> Vector2:
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause,
-		"last_held": last_held, "renown": renown, "retinue": retinue}
+		"last_held": last_held, "renown": renown, "retinue": retinue, "taken": taken}
 
 func from_data(data: Dictionary) -> void:
 	last_held = data.get("last_held", {})
 	renown = data.get("renown", {})
+	taken = data.get("taken", [])
 	retinue = int(data.get("retinue", 0))
 	treasury = data.treasury
 	favour = data.favour

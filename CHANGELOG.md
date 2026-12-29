@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1400A - 29 December 2026 (**major**)
+- Right-click a town, city, person, house or cult for what you can do with them; the same list is on their pages.
+- Marriage search: pick a real person from houses near and far, with filters and sorting.
+
 ## 0.1300A - 29 December 2026 (**major**)
 - Characters are drawn from the race sprite generator: on their pages, in family lists and for rulers.
 - Children are smaller and take after their parents; hair greys with age; dress follows their role.
