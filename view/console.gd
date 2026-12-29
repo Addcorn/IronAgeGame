@@ -230,7 +230,7 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 		"clear_armies":
 			# Send the men home first, so no town loses them.
 			for army: Dictionary in war.armies.duplicate():
-				war._come_home(army)
+				war.disband(army)
 			war.calls.clear()
 			return "The field is empty."
 		"goto":

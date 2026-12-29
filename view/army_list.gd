@@ -29,6 +29,8 @@ func _at_sea(army: Dictionary) -> bool:
 
 ## A word for what an army is doing.
 func _state(army: Dictionary) -> String:
+	if _game.war.at_home(army):
+		return "at home"
 	return {"march": "marching", "siege": "besieging", "return": "going home", "hold": "waiting"}[army.phase]
 
 ## [heading, armies] pairs.
@@ -54,7 +56,7 @@ func refresh() -> void:
 		return
 	var list := groups()
 	var now := str(list.map(func(g: Array) -> Array: return g[1].map(func(a: Dictionary) -> String:
-		return "%d %d %s %d" % [a.id, a.men, a.phase, int(_game.hud.selected == int(a.id))])))
+		return "%d %d %s %d" % [a.id, a.men, _state(a), int(_game.hud.selected == int(a.id))])))
 	if now == _shown:
 		return
 	_shown = now

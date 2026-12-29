@@ -390,6 +390,13 @@ func _warfare(house: Household) -> void:
 	row.add_child(dismiss)
 	box.add_child(row)
 	box.add_child(_button("Raise an army...", true, func() -> void: ArmyWindows.raise(_game)))
+	box.add_child(_button("Build a fort (%d drachmae)..." % War.FORT_COST,
+		house.treasury >= War.FORT_COST and war.forts.size() < War.MOST_FORTS,
+		func() -> void: ArmyWindows.build_fort(_game)))
+	for f: Dictionary in war.forts:
+		var fort_id := int(f.id)
+		box.add_child(_button(f.name + ("" if f.built else " (building)"), true,
+			func() -> void: ArmyWindows.fort(_game, fort_id)))
 	var field := war.armies.filter(func(a: Dictionary) -> bool:
 		return war.is_mine(a) or war.town(a.target) == city)
 	if field.is_empty():

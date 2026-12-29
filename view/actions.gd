@@ -18,6 +18,8 @@ static func of(game: TerrainGame, subject: Variant) -> Array:
 		return _army(game, int(subject.army))
 	if subject is Dictionary and subject.has("orders"):
 		return _field(game, subject)
+	if subject is Dictionary and subject.has("fort"):
+		return _fort(game, int(subject.fort))
 	if subject is Dictionary and subject.has("faith"):
 		return _cult(game, subject.faith)
 	if subject is Dictionary and subject.has("temple"):
@@ -62,6 +64,8 @@ static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelCo
 
 ## Heading for a subject's menu.
 static func title(game: TerrainGame, subject: Variant) -> String:
+	if subject is Dictionary and subject.has("fort"):
+		return game.war.fort(int(subject.fort)).get("name", "Fort")
 	if subject is Dictionary and (subject.has("army") or subject.has("orders")):
 		var army := game.war.find(int(subject.get("army", subject.get("orders", -1))))
 		return "Army" if army.is_empty() else "Army of %s (%d)" % [game.war.town(army.home).title, army.men]
@@ -136,6 +140,18 @@ static func _army(game: TerrainGame, id: int) -> Array:
 	out.append(_act("Halt", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "hold"}), why))
 	out.append(_act("Return home", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "return"}), why))
 	return out
+
+## Entries for a fort.
+static func _fort(game: TerrainGame, id: int) -> Array:
+	var f := game.war.fort(id)
+	if f.is_empty():
+		return []
+	return [_act("Details...", func() -> void: ArmyWindows.fort(game, id)),
+		_raise(game, "Raise an army to muster here...",
+			{"muster": {"at": f.at.duplicate(), "town": -1}}, "" if f.built else "It is still being built."),
+		_act("Pull it down", func() -> void:
+			game.war.demolish(id)
+			game.hud.redraw())]
 
 ## Orders for the chosen army about whatever was right-clicked.
 static func _field(game: TerrainGame, spot: Dictionary) -> Array:

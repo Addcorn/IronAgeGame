@@ -39,6 +39,10 @@ var retainers := 25          ## how many the +/- buttons are set to raise
 var events := EventLog.new()
 ## The list of armies.
 var army_list := ArmyList.new()
+## Warning flags under the top bar.
+var alerts := AlertBar.new()
+var _fort_hits: Array = []       ## [area, fort id] on the main view
+var _world_fort_hits: Array = [] ## the same on the world map
 var _info_tab := Button.new()  ## top left: point at it for the world's details
 var _windows := Control.new()  ## movable windows
 var _hint := Label.new()       ## what a click will do
@@ -89,6 +93,8 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 			show_page(subject))
 	add_child(army_list)
 	army_list.setup(game)
+	add_child(alerts)
+	alerts.setup(game)
 	add_child(events)
 	events.setup(game)
 	add_child(screens)  # over the map and panels, under the bar
@@ -113,7 +119,7 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_hint.add_theme_font_size_override("font_size", 18)
 	add_child(_hint)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_hint.offset_top = TopBar.HEIGHT + 8.0
+	_hint.offset_top = TopBar.HEIGHT + 48.0  # below the warning flags
 	add_child(top_bar)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.custom_minimum_size.y = TopBar.HEIGHT
@@ -245,7 +251,7 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 	_menu_actions = Actions.of(game, subject)
 	menu.clear()
 	menu.add_separator(Actions.title(game, subject))
-	if not (subject is Dictionary and (subject.has("army") or subject.has("orders"))):
+	if not (subject is Dictionary and (subject.has("army") or subject.has("orders") or subject.has("fort"))):
 		menu.add_item("Open full page", 0)
 		menu.set_item_metadata(menu.item_count - 1, subject)
 	for i in _menu_actions.size():
@@ -421,6 +427,9 @@ func _left_on_map(point: Vector2) -> bool:
 	if not there.is_empty() and game.war.is_mine(there) and int(there.id) != selected:
 		select_army(int(there.id))
 		return true
+	if there.is_empty() and mine.is_empty() and fort_at_screen(point) >= 0:
+		ArmyWindows.fort(game, fort_at_screen(point))
+		return true
 	if mine.is_empty() or not game.war.commandable(mine):
 		if there.is_empty():
 			select_army(-1)
@@ -457,6 +466,8 @@ func _subject_at(point: Vector2, over: Control, on_map: bool) -> Variant:
 			"enemy": -1 if there.is_empty() or game.war.is_mine(there) else int(there.id)}
 	if not there.is_empty():
 		return {"army": int(there.id)}
+	if fort_at_screen(point) >= 0:
+		return {"fort": fort_at_screen(point)}
 	return town
 
 ## Called every frame.
@@ -474,6 +485,9 @@ func refresh() -> void:
 	if not covered():
 		army_list.refresh()
 		events.refresh()
+		alerts.refresh()
+	else:
+		alerts.visible = false
 	_markers.visible = not world_map.visible
 	_legend.visible = game.renderer.mode == 7 and not covered() \
 		and not panel.visible and not _list.visible \
@@ -587,6 +601,7 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 func _draw_messengers(canvas: Control, place: Callable) -> void:
 	if game.household == null:
 		return
+	_draw_forts(canvas, place)
 	_draw_armies(canvas, place)
 	for order: Dictionary in game.household.orders:
 		var at := game.household.position_of(order)
@@ -597,6 +612,32 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		canvas.draw_colored_polygon(shape, Color("8ecbff") if order.by == "ship" else Color("fff3b0"))
 		shape.append(shape[0])
 		canvas.draw_polyline(shape, Color.BLACK, 1.5)
+
+## Forts: a little tower, hollow while still being built.
+func _draw_forts(canvas: Control, place: Callable) -> void:
+	var hits := _world_fort_hits if canvas == _world_marks else _fort_hits
+	hits.clear()
+	for f: Dictionary in game.war.forts:
+		var p: Vector2 = place.call(Vector2(game.war.fort_tile(f)))
+		var shape := PackedVector2Array()
+		for corner: Vector2 in [Vector2(-9, 9), Vector2(-9, -9), Vector2(-5, -9), Vector2(-5, -5), Vector2(-2, -5),
+				Vector2(-2, -9), Vector2(2, -9), Vector2(2, -5), Vector2(5, -5), Vector2(5, -9), Vector2(9, -9), Vector2(9, 9)]:
+			shape.append(p + corner)
+		canvas.draw_colored_polygon(shape, Color("b9b2a3") if f.built else Color(0.3, 0.28, 0.25, 0.7))
+		shape.append(shape[0])
+		canvas.draw_polyline(shape, Color.BLACK, 2.0)
+		hits.append([Rect2(p - Vector2(11, 11), Vector2(22, 22)), int(f.id)])
+		var font := canvas.get_theme_default_font()
+		var width := font.get_string_size(f.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		canvas.draw_string_outline(font, p + Vector2(-width / 2.0, 24), f.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+		canvas.draw_string(font, p + Vector2(-width / 2.0, 24), f.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.PARCHMENT)
+
+## The id of the fort drawn at this point on screen, or -1.
+func fort_at_screen(point: Vector2) -> int:
+	for hit: Array in (_world_fort_hits if world_map.visible else _fort_hits):
+		if hit[0].has_point(point):
+			return hit[1]
+	return -1
 
 ## Every settlement, largest first.
 func _fill_list() -> void:

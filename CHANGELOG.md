@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2000A - 29 December 2026 (**major**)
+- Your armies stay under arms at home for 12 weeks after returning, or until you stand them down.
+- A warning flag under the top bar when an army has been raised for more than 4 weeks: point, click to go, right-click to hide.
+- Forts: build them from the Orders screen and muster armies and allies at them.
+
 ## 0.1900A - 29 December 2026 (**major**)
 - Six save slots and three rotating autosaves, with how often to autosave on the Save screen.
 - Each world is kept beside its saves, so later changes to the map generator can't break them.

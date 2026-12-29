@@ -31,12 +31,27 @@ const MUSTER_WAIT := 90.0     ## days a host waits for late contingents
 const HOUSE := "house"
 ## Lord of an army raised by a city.
 const CITY := "city"
+## Days your army waits under arms at home before it goes back to its fields.
+const HOME_DAYS := 84.0
+## Days raised after which the player is warned.
+const WARN_DAYS := 28.0
+## Drachmae a fort costs.
+const FORT_COST := 150
+## Days it takes to build a fort.
+const FORT_DAYS := 56.0
+## Most forts a house can hold.
+const MOST_FORTS := 5
+## Furthest from your city a fort can be built, in km.
+const FORT_REACH_KM := 80.0
 
 ## Each army is plain data: {id, home, lord, men, parts, target, aim, phase,
 ## path, from, until, at, edge, siege, loot, command, leader, objective,
 ## queue, post, muster, mine}. Phases: march, siege, hold, return.
 var armies: Array = []
 var calls: Array = []  ## summonses still on the road
+## Your forts, as plain data: {id, at, name, ready (day), built}. For now they
+## are only places to muster.
+var forts: Array = []
 ## Land routes, built when first needed.
 var _land: LandLanes
 ## Id the next army will get.
@@ -138,7 +153,7 @@ func _new(home: Settlement, lord: String, men: int, edge: float, day: float) -> 
 		"aim": "subdue", "phase": "hold", "path": [], "from": day, "until": day, "march_days": 1.0,
 		"at": [home.pos.x, home.pos.y], "edge": edge, "siege": 0.0, "loot": 0, "fed": true, "fwd": true,
 		"command": "", "leader": "", "leader_title": "", "objective": {"kind": "hold"}, "queue": [],
-		"post": [], "muster": {}, "mine": false}
+		"post": [], "muster": {}, "mine": false, "raised": day}
 	_next += 1
 	armies.append(army)
 	return army
@@ -202,12 +217,18 @@ func _halt(army: Dictionary, day: float) -> void:
 	army.from = day
 	army.until = day
 
+## Whether an army is standing at home, waiting to be used or sent away.
+func at_home(army: Dictionary) -> bool:
+	return army.has("home_since")
+
 ## Starts an army on an order, from wherever it now stands. False if it can't get there.
 func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool:
 	if objective.kind == "return":
 		recall(army, day)
 		return true
 	_halt(army, day)
+	if objective.kind != "hold":
+		army.erase("home_since")
 	if objective.kind == "take" and army.lord == HOUSE and army.parts.size() < 2:
 		objective = objective.merged({"kind": "raid"}, true)  # too few to hold a town
 	army.objective = objective
@@ -274,7 +295,7 @@ func _finish(army: Dictionary, day: float) -> void:
 
 ## Sends an army home. Contingents from other places part ways and go to their own.
 func recall(army: Dictionary, day: float) -> void:
-	if army.phase == "return":
+	if army.phase == "return" or at_home(army):
 		return
 	_halt(army, day)
 	army.queue = []
@@ -479,19 +500,106 @@ func _reward(army: Dictionary, won: bool) -> void:
 	house.favour = clampf(house.favour + (6.0 if won else -8.0), 0.0, 100.0)
 	target.government.regard = -60.0
 
-## Disbands an army that has reached home.
-func _come_home(army: Dictionary) -> void:
+## An army that has reached home. Yours stays under arms for a while; others go
+## straight back to their fields.
+func _come_home(army: Dictionary, day: float) -> void:
 	var home := town(army.home)
+	var stays: bool = _game.family != null and army.men > 0 and _mine(army) \
+		and (army.lord == HOUSE or home == _game.family.home)
+	_unload(army)
+	if not stays:
+		disband(army)
+		return
+	army.phase = "hold"
+	army.objective = {"kind": "hold"}
+	army.queue = []
+	army.path = []
+	army.at = [home.pos.x, home.pos.y]
+	army.target = army.home
+	army.home_since = day
+	_say(army, "%d men come home to %s and stand ready." % [army.men, home.title])
+
+## Hands over what an army carried off.
+func _unload(army: Dictionary) -> void:
+	if army.loot <= 0:
+		return
+	var home := town(army.home)
+	if army.lord == CITY:
+		home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) + army.loot
+	elif army.lord == HOUSE and _game.household != null:
+		_game.household._spend(army.loot, "plunder brought home")
+	_say(army, "The army of %s brings home %d drachmae in plunder." % [home.title, army.loot])
+	army.loot = 0
+
+## Ends an army, sending its men back to the places they came from.
+func disband(army: Dictionary) -> void:
+	_unload(army)
 	armies.erase(army)
 	for part: Dictionary in army.get("parts", [{"home": army.home, "lord": army.lord, "men": army.men}]):
 		if part.lord == CITY:
 			var from := town(part.home)
 			_game.manager.set_population(from, from.population + int(part.men))
-	if army.lord == CITY:
-		home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) + army.loot
-	elif army.lord == HOUSE and _game.household != null and army.loot > 0:
-		_game.household._spend(army.loot, "plunder brought home")
-	_say(army, "%d men come home to %s with %d drachmae in plunder." % [army.men, home.title, army.loot])
+	_say(army, "%d men of %s are stood down." % [army.men, town(army.home).title])
+
+## Days since your longest-serving army was raised, for each army raised too long.
+func overdue(day: float) -> Array:
+	return armies.filter(func(a: Dictionary) -> bool: return _mine(a) and day - a.get("raised", day) > WARN_DAYS)
+
+# ---------- Forts ----------
+
+## The fort with this id, or an empty dictionary.
+func fort(id: int) -> Dictionary:
+	for f: Dictionary in forts:
+		if int(f.id) == id:
+			return f
+	return {}
+
+## Where a fort stands, in tiles.
+func fort_tile(f: Dictionary) -> Vector2i:
+	return Vector2i(int(f.at[0]), int(f.at[1]))
+
+## Why a fort can't be built on this tile, or "".
+func fort_problem(tile: Vector2i) -> String:
+	if forts.size() >= MOST_FORTS:
+		return "You can't hold more than %d forts." % MOST_FORTS
+	if not _game.map.has_cell(tile) or _game.is_sea(tile) or _game.map.get_terrain(tile) == TerrainData.LAKE:
+		return "A fort needs dry ground."
+	if _game.manager.at(tile) != null:
+		return "A town already stands there."
+	if Household._km(Vector2(tile), Vector2(_game.family.home.pos)) > FORT_REACH_KM:
+		return "That is too far from your city (more than %d km)." % FORT_REACH_KM
+	for f: Dictionary in forts:
+		if Household._km(Vector2(tile), Vector2(fort_tile(f))) < 3.0:
+			return "There is already a fort close by."
+	if route(Vector2(_game.family.home.pos), Vector2(tile)).is_empty():
+		return "There is no way there."
+	if _game.household.treasury < FORT_COST:
+		return "It costs %d drachmae." % FORT_COST
+	return ""
+
+## A name for a fort on this tile, after the nearest town.
+func fort_name(tile: Vector2i) -> String:
+	var best: Settlement = null
+	for s: Settlement in _game.settlements:
+		if not s.gone and s.type >= Config.VILLAGE_TYPE and (best == null
+				or s.pos.distance_squared_to(tile) < best.pos.distance_squared_to(tile)):
+			best = s
+	return "Fort near %s" % best.title if best != null else "Fort"
+
+## Pays for a fort and starts building it.
+func build_fort(tile: Vector2i, day: float) -> Dictionary:
+	if fort_problem(tile) != "":
+		return {}
+	_game.household._spend(-FORT_COST, "building a fort")
+	var f := {"id": _next, "at": [tile.x, tile.y], "name": fort_name(tile), "ready": day + FORT_DAYS, "built": false}
+	_next += 1
+	forts.append(f)
+	_game.chronicle.add("city", "Work begins on the %s." % f.name.replace("Fort", "fort"), _game.family.home)
+	return f
+
+## Pulls a fort down.
+func demolish(id: int) -> void:
+	forts.erase(fort(id))
 
 ## Whether a will set upon b if they meet.
 func _hostile(a: Dictionary, b: Dictionary) -> bool:
@@ -770,8 +878,17 @@ func advance(day: float) -> void:
 		if day >= summons.arrives:
 			calls.erase(summons)
 			_answer(summons, day)
+	for f: Dictionary in forts:
+		if not f.built and day >= f.ready:
+			f.built = true
+			var text := "The %s is finished." % f.name.replace("Fort", "fort")
+			_game.chronicle.add("city", text, _game.family.home)
+			news.emit(text, true)
 	for army: Dictionary in armies.duplicate():
 		if army not in armies:
+			continue
+		if at_home(army) and day - army.home_since >= HOME_DAYS and not army.has("then"):
+			disband(army)
 			continue
 		if army.men < 1:
 			armies.erase(army)
@@ -797,7 +914,7 @@ func advance(day: float) -> void:
 				else:
 					_arrive(army, day)
 			"siege": _besiege(army, day)
-			"return": _come_home(army)
+			"return": _come_home(army, day)
 	_merge(day)
 	_clashes(day)
 	_watch_borders(day)
@@ -824,15 +941,16 @@ func _watch_borders(day: float) -> void:
 
 ## Armies and calls as plain data for saving.
 func to_data() -> Dictionary:
-	return {"next": _next, "armies": armies, "calls": calls}
+	return {"next": _next, "armies": armies, "calls": calls, "forts": forts}
 
 ## Restores armies and calls from saved data.
 func from_data(data: Dictionary) -> void:
 	_next = int(data.get("next", 1))
 	armies = data.get("armies", [])
 	calls = data.get("calls", [])
+	forts = data.get("forts", [])
 	for army: Dictionary in armies:  # fill in what older saves lack
-		army.merge({"parts": [{"home": army.home, "lord": army.lord, "men": army.men}], "command": "",
+		army.merge({"raised": army.from, "parts": [{"home": army.home, "lord": army.lord, "men": army.men}], "command": "",
 			"leader": "", "leader_title": "", "queue": [], "post": [], "muster": {}, "mine": false,
 			"objective": {"kind": "return" if army.phase == "return" else
 				("take" if army.aim == "subdue" else "raid"), "town": int(army.target)}})

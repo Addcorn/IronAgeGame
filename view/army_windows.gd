@@ -21,11 +21,11 @@ static func raise(game: TerrainGame, preset := {}) -> EventWindow:
 	var home := game.household.home()
 	var aimed: Settlement = preset.get("target")
 	var state := {"command": "auto", "leader": 0, "city": 2 if game.household.commands_city() else 0,
-		"house": 1, "muster": {"at": [home.pos.x, home.pos.y], "town": game.settlements.find(home)},
+		"house": 1, "muster": preset.get("muster", {"at": [home.pos.x, home.pos.y], "town": game.settlements.find(home)}),
 		"aim": preset.get("aim", "take" if game.household.commands_city() else "pillage"),
 		"target": aimed, "army": -1, "allies": {}}
 	var w := EventWindow.new("Raise an army", "war")
-	w.key = "%s %s" % [state.aim, "" if aimed == null else aimed.title]
+	w.key = "%s %s %s" % [state.aim, "" if aimed == null else aimed.title, state.muster.at]
 	_fill_raise(game, w, state)
 	return game.hud.popup(w)
 
@@ -90,6 +90,11 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 	for s: Settlement in _towns(game, home, null).slice(0, 12):
 		if s != home:
 			places.append([_town_line(s, home)[0], {"at": [s.pos.x, s.pos.y], "town": game.settlements.find(s)}])
+	for f: Dictionary in war.forts:
+		if f.built:
+			var at := war.fort_tile(f)
+			places.append(["%s, %d km" % [f.name, roundi(Household._km(Vector2(at), Vector2(home.pos)))],
+				{"at": [at.x, at.y], "town": -1}])
 	var chosen := -1
 	for i in places.size():
 		if places[i][1].at == state.muster.at:
@@ -202,11 +207,58 @@ static func _summons_box(entry: Dictionary) -> Button:
 	tick.tooltip_text = "%s\nThe rider takes %d days to reach them." % [tick.text, ceili(entry.days)]
 	return tick
 
+# ---------- Forts ----------
+
+## Asks for a spot on the map, then confirms the building of a fort there.
+static func build_fort(game: TerrainGame) -> void:
+	game.hud.pick("Click where the fort should stand", null, func(tile: Vector2i, _town: Settlement) -> void:
+		var why := game.war.fort_problem(tile)
+		var w := EventWindow.new("Build a fort", "war")
+		w.kind = "fort"
+		w.key = "new"
+		if why == "":
+			w.text("Build the %s?\nIt costs %d drachmae and takes %d days. Armies and allies can muster there." % [
+				game.war.fort_name(tile).replace("Fort", "fort"), War.FORT_COST, int(War.FORT_DAYS)])
+		else:
+			w.text(why)
+		w.choice("Build it", func() -> void:
+			game.war.build_fort(tile, game.clock.day())
+			game.hud.redraw(), why)
+		w.choice("Pick another spot", func() -> void: build_fort(game))
+		w.choice("Cancel", Callable())
+		game.hud.popup(w))
+
+## Opens the window for a fort.
+static func fort(game: TerrainGame, id: int) -> void:
+	var f := game.war.fort(id)
+	if f.is_empty():
+		return
+	var w := EventWindow.new(f.name, "war")
+	w.kind = "fort"
+	w.key = str(id)
+	w.text("Ready. A place for your armies and allies to gather." if f.built
+		else "Being built: %d days to go." % maxi(ceili(f.ready - game.clock.day()), 0))
+	if f.built:
+		w.choice("Muster an army here...", func() -> void: muster_at(game, id))
+	w.choice("Pull it down", func() -> void:
+		game.war.demolish(id)
+		game.hud.redraw())
+	w.choice("Close", Callable())
+	game.hud.popup(w)
+
+## Opens the raise-army window with the muster set to a fort.
+static func muster_at(game: TerrainGame, id: int) -> void:
+	var at := game.war.fort_tile(game.war.fort(id))
+	raise(game, {"muster": {"at": [at.x, at.y], "town": -1}})
+
 # ---------- A standing army ----------
 
 ## What an army is doing, in words.
 static func doing(game: TerrainGame, force: Dictionary) -> String:
 	var war := game.war
+	if war.at_home(force):
+		return "Standing ready at home; stood down in %d days unless used." % maxi(
+			ceili(force.home_since + War.HOME_DAYS - game.clock.day()), 0)
 	match force.phase:
 		"return": return "Returning home to %s." % war.town(force.home).title
 		"siege": return "Besieging %s." % war.town(force.target).title
@@ -247,7 +299,12 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		if chosen.command == "semi":
 			w.choice("Add a leg to its orders...", func() -> void: leg(game, war.find(id)))
 		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
-		w.choice("Send it home", func() -> void: send(game, war.find(id), {"kind": "return"}))
+		if war.at_home(chosen):
+			w.choice("Stand them down", func() -> void:
+				war.disband(war.find(id))
+				game.hud.redraw())
+		else:
+			w.choice("Send it home", func() -> void: send(game, war.find(id), {"kind": "return"}))
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 

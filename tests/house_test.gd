@@ -284,18 +284,42 @@ func run() -> void:
 	check(war.armies.size() == out, "army saved")
 	for i in 30:
 		week()
-		if war.armies.is_empty():
+		if war.armies.all(war.at_home):
 			break
-	check(war.armies.is_empty(), "army came home")
+	check(war.armies.size() == out and war.armies.all(war.at_home), "army came home and stands ready")
+	check(war.overdue(game.clock.day() + War.WARN_DAYS + 1.0).size() == war.armies.size(), "long-raised warning")
+	check(game.hud.alerts.current().size() == (0 if war.overdue(game.clock.day()).is_empty() else 1), "warning flag")
+	for i in 14:
+		week()
+	check(war.armies.is_empty(), "stood down after waiting")
 	house._take("Strategos", game.family.head)
 	var people := city.population
 	check(house.campaign(War.CITY, 0.5, prey, "subdue") == "", "city army marches")
 	check(city.population < people, "soldiers leave the city")
 	for i in 40:
 		week()
-		if war.armies.is_empty():
+		if war.armies.all(war.at_home):
 			break
-	check(war.armies.is_empty(), "city army came home")
+	check(war.armies.all(war.at_home), "city army came home")
+	for army: Dictionary in war.armies.duplicate():
+		war.disband(army)
+	check(war.armies.is_empty(), "city army stood down")
+	# A fort is built, saved and can be mustered at.
+	house.treasury += 500.0
+	var spot := Vector2i(-1, -1)
+	for r in range(40, 400, 7):
+		if war.fort_problem(city.pos + Vector2i(r, r / 3)) == "":
+			spot = city.pos + Vector2i(r, r / 3)
+			break
+	check(spot.x >= 0, "somewhere for a fort")
+	var fort := war.build_fort(spot, game.clock.day())
+	for i in 9:
+		week()
+	check(fort.built, "fort finished")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save a fort")
+	house = game.household
+	war = game.war
+	check(war.forts.size() == 1, "fort saved")
 	print("  war: %s suzerain %s; retinue %d" % [prey.title, prey.suzerain.title if prey.suzerain != null else "none", house.retinue])
 	var free := house.unmarried()
 	if not free.is_empty():
@@ -432,8 +456,10 @@ func run() -> void:
 	print("  muster: %d of own grew to %d; set out %s" % [own, joined, left])
 	check(joined > own, "no one joined the host")
 	check(left, "host never set out")
-	check(war2.armies.is_empty(), "armies still out: %s" % [war2.armies.map(func(a: Dictionary) -> String:
+	check(war2.armies.all(war2.at_home), "armies still out: %s" % [war2.armies.map(func(a: Dictionary) -> String:
 		return "%s %s" % [a.phase, a.get("objective", {})])])
+	for army: Dictionary in war2.armies.duplicate():
+		war2.disband(army)
 
 	# Guided: legs in turn. Led in person: moves at once and then waits.
 	house.retinue = 100
@@ -454,7 +480,8 @@ func run() -> void:
 	check(guided.phase == "hold" and guided.post.size() == 1, "order arrived too fast")
 	war2.advance(day2 + 90.0)
 	war2.advance(day2 + 150.0)
-	check(war2.armies.is_empty(), "guided army not home")
+	check(war2.armies.size() == 1 and war2.at_home(guided), "guided army not home")
+	war2.disband(guided)
 	plan.merge({"command": "manual", "leader": leaders[0].name}, true)
 	var led := war2.raise(plan, day2)
 	war2.order(led, {"kind": "move", "town": game.settlements.find(foe)}, day2)
