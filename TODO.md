@@ -75,8 +75,8 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [x] Muster by class, with readiness, women's service and dimorphism
 - [ ] Equipment drawn from stores and used up
 - [ ] Laws and customs for who serves
-- [ ] Raising armies on the map (replace the red dot with armies, envoys and traders)
-- [ ] Marching, supply, battles and sieges
+- [x] Raising armies on the map (replace the red dot with armies, envoys and traders)
+- [x] Marching, supply, battles and sieges (partly: no resupply or ransom)
 - [ ] Navies, blockades and piracy
 - [ ] Conquest, occupation, enslavement and refugees
 - [ ] Fog of war and scouting
