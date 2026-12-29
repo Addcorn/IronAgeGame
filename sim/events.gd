@@ -75,7 +75,7 @@ static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> vo
 		if house != null and s == house.home():
 			var feast: String = Religion.INFO[s.religion][2].get_slice(",", 0)
 			house.note("%s keeps %s %s." % [s.title, feast,
-				"in splendour" if well else "meanly, with the stores so low"])
+				"in splendour" if well else "meanly, with the stores so low"], false, "city")
 	if house == null:
 		return
 	for i in house.renown.keys():
@@ -88,7 +88,7 @@ static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> vo
 		var what: String = ["a public feast", "a banquet", "rites at the temple"][rng.randi() % 3]
 		if other.opinion >= 0.0:
 			other.opinion = minf(other.opinion + 2.0, 100.0)
-			house.note("%s held %s, and your house was among the guests." % [other.title(), what])
+			house.note("%s held %s, and your house was among the guests." % [other.title(), what], false, "city")
 		else:
 			_cheer(house.home(), 1.0)
-			house.note("%s held %s and pointedly left your house out." % [other.title(), what])
+			house.note("%s held %s and pointedly left your house out." % [other.title(), what], false, "city")

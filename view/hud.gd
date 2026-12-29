@@ -23,6 +23,10 @@ var matches := MatchPage.new() # searching for a husband or wife
 var menu := PopupMenu.new()   # right-click
 var _menu_actions: Array = []
 var selected := -1            # the army that map clicks give orders to
+var retainers := 25          # how many the +/- buttons are set to raise
+var events := EventLog.new()
+var army_list := ArmyList.new()
+var _info_tab := Button.new()  # top left: point at it for the world's details
 var _windows := Control.new()  # movable windows
 var _hint := Label.new()       # what a click will do
 var _picking := Callable()
@@ -64,6 +68,10 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 				quick_view(subject)
 		else:
 			show_page(subject))
+	add_child(army_list)
+	army_list.setup(game)
+	add_child(events)
+	events.setup(game)
 	add_child(screens)  # over the map and panels, under the bar
 	screens.setup(game)
 	add_child(page)  # over the screens too
@@ -233,18 +241,35 @@ func _on_menu(id: int) -> void:
 # ---------- Windows ----------
 
 # Shows a movable window, each a little down and right of the last.
+# Only one of a kind: asking again brings it forward, or swaps in the new
+# subject where the old one stood.
 func popup(window: EventWindow) -> EventWindow:
 	quick.hide()
+	var place: Variant = null
+	for other: EventWindow in _windows.get_children():
+		if other.is_queued_for_deletion() or other.kind != window.kind:
+			continue
+		if other.key == window.key:
+			if not other.visible:
+				cancel_pick()
+			other.show()
+			other.move_to_front()
+			window.free()
+			return other
+		place = other.position
+		other.close()
 	var step := 28.0 * (_windows.get_child_count() % 6)
 	_windows.add_child(window)
 	window.reset_size()
 	var room := game.get_viewport_rect().size
-	window.position = Vector2(room.x * 0.5 - EventWindow.WIDTH * 0.5 + step, TopBar.HEIGHT + 24.0 + step)
+	window.position = place if place != null else \
+		Vector2(room.x * 0.5 - EventWindow.WIDTH * 0.5 + step, TopBar.HEIGHT + 24.0 + step)
 	return window
 
 # Asks before doing something.
 func confirm(title: String, text: String, picture: Variant, yes: String, run: Callable) -> EventWindow:
 	var window := EventWindow.new(title, picture)
+	window.key = text
 	window.text(text)
 	window.choice(yes, func() -> void:
 		run.call()
@@ -406,6 +431,11 @@ func refresh() -> void:
 			game.war.town(chosen.home).title, chosen.men] if game.war.commandable(chosen) else "")
 	_backdrop.visible = world_map.visible or page.visible  # a page hides the map
 	_minimap.visible = not world_map.visible and not covered()
+	army_list.visible = not covered()
+	events.visible = not covered()
+	if not covered():
+		army_list.refresh()
+		events.refresh()
 	_markers.visible = not world_map.visible
 	_legend.visible = game.renderer.mode == 7 and not covered() \
 		and not panel.visible and not _list.visible \
@@ -583,16 +613,19 @@ func _draw_world_marks() -> void:
 	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
 		return corner + tile / Vector2(Config.MAP_SIZE) * side)
 
+# Top left, out of the way until pointed at. Clicking pins it open.
 func _make_hover() -> void:
+	_info_tab.text = "Info (click to pin)"
+	_info_tab.toggle_mode = true
+	_info_tab.focus_mode = Control.FOCUS_NONE
+	_info_tab.position = Vector2(10, TopBar.HEIGHT + 10.0)
+	add_child(_info_tab)
 	_hover.add_child(_hover_text)
 	_hover_text.add_theme_font_size_override("font_size", 13)
 	_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hover.visible = false
 	add_child(_hover)
-	_hover.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_hover.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_hover.offset_right = -10.0
-	_hover.offset_left = -10.0
-	_hover.offset_top = TopBar.HEIGHT + Config.MINIMAP_SIZE + 20.0
+	_hover.position = Vector2(10, TopBar.HEIGHT + 48.0)
 
 # Bottom left, above the toolbar, while the raw materials map is showing.
 func _make_legend() -> void:
@@ -685,5 +718,10 @@ func _update_info() -> void:
 			lines.append("%s: %s, population %s" % [town.full_name(), town.type_name(),
 				Settlement.commas(town.population)])
 	_hover_text.text = "\n".join(lines)
-	_hover.visible = not world_map.visible and not covered()
+	# The panels that open in this corner take its place.
+	_info_tab.visible = not covered() and not panel.visible and not _list.visible and not game.advisor.visible
+	var mouse := get_viewport().get_mouse_position()
+	var pointed := _info_tab.get_global_rect().has_point(mouse) or \
+		(_hover.visible and _hover.get_global_rect().grow(8.0).has_point(mouse))
+	_hover.visible = _info_tab.visible and (_info_tab.button_pressed or pointed)
 	_hover.reset_size()

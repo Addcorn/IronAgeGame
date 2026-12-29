@@ -37,7 +37,10 @@ func player_index() -> int:
 func holds(office: String) -> bool:
 	return offices.get(office, -1) == player_index()
 
-func note(text: String, important := false) -> void:
+# kind says where it goes in the event log; "" leaves it out of there.
+func note(text: String, important := false, kind := "house") -> void:
+	if _game.chronicle != null and kind not in ["", "war"]:
+		_game.chronicle.add(kind, text)
 	log.push_front({"day": _game.clock.day(), "text": text})
 	if log.size() > 80:
 		log.pop_back()
@@ -100,7 +103,7 @@ func week_passed(week: int) -> void:
 		if not mine:
 			others = _game.families
 		for item in Dynasty.tick(week, house, others, heir if mine else "", _rng):
-			note(item, mine)
+			note(item, mine, "family")
 	if week % 52 == 0:
 		_election()
 	for n in _game.settlements.size():
@@ -110,7 +113,7 @@ func week_passed(week: int) -> void:
 			Government.tick(week, s, _rng, news, _seated(s))
 			if s == home() or s.overlord == home() or home().overlord == s:
 				for item in news:
-					note(item, s == home())
+					note(item, s == home(), "politics")
 
 # Rivals envy an office holder, and those who dislike you talk.
 func _rivalry() -> void:
@@ -126,7 +129,7 @@ func _rivalry() -> void:
 				house.opinion = maxf(house.opinion - 1.5, -100.0)
 		if house.opinion < -30.0 and _rng.randf() < (0.08 if holds("Magistrate") else 0.2):
 			favour = maxf(favour - 4.0, 0.0)
-			note("%s are speaking against you in the city." % house.title())
+			note("%s are speaking against you in the city." % house.title(), false, "politics")
 
 # How each house would fare if the city voted today, before luck.
 func standing_of(i: int) -> float:
@@ -160,7 +163,7 @@ func _election() -> void:
 		if not posts.has(office) and office != Offices.SEAT and office != Offices.HEAD:
 			offices[office] = rivals[next % rivals.size()]
 			next += 1
-	note("The rival houses of %s have shared out the year's offices." % home().title)
+	note("The rival houses of %s have shared out the year's offices." % home().title, false, "politics")
 
 # ---------- Standing for office ----------
 
@@ -223,7 +226,7 @@ func stand(office: String, person: Person) -> bool:
 	var what := Offices.title(office, home(), person.female).to_lower()
 	_spend(-Offices.cost(office, home()), "%s stands for %s" % [person.name, what])
 	campaigns.append({"office": office, "person": person.name, "day": _game.clock.day() + Config.CAMPAIGN_DAYS})
-	note("%s is standing for %s." % [person.name, what])
+	note("%s is standing for %s." % [person.name, what], false, "politics")
 	return true
 
 func _decide(campaign: Dictionary) -> void:
@@ -231,20 +234,20 @@ func _decide(campaign: Dictionary) -> void:
 	var person := member(campaign.person)
 	var city := home()
 	if person == null:
-		note("%s's candidacy lapses." % campaign.person, true)
+		note("%s's candidacy lapses." % campaign.person, true, "politics")
 		return
 	var what := Offices.title(office, city, person.female).to_lower()
 	if _rng.randf() < chance(office, person):
 		_take(office, person)
 		note("%s is now %s of %s." % [person.name, what, city.title] if office != Offices.SEAT
-			else "%s has won a %s." % [person.name, what], true)
+			else "%s has won a %s." % [person.name, what], true, "politics")
 	elif Offices.is_claim(office, city):
 		favour = maxf(favour - 25.0, 0.0)
 		city.government.regard = maxf(city.government.regard - 50.0, -100.0)
-		note("%s's bid to be %s has failed, and the city remembers it." % [person.name, what], true)
+		note("%s's bid to be %s has failed, and the city remembers it." % [person.name, what], true, "politics")
 	else:
 		favour = maxf(favour - 3.0, 0.0)
-		note("%s was passed over for %s." % [person.name, what], true)
+		note("%s was passed over for %s." % [person.name, what], true, "politics")
 
 # Gives your family member the post.
 func _take(office: String, person: Person) -> void:
@@ -291,12 +294,12 @@ func _check_posts(week: int) -> void:
 		# A crown passes to whoever now leads the house.
 		if office == Offices.HEAD and person == null and city.government.form == "Monarchy":
 			_take(office, _game.family.head)
-			note("The crown of %s passes to %s." % [city.title, _game.family.head.name], true)
+			note("The crown of %s passes to %s." % [city.title, _game.family.head.name], true, "politics")
 			continue
 		if seat >= 0:
 			city.government.rulers[seat] = Government._someone(city, _rng, week, "", [post.person]).to_data()
 		note("%s's time as %s has ended." % [post.person, Offices.title(office, city,
-			person != null and person.female).to_lower()], true)
+			person != null and person.female).to_lower()], true, "politics")
 
 # ---------- War ----------
 
@@ -339,7 +342,7 @@ func campaign(lord: String, share: float, target: Settlement, aim: String) -> St
 	var army := war.march(city, lord, men, target, aim, _game.clock.day(), 1.0 if lord == War.HOUSE else -1.0)
 	if army.is_empty():
 		return "There is no way there."
-	note("%d men march from %s to %s %s." % [men, city.title, War.AIMS[aim].to_lower(), target.title])
+	note("%d men march from %s to %s %s." % [men, city.title, War.AIMS[aim].to_lower(), target.title], false, "war")
 	return ""
 
 # ---------- Getting there ----------
@@ -600,7 +603,9 @@ func _report(order: Dictionary) -> void:
 				_wed(order)
 			else:
 				_spend(order.cost, "dowry returned")
-	note("Report: %s. %s" % [order.title.substr(0, 1).to_upper() + order.title.substr(1), order.result], true)
+	var kind := "family" if order.kind == "marry" else ("city" if order.kind in Events.KINDS else
+		("" if order.kind == "build" else "house"))  # new buildings are spotted anyway
+	note("Report: %s. %s" % [order.title.substr(0, 1).to_upper() + order.title.substr(1), order.result], true, kind)
 
 # A husband or wife joins the house, or one of the daughters leaves it.
 func _wed(order: Dictionary) -> void:

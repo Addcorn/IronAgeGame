@@ -397,6 +397,52 @@ func run() -> void:
 	war2.calls.clear()
 	house.posts.erase("Strategos")
 
+	# One window of a kind, the retainer stepper and the event log.
+	await process_frame
+	var first := game.hud.confirm("A public feast", "Hold it?", "feast", "Yes", func() -> void: pass)
+	check(game.hud.confirm("A public feast", "Hold it?", "feast", "Yes", func() -> void: pass) == first, "two of a kind")
+	Actions.retainers(game)
+	Actions.retainers(game)
+	ArmyWindows.raise(game)
+	ArmyWindows.raise(game, {"aim": "defend", "target": home})
+	await process_frame
+	var kinds: Array = game.hud._windows.get_children().map(func(w: EventWindow) -> String: return w.kind)
+	check(kinds.size() == 3, "windows open: %s" % [kinds])
+	while game.hud.close_window():
+		await process_frame
+	house.treasury = 500.0
+	house.retinue = 0
+	game.hud.retainers = 25
+	var steps := Actions.stepper(game, func() -> void: pass)
+	steps.get_child(1).pressed.emit()
+	steps.get_child(1).pressed.emit()
+	check(Actions.retainer_count(game) == 75, "stepper up: %d" % Actions.retainer_count(game))
+	steps.get_child(0).pressed.emit()
+	check(Actions.retainer_count(game) == 50, "stepper down")
+	for i in 20:
+		steps.get_child(1).pressed.emit()
+	check(Actions.retainer_count(game) == 250, "stepper beyond the purse: %d" % Actions.retainer_count(game))
+	steps.free()
+	game.hud.retainers = 25
+	var log := game.chronicle
+	log.baseline()
+	var village: Settlement = near.filter(func(s: Settlement) -> bool: return s != home)[0]
+	var had := village.suzerain
+	village.suzerain = home
+	village.warehouses += 1
+	log.watch()
+	check(log.entries.any(func(e: Dictionary) -> bool: return e.kind == "realm" and "vassal" in e.text), "no vassal entry")
+	check(log.entries.any(func(e: Dictionary) -> bool: return e.kind == "building"), "no building entry")
+	village.suzerain = had
+	log.watch()
+	log.add("building", "Far works.", game.settlements.filter(func(s: Settlement) -> bool:
+		return s != home and s.overlord != home and s.suzerain != home)[0])
+	check(log.shown([], false).all(func(e: Dictionary) -> bool: return e.text != "Far works."), "far building shown")
+	check(log.shown([], true).any(func(e: Dictionary) -> bool: return e.text == "Far works."), "far building lost")
+	check(log.shown(["war"], true).all(func(e: Dictionary) -> bool: return e.kind != "war"), "filter ignored")
+	game.hud.events.expand(true)
+	game.hud.events.expand(false)
+
 	# Twenty years.
 	var marched := {}
 	var vassals_before := game.settlements.filter(func(s: Settlement) -> bool: return s.suzerain != null).size()

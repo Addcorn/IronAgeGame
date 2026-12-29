@@ -23,9 +23,9 @@ static func raise(game: TerrainGame, preset := {}) -> EventWindow:
 		"aim": preset.get("aim", "take" if game.household.commands_city() else "pillage"),
 		"target": aimed, "army": -1, "allies": {}}
 	var w := EventWindow.new("Raise an army", "war")
+	w.key = "%s %s" % [state.aim, "" if aimed == null else aimed.title]
 	_fill_raise(game, w, state)
-	game.hud.popup(w)
-	return w
+	return game.hud.popup(w)
 
 static func _towns(game: TerrainGame, from: Settlement, keep: Settlement) -> Array:
 	var near: Array = game.settlements.filter(func(s: Settlement) -> bool:
@@ -216,6 +216,8 @@ static func doing(game: TerrainGame, army: Dictionary) -> String:
 static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	var war := game.war
 	var w := EventWindow.new("Army of %s" % war.town(chosen.home).title, "war")
+	w.kind = "army"
+	w.key = str(chosen.id)
 	var lines := PackedStringArray(["%s men%s" % [Settlement.commas(int(chosen.men)),
 		"" if chosen.leader == "" else ", led by %s, %s" % [chosen.leader, chosen.leader_title]]])
 	if chosen.parts.size() > 1:
@@ -239,8 +241,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
 		w.choice("Send it home", func() -> void: send(game, war.find(id), {"kind": "return"}))
 	w.choice("Close", Callable())
-	game.hud.popup(w)
-	return w
+	return game.hud.popup(w)
 
 # Sends an order and says how long it will take to get there.
 static func send(game: TerrainGame, army: Dictionary, objective: Dictionary, leg_of_many := false, wait := 0.0) -> void:
@@ -255,11 +256,11 @@ static func leg(game: TerrainGame, army: Dictionary) -> EventWindow:
 	if army.is_empty():
 		return null
 	var w := EventWindow.new("Add a leg", "war")
+	w.key = str(army.id)
 	var home := game.war.town(army.home)
 	var state := {"at": null, "town": null, "wait": 0, "then": "move"}
 	_fill_leg(game, w, int(army.id), state, home)
-	game.hud.popup(w)
-	return w
+	return game.hud.popup(w)
 
 static func _fill_leg(game: TerrainGame, w: EventWindow, id: int, state: Dictionary, home: Settlement) -> void:
 	var again := func() -> void: _fill_leg.call_deferred(game, w, id, state, home)
@@ -312,6 +313,7 @@ static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
 		return null
 	var war := game.war
 	var w := EventWindow.new("Call to arms", "war")
+	w.key = str(host.id)
 	var callable := war.callable()
 	var wanted := {}
 	if callable.is_empty():
@@ -339,5 +341,4 @@ static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
 					game.clock.day())
 				game.toolbar.say("Riders are on their way."))
 	w.choice("Cancel", Callable())
-	game.hud.popup(w)
-	return w
+	return game.hud.popup(w)

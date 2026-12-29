@@ -38,6 +38,7 @@ static func save(game: TerrainGame) -> bool:
 		if game.household != null:
 			data["household"] = game.household.to_data()
 			data["war"] = game.war.to_data()
+			data["chronicle"] = game.chronicle.entries
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false
@@ -118,5 +119,6 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		if data.has("household"):
 			game.household.from_data(data.household)
 		game.war.from_data(data.get("war", {}))
+		game.chronicle.from_data(data.get("chronicle", []))
 	game.move_unit(Vector2i(int(data.unit[0]), int(data.unit[1])))
 	return true

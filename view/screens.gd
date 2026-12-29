@@ -360,10 +360,15 @@ func _warfare(house: Household) -> void:
 	var box := _section("War", ["Retinue: %d (%d at home)" % [house.retinue, house.retinue_free()],
 		"City can field: %s" % Settlement.commas(war.available(city))])
 	var row := HBoxContainer.new()
-	row.add_child(_button("Raise 25 (%d)" % (25 * War.RETINUE_PRICE),
-		house.treasury >= 25 * War.RETINUE_PRICE and house.retinue + 25 <= War.RETINUE_MAX,
-		func() -> void: Actions.retainers(_game)))
-	row.add_child(_button("Dismiss 25", house.retinue_free() > 0, func() -> void: house.dismiss_retinue(25)))
+	var raise := _button(Actions.retainer_words(_game), Actions.most_retainers(_game) > 0,
+		func() -> void: Actions.retainers(_game))
+	row.add_child(raise)
+	var dismiss := _button("Dismiss %d" % mini(_game.hud.retainers, house.retinue_free()), house.retinue_free() > 0,
+		func() -> void: house.dismiss_retinue(_game.hud.retainers))
+	row.add_child(Actions.stepper(_game, func() -> void:
+		raise.text = Actions.retainer_words(_game)
+		dismiss.text = "Dismiss %d" % mini(_game.hud.retainers, house.retinue_free())))
+	row.add_child(dismiss)
 	box.add_child(row)
 	box.add_child(_button("Raise an army...", true, func() -> void: ArmyWindows.raise(_game)))
 	var field := war.armies.filter(func(a: Dictionary) -> bool:

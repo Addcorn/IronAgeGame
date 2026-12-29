@@ -17,6 +17,16 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1600A - 29 December 2026 (**major**)
+
+- Event log in the bottom right. It opens when pointed at, with filters: war and sackings, changes of
+  ownership and alliance, family, politics, building and city news.
+- A list of your armies, those at sea and those coming for your city, on the right. Click to go to
+  one; Ctrl+click for a quick view.
+- World details moved to an Info tab at the top left, shown when pointed at.
+- Retainers can be raised or dismissed in chosen numbers with + and -.
+- Only one window of each kind can be open.
+
 ## 0.1500A - 29 December 2026 (**major**)
 
 - A small movable window, with a placeholder picture, that confirms feasts, festivals, banquets,

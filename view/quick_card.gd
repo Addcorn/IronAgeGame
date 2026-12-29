@@ -7,6 +7,7 @@ var _body := Label.new()
 var _open := Button.new()
 var _subject: Variant
 var _on_open: Callable
+var _instead := Callable()  # for things without a page
 
 func setup(on_open: Callable) -> void:
 	_on_open = on_open
@@ -34,12 +35,18 @@ func setup(on_open: Callable) -> void:
 	_open.focus_mode = Control.FOCUS_NONE
 	_open.pressed.connect(func() -> void:
 		hide()
-		_on_open.call(_subject))
+		if _instead.is_valid():
+			_instead.call()
+		else:
+			_on_open.call(_subject))
 	column.add_child(_open)
 	hide()
 
-func open(subject: Variant, title: String, lines: PackedStringArray) -> void:
+func open(subject: Variant, title: String, lines: PackedStringArray, button := "Open full page",
+		instead := Callable()) -> void:
 	_subject = subject
+	_instead = instead
+	_open.text = button
 	_title.text = title
 	_body.text = "\n".join(lines)
 	show()

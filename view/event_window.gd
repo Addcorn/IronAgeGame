@@ -15,6 +15,8 @@ signal closed
 const WIDTH := 360.0
 const MOST_HEIGHT := 620.0  # beyond this, or on a small screen, the contents scroll
 
+var kind := ""  # only one window of a kind is open at a time
+var key := ""   # what this one is about
 var _title := Label.new()
 var _picture := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
@@ -24,6 +26,7 @@ var _dragging := false
 
 func _init(title := "", picture: Variant = null) -> void:
 	theme = UiTheme.theme()
+	kind = title
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size.x = WIDTH
 	var column := VBoxContainer.new()

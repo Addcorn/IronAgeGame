@@ -149,7 +149,7 @@ static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household) 
 		elif float(m.get("backing", 0.0)) != 0.0:  # how the rulers take your lobbying
 			var for_it: bool = m.backing > 0.0
 			s.government.regard = clampf(float(s.government.regard) + (6.0 if for_it else -8.0), -100.0, 100.0)
-		house.note(text, m.by == "house" or float(m.get("backing", 0.0)) != 0.0)
+		house.note(text, m.by == "house" or float(m.get("backing", 0.0)) != 0.0, "politics")
 
 static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> void:
 	var house := game.household
@@ -198,5 +198,5 @@ static func propose(house: Household, kind: String) -> bool:
 		return false
 	s.government["motion"] = {"kind": kind, "due": house._game.clock.week + DELIBERATE, "by": "house", "backing": 0.0}
 	house._spend(-PROPOSE_COST, "putting a motion to " + MOTIONS[kind].name.to_lower())
-	house.note("Your house has moved to %s." % MOTIONS[kind].name.to_lower())
+	house.note("Your house has moved to %s." % MOTIONS[kind].name.to_lower(), false, "politics")
 	return true

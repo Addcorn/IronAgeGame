@@ -42,6 +42,7 @@ var families: Array[Family] = []  # the notable houses of the player's city
 var family: Family                # the one the player leads
 var household: Household           # their coin, offices and orders
 var war: War                       # armies on the map
+var chronicle: Chronicle          # what has happened, for the event log
 var chooser: StartChooser
 var map_type := 0
 var map_file := ""  # set instead of map_type for a map loaded from a file
@@ -147,6 +148,8 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	if not saved.is_empty():
 		if SaveGame.apply(self, saved):
 			_recalculate_zones_now()
+			if chronicle != null:
+				chronicle.baseline()
 			hud.panel.refresh_if_open(clock.week)
 			toolbar.say("Game loaded.")
 			GameLog.write("GAME", "Save loaded at week %d" % clock.week)
@@ -186,6 +189,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 	journey = null
 	unit.speed = Races.named(family.race).movement_speed
 	move_unit(family.home.pos)
+	chronicle.baseline()
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
 	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
@@ -193,11 +197,12 @@ func start_as(houses: Array[Family], index: int) -> void:
 func start_household() -> void:
 	household = Household.new()
 	household.setup(self)
+	chronicle = Chronicle.new(self)
 	war = War.new()
 	war.setup(self)
 	war.news.connect(func(text: String, mine: bool) -> void:
 		if mine:
-			household.note(text, true)
+			household.note(text, true, "war")
 		else:
 			GameLog.write("WAR", text))
 	household.reported.connect(func(text: String) -> void:
@@ -339,13 +344,15 @@ func _on_week() -> void:
 	if household != null:
 		household.week_passed(clock.week)
 		for item in economy.news:
-			household.note(item, family.home in economy.blighted)
+			household.note(item, family.home in economy.blighted, "city")
 		for item: Array in economy.riots:
 			var s: Settlement = item[0]
 			if s == family.home or s.overlord == family.home or s.suzerain == family.home:
-				household.note(item[1], true)
+				household.note(item[1], true, "city")
 	perf.add_time("Weekly economy", (after_economy - started) / 1000.0)
 	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
+	if chronicle != null and household != null:
+		chronicle.watch()
 	for item in news:
 		GameLog.write("NEWS", "week %d: %s" % [clock.week, item])
 	if not news.is_empty():

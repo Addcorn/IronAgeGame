@@ -49,7 +49,14 @@ static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelCo
 		button.pressed.connect(func() -> void:
 			action.run.call()
 			after.call_deferred())
-		column.add_child(button)
+		if not action.get("stepper", false):
+			column.add_child(button)
+			continue
+		var row := HBoxContainer.new()
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(button)
+		row.add_child(stepper(game, func() -> void: button.text = retainer_words(game)))
+		column.add_child(row)
 	return panel
 
 static func title(game: TerrainGame, subject: Variant) -> String:
@@ -191,10 +198,11 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 		out.append(_act("Arrange a marriage...", _marry(game), _nobody_free(game)))
 		out.append(_event(game, "feast", "Hold a public feast"))
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))
-		var cost := 25 * War.RETINUE_PRICE
 		out.append(_raise(game, "Raise an army..."))
-		out.append(_act("Raise 25 retainers (%d drachmae)" % cost, func() -> void: retainers(game),
-			"" if house.treasury >= cost and house.retinue + 25 <= War.RETINUE_MAX else "You can't afford more, or have the most allowed."))
+		var more := _act(retainer_words(game), func() -> void: retainers(game),
+			"" if most_retainers(game) > 0 else "You can't afford more, or have the most allowed.")
+		more.stepper = true
+		out.append(more)
 		return out
 	var i := game.families.find(family)
 	if i >= 0:
@@ -205,10 +213,53 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 		out.append(_act("Show their city", func() -> void: game.hud.show_page(family.home)))
 	return out
 
+const STEP := 25  # retainers added or taken by one press of + or -
+
+static func most_retainers(game: TerrainGame) -> int:
+	return mini(War.RETINUE_MAX - game.household.retinue, int(game.household.treasury / War.RETINUE_PRICE))
+
+# The number the stepper is set to, kept within what you can do.
+static func retainer_count(game: TerrainGame) -> int:
+	return clampi(game.hud.retainers, 0, maxi(most_retainers(game), 0))
+
+static func retainer_words(game: TerrainGame) -> String:
+	var men := retainer_count(game)
+	return "Raise %d retainers (%d drachmae)" % [men, men * War.RETINUE_PRICE]
+
+# [-] [+] beside a button; "changed" is called so it can reword itself.
+static func stepper(game: TerrainGame, changed: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	for way: int in [-1, 1]:
+		var button := Button.new()
+		button.text = " - " if way < 0 else " + "
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = "%d %s" % [STEP, "fewer" if way < 0 else "more"]
+		button.pressed.connect(func() -> void:
+			var most := maxi(most_retainers(game), 0)
+			var now := retainer_count(game)
+			if way > 0:
+				game.hud.retainers = mini((now / STEP + 1) * STEP, most)
+			else:
+				game.hud.retainers = maxi((ceili(now / float(STEP)) - 1) * STEP, mini(STEP, most))
+			changed.call())
+		row.add_child(button)
+	return row
+
 static func retainers(game: TerrainGame) -> void:
-	game.hud.confirm("Raise retainers", "Arm 25 more men for your house?\nIt costs %d drachmae now and %d a week after." % [
-		25 * War.RETINUE_PRICE, ceili(25 * War.RETINUE_UPKEEP)], "war", "Arm them",
-		func() -> void: game.household.raise_retinue(25))
+	var window := EventWindow.new("Raise retainers", "war")
+	window.key = "retainers"
+	var words := window.text("")
+	var say := func() -> void:
+		var men := retainer_count(game)
+		words.text = "Arm %d more men for your house?\nIt costs %d drachmae now and %d a week after." % [
+			men, men * War.RETINUE_PRICE, ceili(men * War.RETINUE_UPKEEP)]
+	window.add(stepper(game, say))
+	say.call()
+	window.choice("Arm them", func() -> void:
+		game.household.raise_retinue(retainer_count(game))
+		game.hud.screens.refresh())
+	window.choice("Cancel", Callable())
+	game.hud.popup(window)
 
 static func _person(game: TerrainGame, person: Person, family: Family) -> Array:
 	var house := game.household

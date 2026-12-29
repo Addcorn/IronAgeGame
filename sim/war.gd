@@ -150,6 +150,7 @@ func march(home: Settlement, lord: String, men: int, target: Settlement, aim: St
 	_set_objective(army, {"kind": "take" if aim == "subdue" else "raid", "town": _index(target)}, day)
 	_feed(army, home, men, army.march_days)
 	target.government["grudge"] = _index(home)  # it will be remembered
+	_game.chronicle.add("war", "%d men of %s march on %s." % [men, home.title, target.title], target)
 	return army
 
 # ---------- Orders in the field ----------
@@ -325,6 +326,7 @@ func _concerns_me(army: Dictionary) -> bool:
 	return _mine(army) or (_game.family != null and town(army.target) == _game.family.home)
 
 func _say(army: Dictionary, text: String) -> void:
+	_game.chronicle.add("war", text, town(army.target))
 	news.emit(text, _concerns_me(army))
 
 # Both sides lose men; returns true if the attacker wins.
@@ -419,6 +421,7 @@ func _plunder(army: Dictionary, share: float) -> void:
 	target.food *= 1.0 - share * 0.8
 	Events._cheer(target, -8.0)
 	army.loot += coin
+	_say(army, "%s is sacked: the men of %s carry off %d drachmae." % [target.title, town(army.home).title, coin])
 
 func _subdue(army: Dictionary) -> void:
 	var target := town(army.target)
@@ -433,12 +436,12 @@ func _subdue(army: Dictionary) -> void:
 		target.suzerain = lord
 		target.vassal_since = _game.clock.week
 		target.loyalty = 30.0
-		_say(army, "%s is now a vassal of %s." % [target.title, lord.title])
+		news.emit("%s is now a vassal of %s." % [target.title, lord.title], _concerns_me(army))
 	else:
 		target.holder = lord
 		target.status = Settlement.Status.OCCUPIED_COLONY if target.parent != null \
 			else Settlement.Status.OCCUPIED_CITY_STATE
-		_say(army, "%s is occupied by %s." % [target.title, lord.title])
+		news.emit("%s is occupied by %s." % [target.title, lord.title], _concerns_me(army))
 
 # What winning or losing does for the one who sent them.
 func _reward(army: Dictionary, won: bool) -> void:
@@ -718,8 +721,9 @@ func _wait(army: Dictionary, day: float) -> void:
 			army.erase("then")
 			if told.kind == "take" and army.lord == HOUSE and army.parts.size() < 2:
 				told = {"kind": "raid", "town": told.town}
-			if _set_objective(army, told, day) and int(told.get("town", -1)) >= 0:
+			if _set_objective(army, told, day) and int(told.get("town", -1)) >= 0 and told.kind in ["take", "raid", "pillage"]:
 				town(told.town).government["grudge"] = int(army.home)
+				_say(army, "%d men of %s march on %s." % [army.men, town(army.home).title, town(told.town).title])
 	elif not army.get("queue", []).is_empty():
 		var next: Dictionary = army.queue[0]
 		if not next.has("due"):
