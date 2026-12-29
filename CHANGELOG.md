@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2500A - 29 December 2026 (**major**)
+- Armies can no longer march through city walls: they go round, and stop outside a town that is shut to them.
+- Computer-run towns raise armies and march out to drive off attackers when they have a fair chance.
+- Looted towns and fields burn with more fires, spread out, and more for heavier damage.
+
 ## 0.2401A - 29 December 2026
 - A report pops up after battles, sieges and raids, with a picture, the dead by unit type, named deaths and what was taken.
 - An army's window shows its units, the plunder it carries and what has happened to it.

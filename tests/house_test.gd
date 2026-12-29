@@ -174,6 +174,43 @@ func run() -> void:
 		check(hunters.loot >= had and reports.any(func(r: Dictionary) -> bool: return r.kind == "field"), "loot not seized")
 	game.war.reported.disconnect(listen)
 	game.war.armies.clear()
+
+	# No marching through walls, and towns come out to meet those who come.
+	var walls := game.war.wall_cells()
+	var shut: Settlement = victim
+	check(not shut.walled.is_empty() or Walls.enclose(game, shut).size() > 0, "no walls to test")
+	var bare := shut.walled.is_empty()
+	if bare:
+		Walls.finish(game, shut, "walls")
+		walls = game.war.wall_cells()
+	var stranger: Settlement = game.settlements[game.settlements.find(raider)]
+	var crossed := 0
+	var index := game.settlements.find(shut)
+	for turn in 8:
+		var out := Vector2.from_angle(turn * TAU / 8.0) * (shut.radius + 60.0)
+		var way := game.war.route(Vector2(shut.pos) + out, Vector2(shut.pos) - out, stranger)
+		if way.is_empty():
+			continue
+		var steps: Array = way.path.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+		for p: Vector2 in WallWays._dense(steps):
+			if WallWays.town_at(walls, p) == index:
+				crossed += 1
+	check(crossed == 0, "walked through the walls at %d points" % crossed)
+	var to_gate := game.war.route(Vector2(stranger.pos), Vector2(shut.pos), stranger)
+	check(WallWays.town_at(walls, Vector2(to_gate.path[-1][0], to_gate.path[-1][1])) != index, "marched into a shut town")
+	var coming := game.war.march(stranger, War.CITY, 60, shut, "raid", game.clock.day())
+	var later := game.clock.day()
+	var met := false
+	while later < game.clock.day() + 200.0 and coming in game.war.armies and not met:
+		later += 0.25
+		game.war.advance(later)
+		met = game.war.armies.any(func(a: Dictionary) -> bool: return a.has("sortie"))
+	print("  walls: crossed %d times; sortie %s (%s own city)" % [crossed, met, "is" if shut == game.family.home else "not"])
+	check(met or shut == game.family.home, "no one marched out to meet the raiders")
+	game.war.armies.clear()
+	if bare:
+		shut.walled = PackedInt32Array()
+		game.walls_changed()
 	Alliances.leave(game, victim, friend)
 	Cheats.yes_man = false
 	# Merchants carry goods from cheap markets to dear ones.
@@ -610,7 +647,7 @@ func run() -> void:
 	war2.advance(day2 + 4.0)
 	check(guided.phase == "march", "leg not started")
 	war2.advance(day2 + 60.0)
-	check(guided.phase == "hold" and war2.position_of(guided, day2).distance_to(Vector2(muster.pos)) < 3.0, "leg not finished")
+	check(guided.phase == "hold" and war2.position_of(guided, day2).distance_to(Vector2(muster.pos)) < muster.radius + 40.0, "leg not finished")
 	check(war2.order_delay(guided, day2) > 0.0, "no rider delay")
 	war2.order(guided, {"kind": "return"}, day2 + 60.0)
 	check(guided.phase == "hold" and guided.post.size() == 1, "order arrived too fast")

@@ -620,18 +620,17 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		shape.append(shape[0])
 		canvas.draw_polyline(shape, Color.BLACK, 1.5)
 
-## A flame over every field or town looted in the last few weeks.
+## Flames over the fields and streets looted in the last few weeks.
 func _draw_burns(canvas: Control, place: Callable) -> void:
 	var day := game.clock.day()
 	var screen := Rect2(Vector2.ZERO, canvas.size).grow(20.0)
 	for burn: Dictionary in game.war.burns:
 		if day >= burn.until:
 			continue
-		var town := int(burn.town)
-		var tile := Vector2(burn.at[0], burn.at[1]) if town < 0 else Vector2(middle_of(game.war.town(town)))
-		var p: Vector2 = place.call(tile)
-		if screen.has_point(p):
-			PlaceholderArt.flame(canvas, p + Vector2(0, -10) if town >= 0 else p, 24.0)
+		for spot: Array in burn.get("spots", [burn.at]):
+			var p: Vector2 = place.call(Vector2(spot[0], spot[1]))
+			if screen.has_point(p):
+				PlaceholderArt.flame(canvas, p, 8.0 if canvas == _world_marks else 22.0)
 
 ## Merchants: a brown cart, or a white sail at sea.
 func _draw_caravans(canvas: Control, place: Callable) -> void:

@@ -454,6 +454,8 @@ var walls := WallLayer.new()
 ## Call when any wall or harbour changes.
 func walls_changed() -> void:
 	walls.refresh()
+	if war != null:
+		war.walls_changed()
 
 ## Set when the week just run calls for an autosave.
 var _autosave_due := false

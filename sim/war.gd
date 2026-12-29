@@ -21,6 +21,11 @@ const WALLS := 1.6            ## how much walls help those behind them
 const HARBOUR_HOLD := 1.6     ## how much longer a walled port can be fed by sea
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
 const FIELD_METRES := 2000.0  ## hostile armies this close must fight
+const SORTIE_KM := 25.0       ## a town marches out once the enemy is this near
+const SORTIE_SHARE := 0.6     ## most of its muster it will send out
+const SORTIE_ODDS := 0.6      ## weaker than this against them, it stays behind its walls
+const SORTIE_FEWEST := 30     ## not worth marching out with fewer
+const CHASE_KM := 45.0        ## how far from home it follows them
 ## Names of the two campaign aims.
 const AIMS := {"raid": "Raid", "subdue": "Subdue"}
 ## What an army can be told to do.
@@ -107,7 +112,7 @@ func wall_factor(s: Settlement) -> float:
 func _standing_with(s: Settlement) -> Array:
 	var i := _index(s)
 	return armies.filter(func(army: Dictionary) -> bool:
-		if army.phase != "hold" or position_of(army, _game.clock.day()).distance_to(Vector2(s.pos)) > MEET:
+		if not (army.phase == "hold" or (army.has("sortie") and army.phase == "march")) or position_of(army, _game.clock.day()).distance_to(Vector2(s.pos)) > MEET:
 			return false
 		var told: Dictionary = army.get("objective", {})
 		return int(army.home) == i or (told.get("kind", "") == "defend" and int(told.get("town", -1)) == i))
@@ -117,8 +122,28 @@ static func odds(attack: float, defence: float) -> float:
 	# Each side's luck runs from 0.7 to 1.3.
 	return clampf((attack / maxf(defence, 1.0) - 0.54) / 1.32, 0.0, 1.0)
 
+## Coarse cell -> walled town, worked out when first needed (see WallWays).
+var _walls: Variant = null
+
+## Walls have been built or lost: armies must look again.
+func walls_changed() -> void:
+	_walls = null
+
+## Which walls stand where.
+func wall_cells() -> Dictionary:
+	if _walls == null:
+		_walls = WallWays.cells_of(_game.settlements)
+	return _walls
+
+## Whether the gates of "t" are open to the men of "home".
+func welcome(home: Settlement, t: Settlement) -> bool:
+	return t == home or t.suzerain == home or t == home.suzerain or t == home.overlord or t.overlord == home \
+		or (home.suzerain != null and t.suzerain == home.suzerain) or Alliances.allied(_game, home, t)
+
 ## The way from one point (in tiles) to another: {days, path}, or {} if none.
-func route(a: Vector2, b: Vector2) -> Dictionary:
+## Given the home of the men marching, it keeps them outside every wall but
+## their own and, at the end of the road, that of "enter".
+func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = null) -> Dictionary:
 	if _land == null:
 		_land = LandLanes.new(_game.overview, _game.terrains)
 	var found := _land.path(a, b)
@@ -144,6 +169,15 @@ func route(a: Vector2, b: Vector2) -> Dictionary:
 	for i in found.size() - 1:
 		km += Household._km(found[i], found[i + 1])
 	var days := (km - sea_km) / KM_PER_DAY + sea_km / Config.BOAT_KM_PER_DAY + extra
+	if home != null:
+		var open := [_index(home)]
+		if enter != null:
+			open.append(_index(enter))
+		found = WallWays.keep_out(_game.overview, wall_cells(), found, open)
+		var walked := 0.0
+		for i in found.size() - 1:
+			walked += Household._km(found[i], found[i + 1])
+		days += maxf(walked - km, 0.0) / KM_PER_DAY
 	return {"days": maxf(days, 0.05), "path": found.map(func(p: Vector2) -> Array: return [p.x, p.y])}
 
 ## Whether no road or sea lane leads from one place to the other.
@@ -252,7 +286,11 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 	if goal.x < 0.0:
 		army.objective = {"kind": "hold"}
 		return false
-	var way := route(here, goal)
+	var enter: Settlement = null
+	if int(objective.get("town", -1)) >= 0 and objective.kind not in ["take", "raid", "pillage"] \
+			and welcome(town(army.home), town(objective.town)):
+		enter = town(objective.town)
+	var way := route(here, goal, town(army.home), enter)
 	if way.is_empty():
 		army.objective = {"kind": "hold"}
 		return false
@@ -362,7 +400,7 @@ func recall(army: Dictionary, day: float) -> void:
 ## Turns an army for home.
 func _go_home(army: Dictionary, day: float) -> void:
 	var here := Vector2(army.at[0], army.at[1])
-	var way := route(here, Vector2(town(army.home).pos))
+	var way := route(here, Vector2(town(army.home).pos), town(army.home))
 	if way.is_empty():
 		way = {"days": 1.0, "path": [army.at, [town(army.home).pos.x, town(army.home).pos.y]]}
 	army.phase = "return"
@@ -664,8 +702,46 @@ func _clashes(day: float) -> void:
 		for b: Dictionary in armies:
 			if a == b or not _hostile(a, b):
 				continue
-			if position_of(a, day).distance_to(position_of(b, day)) * Config.TILE_METRES <= FIELD_METRES:
+			var at_a := position_of(a, day)
+			var at_b := position_of(b, day)
+			if at_a.distance_to(at_b) * Config.TILE_METRES <= FIELD_METRES \
+					and WallWays.town_at(wall_cells(), at_a) == WallWays.town_at(wall_cells(), at_b):
 				Battles.meet(self, a, b, day)
+
+## Towns that are being come for raise their own men and go out to meet the
+## enemy, if they have any hope of beating them. Your own city does so too when
+## its army is not yours to command.
+func _sorties(day: float) -> void:
+	for foe: Dictionary in armies.duplicate():
+		if foe.phase not in ["march", "raid", "siege"] or foe.has("relief") or foe.has("sortie") \
+				or foe.get("objective", {}).get("kind", "") not in ["take", "raid", "pillage"]:
+			continue
+		var t := town(foe.target)
+		if t.gone or t.type < Config.TOWN_TYPE or int(foe.target) == int(foe.home) or welcome(t, town(foe.home)):
+			continue
+		if _game.family != null and t == _game.family.home and _game.household.commands_city():
+			continue  # that is for you to decide
+		var met: Array = foe.get("met", [])
+		var at := position_of(foe, day)
+		if int(foe.target) in met or Household._km(at, Vector2(t.pos)) > SORTIE_KM:
+			continue
+		var edge := edge_of(t)
+		var theirs: float = foe.men * foe.edge
+		var men := mini(int(available(t) * SORTIE_SHARE), ceili(theirs * 1.3 / edge))
+		if men < SORTIE_FEWEST or men * edge < theirs * SORTIE_ODDS:
+			continue  # better to stay behind the walls
+		var army := _new(t, CITY, men, edge, day)
+		army.sortie = int(foe.id)
+		army.command = "auto"
+		if not _set_objective(army, {"kind": "destroy", "army": int(foe.id)}, day):
+			armies.erase(army)
+			continue
+		army.repath = day + 1.0
+		met.append(int(foe.target))
+		foe.met = met
+		_game.manager.set_population(t, t.population - men)
+		_feed(army, t, men, army.march_days)
+		_say(army, "%s raises %d men to drive off the army of %s." % [t.title, men, town(foe.home).title])
 
 # ---------- Raising and mustering ----------
 
@@ -874,7 +950,7 @@ func _merge(day: float) -> void:
 			var goal := position_of(host, day)
 			if host.phase == "march" and not host.path.is_empty():
 				goal = Vector2(host.path[-1][0], host.path[-1][1])
-			var way := route(here, goal)
+			var way := route(here, goal, town(army.home))
 			army.repath = day + 2.0
 			if not way.is_empty() and here.distance_to(goal) > 1.0:
 				army.at = [here.x, here.y]
@@ -887,7 +963,9 @@ func _merge(day: float) -> void:
 ## A hunter keeps turning toward its quarry.
 func _hunt(army: Dictionary, day: float) -> void:
 	var quarry := find(int(army.objective.army))
-	if quarry.is_empty() or (quarry.phase == "return" and quarry.get("victims", []).is_empty()):
+	var too_far: bool = army.has("sortie") and not quarry.is_empty() \
+		and Household._km(position_of(quarry, day), Vector2(town(army.home).pos)) > CHASE_KM
+	if too_far or quarry.is_empty() or (quarry.phase == "return" and quarry.get("victims", []).is_empty()):
 		_say(army, "The quarry is gone.")
 		army.objective = {"kind": "hold"}
 		_finish(army, day)
@@ -964,6 +1042,7 @@ func advance(day: float) -> void:
 			"siege": _besiege(army, day)
 			"return": _come_home(army, day)
 	Alliances.envoys_due(_game, day)
+	_sorties(day)
 	_merge(day)
 	_clashes(day)
 	_watch_borders(day)

@@ -58,7 +58,9 @@ right-click to hide it. Forts (Diplomacy screen, War box) are for now only place
 
 An assault takes three days and a battle in the open two. Raiders spend about two weeks moving between
 fields, villages and hamlets, leaving fires behind. What they take travels with the army until it is
-home, and can be seized on the road. A report pops up for your own battles and those of the army you
+home, and can be seized on the road. Armies go round city walls and stop outside a town that is shut
+to them. A town run by the computer marches out against an enemy that comes near, if it has a fair
+chance; otherwise it stays behind its walls. A report pops up for your own battles and those of the army you
 have selected. Click an army (your own: click it again once selected) for its units, what it is carrying
 and what has happened to it.
 

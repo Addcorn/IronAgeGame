@@ -14,6 +14,8 @@ const FIELD_DAYS := 2.0
 const BURN_DAYS := 2.0
 ## Days a looted place shows its fires.
 const SMOKE_DAYS := 56.0
+## Most fires shown in one town.
+const MOST_FIRES := 24
 ## Villages and hamlets this near a town are part of its country, in km.
 const COUNTRY_KM := 6.0
 ## Weight one man can carry off, in kilograms.
@@ -233,7 +235,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 		war._say(army, "%s is under siege." % target.title)
 	else:
 		sack(war, army, target, 0.15, found.loot)
-		burn(war, Vector2(target.pos), int(army.target), day)
+		burn(war, Vector2(target.pos), int(army.target), day, 6 + target.type * 3)
 		found.kind = "sack"
 		found.lines.append("%s is taken." % target.title)
 		publish(war, found)
@@ -251,7 +253,7 @@ static func siege_over(war: War, army: Dictionary, day: float, taken: bool) -> v
 	army.erase("siege_dead")
 	if taken:
 		sack(war, army, target, 0.2, found.loot)
-		burn(war, Vector2(target.pos), int(army.target), day)
+		burn(war, Vector2(target.pos), int(army.target), day, 6 + target.type * 3)
 		var rulers: Array = target.government.get("rulers", [])
 		if not rulers.is_empty():
 			var line := fall(war, Person.from_data(rulers[0]).name, FALL_CHANCE[0])
@@ -302,10 +304,23 @@ static func sack(war: War, army: Dictionary, from: Settlement, share: float, tal
 		victims.append(index)
 	army.victims = victims
 
-## Marks a place as burning.
-static func burn(war: War, tile: Vector2, town: int, day: float) -> void:
+## Sets fires at a place: "fires" more of them, spread through the streets of a
+## town or about a spot in the fields. Damage mounts if it is hit again.
+static func burn(war: War, tile: Vector2, town: int, day: float, fires: int) -> void:
+	var spots: Array = []
+	for b: Dictionary in war.burns:
+		if town >= 0 and int(b.town) == town and b.until > day:
+			spots = b.get("spots", [])
 	war.burns = war.burns.filter(func(b: Dictionary) -> bool: return b.until > day and (town < 0 or int(b.town) != town))
-	war.burns.append({"at": [tile.x, tile.y], "town": town, "until": day + SMOKE_DAYS})
+	var cells := PackedInt32Array() if town < 0 else war.town(town).cells
+	var w := Config.COARSE_SIZE.x
+	for n in mini(fires, MOST_FIRES - spots.size()):
+		var spot := tile + Vector2(war._rng.randf_range(-9.0, 9.0), war._rng.randf_range(-7.0, 7.0))
+		if not cells.is_empty():
+			var i: int = cells[war._rng.randi_range(0, cells.size() - 1)]
+			spot = Vector2(Vector2i(i % w, i / w) * Config.DETAIL) + Vector2.ONE
+		spots.append([spot.x, spot.y])
+	war.burns.append({"at": [tile.x, tile.y], "town": town, "spots": spots, "until": day + SMOKE_DAYS})
 
 ## Sends a raiding army round the fields and villages of its target.
 static func start_raid(war: War, army: Dictionary, day: float, visits: int) -> void:
@@ -314,7 +329,7 @@ static func start_raid(war: War, army: Dictionary, day: float, visits: int) -> v
 	var home := war.town(army.home)
 	var villages := game.settlements.filter(func(v: Settlement) -> bool:
 		return not v.gone and v.type >= 1 and v.type <= 2 and v != home and not CityAI._related(home, v) \
-			and v.island == target.island and Household._km(Vector2(v.pos), Vector2(target.pos)) <= COUNTRY_KM)
+			and v.walled.is_empty() and v.island == target.island and Household._km(Vector2(v.pos), Vector2(target.pos)) <= COUNTRY_KM)
 	villages.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(target.pos) < b.pos.distance_squared_to(target.pos))
 	var stops := []
@@ -328,7 +343,7 @@ static func start_raid(war: War, army: Dictionary, day: float, visits: int) -> v
 		for attempt in 20:  # somewhere in the fields
 			var reach: float = target.radius + war._rng.randf_range(20.0, 70.0)
 			var spot := Vector2i(Vector2(target.pos) + Vector2.from_angle(war._rng.randf() * TAU) * reach)
-			if game.map.has_cell(spot) and not game.is_sea(spot) and game.map.get_terrain(spot) != TerrainData.LAKE \
+			if game.map.has_cell(spot) and not game.is_sea(spot) and WallWays.town_at(war.wall_cells(), Vector2(spot)) < 0 and game.map.get_terrain(spot) != TerrainData.LAKE \
 					and not war.route(Vector2(army.at[0], army.at[1]), Vector2(spot)).is_empty():
 				stops.append({"at": [spot.x, spot.y], "town": -1})
 				break
@@ -344,7 +359,7 @@ static func start_raid(war: War, army: Dictionary, day: float, visits: int) -> v
 static func _move_on(war: War, army: Dictionary, day: float) -> void:
 	while int(army.stop) < army.stops.size():
 		var goal: Array = army.stops[int(army.stop)].at
-		var way := war.route(Vector2(army.at[0], army.at[1]), Vector2(goal[0], goal[1]))
+		var way := war.route(Vector2(army.at[0], army.at[1]), Vector2(goal[0], goal[1]), war.town(army.home))
 		if way.is_empty():
 			army.stop = int(army.stop) + 1
 			continue
@@ -368,7 +383,7 @@ static func raid_step(war: War, army: Dictionary, day: float) -> void:
 		army.path = []
 		army.from = day
 		army.until = day + BURN_DAYS
-		burn(war, at, int(stop.town), day)
+		burn(war, at, int(stop.town), day, 5)
 		return
 	var target := war.town(army.target)
 	var where: String
@@ -380,7 +395,6 @@ static func raid_step(war: War, army: Dictionary, day: float) -> void:
 		where = village.title
 	else:  # barns and farmsteads of the town's own country
 		sack(war, army, target, 0.04, army.haul)
-		burn(war, Vector2(target.pos), int(army.target), day)
 		where = "the fields of " + target.title
 	army.raided.append(where)
 	war._say(army, "Raiders from %s plunder %s." % [war.town(army.home).title, where])
