@@ -9,12 +9,13 @@
 - **x**: goes up with a set of bug fixes and no new features (A, B ... Z, AA, AB ...).
 
 The number is in `util/version.gd`. It changes each time finished work is handed over, not with every
-edit. Each version gets an entry here and a git tag (`v0.0700A`).
+edit. Each version gets an entry here, and its commit message starts with the number.
 
 **What is kept here:** the last 10 versions, and every major version (marked **major**) for good. Older
-minor entries can be deleted; their git tags remain.
+minor entries can be deleted; the git history still has them.
 
-**Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready.
+**Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
+is also kept as a backup branch (`release/0.0700A`).
 
 ## 0.0700A - 29 December 2026 (**major**)
 
