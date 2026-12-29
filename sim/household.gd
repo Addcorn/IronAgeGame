@@ -97,6 +97,7 @@ func _spend(amount: int, what: String) -> void:
 
 ## Runs everything about your house and the city for one week.
 func week_passed(week: int) -> void:
+	Records.week(_game)
 	Events.week(_game, week, _rng)
 	Politics.week(_game, week, _rng)
 	CityAI.week(_game, week, _rng)

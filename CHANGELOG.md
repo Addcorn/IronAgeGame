@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2800A - 29 December 2026 (**major**)
+- A Records window graphs your money, city, food, contentment and vassal loyalty over time, and says why.
+- Point at the drachmae or people figures to see what is behind them.
+- New warning flags: enemies coming, hunger, unrest, prisoners and unmarried children.
+
 ## 0.2700A - 29 December 2026 (**major**)
 - Wars can end: offer peace with or without tribute, hold a truce, or hear a beaten enemy's offer.
 - Leaders on the losing side can be captured and ransomed, or sent home for goodwill.

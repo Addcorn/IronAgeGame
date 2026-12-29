@@ -224,6 +224,24 @@ func run() -> void:
 			(c as EventWindow).close()
 		game.war.truces.clear()
 
+	# Records: figures kept, reasons given, graphs and flags drawn.
+	for n in 3:
+		game.clock.week += 1
+		Records.week(game)
+	check(Records.series(game, "treasury").size() >= 3 and Records.series(game, "people").size() >= 3, "nothing recorded")
+	for what: String in Records.SERIES:
+		check(not Records.why(game, what).is_empty(), "no reason for " + what)
+		var graphs := RecordsWindow.open(game, what)
+		check(graphs != null, "no records window")
+		graphs.close()
+	game.war.captives.append({"name": "Someone", "holder": 0, "home": 0, "ours": true, "taken_by_us": false,
+		"price": 100, "until": 1.0e9})
+	var flags := game.hud.alerts.current()
+	check(flags.any(func(a: Dictionary) -> bool: return a.id == "captive"), "no prisoner flag")
+	for flag: Dictionary in flags:
+		check(flag.has("go") and flag.text.length() > 0, "bad flag")
+	game.war.captives.clear()
+
 	# No marching through walls, and towns come out to meet those who come.
 	var walls := game.war.wall_cells()
 	var shut: Settlement = victim

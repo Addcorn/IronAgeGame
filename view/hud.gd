@@ -839,6 +839,9 @@ func _update_info() -> void:
 		purse = "Drachmae " + Settlement.commas(int(game.household.treasury))
 		change = game.household.last_change
 	top_bar.show_totals(purse, change, "People " + Settlement.commas(game.manager.total_population()))
+	if game.family != null and game.household != null:
+		top_bar.explain("\n".join(Records.why(game, "treasury")), "Your city: %s\n%s" % [
+			Settlement.commas(game.family.home.population), "\n".join(Records.why(game, "people"))])
 
 	var lines := PackedStringArray(["%s    %d FPS" % [world_name, Engine.get_frames_per_second()],
 		"Map %d: %s" % [game.renderer.mode + 1, MapRenderer.MODE_NAMES[game.renderer.mode]]])

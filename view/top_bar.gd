@@ -42,6 +42,7 @@ func _init() -> void:
 	UiTheme.heading(house, 18)
 	for label: Label in [_purse, _change, _people]:
 		totals.add_child(label)
+		label.mouse_filter = Control.MOUSE_FILTER_STOP  # so it can say why
 	row.add_child(house)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
@@ -56,6 +57,12 @@ func _init() -> void:
 		buttons.add_child(button)
 		_buttons.append(button)
 	row.add_child(totals)
+
+## Says why the money and the people stand as they do, on pointing at them.
+func explain(money: String, people: String) -> void:
+	_purse.tooltip_text = money
+	_change.tooltip_text = money
+	_people.tooltip_text = people
 
 ## The money and last week's change to it, then the people if there is room.
 func show_totals(purse: String, change: int, people: String) -> void:

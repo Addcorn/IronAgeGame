@@ -69,6 +69,10 @@ and what has happened to it.
 Right-click a town you are fighting to make peace: as things stand, demanding tribute or paying it.
 A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
 
+**Records** (bottom bar) graphs your purse, city, food, mood and vassals' loyalty and says why. Pointing
+at the drachmae or people figures explains them too. Flags under the top bar warn of threats, hunger,
+unrest, prisoners and unmarried grown children; click to go there, right-click to hide.
+
 ## Walls and harbours
 Cities start with walls, and coastal cities with a harbour. A new wall leaves some room to grow; the
 town fills it, then spreads outside, until a new wall is built. Governments vote to build walls and
