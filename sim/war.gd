@@ -22,8 +22,9 @@ const HARBOUR_HOLD := 1.6     ## how much longer a walled port can be fed by sea
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
 const FIELD_METRES := 2000.0  ## hostile armies this close must fight
 const SORTIE_KM := 25.0       ## a town marches out once the enemy is this near
-const SORTIE_SHARE := 0.6     ## most of its muster it will send out
-const SORTIE_ODDS := 0.6      ## weaker than this against them, it stays behind its walls
+const SORTIE_SHARE := 0.85    ## most of its muster it will send out
+const HOME_GROUND := 1.2      ## how much harder men fight for their own fields
+const SORTIE_ODDS := 0.5      ## weaker than this against them, it stays behind its walls
 const SORTIE_FEWEST := 30     ## not worth marching out with fewer
 const CHASE_KM := 45.0        ## how far from home it follows them
 ## Names of the two campaign aims.
@@ -469,8 +470,8 @@ func _battle(attack: float, defence: float) -> Dictionary:
 	var a := attack * _rng.randf_range(0.7, 1.3)
 	var d := defence * _rng.randf_range(0.7, 1.3)
 	var won := a > d
-	return {"won": won, "attacker_lost": _rng.randf_range(0.05, 0.15) if won else _rng.randf_range(0.2, 0.4),
-		"defender_lost": _rng.randf_range(0.2, 0.4) if won else _rng.randf_range(0.05, 0.15)}
+	return {"won": won, "attacker_lost": _rng.randf_range(0.03, 0.08) if won else _rng.randf_range(0.1, 0.25),
+		"defender_lost": _rng.randf_range(0.1, 0.25) if won else _rng.randf_range(0.03, 0.08)}
 
 ## Removes a share of an army's men as dead; returns how many of each kind.
 func _bury(army: Dictionary, share: float) -> Dictionary:
@@ -725,7 +726,7 @@ func _sorties(day: float) -> void:
 		var at := position_of(foe, day)
 		if int(foe.target) in met or Household._km(at, Vector2(t.pos)) > SORTIE_KM:
 			continue
-		var edge := edge_of(t)
+		var edge := edge_of(t) * HOME_GROUND
 		var theirs: float = foe.men * foe.edge
 		var men := mini(int(available(t) * SORTIE_SHARE), ceili(theirs * 1.3 / edge))
 		if men < SORTIE_FEWEST or men * edge < theirs * SORTIE_ODDS:

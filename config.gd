@@ -165,9 +165,11 @@ const CART_LOSS_PER_KM := 0.012  ## eaten by oxen and drivers on the way
 ## Share of food lost for each km carried by ship.
 const SHIP_LOSS_PER_KM := 0.0015
 const MAX_STORE_WEEKS := 80     ## anything above this spoils
-const GROWTH_STORE_WEEKS := 10  ## people only multiply with food in store
+const GROWTH_STORE_WEEKS := 6   ## people only multiply with food in store
 const GROWTH_RATE := 0.00025    ## a week, about 1.3% a year
 const STARVATION_RATE := 0.012  ## a week, when there is nothing to eat
+const FAMINE_FLIGHT := 0.7      ## share of those lost to hunger who flee and live
+const FLIGHT_KM := 60.0         ## how far they will walk to a fed town
 const USUAL_SATISFACTION := [70.0, 62.0, 50.0, 25.0, 35.0]  ## High ... Refugee
 ## Satisfaction lost by the people of an occupied place.
 const OCCUPATION_UNREST := 15.0

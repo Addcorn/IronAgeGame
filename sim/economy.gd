@@ -221,6 +221,7 @@ func _trade_by_sea() -> void:
 func _eat_and_grow() -> void:
 	short_count = 0
 	riots.clear()
+	var fleeing: Array = []  # [town, people] leaving hunger behind
 	for s in _list:
 		if s.gone:
 			continue
@@ -253,9 +254,27 @@ func _eat_and_grow() -> void:
 		var whole := int(s.growth)
 		if whole != 0:
 			s.growth -= whole
+			if whole < 0 and s.hunger > 0.01:
+				fleeing.append([s, roundi(-whole * Config.FAMINE_FLIGHT)])
 			_manager.set_population(s, s.population + whole)
 		else:
 			_manager.changed.emit(s)
+	_shelter(fleeing)
+
+## The hungry who leave rather than die walk to the nearest fed town.
+func _shelter(fleeing: Array) -> void:
+	var reach := Config.FLIGHT_KM * 1000.0 / Config.TILE_METRES
+	var havens := _list.filter(func(s: Settlement) -> bool:
+		return not s.gone and s.type >= Config.TOWN_TYPE and s.hunger <= 0.01)
+	for group: Array in fleeing:
+		var from: Settlement = group[0]
+		var best: Settlement = null
+		for s: Settlement in havens:
+			if s.island == from.island and s.pos.distance_to(from.pos) <= reach \
+					and (best == null or s.pos.distance_squared_to(from.pos) < best.pos.distance_squared_to(from.pos)):
+				best = s
+		if best != null and group[1] > 0:
+			_manager.set_population(best, best.population + int(group[1]))
 
 ## Moves settlements up or down a size as they grow or shrink. True if any did.
 func reclassify() -> bool:

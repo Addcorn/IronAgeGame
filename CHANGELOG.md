@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2500B - 29 December 2026
+- In famine most of the hungry now flee to fed towns instead of dying, and towns grow with less in store, so the world's population no longer drains away.
+- Battles kill fewer men.
+- AI towns now actually march out: they call up more men and fight harder on their own ground.
+
 ## 0.2500A - 29 December 2026 (**major**)
 - Armies can no longer march through city walls: they go round, and stop outside a town that is shut to them.
 - Computer-run towns raise armies and march out to drive off attackers when they have a fair chance.
