@@ -304,8 +304,9 @@ func _check_posts(week: int) -> void:
 func retinue_free() -> int:
 	var away := 0
 	for army: Dictionary in _game.war.armies:
-		if army.lord == War.HOUSE:
-			away += int(army.men)
+		for part: Dictionary in army.get("parts", []):
+			if part.lord == War.HOUSE:
+				away += int(part.men)
 	return maxi(retinue - away, 0)
 
 func raise_retinue(men: int) -> bool:

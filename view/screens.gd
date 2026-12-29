@@ -314,8 +314,11 @@ func _orders() -> void:
 		send.focus_mode = Control.FOCUS_NONE
 		send.disabled = not q.ok
 		send.pressed.connect(func() -> void:
-			house.send(kind, order)
-			refresh.call_deferred())
+			var what := house.describe(kind, order)
+			_game.hud.confirm("Confirm the order", "%s.\nIt costs %d drachmae." % [
+				what.substr(0, 1).to_upper() + what.substr(1), q.cost],
+				"marriage" if kind == "marry" else ("feast" if kind in Events.KINDS else "order"),
+				"Send it", func() -> void: house.send(kind, order)))
 		box.add_child(send)
 	var now := _game.clock.day()
 	var away := []
@@ -351,8 +354,6 @@ func _button(text: String, enabled: bool, action: Callable) -> Button:
 		refresh.call_deferred())
 	return button
 
-var _war_said := ""  # why the last march was refused
-
 func _warfare(house: Household) -> void:
 	var war := _game.war
 	var city := house.home()
@@ -361,54 +362,20 @@ func _warfare(house: Household) -> void:
 	var row := HBoxContainer.new()
 	row.add_child(_button("Raise 25 (%d)" % (25 * War.RETINUE_PRICE),
 		house.treasury >= 25 * War.RETINUE_PRICE and house.retinue + 25 <= War.RETINUE_MAX,
-		func() -> void: house.raise_retinue(25)))
+		func() -> void: Actions.retainers(_game)))
 	row.add_child(_button("Dismiss 25", house.retinue_free() > 0, func() -> void: house.dismiss_retinue(25)))
 	box.add_child(row)
-	var near := _game.settlements.filter(func(s: Settlement) -> bool:
-		return s != city and s.type >= 2 and s.overlord != city and s.suzerain != city and s.pos.distance_to(city.pos) * Config.TILE_METRES < 80000.0)
-	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
-		return a.pos.distance_squared_to(city.pos) < b.pos.distance_squared_to(city.pos))
-	var targets := near.slice(0, 20)
-	if _town != null and _town != city and _town not in targets:
-		targets.append(_town)
-	var target: Variant = _choice(box, "Against", "war_target", targets.map(
-		func(s: Settlement) -> Array: return ["%s, %d km" % [s.title,
-			roundi(s.pos.distance_to(city.pos) * Config.TILE_METRES / 1000.0)], s]))
-	var forces := [["Your retinue", [War.HOUSE, 1.0]]]
-	if house.commands_city():
-		forces.append_array([["A quarter of the city's army", [War.CITY, 0.25]],
-			["Half the city's army", [War.CITY, 0.5]]])
-	var force: Array = _choice(box, "With", "war_force", forces)
-	var aim: String = _choice(box, "To", "war_aim", War.AIMS.keys().map(
-		func(k: String) -> Array: return [War.AIMS[k], k]))
-	if target == null:
-		return
-	var men := house.retinue_free() if force[0] == War.HOUSE else int(war.available(city) * force[1])
-	var edge := 1.0 if force[0] == War.HOUSE else war.edge_of(city)
-	var lines := ["%s men, %d days' march." % [Settlement.commas(men), ceili(war.days_to(city, target))],
-		"Chance of winning the first battle: about %d in 10." % roundi(War.odds(men * edge, war.garrison(target)) * 10.0)]
-	if not house.commands_city():
-		lines.append("Win the office of strategos to lead the city.")
-	if _war_said != "":
-		lines.append(_war_said)
-	box.add_child(_note("\n".join(PackedStringArray(lines))))
-	box.add_child(_button("March", men >= 10, func() -> void:
-		_war_said = house.campaign(force[0], force[1], target, aim)))
-	var field := []
-	for army: Dictionary in war.armies:
-		var mine: bool = army.lord == War.HOUSE or war.town(army.home) == city
-		if not mine and war.town(army.target) != city:
-			continue
-		field.append("%d men of %s: %s %s" % [army.men, war.town(army.home).title,
-			{"march": "marching on", "siege": "besieging", "return": "returning from", "home": "at"}[army.phase],
-			war.town(army.target).title])
+	box.add_child(_button("Raise an army...", true, func() -> void: ArmyWindows.raise(_game)))
+	var field := war.armies.filter(func(a: Dictionary) -> bool:
+		return war.is_mine(a) or war.town(a.target) == city)
 	if field.is_empty():
 		return
-	var out := _section("Armies", field)
-	for army: Dictionary in war.armies:
-		if (army.lord == War.HOUSE or (war.town(army.home) == city and house.commands_city())) and army.phase != "return":
-			out.add_child(_button("Recall from %s" % war.town(army.target).title, true,
-				func() -> void: war.recall(army, _game.clock.day())))
+	var out := _section("Armies", [])
+	for army: Dictionary in field:
+		var id := int(army.id)
+		out.add_child(_note("%d men of %s: %s" % [army.men, war.town(army.home).title, ArmyWindows.doing(_game, army)]))
+		out.add_child(_button("Orders..." if war.commandable(army) else "Details...", true,
+			func() -> void: ArmyWindows.army(_game, war.find(id))))
 
 # What the rulers are weighing, and what your house can do about it.
 func _motions(house: Household) -> void:
@@ -428,8 +395,9 @@ func _motions(house: Household) -> void:
 			button.focus_mode = Control.FOCUS_NONE
 			button.disabled = m.get("swayed", false) or house.treasury < Politics.SWAY_COST
 			button.pressed.connect(func() -> void:
-				Politics.sway(house, side[1])
-				refresh.call_deferred())
+				_game.hud.confirm(side[0], "Spend %d drachmae to %s the motion?" % [Politics.SWAY_COST,
+					str(side[0]).get_slice(" ", 0).to_lower()], "order", side[0],
+					func() -> void: Politics.sway(house, side[1])))
 			row.add_child(button)
 		box.add_child(row)
 		return
@@ -445,8 +413,9 @@ func _motions(house: Household) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.disabled = why != "" or kind == null
 	button.pressed.connect(func() -> void:
-		Politics.propose(house, kind)
-		refresh.call_deferred())
+		_game.hud.confirm("Put a motion", "Move to %s?\nIt costs %d drachmae." % [
+			Politics.MOTIONS[kind].name.to_lower(), Politics.PROPOSE_COST], "order", "Put the motion",
+			func() -> void: Politics.propose(house, kind)))
 	box.add_child(button)
 
 func _note(text: String) -> Label:
@@ -537,8 +506,9 @@ func _stand_form(house: Household, city: Settlement) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.disabled = why != ""
 	button.pressed.connect(func() -> void:
-		house.stand(office, person)
-		refresh.call_deferred())
+		_game.hud.confirm("Stand for office", "%s stands for %s?\nIt costs %d drachmae." % [person.name,
+			Offices.title(office, city, person.female).to_lower(), Offices.cost(office, city)], person,
+			button.text, func() -> void: house.stand(office, person)))
 	box.add_child(button)
 	for campaign: Dictionary in house.campaigns:
 		box.add_child(_note("%s: answer in %d days" % [campaign.person,

@@ -22,6 +22,13 @@ var quick := QuickCard.new()  # Ctrl+click on a name
 var matches := MatchPage.new() # searching for a husband or wife
 var menu := PopupMenu.new()   # right-click
 var _menu_actions: Array = []
+var selected := -1            # the army that map clicks give orders to
+var _windows := Control.new()  # movable windows
+var _hint := Label.new()       # what a click will do
+var _picking := Callable()
+var _picked_from: EventWindow
+var _army_hits: Array = []     # [area, army id] on the main view
+var _world_army_hits: Array = []
 var _backdrop := ColorRect.new()  # behind the world map
 var _list_text := Label.new()
 var _hits: Array = []             # clickable [area, settlement] on the main view
@@ -69,6 +76,17 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	menu.theme = UiTheme.theme()
 	add_child(quick)  # over every page
 	quick.setup(show_page)
+	add_child(_windows)
+	_windows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_windows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_color_override("font_outline_color", UiTheme.INK)
+	_hint.add_theme_constant_override("outline_size", 6)
+	_hint.add_theme_font_size_override("font_size", 18)
+	add_child(_hint)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_hint.offset_top = TopBar.HEIGHT + 8.0
 	add_child(top_bar)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.custom_minimum_size.y = TopBar.HEIGHT
@@ -190,8 +208,9 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 	_menu_actions = Actions.of(game, subject)
 	menu.clear()
 	menu.add_separator(Actions.title(game, subject))
-	menu.add_item("Open full page", 0)
-	menu.set_item_metadata(menu.item_count - 1, subject)
+	if not (subject is Dictionary and (subject.has("army") or subject.has("orders"))):
+		menu.add_item("Open full page", 0)
+		menu.set_item_metadata(menu.item_count - 1, subject)
 	for i in _menu_actions.size():
 		var action: Dictionary = _menu_actions[i]
 		menu.add_item(action.text, i + 1)
@@ -205,26 +224,186 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 
 func _on_menu(id: int) -> void:
 	if id == 0:
-		show_page(menu.get_item_metadata(1))
+		show_page(menu.get_item_metadata(menu.get_item_index(0)))
 		return
 	_menu_actions[id - 1].run.call()
 	screens.refresh()
 	page.refresh()
 
+# ---------- Windows ----------
+
+# Shows a movable window, each a little down and right of the last.
+func popup(window: EventWindow) -> EventWindow:
+	quick.hide()
+	var step := 28.0 * (_windows.get_child_count() % 6)
+	_windows.add_child(window)
+	window.reset_size()
+	var room := game.get_viewport_rect().size
+	window.position = Vector2(room.x * 0.5 - EventWindow.WIDTH * 0.5 + step, TopBar.HEIGHT + 24.0 + step)
+	return window
+
+# Asks before doing something.
+func confirm(title: String, text: String, picture: Variant, yes: String, run: Callable) -> EventWindow:
+	var window := EventWindow.new(title, picture)
+	window.text(text)
+	window.choice(yes, func() -> void:
+		run.call()
+		screens.refresh()
+		if page.visible:
+			page.refresh())
+	window.choice("Cancel", Callable())
+	return popup(window)
+
+# Closes the window on top. False if there is none.
+func close_window() -> bool:
+	for i in range(_windows.get_child_count() - 1, -1, -1):
+		var window := _windows.get_child(i) as EventWindow
+		if window != null and window.visible and not window.is_queued_for_deletion():
+			window.close()
+			return true
+	return false
+
+# ---------- Armies and picking on the map ----------
+
+# Clears the way to the map, then waits for a click. "from" is hidden meanwhile.
+func pick(prompt: String, from: EventWindow, then: Callable) -> void:
+	_picking = then
+	_picked_from = from
+	if from != null:
+		from.hide()
+	_clear_view()
+	_hint.text = prompt + " (Esc to cancel)"
+
+func picking() -> bool:
+	return _picking.is_valid()
+
+func cancel_pick() -> void:
+	_picking = Callable()
+	if is_instance_valid(_picked_from):
+		_picked_from.show()
+	_hint.text = ""
+
+func _clear_view() -> void:
+	matches.hide()
+	screens.close()
+	page.close()
+	panel.hide()
+	game.advisor.hide()
+	_list.visible = false
+	top_bar.mark(screens.current)
+
+# Puts the map on screen with this army chosen.
+func show_armies(army: Dictionary) -> void:
+	if army.is_empty():
+		return
+	_clear_view()
+	select_army(int(army.id))
+	if not world_map.visible:
+		game.focus_camera(Vector2i(game.war.position_of(army, game.clock.day())))
+	redraw()
+
+func select_army(id: int) -> void:
+	selected = id
+	redraw()
+
+# The army drawn at this point on screen, or an empty one.
+func army_at_screen(point: Vector2) -> Dictionary:
+	var hits := _world_army_hits if world_map.visible else _army_hits
+	for i in range(hits.size() - 1, -1, -1):
+		if hits[i][0].has_point(point):
+			return game.war.find(hits[i][1])
+	return {}
+
+func tile_at_screen(point: Vector2) -> Vector2i:
+	if world_map.visible:
+		var side := minf(_world_marks.size.x, _world_marks.size.y)
+		var corner := _world_marks.global_position + (_world_marks.size - Vector2(side, side)) / 2.0
+		return Vector2i((point - corner) / side * Vector2(Config.MAP_SIZE))
+	var world := game.get_viewport().get_canvas_transform().affine_inverse() * point
+	return game.local_to_map(game.to_local(world))
+
+func _town_under(point: Vector2) -> Settlement:
+	var s := settlement_at_screen(point)
+	if s == null and not world_map.visible:
+		s = game.manager.at(tile_at_screen(point))
+	return s
+
 func _input(event: InputEvent) -> void:
-	if game == null or game.household == null or not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT):
+	if game == null or game.household == null or not (event is InputEventMouseButton and event.pressed):
 		return
 	var over := get_viewport().gui_get_hovered_control()
-	var subject: Variant = subject_of(over)
-	if subject == null and over == null and not covered():
-		subject = settlement_at_screen(event.position)
-		if subject == null and not world_map.visible:
-			subject = game.manager.at(game.local_to_map(game.get_local_mouse_position()))
-	if open_menu_for(subject, event.position):
+	var on_map := over == null and not covered()
+	var handled := false
+	if event.button_index == MOUSE_BUTTON_LEFT and on_map:
+		handled = _left_on_map(event.position)
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		if picking():
+			cancel_pick()
+			handled = true
+		else:
+			handled = open_menu_for(_subject_at(event.position, over, on_map), event.position)
+	if handled:
 		get_viewport().set_input_as_handled()
+
+# Picking a point, choosing an army, or ordering the chosen one.
+func _left_on_map(point: Vector2) -> bool:
+	var tile := tile_at_screen(point)
+	if picking():
+		var then := _picking
+		var town := _town_under(point)
+		cancel_pick()
+		then.call(tile, town)
+		return true
+	var there := army_at_screen(point)
+	var mine := game.war.find(selected)
+	if not there.is_empty() and game.war.is_mine(there) and int(there.id) != selected:
+		select_army(int(there.id))
+		return true
+	if mine.is_empty() or not game.war.commandable(mine):
+		if there.is_empty():
+			select_army(-1)
+			return false
+		ArmyWindows.army(game, there)
+		return true
+	if not there.is_empty():
+		if int(there.id) == selected:
+			ArmyWindows.army(game, mine)
+		else:
+			ArmyWindows.send(game, mine, {"kind": "destroy", "army": int(there.id)})
+		return true
+	if mine.phase == "return":
+		return false
+	var town := _town_under(point)
+	var objective := {"kind": "move", "at": [tile.x, tile.y]}
+	if town != null:
+		objective = {"kind": "move", "town": game.settlements.find(town)}
+	elif not game.map.has_cell(tile) or game.is_sea(tile):
+		return false
+	ArmyWindows.send(game, mine, objective)
+	return true
+
+func _subject_at(point: Vector2, over: Control, on_map: bool) -> Variant:
+	if not on_map:
+		return subject_of(over)
+	var there := army_at_screen(point)
+	var mine := game.war.find(selected)
+	var town := _town_under(point)
+	if not mine.is_empty() and game.war.commandable(mine) and (there.is_empty() or int(there.id) != selected):
+		var tile := tile_at_screen(point)
+		return {"orders": selected, "town": town, "at": [tile.x, tile.y],
+			"enemy": -1 if there.is_empty() or game.war.is_mine(there) else int(there.id)}
+	if not there.is_empty():
+		return {"army": int(there.id)}
+	return town
 
 # Called every frame.
 func refresh() -> void:
+	if selected >= 0 and game.war.find(selected).is_empty():
+		selected = -1
+	if not picking():
+		var chosen := game.war.find(selected) if game.war != null and not covered() else {}
+		_hint.text = "" if chosen.is_empty() else ("Army of %s, %d men: left-click to send it, right-click for orders, Esc to let go" % [
+			game.war.town(chosen.home).title, chosen.men] if game.war.commandable(chosen) else "")
 	_backdrop.visible = world_map.visible or page.visible  # a page hides the map
 	_minimap.visible = not world_map.visible and not covered()
 	_markers.visible = not world_map.visible
@@ -293,15 +472,39 @@ func _make_settlement_ui() -> void:
 	_list.visible = false
 	add_child(_list)
 
-# Armies: a square with the number of men, red for those not yours.
+# Armies: a square with the number of men, blue for yours, red for the rest.
+# The chosen one is ringed, with the road still ahead of it.
 func _draw_armies(canvas: Control, place: Callable) -> void:
 	var day := game.clock.day()
+	var hits := _world_army_hits if canvas == _world_marks else _army_hits
+	hits.clear()
 	for army: Dictionary in game.war.armies:
-		var p: Vector2 = place.call(game.war.position_of(army, day))
-		var mine: bool = army.lord == War.HOUSE or game.war.town(army.home) == game.family.home
+		var here := game.war.position_of(army, day)
+		var p: Vector2 = place.call(here)
+		var mine := game.war.is_mine(army)
+		if int(army.id) == selected:
+			if army.phase in ["march", "return"] and army.path.size() > 1:
+				var share := clampf((day - army.from) / maxf(army.until - army.from, 0.01), 0.0, 1.0)
+				var total := 0.0
+				for i in army.path.size() - 1:
+					total += Vector2(army.path[i][0], army.path[i][1]).distance_to(Vector2(army.path[i + 1][0], army.path[i + 1][1]))
+				var ahead := PackedVector2Array([p])
+				var walked := 0.0
+				for i in range(1, army.path.size()):
+					walked += Vector2(army.path[i - 1][0], army.path[i - 1][1]).distance_to(Vector2(army.path[i][0], army.path[i][1]))
+					if walked > total * share:
+						ahead.append(place.call(Vector2(army.path[i][0], army.path[i][1])))
+				if ahead.size() > 1:
+					canvas.draw_polyline(ahead, UiTheme.GOLD, 2.5)
+					canvas.draw_circle(ahead[-1], 5.0, UiTheme.GOLD)
+			canvas.draw_arc(p, 17.0, 0.0, TAU, 32, UiTheme.GOLD, 3.0)
+		if army.has("then") and not army.muster.is_empty():  # the muster flag
+			canvas.draw_line(p + Vector2(-9, -8), p + Vector2(-9, -28), Color.BLACK, 3.0)
+			canvas.draw_rect(Rect2(p + Vector2(-8, -28), Vector2(14, 9)), UiTheme.GOLD)
 		var box := Rect2(p - Vector2(8, 8), Vector2(16, 16))
 		canvas.draw_rect(box, Color("5aa0ff") if mine else Color("e0554a"))
 		canvas.draw_rect(box, Color.BLACK, false, 2.0)
+		hits.append([box.grow(5.0), int(army.id)])
 		var font := canvas.get_theme_default_font()
 		var label := str(int(army.men))
 		canvas.draw_string_outline(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
@@ -358,20 +561,18 @@ func _draw_markers() -> void:
 	var zoom := game._camera.zoom.x
 	var smallest := 3 if zoom < 0.2 else (2 if zoom < 0.4 else 0)
 	var to_screen := game.get_viewport().get_canvas_transform() * game.global_transform
-	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
-		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE))
 	var screen := Rect2(Vector2(-150, -20), _markers.size + Vector2(170, 40))
 	for s in game.settlements:
 		var at := to_screen * game.map_to_local(s.pos)
 		if screen.has_point(at):
 			_draw_marker(_markers, at, s, s.type >= smallest, _hits)
+	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
+		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE))
 
 func _draw_world_marks() -> void:
 	_world_hits.clear()
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
 	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
-	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
-		return corner + tile / Vector2(Config.MAP_SIZE) * side)
 	for s in game.settlements:
 		var at := corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
 		# The zone map also names every vassal, however small.
@@ -379,6 +580,8 @@ func _draw_world_marks() -> void:
 			continue  # small places would hide the materials and routes
 		var named := s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
+	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
+		return corner + tile / Vector2(Config.MAP_SIZE) * side)
 
 func _make_hover() -> void:
 	_hover.add_child(_hover_text)

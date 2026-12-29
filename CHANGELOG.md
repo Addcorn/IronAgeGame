@@ -17,6 +17,18 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1500A - 29 December 2026 (**major**)
+
+- A small movable window, with a placeholder picture, that confirms feasts, festivals, banquets,
+  marriage offers, retainers, heirs, offices, motions and other orders. The same window is built to
+  carry events later.
+- Raise an army from the city's muster and your retinue, under one of three commands: automatic (give
+  it an aim), guided (give it legs) or led in person by one of your house.
+- Call allied houses and towns, vassals and other cities to a muster point. Their contingents march
+  there and join, and go home separately when the army breaks up.
+- Armies find their way round lakes and mountains. Left-click yours to select it and send it, and
+  right-click for orders.
+
 ## 0.1400A - 29 December 2026 (**major**)
 - Right-click a town, city, person, house or cult for what you can do with them; the same list is on their pages.
 - Marriage search: pick a real person from houses near and far, with filters and sorting.

@@ -1,0 +1,159 @@
+class_name EventWindow
+extends PanelContainer
+# The small movable window used for confirmations, army orders and (later)
+# events. Drag it by its title. Build one, then add to it at any time:
+#   var w := EventWindow.new("A title", "war")
+#   w.text("Something has happened.")
+#   w.choice("Do this", func() -> void: ...)
+#   w.choice("Not now", Callable())        # just closes
+#   game.hud.popup(w)
+# "picture" is a word for the placeholder drawing, or a Settlement, Person or
+# Family. clear() empties the window so it can be filled afresh.
+
+signal closed
+
+const WIDTH := 360.0
+const MOST_HEIGHT := 620.0  # beyond this, or on a small screen, the contents scroll
+
+var _title := Label.new()
+var _picture := VBoxContainer.new()
+var _scroll := ScrollContainer.new()
+var _body := VBoxContainer.new()
+var _choices := VBoxContainer.new()
+var _dragging := false
+
+func _init(title := "", picture: Variant = null) -> void:
+	theme = UiTheme.theme()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	custom_minimum_size.x = WIDTH
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	add_child(column)
+
+	var bar := HBoxContainer.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	bar.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	bar.gui_input.connect(_drag)
+	_title.text = title
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiTheme.heading(_title, 19)
+	bar.add_child(_title)
+	var cross := Button.new()
+	cross.text = "X"
+	cross.focus_mode = Control.FOCUS_NONE
+	cross.pressed.connect(close)
+	bar.add_child(cross)
+	column.add_child(bar)
+	column.add_child(HSeparator.new())
+
+	column.add_child(_picture)
+	set_picture(picture)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 6)
+	_body.minimum_size_changed.connect(_fit)
+	_scroll.add_child(_body)
+	column.add_child(_scroll)
+	column.add_child(_choices)
+
+func set_title(title: String) -> void:
+	_title.text = title
+
+func set_picture(picture: Variant) -> void:
+	for child in _picture.get_children():
+		child.queue_free()
+	if picture == null:
+		return
+	var art: PlaceholderArt
+	if picture is Settlement:
+		art = PlaceholderArt.make(PlaceholderArt.Kind.CITY, picture)
+	elif picture is Person:
+		art = PlaceholderArt.make(PlaceholderArt.Kind.PERSON, picture)
+		art.small = true
+	elif picture is Family:
+		art = PlaceholderArt.make(PlaceholderArt.Kind.CREST, picture)
+	else:
+		art = PlaceholderArt.make(PlaceholderArt.Kind.EVENT, str(picture))
+	art.custom_minimum_size = Vector2(WIDTH - 20.0, 120)
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_picture.add_child(art)
+
+func clear() -> void:
+	for box in [_body, _choices]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
+	reset_size.call_deferred()
+
+func text(words: String) -> Label:
+	var label := Label.new()
+	label.text = words
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = WIDTH - 40.0
+	_body.add_child(label)
+	return label
+
+func add(control: Control) -> Control:
+	_body.add_child(control)
+	return control
+
+# A labelled drop-down. options are [text, value]; returns the OptionButton.
+func option(label: String, options: Array, chosen: int, picked: Callable) -> OptionButton:
+	var row := HBoxContainer.new()
+	var name_label := Label.new()
+	name_label.text = label
+	name_label.custom_minimum_size.x = 96.0
+	row.add_child(name_label)
+	var list := OptionButton.new()
+	list.focus_mode = Control.FOCUS_NONE
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.clip_text = true
+	for entry: Array in options:
+		list.add_item(entry[0])
+	if not options.is_empty():
+		list.select(clampi(chosen, 0, options.size() - 1))
+	list.item_selected.connect(picked)
+	row.add_child(list)
+	_body.add_child(row)
+	return list
+
+# A button. An empty "run" just closes the window; "stay" keeps it open after.
+func choice(words: String, run: Callable, why := "", stay := false) -> Button:
+	var button := Button.new()
+	button.text = words
+	button.focus_mode = Control.FOCUS_NONE
+	button.disabled = why != ""
+	button.tooltip_text = why
+	button.pressed.connect(func() -> void:
+		if not stay:
+			close()
+		if run.is_valid():
+			run.call())
+	_choices.add_child(button)
+	return button
+
+func close() -> void:
+	if is_queued_for_deletion():
+		return
+	hide()
+	closed.emit()
+	queue_free()
+
+func _ready() -> void:
+	_fit()
+
+# Keeps the contents as tall as they need, up to a limit.
+func _fit() -> void:
+	var most := MOST_HEIGHT if not is_inside_tree() else clampf(get_viewport_rect().size.y - 460.0, 240.0, MOST_HEIGHT)
+	_scroll.custom_minimum_size.y = minf(_body.get_combined_minimum_size().y, most)
+	reset_size.call_deferred()
+
+func _drag(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+		if event.pressed:
+			move_to_front()
+	elif event is InputEventMouseMotion and _dragging:
+		var room := get_viewport_rect().size - Vector2(80, 40)
+		position = (position + event.relative).clamp(Vector2(80.0 - size.x, 0), room)

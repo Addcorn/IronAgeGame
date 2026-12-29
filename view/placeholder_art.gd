@@ -4,7 +4,7 @@ extends Control
 # To replace one later, draw something else in _draw() from "subject": a city
 # picture already gets its Settlement, so it can show what the place holds.
 
-enum Kind { CITY, PERSON, CREST }
+enum Kind { CITY, PERSON, CREST, EVENT }
 
 var kind := Kind.CITY
 var subject: Variant  # Settlement, Person or Family
@@ -81,6 +81,7 @@ func _old_portrait() -> void:
 
 func _draw() -> void:
 	match kind:
+		Kind.EVENT: _event()
 		Kind.CITY: _city()
 		Kind.PERSON:
 			if _sprite():
@@ -163,3 +164,31 @@ func _crest() -> void:
 	var across := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, centre + Vector2(-across / 2.0, font_size * 0.34), letter,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiTheme.PARCHMENT)
+
+# A stand-in scene for a window: a sky, a hall or a field, and a few marks
+# that say what kind of thing is happening.
+func _event() -> void:
+	var what := str(subject)
+	var floor_y := size.y * 0.68
+	draw_rect(Rect2(Vector2.ZERO, size), Color("8fbfe6") if what == "war" else Color("5a4a38"))
+	draw_rect(Rect2(0, floor_y, size.x, size.y - floor_y), Color("8a7a52") if what == "war" else Color("46392b"))
+	for i in 5:
+		var x := size.x * (0.14 + 0.18 * i)
+		match what:
+			"war":  # spears and shields
+				draw_line(Vector2(x + 10, floor_y + 12), Vector2(x + 10, floor_y - 62), Color("3a2a1a"), 3.0)
+				draw_circle(Vector2(x, floor_y - 12), 15.0, Color("b06a2c"))
+				draw_circle(Vector2(x, floor_y - 12), 5.0, Color("e0bd6c"))
+			"marriage":  # garlands
+				draw_circle(Vector2(x, size.y * 0.3 + (i % 2) * 10.0), 11.0, Color("7fa05a"))
+				draw_circle(Vector2(x, size.y * 0.3 + (i % 2) * 10.0), 4.0, Color("d9788a"))
+			"feast":  # jars on a long table
+				draw_rect(Rect2(x - 8, floor_y - 34, 16, 26), Color("b0583a"))
+				draw_rect(Rect2(x - 4, floor_y - 42, 8, 8), Color("b0583a"))
+			_:  # columns
+				draw_rect(Rect2(x - 7, size.y * 0.2, 14, floor_y - size.y * 0.2), Color("d8cfb8"))
+				draw_rect(Rect2(x - 11, size.y * 0.16, 22, 7), Color("d8cfb8"))
+	if what == "feast":
+		draw_rect(Rect2(size.x * 0.08, floor_y - 8, size.x * 0.84, 8), Color("8b5a2b"))
+	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
+	draw_string(UiTheme.font(), Vector2(8, size.y - 8), "Placeholder picture", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.7))

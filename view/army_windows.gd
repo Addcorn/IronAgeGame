@@ -1,0 +1,343 @@
+class_name ArmyWindows
+extends RefCounted
+# The windows for raising an army and giving it orders, built on EventWindow.
+
+const HOW := {
+	"auto": "Give it an aim. It sees to it and comes home by itself. New orders go by rider.",
+	"semi": "You give it legs: where to go, how long to wait, what to do there. It does no more than that. Orders go by rider.",
+	"manual": "One of your house leads it. It goes where you point, at once, and does nothing unasked.",
+}
+const AIMS := [["Take a town", "take"], ["Pillage its country", "pillage"], ["Defend a place", "defend"],
+	["Destroy an army", "destroy"]]
+const SHARES := [["None", 0.0], ["A quarter", 0.25], ["Half", 0.5], ["All", 1.0]]
+
+# ---------- Raising ----------
+
+# preset may hold aim and target (a town), from "attack" or "defend" on a menu.
+static func raise(game: TerrainGame, preset := {}) -> EventWindow:
+	var war := game.war
+	var home := game.household.home()
+	var aimed: Settlement = preset.get("target")
+	var state := {"command": "auto", "leader": 0, "city": 2 if game.household.commands_city() else 0,
+		"house": 1, "muster": {"at": [home.pos.x, home.pos.y], "town": game.settlements.find(home)},
+		"aim": preset.get("aim", "take" if game.household.commands_city() else "pillage"),
+		"target": aimed, "army": -1, "allies": {}}
+	var w := EventWindow.new("Raise an army", "war")
+	_fill_raise(game, w, state)
+	game.hud.popup(w)
+	return w
+
+static func _towns(game: TerrainGame, from: Settlement, keep: Settlement) -> Array:
+	var near: Array = game.settlements.filter(func(s: Settlement) -> bool:
+		return s.type >= 2 and Household._km(Vector2(s.pos), Vector2(from.pos)) < 120.0)
+	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(from.pos) < b.pos.distance_squared_to(from.pos))
+	near = near.slice(0, 30)
+	if keep != null and keep not in near:
+		near.append(keep)
+	return near
+
+static func _town_line(s: Settlement, from: Settlement) -> Array:
+	return ["%s, %d km" % [s.title, roundi(Household._km(Vector2(s.pos), Vector2(from.pos)))], s]
+
+static func _index_of(options: Array, value: Variant) -> int:
+	for i in options.size():
+		if typeof(options[i][1]) == typeof(value) and options[i][1] == value:
+			return i
+	return 0
+
+static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) -> void:
+	var war := game.war
+	var house := game.household
+	var home := house.home()
+	var again := func() -> void: _fill_raise.call_deferred(game, w, state)
+	w.clear()
+
+	var commands: Array = War.COMMANDS.keys()
+	w.option("Command", commands.map(func(k: String) -> Array: return [War.COMMANDS[k], k]),
+		commands.find(state.command), func(i: int) -> void:
+			state.command = commands[i]
+			state.leader = 0
+			again.call())
+	w.text(HOW[state.command]).add_theme_color_override("font_color", UiTheme.FADED)
+
+	var leaders := war.commanders(state.command == "manual")
+	w.option("Led by", leaders.map(func(c: Dictionary) -> Array: return ["%s, %s" % [c.name, c.title], c]),
+		state.leader, func(i: int) -> void:
+			state.leader = i
+			again.call())
+	var can := war.available(home)
+	if house.commands_city():
+		w.option("City's army", SHARES.map(func(s: Array) -> Array:
+			return ["%s (%s)" % [s[0], Settlement.commas(int(can * s[1]))], s[1]]), state.city, func(i: int) -> void:
+				state.city = i
+				again.call())
+	else:
+		w.text("The city's army (%s) answers only to its strategos or head." % Settlement.commas(can))
+	var free := house.retinue_free()
+	w.option("Retinue", [["Leave at home", 0], ["Take all %d" % free if free > 0 else "None at home", free]], state.house, func(i: int) -> void:
+		state.house = i
+		again.call())
+
+	# Where it gathers.
+	var places := [["%s (home)" % home.title, {"at": [home.pos.x, home.pos.y], "town": game.settlements.find(home)}]]
+	for s: Settlement in _towns(game, home, null).slice(0, 12):
+		if s != home:
+			places.append([_town_line(s, home)[0], {"at": [s.pos.x, s.pos.y], "town": game.settlements.find(s)}])
+	var chosen := -1
+	for i in places.size():
+		if places[i][1].at == state.muster.at:
+			chosen = i
+	if chosen < 0:
+		var town := int(state.muster.town)
+		places.append([game.settlements[town].title if town >= 0 else "A point on the map", state.muster])
+		chosen = places.size() - 1
+	w.option("Muster at", places, chosen, func(i: int) -> void:
+		state.muster = places[i][1]
+		again.call())
+	var pick := Button.new()
+	pick.text = "Pick the muster point on the map..."
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.pressed.connect(func() -> void:
+		game.hud.pick("Click where the army should gather", w, func(tile: Vector2i, town: Settlement) -> void:
+			var at: Vector2i = town.pos if town != null else tile
+			state.muster = {"at": [at.x, at.y], "town": game.settlements.find(town)}
+			again.call()))
+	w.add(pick)
+
+	# What it is for.
+	var objective := {"kind": "hold"}
+	if state.command == "auto":
+		w.option("Aim", AIMS.map(func(a: Array) -> Array: return [a[0], a[1]]), _index_of(AIMS, state.aim),
+			func(i: int) -> void:
+				state.aim = AIMS[i][1]
+				state.target = null
+				again.call())
+		if state.aim == "destroy":
+			var foes: Array = war.armies.filter(func(a: Dictionary) -> bool: return not war.is_mine(a))
+			if foes.is_empty():
+				w.text("There is no other army in the field.")
+			else:
+				var lines := foes.map(func(a: Dictionary) -> Array:
+					return ["%d men of %s" % [a.men, war.town(a.home).title], int(a.id)])
+				var at := _index_of(lines, state.army)
+				state.army = lines[at][1]
+				w.option("Which", lines, at, func(i: int) -> void:
+					state.army = lines[i][1]
+					again.call())
+				objective = {"kind": "destroy", "army": state.army}
+		else:
+			var towns := _towns(game, home, state.target).filter(func(s: Settlement) -> bool:
+				var ours: bool = s == home or s.suzerain == home or s.overlord == home
+				return ours if state.aim == "defend" else not ours)
+			if not towns.is_empty():
+				var lines := towns.map(func(s: Settlement) -> Array: return _town_line(s, home))
+				var at := _index_of(lines, state.target)
+				state.target = lines[at][1]
+				w.option("Against" if state.aim != "defend" else "Place", lines, at, func(i: int) -> void:
+					state.target = lines[i][1]
+					again.call())
+				objective = {"kind": state.aim, "town": game.settlements.find(state.target)}
+
+	# Who is asked to come.
+	var callable := war.callable()
+	if not callable.is_empty():
+		w.text("Call to the muster:")
+		var all := Button.new()
+		all.text = "Call all"
+		all.focus_mode = Control.FOCUS_NONE
+		all.pressed.connect(func() -> void:
+			for entry: Dictionary in callable:
+				state.allies[entry.name] = true
+			again.call())
+		w.add(all)
+		for entry: Dictionary in callable:
+			var tick := _summons_box(entry)
+			tick.button_pressed = state.allies.get(entry.name, false)
+			tick.toggled.connect(func(on: bool) -> void:
+				state.allies[entry.name] = on
+				again.call())
+			w.add(tick)
+
+	var share: float = SHARES[state.city][1] if house.commands_city() else 0.0
+	var leader: Dictionary = leaders[clampi(state.leader, 0, leaders.size() - 1)] if not leaders.is_empty() \
+		else {"name": "", "title": "", "traits": []}
+	var plan := {"command": state.command, "leader": leader.name, "title": leader.title, "traits": leader.traits,
+		"city_men": int(can * share), "house_men": free if state.house == 1 else 0, "muster": state.muster,
+		"objective": objective, "allies": callable.filter(func(e: Dictionary) -> bool: return state.allies.get(e.name, false))}
+	var why := war.raise_problem(plan)
+	if why == "" and state.command == "auto" and objective.kind == "hold":
+		why = "Choose what it is to do."
+	var total: int = plan.city_men + plan.house_men
+	var summary := "%s men of your own" % Settlement.commas(total)
+	if not plan.allies.is_empty():
+		summary += ", and up to %s more asked for" % Settlement.commas(
+			plan.allies.reduce(func(sum: int, e: Dictionary) -> int: return sum + int(e.men), 0))
+	w.text(summary + "." + ("" if why == "" else "\n" + why))
+	w.choice("Raise the army", func() -> void:
+		var army := war.raise(plan, game.clock.day())
+		if army.is_empty():
+			return
+		game.hud.show_armies(army)
+		if army.command == "semi":
+			leg(game, army), why)
+	w.choice("Cancel", Callable())
+
+# A button that stays lit while chosen.
+static func _summons_box(entry: Dictionary) -> Button:
+	var tick := Button.new()
+	tick.toggle_mode = true
+	tick.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tick.focus_mode = Control.FOCUS_NONE
+	var kind: String = {"allies": "ally", "vassals": "vassal", "cities": "city"}[entry.kind]
+	tick.text = "%s (%s): %d men, %d%%" % [entry.name, kind, entry.men, roundi(entry.chance * 100.0)]
+	tick.clip_text = true
+	tick.custom_minimum_size.x = EventWindow.WIDTH - 40.0
+	tick.tooltip_text = "%s\nThe rider takes %d days to reach them." % [tick.text, ceili(entry.days)]
+	return tick
+
+# ---------- A standing army ----------
+
+static func doing(game: TerrainGame, army: Dictionary) -> String:
+	var war := game.war
+	match army.phase:
+		"return": return "Returning home to %s." % war.town(army.home).title
+		"siege": return "Besieging %s." % war.town(army.target).title
+		"march":
+			return "Marching to %s: %d days to go." % [war.describe(army.objective).trim_prefix("march to "),
+				maxi(ceili(army.until - game.clock.day()), 0)] if army.objective.kind == "move" \
+				else "On the way to %s: %d days to go." % [war.describe(army.objective), maxi(ceili(army.until - game.clock.day()), 0)]
+	if army.has("then"):
+		return "Gathering; %d contingents still to come. Then: %s." % [war.expected(army), war.describe(army.then)]
+	if army.objective.kind == "defend":
+		return "Standing guard."
+	return "Waiting for orders."
+
+static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
+	var war := game.war
+	var w := EventWindow.new("Army of %s" % war.town(chosen.home).title, "war")
+	var lines := PackedStringArray(["%s men%s" % [Settlement.commas(int(chosen.men)),
+		"" if chosen.leader == "" else ", led by %s, %s" % [chosen.leader, chosen.leader_title]]])
+	if chosen.parts.size() > 1:
+		lines.append("From: " + ", ".join(PackedStringArray(chosen.parts.map(func(p: Dictionary) -> String:
+			return "%s %d" % ["your retinue" if p.lord == War.HOUSE else war.town(p.home).title, p.men]))))
+	if chosen.command != "":
+		lines.append("Command: %s" % War.COMMANDS[chosen.command].to_lower())
+	lines.append(doing(game, chosen))
+	for step: Dictionary in chosen.queue:
+		lines.append("Next: %s%s" % [war.describe(step.objective),
+			" after %d days" % step.wait if step.wait > 0 else ""])
+	for message: Dictionary in chosen.post:
+		lines.append("A rider is on the way (%d days): %s." % [maxi(ceili(message.arrives - game.clock.day()), 0),
+			war.describe(message.objective)])
+	w.text("\n".join(lines))
+	var id := int(chosen.id)
+	w.choice("Show it on the map", func() -> void: game.hud.show_armies(war.find(id)))
+	if war.commandable(chosen) and chosen.phase != "return":
+		if chosen.command == "semi":
+			w.choice("Add a leg to its orders...", func() -> void: leg(game, war.find(id)))
+		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
+		w.choice("Send it home", func() -> void: send(game, war.find(id), {"kind": "return"}))
+	w.choice("Close", Callable())
+	game.hud.popup(w)
+	return w
+
+# Sends an order and says how long it will take to get there.
+static func send(game: TerrainGame, army: Dictionary, objective: Dictionary, leg_of_many := false, wait := 0.0) -> void:
+	if army.is_empty():
+		return
+	var delay := game.war.order(army, objective, game.clock.day(), leg_of_many, wait)
+	game.toolbar.say("Order given." if delay <= 0.0 else "A rider takes the order: %d days." % ceili(delay))
+	game.hud.redraw()
+
+# One leg for a guided army.
+static func leg(game: TerrainGame, army: Dictionary) -> EventWindow:
+	if army.is_empty():
+		return null
+	var w := EventWindow.new("Add a leg", "war")
+	var home := game.war.town(army.home)
+	var state := {"at": null, "town": null, "wait": 0, "then": "move"}
+	_fill_leg(game, w, int(army.id), state, home)
+	game.hud.popup(w)
+	return w
+
+static func _fill_leg(game: TerrainGame, w: EventWindow, id: int, state: Dictionary, home: Settlement) -> void:
+	var again := func() -> void: _fill_leg.call_deferred(game, w, id, state, home)
+	w.clear()
+	var towns := _towns(game, home, state.town).map(func(s: Settlement) -> Array: return _town_line(s, home))
+	if state.at == null and state.town == null:
+		state.town = towns[0][1]
+	if state.at != null:
+		towns.append(["A point on the map", null])
+	w.option("Go to", towns, towns.size() - 1 if state.at != null else _index_of(towns, state.town), func(i: int) -> void:
+		state.town = towns[i][1]
+		if state.town != null:
+			state.at = null
+		again.call())
+	var pick := Button.new()
+	pick.text = "Pick a point on the map..."
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.pressed.connect(func() -> void:
+		game.hud.pick("Click where this leg should end", w, func(tile: Vector2i, town: Settlement) -> void:
+			state.town = town
+			state.at = null if town != null else [tile.x, tile.y]
+			again.call()))
+	w.add(pick)
+	var waits := [0, 3, 7, 14, 30]
+	w.option("Set off", waits.map(func(d: int) -> Array: return ["At once" if d == 0 else "After %d days" % d, d]),
+		waits.find(state.wait), func(i: int) -> void: state.wait = waits[i])
+	var deeds := [["Wait for orders", "move"]]
+	if state.town != null:
+		deeds.append_array([["Pillage the country", "pillage"], ["Assault it", "take"], ["Defend it", "defend"]])
+	deeds.append(["Come home", "return"])
+	w.option("Once there", deeds, _index_of(deeds, state.then), func(i: int) -> void: state.then = deeds[i][1])
+	w.choice("Add this leg", func() -> void:
+		var objective := {"kind": state.then if state.then != "return" else "move"}
+		if state.town != null:
+			objective.town = game.settlements.find(state.town)
+			if state.then not in deeds.map(func(d: Array) -> String: return d[1]):
+				objective.kind = "move"
+		else:
+			objective.at = state.at
+			objective.kind = "move"
+		send(game, game.war.find(id), objective, true, state.wait)
+		if state.then == "return":
+			send(game, game.war.find(id), {"kind": "return"}, true, 0.0)
+		leg(game, game.war.find(id)))
+	w.choice("Done", Callable())
+
+# Calling others to a host already in the field.
+static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
+	if host.is_empty():
+		return null
+	var war := game.war
+	var w := EventWindow.new("Call to arms", "war")
+	var callable := war.callable()
+	var wanted := {}
+	if callable.is_empty():
+		w.text("There is no one you can call on.")
+	else:
+		w.text("They march to the army wherever it is.")
+		var boxes: Array = []
+		var all := Button.new()
+		all.text = "Call all"
+		all.focus_mode = Control.FOCUS_NONE
+		w.add(all)
+		for entry: Dictionary in callable:
+			var tick := _summons_box(entry)
+			tick.toggled.connect(func(on: bool) -> void: wanted[entry.name] = on)
+			boxes.append(tick)
+			w.add(tick)
+		all.pressed.connect(func() -> void:
+			for tick: Button in boxes:
+				tick.button_pressed = true)
+		var id := int(host.id)
+		w.choice("Send the riders", func() -> void:
+			var army := war.find(id)
+			if not army.is_empty():
+				war.summon(army, callable.filter(func(e: Dictionary) -> bool: return wanted.get(e.name, false)),
+					game.clock.day())
+				game.toolbar.say("Riders are on their way."))
+	w.choice("Cancel", Callable())
+	game.hud.popup(w)
+	return w

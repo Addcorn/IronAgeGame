@@ -44,6 +44,13 @@ The bar along the top opens five screens: Family, City, Holdings, Finances and D
 
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
 
+## Armies
+
+Raise one from your city's page, your house's Actions box, the Orders screen or by right-clicking a
+town. Command is automatic (an aim), guided (legs: where, when, what) or led in person by one of your
+house. Call allies, vassals and other cities to a muster point. Left-click your army to select it, then
+left-click to send it; right-click for orders. Orders to an army you are not with travel by rider.
+
 ## Logs and performance
 
 A second window, the log console, opens beside the game and shows the log as it is written: loading times, what each new world contains, your actions, a monthly summary, frame rate, memory and any errors or warnings. Tick boxes filter it, **F3** hides it and the choice is remembered.

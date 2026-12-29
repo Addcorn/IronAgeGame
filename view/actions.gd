@@ -13,6 +13,10 @@ static func of(game: TerrainGame, subject: Variant) -> Array:
 		return _house(game, subject)
 	if subject is Array and subject.size() == 2 and subject[0] is Person:
 		return _person(game, subject[0], subject[1])
+	if subject is Dictionary and subject.has("army"):
+		return _army(game, int(subject.army))
+	if subject is Dictionary and subject.has("orders"):
+		return _field(game, subject)
 	if subject is Dictionary and subject.has("faith"):
 		return _cult(game, subject.faith)
 	if subject is Dictionary and subject.has("temple"):
@@ -49,6 +53,9 @@ static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelCo
 	return panel
 
 static func title(game: TerrainGame, subject: Variant) -> String:
+	if subject is Dictionary and (subject.has("army") or subject.has("orders")):
+		var army := game.war.find(int(subject.get("army", subject.get("orders", -1))))
+		return "Army" if army.is_empty() else "Army of %s (%d)" % [game.war.town(army.home).title, army.men]
 	if subject is Settlement:
 		return subject.title
 	if subject is Family:
@@ -79,7 +86,71 @@ static func _event(game: TerrainGame, kind: String, text: String, guest := -1) -
 	var why: String = q.why
 	if why == "" and not q.ok:
 		why = "You can't afford it."
-	return _act("%s (%d drachmae)" % [text, q.cost], func() -> void: game.household.send(kind, order), why)
+	var words := "%s (%d drachmae)" % [text, q.cost]
+	return _act(words, func() -> void:
+		var what: String = game.household.describe(kind, order)
+		game.hud.confirm(Events.KINDS[kind].name, "Arrange %s?\nIt costs %d drachmae and takes %d days." % [
+			what, q.cost, ceili(q.days + q.work)], "feast", "Yes, arrange it",
+			func() -> void: game.household.send(kind, order)), why)
+
+static func _raise(game: TerrainGame, text: String, preset := {}, why := "") -> Dictionary:
+	return _act(text, func() -> void: ArmyWindows.raise(game, preset), why)
+
+static func _heir(game: TerrainGame, person: Person) -> Callable:
+	return func() -> void:
+		game.hud.confirm("Name an heir", "Name %s heir of your house?" % person.name, person, "Name them heir",
+			func() -> void:
+				game.household.heir = person.name
+				game.household.note("%s is named heir." % person.name))
+
+static func _army(game: TerrainGame, id: int) -> Array:
+	var war := game.war
+	var army := war.find(id)
+	if army.is_empty():
+		return []
+	var out := [_act("Details...", func() -> void: ArmyWindows.army(game, war.find(id)))]
+	if not war.is_mine(army):
+		out.append(_raise(game, "Raise an army to destroy it...", {"aim": "destroy"}))
+		return out
+	var why := "" if war.commandable(army) and army.phase != "return" else \
+		("It is already on its way home." if army.phase == "return" else "It does not answer to you.")
+	out.append(_act("Select, to give orders", func() -> void: game.hud.select_army(id), why))
+	if army.command == "semi":
+		out.append(_act("Add a leg to its orders...", func() -> void: ArmyWindows.leg(game, war.find(id)), why))
+	out.append(_act("Call others to join it...", func() -> void: ArmyWindows.summons(game, war.find(id)), why))
+	out.append(_act("Halt", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "hold"}), why))
+	out.append(_act("Return home", func() -> void: ArmyWindows.send(game, war.find(id), {"kind": "return"}), why))
+	return out
+
+# Orders for the chosen army about whatever was right-clicked.
+static func _field(game: TerrainGame, spot: Dictionary) -> Array:
+	var war := game.war
+	var id := int(spot.orders)
+	var army := war.find(id)
+	if army.is_empty():
+		return []
+	var why := "It is already on its way home." if army.phase == "return" else ""
+	var give := func(text: String, objective: Dictionary) -> Dictionary:
+		return _act(text, func() -> void: ArmyWindows.send(game, war.find(id), objective), why)
+	var out := []
+	var s: Settlement = spot.town
+	if int(spot.enemy) >= 0:
+		out.append(give.call("Hunt down that army", {"kind": "destroy", "army": int(spot.enemy)}))
+	if s != null:
+		var town := game.settlements.find(s)
+		var home := war.town(army.home)
+		out.append(give.call("March to %s" % s.title, {"kind": "move", "town": town}))
+		if s != home and s.suzerain != home and s.overlord != home:
+			out.append(give.call("Assault %s" % s.title, {"kind": "take", "town": town}))
+			out.append(give.call("Pillage its country", {"kind": "pillage", "town": town}))
+		out.append(give.call("Defend %s" % s.title, {"kind": "defend", "town": town}))
+	else:
+		out.append(give.call("March here", {"kind": "move", "at": spot.at}))
+	out.append(give.call("Halt", {"kind": "hold"}))
+	out.append(give.call("Return home", {"kind": "return"}))
+	out.append(_act("About this army...", func() -> void: ArmyWindows.army(game, war.find(id))))
+	out.append(_act("Let the army go", func() -> void: game.hud.select_army(-1)))
+	return out
 
 static func _nobody_free(game: TerrainGame) -> String:
 	return "" if not game.household.unmarried().is_empty() else "No one of your house is free to marry."
@@ -93,6 +164,7 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		out.append(_event(game, "festival", "Sponsor a festival"))
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))
 		out.append(_act("Lobby or propose a motion...", _orders(game, {})))
+		out.append(_raise(game, "Raise an army..."))
 	if s in house.building_places():
 		out.append(_act("Build here...", _orders(game, {"kind": "build", "place": s})))
 	if s != home:
@@ -106,11 +178,10 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		var own := s.overlord == home or s.suzerain == home
 		var no_war := "It already answers to your city." if own else \
 			("" if not game.war.march_problem(home, s) else "There is no way there.")
-		out.append(_act("Raid with your retinue...", _orders(game, {"war_target": s, "war_force": [War.HOUSE, 1.0],
-			"war_aim": "raid"}), no_war if no_war != "" else ("" if house.retinue_free() >= 10 else "Raise a retinue first.")))
-		out.append(_act("March the city's army on it...", _orders(game, {"war_target": s,
-			"war_force": [War.CITY, 0.5], "war_aim": "subdue"}), no_war if no_war != "" else
-			("" if house.commands_city() else "Only the strategos or head of the city may.")))
+		if own:
+			out.append(_raise(game, "Raise an army to defend it...", {"aim": "defend", "target": s}))
+		else:
+			out.append(_raise(game, "Raise an army against it...", {"target": s}, no_war))
 	return out
 
 static func _house(game: TerrainGame, family: Family) -> Array:
@@ -121,7 +192,8 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 		out.append(_event(game, "feast", "Hold a public feast"))
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))
 		var cost := 25 * War.RETINUE_PRICE
-		out.append(_act("Raise 25 retainers (%d drachmae)" % cost, func() -> void: house.raise_retinue(25),
+		out.append(_raise(game, "Raise an army..."))
+		out.append(_act("Raise 25 retainers (%d drachmae)" % cost, func() -> void: retainers(game),
 			"" if house.treasury >= cost and house.retinue + 25 <= War.RETINUE_MAX else "You can't afford more, or have the most allowed."))
 		return out
 	var i := game.families.find(family)
@@ -132,6 +204,11 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 	if family.home != house.home():
 		out.append(_act("Show their city", func() -> void: game.hud.show_page(family.home)))
 	return out
+
+static func retainers(game: TerrainGame) -> void:
+	game.hud.confirm("Raise retainers", "Arm 25 more men for your house?\nIt costs %d drachmae now and %d a week after." % [
+		25 * War.RETINUE_PRICE, ceili(25 * War.RETINUE_UPKEEP)], "war", "Arm them",
+		func() -> void: game.household.raise_retinue(25))
 
 static func _person(game: TerrainGame, person: Person, family: Family) -> Array:
 	var house := game.household
@@ -148,9 +225,7 @@ static func _person(game: TerrainGame, person: Person, family: Family) -> Array:
 	out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS, {"candidate": person}),
 		"" if person in house.candidates() else "Too young, or already busy."))
 	if person in family.children:
-		out.append(_act("Name as heir", func() -> void:
-			house.heir = person.name
-			house.note("%s is named heir." % person.name), "Already your heir." if house.heir == person.name else ""))
+		out.append(_act("Name as heir", _heir(game, person), "Already your heir." if house.heir == person.name else ""))
 	return out
 
 static func _ruler(game: TerrainGame, city: Settlement) -> Array:

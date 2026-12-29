@@ -292,12 +292,110 @@ func run() -> void:
 	game.hud.show_orders({"kind": "gift", "gift_to": {"to": town, "house": -1}})
 	check(game.hud.screens._pick.kind == 2, "gift not chosen")
 	check(game.hud.screens._people_to_deal_with()[game.hud.screens._pick.gift_to][1].to == town, "town not chosen")
-	game.hud.show_orders({"war_target": town})
-	check(game.hud.screens._pick.has("war_target"), "target not chosen")
+	check(ArmyWindows.raise(game, {"target": town}) != null, "no raise window")
+	game.hud.close_window()
 	game.hud.screens.close()
 	for subject: Variant in [{"trait": "Kind"}, Races.named("Human"), {"good": "Wine"}]:
 		check(game.hud.open_menu_for(subject, Vector2.ZERO), "no menu")
 	game.hud.menu.hide()
+
+	# Armies: three kinds of command, orders by rider, mustering and merging.
+	var war2 := game.war
+	war2.armies.clear()
+	war2.calls.clear()
+	house.treasury = 2000.0
+	house.retinue = 100
+	var home := house.home()
+	house.posts["Strategos"] = {"person": game.family.head.name, "born": game.family.head.born, "until": 0}
+	var leaders := war2.commanders(true)
+	check(not leaders.is_empty(), "no one to lead")
+	var near: Array = game.settlements.filter(func(s: Settlement) -> bool:
+		return s != home and s.type >= 3 and s.island == home.island and s.overlord != home and s.suzerain != home)
+	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(home.pos) < b.pos.distance_squared_to(home.pos))
+	var foe: Settlement = near[0]
+	var muster: Settlement = near[1]
+	for s: Settlement in near.slice(2, 4):
+		s.government.regard = 100.0
+	var friends := war2.callable().filter(func(e: Dictionary) -> bool: return e.kind != "cities" or e.chance > 0.5)
+	check(not friends.is_empty(), "no one to call")
+	for e: Dictionary in friends:
+		e.chance = 1.0
+	var men_before := home.population
+	var plan := {"command": "auto", "leader": leaders[0].name, "title": leaders[0].title, "traits": leaders[0].traits,
+		"city_men": int(war2.available(home) * 0.5), "house_men": 100,
+		"muster": {"at": [muster.pos.x, muster.pos.y], "town": game.settlements.find(muster)},
+		"objective": {"kind": "pillage", "town": game.settlements.find(foe)}, "allies": friends.slice(0, 3)}
+	check(war2.raise_problem(plan) == "", "raise refused: " + war2.raise_problem(plan))
+	var host := war2.raise(plan, game.clock.day())
+	check(not host.is_empty() and host.phase == "march" and host.path.size() > 1, "host not marching")
+	check(home.population < men_before, "men not taken from the city")
+	check(house.retinue_free() == 0, "retinue not with the army")
+	check(war2.commanders(true).all(func(c: Dictionary) -> bool: return c.name != host.leader), "leader used twice")
+	var own: int = host.men
+	var joined := 0
+	var left := false
+	for i in 60 * 4:
+		var day := game.clock.day() + i * 0.25
+		war2.advance(day)
+		if war2.armies.is_empty():
+			break
+		if host in war2.armies:
+			joined = maxi(joined, host.men)
+			left = left or host.get("objective", {}).get("kind", "") == "pillage"
+	print("  muster: %d of own grew to %d; set out %s" % [own, joined, left])
+	check(joined > own, "no one joined the host")
+	check(left, "host never set out")
+	check(war2.armies.is_empty(), "armies still out: %s" % [war2.armies.map(func(a: Dictionary) -> String:
+		return "%s %s" % [a.phase, a.get("objective", {})])])
+
+	# Guided: legs in turn. Led in person: moves at once and then waits.
+	house.retinue = 100
+	var day2 := game.clock.day() + 100.0
+	var here := {"at": [home.pos.x, home.pos.y], "town": game.settlements.find(home)}
+	plan.merge({"command": "semi", "city_men": 0, "house_men": 50, "muster": here, "allies": [],
+		"objective": {"kind": "hold"}}, true)
+	var guided := war2.raise(plan, day2)
+	war2.order(guided, {"kind": "move", "town": game.settlements.find(muster)}, day2, true, 3.0)
+	war2.advance(day2 + 1.0)
+	check(guided.phase == "hold", "set off before its wait was over")
+	war2.advance(day2 + 4.0)
+	check(guided.phase == "march", "leg not started")
+	war2.advance(day2 + 60.0)
+	check(guided.phase == "hold" and war2.position_of(guided, day2).distance_to(Vector2(muster.pos)) < 3.0, "leg not finished")
+	check(war2.order_delay(guided, day2) > 0.0, "no rider delay")
+	war2.order(guided, {"kind": "return"}, day2 + 60.0)
+	check(guided.phase == "hold" and guided.post.size() == 1, "order arrived too fast")
+	war2.advance(day2 + 90.0)
+	war2.advance(day2 + 150.0)
+	check(war2.armies.is_empty(), "guided army not home")
+	plan.merge({"command": "manual", "leader": leaders[0].name}, true)
+	var led := war2.raise(plan, day2)
+	war2.order(led, {"kind": "move", "town": game.settlements.find(foe)}, day2)
+	check(led.phase == "march" and led.post.is_empty(), "no immediate move")
+	war2.advance(day2 + 40.0)
+	check(led.phase == "hold", "did not wait")
+	var saved := war2.to_data()
+	war2.from_data(str_to_var(var_to_str(saved)))
+	check(war2.armies.size() == 1 and war2.armies[0].command == "manual", "army not saved")
+
+	# The map and menus.
+	led = war2.armies[0]
+	game.hud.show_armies(led)
+	check(game.hud.selected == int(led.id), "not selected")
+	check(game.hud.open_menu_for({"army": int(led.id)}, Vector2.ZERO), "no army menu")
+	check(game.hud.open_menu_for({"orders": int(led.id), "town": foe, "at": [0, 0], "enemy": -1}, Vector2.ZERO), "no order menu")
+	game.hud.menu.hide()
+	check(ArmyWindows.army(game, led) != null, "no army window")
+	check(ArmyWindows.leg(game, led) != null, "no leg window")
+	check(ArmyWindows.summons(game, led) != null, "no summons window")
+	game.hud.confirm("Test", "Sure?", "feast", "Yes", func() -> void: pass)
+	await process_frame
+	while game.hud.close_window():
+		await process_frame
+	war2.armies.clear()
+	war2.calls.clear()
+	house.posts.erase("Strategos")
 
 	# Twenty years.
 	var marched := {}

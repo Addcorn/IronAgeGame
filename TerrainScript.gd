@@ -2,6 +2,8 @@
 # WASD/arrows scroll, wheel zooms, left click moves, click or drag the minimap
 # to jump around, M shows the world map, Esc quits.
 # L lists every settlement and its population, F opens your family's screen.
+# Right-click a name, town or army for what you can do with it. Left-click one
+# of your armies to choose it, then left-click the map to send it.
 # The bar along the top opens the family, city, holdings, finance and
 # diplomacy screens.
 # Space pauses or resumes time, + and - change its speed.
@@ -565,7 +567,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # Esc closes the panel, then quits
-		if hud.quick.visible:
+		if hud.picking():
+			hud.cancel_pick()
+		elif hud.close_window():
+			pass
+		elif hud.selected >= 0 and not hud.covered():
+			hud.select_army(-1)
+		elif hud.quick.visible:
 			hud.quick.hide()
 		elif hud.matches.visible:
 			hud.matches.hide()

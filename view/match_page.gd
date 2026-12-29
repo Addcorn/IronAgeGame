@@ -180,7 +180,10 @@ func refresh() -> void:
 		send.tooltip_text = q.why
 		send.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		send.pressed.connect(func() -> void:
-			if _game.household.send("marry", order):
-				hide())
+			_game.hud.confirm("Propose a match", "Offer %s in marriage to %s of %s?\nThe dowry is %d drachmae. They are likely to say yes: %d%%." % [
+				mine.name, m.person.name, m.to.title, q.cost, roundi(Matches.chance(_game, m) * 100.0)], m.person,
+				"Send the offer", func() -> void:
+					if _game.household.send("marry", order):
+						hide()))
 		row.add_child(send)
 		_rows.add_child(row)
