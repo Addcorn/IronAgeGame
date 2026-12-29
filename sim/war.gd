@@ -7,18 +7,14 @@ extends RefCounted
 ## Emitted with war news; "mine" if it concerns the player.
 signal news(text: String, mine: bool)
 signal intruder(army: Dictionary)  ## a stranger has come into your city's zone
-## A battle, raid or siege has ended (see Battles for what a report holds).
 @warning_ignore("unused_signal")  # emitted by Battles
-signal reported(report: Dictionary)
+signal reported(report: Dictionary)  ## A battle, raid or siege has ended (see Battles for what a report holds).
 @warning_ignore("unused_signal")  # emitted by Battles
-## A battle in the open has been decided.
-signal field_won(winner: Dictionary, loser: Dictionary, report: Dictionary)
+signal field_won(winner: Dictionary, loser: Dictionary, report: Dictionary)  ## A battle in the open has been decided.
 @warning_ignore("unused_signal")  # emitted by Peace
-## A losing enemy offers tribute for peace.
-signal peace_offered(from: int, coin: int)
+signal peace_offered(from: int, coin: int)  ## A losing enemy offers tribute for peace.
 @warning_ignore("unused_signal")  # emitted by Peace
-## One of yours has been taken, or you have taken one of theirs.
-signal captured(captive: Dictionary)
+signal captured(captive: Dictionary)  ## One of yours has been taken, or you have taken one of theirs.
 
 const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
@@ -538,7 +534,7 @@ func _arrive(army: Dictionary, day: float) -> void:
 ## A week of siege.
 func _besiege(army: Dictionary, day: float) -> void:
 	var target := town(army.target)
-	army.siege -= 7.0
+	army.siege -= 14.0 if target.blockaded else 7.0  # nothing comes in by sea
 	target.food = maxf(target.food - target.food_need(), 0.0)
 	Events._cheer(target, -3.0)
 	var fell := _bury(army, 0.03 if army.fed else 0.08)  # camp fever, and worse if hungry

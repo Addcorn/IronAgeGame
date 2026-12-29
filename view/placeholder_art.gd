@@ -177,7 +177,7 @@ func _crest() -> void:
 ## that say what kind of thing is happening.
 func _event() -> void:
 	var what := str(subject)
-	if what in ["battle", "field", "raid", "sack", "siege"]:
+	if what in ["battle", "field", "raid", "sack", "siege", "sea"]:
 		_fighting(what)
 		return
 	var floor_y := size.y * 0.68
@@ -210,6 +210,13 @@ func _fighting(what: String) -> void:
 	_box(0, 0, 1, 1, Color("d98a5a") if what in ["raid", "sack"] else Color("8fbfe6"))
 	_box(0, 0.68, 1, 0.32, Color("8a7a52"))
 	match what:
+		"sea":  # two ships on the water
+			_box(0, 0.55, 1, 0.45, Color("2f6fb0"))
+			for ship: Array in [[0.18, Color("4a78c0")], [0.6, Color("b84a3c")]]:
+				var x: float = ship[0]
+				_shape([Vector2(x, 0.66), Vector2(x + 0.24, 0.66), Vector2(x + 0.19, 0.8), Vector2(x + 0.05, 0.8)], Color("6b4526"))
+				_box(x + 0.115, 0.22, 0.01, 0.44, Color("3a2a1a"))
+				_box(x + 0.06, 0.26, 0.12, 0.3, ship[1])
 		"field":  # two lines of spears, blue and red
 			for i in 6:
 				_soldier(0.06 + i * 0.062, Color("4a78c0"), 0.12)

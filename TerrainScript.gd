@@ -60,6 +60,7 @@ var families: Array[Family] = []  ## the notable houses of the player's city
 var family: Family                ## the one the player leads
 var household: Household           ## their coin, offices and orders
 var war: War                       ## armies on the map
+var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
 var console: Console              ## testing commands, on the ~ key
@@ -270,6 +271,8 @@ func start_household() -> void:
 	war.reported.connect(func(found: Dictionary) -> void:
 		if hud.visible and BattleReports.wanted(self, found):
 			BattleReports.open(self, found))
+	fleets = Fleets.new()
+	fleets.setup(self)
 	caravans = Caravans.new()
 	caravans.setup(self)
 	Cheats.yes_man = false
@@ -472,6 +475,7 @@ func _on_week() -> void:
 	Walls.week(self, clock.week)
 	if household != null:
 		household.week_passed(clock.week)
+		fleets.week()
 		for item in economy.news:
 			household.note(item, family.home in economy.blighted, "city")
 		for item: Array in economy.riots:
@@ -802,8 +806,9 @@ func _process(delta: float) -> void:
 		household.advance(clock.day())
 		war.advance(clock.day())
 		caravans.advance(clock.day())
+		fleets.advance(clock.day())
 		var merchants_seen: bool = not caravans.list.is_empty() and _camera.zoom.x >= Caravans.SEEN_ZOOM and clock.speed > 0
-		if not household.orders.is_empty() or not war.armies.is_empty() or merchants_seen:
+		if not household.orders.is_empty() or not war.armies.is_empty() or not fleets.list.is_empty() or merchants_seen:
 			hud.redraw()  # messengers and armies on the move
 	if economy != null and economy.market != null:
 		economy.market.step()

@@ -57,7 +57,8 @@ func refresh() -> void:
 		return
 	var list := groups()
 	var now := str(list.map(func(g: Array) -> Array: return g[1].map(func(a: Dictionary) -> String:
-		return "%d %d %s %d" % [a.id, a.men, _state(a), int(_game.hud.selected == int(a.id))])))
+		return "%d %d %s %d" % [a.id, a.men, _state(a), int(_game.hud.selected == int(a.id))]))) \
+		+ str(_game.fleets.mine().map(func(f: Dictionary) -> String: return "%d %d %s" % [f.id, f.ships, f.order]))
 	if now == _shown:
 		return
 	_shown = now
@@ -69,7 +70,10 @@ func refresh() -> void:
 		heading.text = group[0]
 		UiTheme.heading(heading, 16)
 		_rows.add_child(heading)
-		if group[1].is_empty():
+		if group[0] == "Navies":
+			for f: Dictionary in _game.fleets.mine():
+				_rows.add_child(_fleet_row(f))
+		if group[1].is_empty() and (group[0] != "Navies" or _game.fleets.mine().is_empty()):
 			var none := Label.new()
 			none.text = "None at sea." if group[0] == "Navies" else "None in the field."
 			none.add_theme_font_size_override("font_size", 13)
@@ -80,6 +84,25 @@ func refresh() -> void:
 	_scroll.custom_minimum_size.y = minf(_rows.get_combined_minimum_size().y,
 		maxf(get_viewport_rect().size.y - position.y - 160.0, 120.0))
 	reset_size()
+
+## The button for one of your fleets.
+func _fleet_row(f: Dictionary) -> Button:
+	var id := int(f.id)
+	var row := Button.new()
+	row.text = "Fleet: %d ships, %s" % [int(f.ships), {"station": "at anchor", "hunt": "hunting",
+		"blockade": "blockading", "return": "coming home"}[f.order]]
+	row.tooltip_text = "Click to go to it and give orders."
+	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.clip_text = true
+	row.focus_mode = Control.FOCUS_NONE
+	row.add_theme_font_size_override("font_size", 13)
+	row.pressed.connect(func() -> void:
+		var found := _game.fleets.find(id)
+		if not found.is_empty():
+			_game.hud.world_map.visible = false
+			_game.focus_camera(Vector2i(_game.fleets.position_of(found, _game.clock.day())))
+			ArmyWindows.fleet(_game, id))
+	return row
 
 ## The button for one army.
 func _row(army: Dictionary) -> Button:

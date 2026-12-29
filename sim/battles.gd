@@ -271,7 +271,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 		army.phase = "siege"
 		army.path = [army.at, army.at]
 		army.siege = clampf(target.food / maxf(target.food_need(), 0.001) * 2.0, 14.0, 90.0)
-		if target.harbour:
+		if target.harbour and not target.blockaded:
 			army.siege *= War.HARBOUR_HOLD
 		army.siege_start = day
 		army.from = day

@@ -6,7 +6,7 @@ extends RefCounted
 ## Lines of an army's story kept on screen.
 const STORY := 12
 ## Window headings for the kinds of report, used when one has no title.
-const HEADINGS := {"battle": "Battle", "sack": "A town is taken", "siege": "Siege", "raid": "Raid", "field": "Battle in the field"}
+const HEADINGS := {"sea": "Battle at sea", "battle": "Battle", "sack": "A town is taken", "siege": "Siege", "raid": "Raid", "field": "Battle in the field"}
 
 ## A day number written as the calendar shows it.
 static func date_of(day: float) -> String:

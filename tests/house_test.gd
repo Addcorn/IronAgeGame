@@ -269,6 +269,34 @@ func run() -> void:
 		(c as EventWindow).close()
 	game.household.treasury = coin_before
 
+	# Ships: building, pirates, sea fights and blockades.
+	var port: Settlement = null
+	for s: Settlement in game.settlements:
+		if not s.gone and s.coastal and s.harbour and s != game.family.home and game.fleets.harbour_of(s).x >= 0.0:
+			port = s
+			break
+	check(port != null, "no port")
+	if port != null:
+		var port_index := game.settlements.find(port)
+		var squadron := game.fleets._new(game.settlements.find(game.family.home), 40, game.fleets.harbour_of(port))
+		var pirates := game.fleets._new(-1, 5, game.fleets.harbour_of(port))
+		check(game.fleets._hostile(squadron, pirates), "friends with pirates")
+		game.fleets.advance(1.0)
+		check(pirates.ships < 5 and squadron.ships > 25, "no sea fight")
+		game.fleets.list.erase(pirates)
+		check(game.fleets.order(squadron, "blockade", 10.0, port_index), "no blockade")
+		game.fleets.advance(squadron.until + 0.1)
+		check(game.fleets.blockaded(port, squadron.until + 0.1) and port.blockaded, "port not shut")
+		var data: Variant = JSON.parse_string(JSON.stringify(game.fleets.to_data()))
+		game.fleets.from_data(data)
+		check(game.fleets.list.size() >= 1 and game.fleets.position_of(game.fleets.list[0], 500.0).x >= 0.0, "fleets not saved")
+		var shown_fleet := ArmyWindows.fleet(game, int(game.fleets.list[0].id))
+		shown_fleet.close()
+		game.fleets.list.clear()
+		game.fleets.advance(2000.0)
+		check(not port.blockaded, "blockade never lifts")
+		game.fleets.list.clear()
+
 	# No marching through walls, and towns come out to meet those who come.
 	var walls := game.war.wall_cells()
 	var shut: Settlement = victim

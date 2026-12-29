@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3000A - 29 December 2026 (**major**)
+- Navies: build warships, give fleets orders, fight at sea with a battle report.
+- Blockades cut a port off from sea trade and help a siege; great ports fight back.
+- Pirates rob merchant ships until sunk.
+
 ## 0.2900A - 29 December 2026 (**major**)
 - Rival houses bring charges against you and bind themselves together by marriage.
 - You can spread stories about a rival house or buy votes against it, at the risk of being found out.

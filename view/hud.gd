@@ -42,6 +42,9 @@ var army_list := ArmyList.new()
 ## Warning flags under the top bar.
 var alerts := AlertBar.new()
 var _fort_hits: Array = []       ## [area, fort id] on the main view
+## Where each fleet is drawn, on the map and on the world map: [area, id].
+var _fleet_hits: Array = []
+var _world_fleet_hits: Array = []  ## the same, on the world map
 var _world_fort_hits: Array = [] ## the same on the world map
 var _info_tab := Button.new()  ## top left: point at it for the world's details
 var _windows := Control.new()  ## movable windows
@@ -424,6 +427,9 @@ func _left_on_map(point: Vector2) -> bool:
 		return true
 	var there := army_at_screen(point)
 	var mine := game.war.find(selected)
+	if there.is_empty() and fleet_at_screen(point) >= 0:
+		ArmyWindows.fleet(game, fleet_at_screen(point))
+		return true
 	if not there.is_empty() and game.war.is_mine(there) and int(there.id) != selected:
 		select_army(int(there.id))
 		return true
@@ -609,6 +615,7 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		_draw_caravans(canvas, place)
 	_draw_forts(canvas, place)
 	_draw_burns(canvas, place)
+	_draw_fleets(canvas, place)
 	_draw_armies(canvas, place)
 	for order: Dictionary in game.household.orders:
 		var at := game.household.position_of(order)
@@ -631,6 +638,32 @@ func _draw_burns(canvas: Control, place: Callable) -> void:
 			var p: Vector2 = place.call(Vector2(spot[0], spot[1]))
 			if screen.has_point(p):
 				PlaceholderArt.flame(canvas, p, 8.0 if canvas == _world_marks else 22.0)
+
+## Fleets: a hull and square sail, blue for yours, black for pirates.
+func _draw_fleets(canvas: Control, place: Callable) -> void:
+	var hits := _world_fleet_hits if canvas == _world_marks else _fleet_hits
+	hits.clear()
+	var day := game.clock.day()
+	var ours: Array = game.fleets.mine()
+	for f: Dictionary in game.fleets.list:
+		var p: Vector2 = place.call(game.fleets.position_of(f, day))
+		var colour := Color("5aa0ff") if f in ours else (Color("222222") if int(f.home) < 0 else Color("e0554a"))
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(-11, 2), p + Vector2(11, 2), p + Vector2(7, 9),
+			p + Vector2(-7, 9)]), Color("6b4526"))
+		canvas.draw_line(p + Vector2(0, 2), p + Vector2(0, -15), Color.BLACK, 2.0)
+		canvas.draw_rect(Rect2(p + Vector2(-8, -13), Vector2(16, 12)), colour)
+		canvas.draw_rect(Rect2(p + Vector2(-8, -13), Vector2(16, 12)), Color.WHITE, false, 1.5)
+		var font := canvas.get_theme_default_font()
+		canvas.draw_string_outline(font, p + Vector2(13, 6), str(int(f.ships)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
+		canvas.draw_string(font, p + Vector2(13, 6), str(int(f.ships)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		hits.append([Rect2(p - Vector2(13, 16), Vector2(26, 28)), int(f.id)])
+
+## The id of the fleet drawn at this point on screen, or -1.
+func fleet_at_screen(point: Vector2) -> int:
+	for hit: Array in (_world_fleet_hits if world_map.visible else _fleet_hits):
+		if hit[0].has_point(point):
+			return hit[1]
+	return -1
 
 ## Merchants: a brown cart, or a white sail at sea.
 func _draw_caravans(canvas: Control, place: Callable) -> void:

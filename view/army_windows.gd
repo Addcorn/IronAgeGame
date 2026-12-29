@@ -321,6 +321,29 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
+## Opens the window for a fleet.
+static func fleet(game: TerrainGame, id: int) -> EventWindow:
+	var f := game.fleets.find(id)
+	if f.is_empty():
+		return null
+	var w := EventWindow.new("Fleet of %s" % game.fleets.owner_of(f) if int(f.home) >= 0 else "Pirates", null)
+	w.kind = "fleet"
+	w.key = str(id)
+	var busy: String = {"station": "Lying at anchor.", "hunt": "Hunting pirates.", "return": "Making for home.",
+		"blockade": "Blockading %s." % (game.settlements[int(f.target)].title if int(f.target) >= 0 else "")}[f.order]
+	w.text("%d ships. %s\nPrizes aboard: %d drachmae." % [int(f.ships), busy, int(f.loot)])
+	if f in game.fleets.mine():
+		w.choice("Hunt pirates", func() -> void: game.fleets.order(game.fleets.find(id), "hunt", game.clock.day()))
+		w.choice("Blockade a town...", func() -> void:
+			game.hud.pick("Click the coastal town to blockade", null, func(_tile: Vector2i, town: Settlement) -> void:
+				if town != null and town.coastal and town != game.family.home:
+					game.fleets.order(game.fleets.find(id), "blockade", game.clock.day(), game.settlements.find(town))
+				else:
+					game.toolbar.say("That is no town on the coast to blockade.")))
+		w.choice("Return home", func() -> void: game.fleets.order(game.fleets.find(id), "return", game.clock.day()))
+	w.choice("Close", Callable())
+	return game.hud.popup(w)
+
 ## Sends an order and says how long it will take to get there.
 static func send(game: TerrainGame, force: Dictionary, objective: Dictionary, leg_of_many := false, wait := 0.0) -> void:
 	if force.is_empty():

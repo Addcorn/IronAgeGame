@@ -203,6 +203,8 @@ func _trade_by_sea() -> void:
 			# Good harbours at either end lose less to storms and spoiling.
 			loss *= (0.6 if centre.harbour else 1.0) * (0.6 if other.harbour else 1.0)
 			var arrives := sent * (1.0 - loss)
+			if centre.blockaded or other.blockaded:
+				arrives = 0.0  # seized or turned back
 			var still := 0.0
 			for s: Settlement in groups[centre]:
 				still += _wanted(s)

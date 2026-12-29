@@ -77,6 +77,14 @@ Rival houses that dislike you may bring charges, and may marry into one another.
 spread stories or buy votes against it. Victories and defeats by your own leaders raise or lower your
 standing, leaders can be wounded, and a new head of the house may be challenged by a sibling.
 
+## Ships and the sea
+
+Right-click your own coastal city (with a harbour) to build warships, five at a time; each costs 30
+drachmae and a little every week. Click a fleet on the map or in the list on the right to order it to
+hunt pirates, blockade a coastal town or come home. A blockaded port gets nothing by sea and gives in
+to a siege sooner, and great ports send out ships of their own to break it. Pirates rob merchant ships;
+sinking them wins back their takings.
+
 ## Walls and harbours
 Cities start with walls, and coastal cities with a harbour. A new wall leaves some room to grow; the
 town fills it, then spreads outside, until a new wall is built. Governments vote to build walls and

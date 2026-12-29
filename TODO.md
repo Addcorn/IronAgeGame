@@ -86,7 +86,9 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [x] Graphs of purse, people, food, mood and loyalty with reasons; flags for threats, hunger, unrest, prisoners
 - [x] Rival houses accuse and ally; you can slander and bribe; glory, wounds and disputed inheritance
 - [x] Ending wars: peace with or without tribute, truces, ransom of captured leaders, revenge raids
-- [ ] Navies, blockades and piracy
+- [x] Navies, blockades and piracy
+- [ ] Carry armies by ship, and storm a port from the sea
+- [ ] Scouting and fog of war (held back for now)
 - [ ] Conquest, occupation, enslavement and refugees
 - [ ] Fog of war and scouting
 

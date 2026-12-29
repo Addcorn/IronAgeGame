@@ -11,17 +11,21 @@ const ACCUSE_CHANCE := 0.02
 const QUIET_WEEKS := 26
 ## What it costs to answer a charge in court, and to buy the accuser off.
 const COURT_COST := 40
+## What it costs to buy the accuser off.
 const HUSH_COST := 100
 ## Cost of spreading stories about a rival, and of buying votes.
 const SLANDER_COST := 50
+## What buying votes against a rival costs.
 const BRIBE_COST := 80
 ## Share of your coin a rival claimant asks to stand aside.
 const PORTION := 0.25
 ## Days a wound keeps a leader at home, and the chance of one in a lost battle.
 const WOUND_DAYS := 120.0
+## Chance a leader is wounded in a lost battle.
 const WOUND_CHANCE := 0.25
 ## Glory won by a victory and lost by a defeat, under your house's leaders.
 const WON := 8.0
+## Glory lost by a defeat.
 const LOST := 6.0
 
 ## One week of rivals and quarrels.

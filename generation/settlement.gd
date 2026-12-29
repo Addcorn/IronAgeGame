@@ -17,6 +17,7 @@ var warehouses := 0      ## how much can be stored (see sim/hardship.gd)
 var shortfall := 0.0     ## share of household goods gone without, 0 to 1
 var lacking := {}        ## resource name -> share of last week's use missing
 var blighted_until := 0  ## week the fields recover
+var blockaded := false    ## an enemy fleet lies off its harbour
 var sources := {}        ## resource name -> how rich a source lies nearby (1 to 3)
 var deals: Array = []    ## last week's trades, for the screen
 var government := {}      ## who rules here (see sim/government.gd)

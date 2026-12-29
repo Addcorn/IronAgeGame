@@ -198,6 +198,9 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))
 		out.append(_act("Lobby or propose a motion...", _orders(game, {})))
 		out.append(_raise(game, "Raise an army..."))
+		if s.coastal:
+			out.append(_act("Build %d warships (%d drachmae)" % [Fleets.BATCH, Fleets.BATCH * Fleets.SHIP_PRICE],
+				func() -> void: game.fleets.build(game.clock.day()), game.fleets.build_problem()))
 	if s in house.building_places():
 		out.append(_act("Build here...", _orders(game, {"kind": "build", "place": s})))
 	if s != home:
@@ -224,6 +227,11 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 						game.household.note("An envoy rides to %s; an answer is due in %d days." % [s.title, ceili(days)])),
 				Alliances.problem(game, s)))
 		var there := game.settlements.find(s)
+		if s.coastal and s.suzerain != home and s.overlord != home:
+			var ships: Array = game.fleets.mine()
+			out.append(_act("Blockade it with your fleet", func() -> void:
+				game.fleets.order(ships[0], "blockade", game.clock.day(), there),
+				"" if not ships.is_empty() else "You have no warships."))
 		var here := game.settlements.find(home)
 		if Peace.at_war(game.war, here, there) and s.type >= Config.TOWN_TYPE:
 			out.append(_act("Make peace...", func() -> void: WarTalk.peace(game, there),
