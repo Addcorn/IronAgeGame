@@ -155,6 +155,7 @@ static func fall(war: War, name: String, chance: float) -> String:
 static func _leader_falls(war: War, army: Dictionary, won: bool, found: Dictionary, holder := -1) -> void:
 	var name: String = army.get("leader", "")
 	var line := ""
+	Intrigue.fought(war._game, name, won)
 	if name != "" and not won and holder >= 0 and war._rng.randf() < FALL_CHANCE[0] \
 			and war._rng.randf() < Peace.CAPTURE_CHANCE:
 		Peace.take(war, name, holder, int(army.home))

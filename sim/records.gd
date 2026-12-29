@@ -72,6 +72,9 @@ static func why(game: TerrainGame, what: String) -> PackedStringArray:
 			if home.blighted_until > game.clock.week:
 				found.append("Blight has ruined the harvest.")
 		"mood":
+			var glory: float = game.household.intrigue.get("glory", 0.0)
+			if absf(glory) >= 1.0:
+				found.append("Your house's %s in war (%+d) sways the city's votes." % ["glory" if glory > 0 else "disgrace", roundi(glory)])
 			if home.hunger > 0.01:
 				found.append("Hunger is turning people against their rulers.")
 			if Hardship.pinch(home) > 0.0:

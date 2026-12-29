@@ -242,6 +242,33 @@ func run() -> void:
 		check(flag.has("go") and flag.text.length() > 0, "bad flag")
 	game.war.captives.clear()
 
+	# Rivals, schemes, glory and wounds.
+	var other := 0 if game.families[0] != game.family else 1
+	var coin_before := game.household.treasury
+	game.household.treasury = 1000.0
+	Cheats.yes_man = true
+	var fame: float = game.household.renown.get(str(other), 0.0)
+	check(Intrigue.scheme(game, other, "slander") and game.household.renown[str(other)] < fame, "slander did nothing")
+	Intrigue.answer(game, other, "court")
+	Cheats.yes_man = false
+	check(game.household.treasury < 1000.0, "court and slander were free")
+	Intrigue.accuse(game, other, game.family.head.name)
+	var glory: float = game.household.intrigue.get("glory", 0.0)
+	Intrigue.fought(game, game.family.head.name, true)
+	check(game.household.intrigue.glory > glory, "no glory from victory")
+	game.household.intrigue.wounds = {game.family.head.name: game.clock.day() + 50.0}
+	check(Intrigue.wounded(game, game.family.head.name) and game.war.commanders(true).all(func(c: Dictionary) -> bool:
+		return c.name != game.family.head.name), "the wounded still lead")
+	game.household.intrigue.wounds = {}
+	game.household.intrigue.head = "Nobody"
+	for n in 6:
+		Intrigue.week(game, game.household._rng)
+		game.household.intrigue.head = "Nobody"
+	game.household.intrigue.head = game.family.head.name
+	for c: Node in game.hud._windows.get_children():
+		(c as EventWindow).close()
+	game.household.treasury = coin_before
+
 	# No marching through walls, and towns come out to meet those who come.
 	var walls := game.war.wall_cells()
 	var shut: Settlement = victim

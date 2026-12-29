@@ -73,6 +73,10 @@ A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be
 at the drachmae or people figures explains them too. Flags under the top bar warn of threats, hunger,
 unrest, prisoners and unmarried grown children; click to go there, right-click to hide.
 
+Rival houses that dislike you may bring charges, and may marry into one another. Right-click a house to
+spread stories or buy votes against it. Victories and defeats by your own leaders raise or lower your
+standing, leaders can be wounded, and a new head of the house may be challenged by a sibling.
+
 ## Walls and harbours
 Cities start with walls, and coastal cities with a harbour. A new wall leaves some room to grow; the
 town fills it, then spreads outside, until a new wall is built. Governments vote to build walls and

@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2900A - 29 December 2026 (**major**)
+- Rival houses bring charges against you and bind themselves together by marriage.
+- You can spread stories about a rival house or buy votes against it, at the risk of being found out.
+- Victory and defeat change your house's standing, leaders can be wounded, and the succession can be disputed.
+
 ## 0.2800A - 29 December 2026 (**major**)
 - A Records window graphs your money, city, food, contentment and vassal loyalty over time, and says why.
 - Point at the drachmae or people figures to see what is behind them.

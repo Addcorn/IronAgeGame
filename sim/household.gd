@@ -22,6 +22,7 @@ var last_held := {}         ## event kind -> week you last held one
 var taken: Array = []        ## people married into or out of the world, by Matches.key
 var retinue := 0            ## armed men your house keeps
 var renown := {}            ## rival house index (as text) -> fame from their own events
+var intrigue := {}          ## glory, wounds and quarrels (see Intrigue)
 var auto_pause := true      ## stop the clock when a report comes in
 ## The running game.
 var _game: TerrainGame
@@ -106,6 +107,7 @@ func week_passed(week: int) -> void:
 	treasury = maxf(treasury + last_change, 0.0)
 	if week % 4 == 0:
 		_rivalry()
+	Intrigue.week(_game, _rng)
 	for i in _game.families.size():
 		var house: Family = _game.families[i]
 		var mine := house == _game.family
@@ -148,7 +150,7 @@ func standing_of(i: int) -> float:
 	var house: Family = _game.families[i]
 	var score := 0.0
 	if house == _game.family:
-		score = favour
+		score = favour + float(intrigue.get("glory", 0.0)) * 0.5
 		for other: Family in _game.families:
 			if other != house:
 				score += 8.0 if other.allied or other.opinion > 40.0 else (-8.0 if other.opinion < -30.0 else 0.0)
@@ -198,7 +200,7 @@ func candidates() -> Array:
 ## How likely this person is to get this office, 0 to 1.
 func chance(office: String, person: Person) -> float:
 	var city := home()
-	var total: float = Offices.INFO[office].base + favour / 200.0
+	var total: float = Offices.INFO[office].base + favour / 200.0 + float(intrigue.get("glory", 0.0)) / 300.0
 	if Offices.is_claim(office, city):
 		total = (favour - 40.0) / 100.0 + city.government.regard / 400.0
 	var likes := Offices.INFO[office].traits as Dictionary
@@ -722,12 +724,13 @@ func position_of(order: Dictionary) -> Vector2:
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause,
-		"last_held": last_held, "renown": renown, "retinue": retinue, "taken": taken}
+		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "taken": taken}
 
 ## Restores the house from saved data.
 func from_data(data: Dictionary) -> void:
 	last_held = data.get("last_held", {})
 	renown = data.get("renown", {})
+	intrigue = data.get("intrigue", {})
 	taken = data.get("taken", [])
 	retinue = int(data.get("retinue", 0))
 	treasury = data.treasury

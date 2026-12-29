@@ -782,7 +782,7 @@ func commanders(in_person: bool) -> Array:
 	var busy := armies.map(func(a: Dictionary) -> String: return a.get("leader", ""))
 	var add := func(person: Person, title: String, race: String) -> void:
 		if person.age(_game.clock.week) < Races.named(race).adult_age or person.name in busy \
-				or Peace.captive(self, person.name):
+				or Peace.captive(self, person.name) or Intrigue.wounded(_game, person.name):
 			return
 		if person.female and not home.women_fight:
 			return

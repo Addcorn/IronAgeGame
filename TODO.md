@@ -84,6 +84,7 @@ battle calculation; siege and occupation states; casualties removed from the pop
       run down those who flee
 - [x] Siege choices: wait, storm (cheaper once engines are ready) or offer terms
 - [x] Graphs of purse, people, food, mood and loyalty with reasons; flags for threats, hunger, unrest, prisoners
+- [x] Rival houses accuse and ally; you can slander and bribe; glory, wounds and disputed inheritance
 - [x] Ending wars: peace with or without tribute, truces, ransom of captured leaders, revenge raids
 - [ ] Navies, blockades and piracy
 - [ ] Conquest, occupation, enslavement and refugees

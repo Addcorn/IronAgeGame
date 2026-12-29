@@ -255,6 +255,10 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 	if i >= 0:
 		out.append(_event(game, "banquet", "Invite them to a banquet", i))
 		out.append(_act("Send them a gift...", _orders(game, {"kind": "gift", "gift_to": {"to": house.home(), "house": i}})))
+		for scheme: Array in [["slander", "Spread stories about them", Intrigue.SLANDER_COST],
+				["bribe", "Buy votes against them", Intrigue.BRIBE_COST]]:
+			out.append(_act("%s (%d drachmae)" % [scheme[1], scheme[2]], func() -> void: Intrigue.scheme(game, i, scheme[0]),
+				"" if house.treasury >= scheme[2] else "You can't afford it."))
 	out.append(_act("Seek a marriage with them...", _marry(game, null, family), _nobody_free(game)))
 	if family.home != house.home():
 		out.append(_act("Show their city", func() -> void: game.hud.show_page(family.home)))
