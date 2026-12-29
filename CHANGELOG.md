@@ -17,6 +17,14 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1700A - 2026-12-29
+- Testing console on the ~ key: money, yesman, add_population, help and more.
+- A warning, and time paused, when an enemy force enters your city's zone.
+- New ¼x speed, so armies can be followed as they march.
+- Large towns and cities absorb the villages and hamlets their streets reach (new worlds).
+- Town names sit over the middle of the town.
+- Population setting on the start screen.
+
 ## 0.1600A - 29 December 2026 (**major**)
 
 - Event log in the bottom right. It opens when pointed at, with filters: war and sackings, changes of

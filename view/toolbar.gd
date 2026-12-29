@@ -33,7 +33,7 @@ func setup(game: TerrainGame) -> void:
 	_date.custom_minimum_size.x = 230.0
 	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(_date)
-	var names := ["Pause", "1x", "2x", "4x"]
+	var names := GameClock.NAMES
 	for i in names.size():
 		var button := _button(row, names[i], _game.clock.set_speed.bind(i))
 		button.toggle_mode = true

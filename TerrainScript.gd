@@ -6,7 +6,7 @@
 # of your armies to choose it, then left-click the map to send it.
 # The bar along the top opens the family, city, holdings, finance and
 # diplomacy screens.
-# Space pauses or resumes time, + and - change its speed.
+# Space pauses or resumes time, + and - change its speed. ~ opens the testing console.
 # F3 shows or hides the log console.
 # F5 saves, F9 loads, F10 goes back to the start screen.
 # P runs the performance test, U the unit test. Logs are written to the logs folder.
@@ -43,6 +43,7 @@ var family: Family                # the one the player leads
 var household: Household           # their coin, offices and orders
 var war: War                       # armies on the map
 var chronicle: Chronicle          # what has happened, for the event log
+var console: Console              # testing commands, on the ~ key
 var chooser: StartChooser
 var map_type := 0
 var map_file := ""  # set instead of map_type for a map loaded from a file
@@ -134,6 +135,10 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	GameLog.write("GAME", "%s: %s, seed %d, %d x %d tiles, %s style" % ["New world" if saved.is_empty() else "Loading a save",
 		map_file if map_file != "" else MapTypes.LIST[type].name, chosen_seed, Config.MAP_SIZE.x, Config.MAP_SIZE.y,
 		Config.style_name()])
+	# A save keeps the world it was made with; older ones had neither setting.
+	Config.fold_villages = saved.get("folded", false) if not saved.is_empty() else true
+	Config.population_scale = saved.get("population", 1.0) if not saved.is_empty() \
+		else (1.0 if GenerationTest.active() else float(Settings.get_value("population", 1.0)))
 	Races.reload()  # pick up edited race files without restarting
 	_loading = LoadingScreen.new()
 	add_child(_loading)
@@ -205,9 +210,28 @@ func start_household() -> void:
 			household.note(text, true, "war")
 		else:
 			GameLog.write("WAR", text))
+	war.intruder.connect(_on_intruder)
+	Cheats.yes_man = false
 	household.reported.connect(func(text: String) -> void:
 		if toolbar != null:
 			toolbar.say(text))
+
+# Stops the clock and says who has crossed into your lands.
+func _on_intruder(army: Dictionary) -> void:
+	clock.set_speed(0)
+	var from := war.town(army.home)
+	var aim := war.town(army.target)
+	var window := EventWindow.new("Enemy in your lands", "war")
+	window.kind = "intruder"
+	window.key = str(army.id)
+	window.text("%s men of %s have entered the zone of %s%s. Time is paused." % [Settlement.commas(int(army.men)),
+		from.title, family.home.title, ", marching on %s" % aim.title if army.phase == "march" else ""])
+	var id := int(army.id)
+	window.choice("Show me", func() -> void: hud.army_list.go_to(id))
+	window.choice("Raise an army against them...", func() -> void: ArmyWindows.raise(self, {"aim": "destroy", "army": id}))
+	window.choice("Close", Callable())
+	hud.popup(window)
+	chronicle.add("war", "%s men of %s have entered your lands." % [Settlement.commas(int(army.men)), from.title], family.home)
 
 func _set_playing(playing: bool) -> void:
 	hud.visible = playing
@@ -258,6 +282,9 @@ func _generate(type: int, chosen_seed: int) -> void:
 	_islands = builder.islands
 	_report("Laying out towns and fields...", 0.6)
 	Townscape.lay_out(overview, builder, world.elevation, world.river_barrier)
+	if Config.fold_villages:
+		var folded := builder.fold_swallowed()
+		GameLog.write("LOAD", "  %d places folded into the cities that had grown round them" % folded)
 	Farmland.lay_out(overview, builder, world.river_barrier, world.fertility)
 	_report("Filling in the detail...", 0.72)
 	Expander.expand(overview, builder, map, world.rng)
@@ -322,6 +349,9 @@ func _finish_setup() -> void:
 	toolbar.setup(self)
 	clock.week_passed.connect(_on_week)
 	hud.panel.refresh_if_open(clock.week)
+	console = Console.new()
+	add_child(console)
+	console.setup(self)
 	ready_to_play = true
 	set_process(true)
 	set_process_input(true)
@@ -603,7 +633,7 @@ func focus_on(s: Settlement) -> void:
 	var fit := get_viewport_rect().size.y / (s.radius * 2.5 * Config.TILE)
 	var z := clampf(fit, Config.TILE_ZOOM, 1.0)
 	_camera.zoom = Vector2(z, z)
-	move_camera(map_to_local(s.pos))
+	move_camera(map_to_local(hud.middle_of(s)))
 	hud.show_settlement(s)
 
 # Keeps the view inside the map.

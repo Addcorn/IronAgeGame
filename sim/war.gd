@@ -5,6 +5,7 @@ extends RefCounted
 # home. Kept as plain data so it saves as it is. Times are in days.
 
 signal news(text: String, mine: bool)
+signal intruder(army: Dictionary)  # a stranger has come into your city's zone
 
 const KM_PER_DAY := 22.0      # an army on the road
 const SEA_DAYS := 3.0         # extra, for loading and landing ships
@@ -557,7 +558,7 @@ func callable() -> Array:
 			var regard: float = s.government.regard
 			kind = "allies" if regard >= 30.0 else "cities"
 			chance = clampf(0.1 + regard / 120.0 + _game.household.favour / 300.0, 0.03, 0.95)
-			if not Diplomacy.will_trade(home, s):
+			if not Diplomacy.will_trade(home, s) and not Cheats.yes_man:
 				continue
 		else:
 			continue
@@ -565,7 +566,7 @@ func callable() -> Array:
 		if men < 10:
 			continue
 		var entry := {"kind": kind, "town": _index(s), "house": -1, "name": s.title, "men": men,
-			"chance": chance, "days": km * Config.ROAD_DETOUR / Config.RIDER_KM_PER_DAY, "km": km}
+			"chance": 1.0 if Cheats.yes_man else chance, "days": km * Config.ROAD_DETOUR / Config.RIDER_KM_PER_DAY, "km": km}
 		if kind == "cities":
 			others.append(entry)
 		else:
@@ -597,7 +598,7 @@ func _answer(call: Dictionary, day: float) -> void:
 	if host.is_empty() or host.phase == "return":
 		return
 	var from := town(call.town)
-	if _rng.randf() >= call.chance:
+	if _rng.randf() >= call.chance and not Cheats.yes_man:
 		_say(host, "%s will send no men." % call.name)
 		return
 	var men := int(call.men)
@@ -767,6 +768,27 @@ func advance(day: float) -> void:
 			"return": _come_home(army)
 	_merge(day)
 	_clashes(day)
+	_watch_borders(day)
+
+# Your city's zone, and those of its vassals.
+func _our_ground(tile: Vector2) -> bool:
+	var centre := _game.influence.centre_at(Vector2i(tile), _game.settlements)
+	var home := _game.family.home
+	return centre != null and (centre == home or centre.suzerain == home or centre == home.overlord)
+
+# Reports each foreign army once, as it crosses the border.
+func _watch_borders(day: float) -> void:
+	if _game.family == null:
+		return
+	var home := _game.family.home
+	for army: Dictionary in armies:
+		var from := town(army.home)
+		if _mine(army) or from == home or from.suzerain == home or from.overlord == home:
+			continue
+		var inside := _our_ground(position_of(army, day))
+		if inside and not army.get("seen", false) and army.phase != "return":
+			intruder.emit(army)
+		army.seen = inside
 
 func to_data() -> Dictionary:
 	return {"next": _next, "armies": armies, "calls": calls}

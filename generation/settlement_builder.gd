@@ -60,13 +60,13 @@ func build(custom := {}) -> Array[Settlement]:
 	var total := 0
 	# Eased on small worlds, or one city would leave no room for the villages.
 	var share := Config.area_share()
-	var cap := roundi(Config.POPULATION_CAP * (sqrt(share) if share < 1.0 else share))
+	var cap := roundi(Config.POPULATION_CAP * Config.population_scale * (sqrt(share) if share < 1.0 else share))
 	# Biggest first, so smaller places can gather around them.
 	for type in range(Config.SETTLEMENT_TYPES.size() - 1, -1, -1):
 		var info: Array = Config.SETTLEMENT_TYPES[type]
 		if not listed.is_empty() and (type >= Config.TOWN_TYPE or not fill):
 			continue
-		for n in Config.scaled(info[1]):
+		for n in Config.scaled(roundi(info[1] * Config.population_scale)):
 			var population := rng.randi_range(info[2], info[3])
 			if total + population >= cap:
 				continue
@@ -146,6 +146,37 @@ func _settle_islands(land: PackedInt32Array, room: int) -> int:
 			made += 1
 	return made
 
+# A large town or city takes in any smaller place its streets have reached.
+# Places a map file names are left alone. Returns how many were taken in.
+func fold_swallowed() -> int:
+	var w := map.size.x
+	var owner := {}
+	for s in list:
+		for i in s.cells:
+			owner[i] = s
+	var gone := {}
+	for big in list:  # biggest first
+		if big.type < 4 or gone.has(big):
+			continue
+		var touching := {}
+		for i in big.cells:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var other: Settlement = owner.get(i + dy * w + dx)
+					if other != null and other != big and other.type < big.type and not other.listed:
+						touching[other] = true
+		for small: Settlement in touching:
+			if gone.has(small):
+				continue
+			gone[small] = true
+			big.population += small.population
+			big.radius = roundi(sqrt(float(big.radius * big.radius + small.radius * small.radius)))
+			big.cells.append_array(small.cells)
+			for i in small.cells:
+				owner[i] = big
+	list.assign(list.filter(func(s: Settlement) -> bool: return not gone.has(s)))
+	return gone.size()
+
 func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	var spot := CustomMap.nearest_land(map, CustomMap.to_cell(custom, wanted.at, map.size))
 	if spot.x < 0 or list.any(func(o: Settlement) -> bool: return o.pos == spot):
@@ -163,6 +194,7 @@ func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	s.set_race = wanted.get("race", "")
 	s.set_mother = wanted.get("colony_of", "")
 	_names[s.title] = true
+	s.listed = true
 	_add(s)
 
 func _add(s: Settlement) -> void:

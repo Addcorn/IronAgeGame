@@ -79,6 +79,8 @@ static func _ruling_kin(game: TerrainGame, s: Settlement, number: int, generatio
 static func chance(game: TerrainGame, match_: Dictionary) -> float:
 	var regard: float = game.families[match_.house].opinion if match_.house >= 0 \
 		else (match_.to as Settlement).government.regard
+	if Cheats.yes_man:
+		return 1.0
 	return clampf(0.35 + regard / 100.0 + game.household.favour / 200.0, 0.05, 0.95)
 
 # What to send as the order.

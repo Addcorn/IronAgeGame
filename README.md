@@ -32,6 +32,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | Click a settlement | Full page with its picture, people, houses, ties and trade |
 | Ctrl + click | Small panel over the map (on its buildings, your unit also walks there) |
 | Space | Pause or resume time |
+| ~ | Testing console |
 | + and - | Faster or slower |
 | F5 / F9 | Save / load |
 | F10 | Back to the start screen |
@@ -57,6 +58,11 @@ left-click to send it; right-click for orders. Orders to an army you are not wit
 - **Armies** (right): click one to go to it, Ctrl+click for a quick view.
 - **Info** (top left): point at it for the world's details, click to pin it.
 
+## Testing console
+Press ~ in a game. `help` lists the commands: money, yesman, add_population,
+favour, retainers, office, regard, vassal, food, weeks, instant, enemy,
+clear_armies, goto and clear. Capitals don't matter.
+
 ## Logs and performance
 
 A second window, the log console, opens beside the game and shows the log as it is written: loading times, what each new world contains, your actions, a monthly summary, frame rate, memory and any errors or warnings. Tick boxes filter it, **F3** hides it and the choice is remembered.
@@ -71,7 +77,7 @@ Run from the editor, the game writes to the `logs/` folder (not kept in Git), ho
 
 ## How the world works
 
-- **Time** passes in weeks (2 seconds each at 1x). A year is 52 weeks.
+- **Time** passes in weeks (2 seconds each at 1x, 8 at ¼x; armies march about 22 km a day). A year is 52 weeks.
 - **Food**: fields yield at harvest (mostly summer), herds all year. Settlements eat from their stores each week.
 - **Trade**: places in the same zone of influence share surplus by cart and barge; zone centres on a coast ship food by sea. Some is lost on the way.
 - **Population** grows where stores are full and falls where people go hungry. Places change size class, and zones are redrawn, to match.

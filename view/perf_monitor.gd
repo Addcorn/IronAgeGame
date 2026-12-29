@@ -25,7 +25,7 @@ func context() -> String:
 	var parts := PackedStringArray()
 	parts.append("zoom %.2f" % _game._camera.zoom.x)
 	parts.append(MapRenderer.MODE_NAMES[_game.renderer.mode])
-	parts.append(["paused", "1x", "2x", "4x"][_game.clock.speed])
+	parts.append(GameClock.NAMES[_game.clock.speed].to_lower())
 	if _game.hud.world_map.visible:
 		parts.append("world map open")
 	if _game.hud.screens.current >= 0:

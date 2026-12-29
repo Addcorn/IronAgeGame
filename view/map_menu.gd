@@ -9,6 +9,9 @@ signal run_generation_test
 
 # The size picked last time, kept while the game is running.
 static var side := Config.STANDARD_SIDE
+# name, scale, roughly how many people a Standard world then starts with
+const PEOPLE := [["Very few", 0.25, "110,000"], ["Few", 0.5, "330,000"], ["Standard", 1.0, "500,000"],
+	["Many", 2.0, "1 million"], ["Crowded", 3.0, "1.5 million"]]
 
 var _seed := LineEdit.new()
 var _buttons := GridContainer.new()
@@ -77,6 +80,21 @@ func _ready() -> void:
 	styles.select(1 if Settings.get_value("realism", false) else 0)
 	styles.item_selected.connect(func(i: int) -> void: Settings.set_value("realism", i == 1))
 	style_row.add_child(styles)
+
+	var people_row := HBoxContainer.new()
+	people_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	people_row.add_theme_constant_override("separation", 10)
+	column.add_child(people_row)
+	var people_label := Label.new()
+	people_label.text = "Population"
+	people_row.add_child(people_label)
+	var people := OptionButton.new()
+	for i in PEOPLE.size():
+		people.add_item("%s - about %s people" % [PEOPLE[i][0], PEOPLE[i][2]])
+		if is_equal_approx(PEOPLE[i][1], float(Settings.get_value("population", 1.0))):
+			people.select(i)
+	people.item_selected.connect(func(i: int) -> void: Settings.set_value("population", PEOPLE[i][1]))
+	people_row.add_child(people)
 
 	var hard_row := HBoxContainer.new()
 	hard_row.alignment = BoxContainer.ALIGNMENT_CENTER

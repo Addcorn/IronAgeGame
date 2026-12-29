@@ -43,6 +43,36 @@ func run() -> void:
 	game.clock.set_speed(0)
 	var house := game.household
 
+	# The testing console.
+	var purse := house.treasury
+	game.console.run("MONEY 250")
+	check(is_equal_approx(house.treasury, purse + 250.0), "money command")
+	game.console.run("yesman")
+	check(Cheats.yes_man and Politics.chance(city, {"kind": "tax"}, house) == 1.0, "yesman command")
+	game.console.run("YesMan off")
+	check(not Cheats.yes_man, "yesman off")
+	var before_cheat := city.population
+	game.console.run("Add_Population 300 " + city.title.to_upper())
+	check(city.population == before_cheat + 300, "add_population command")
+	game.console.run("help")
+	game.console.run("nonsense")
+	var box := Console.add_population_window(game, city)
+	check(box != null, "population window")
+	box.close()
+	# A raider crossing the border stops the clock and opens a warning.
+	game.clock.set_speed(3)
+	var seen := [0]
+	game.war.intruder.connect(func(_a: Dictionary) -> void: seen[0] += 1)
+	game.console.run("enemy 200")
+	var now := game.clock.day()
+	for i in 40:
+		game.war.advance(now + i * 0.25)
+	check(seen[0] == 1 and game.clock.speed == 0, "intruder warning: %d, speed %d" % [seen[0], game.clock.speed])
+	game.console.run("clear_armies")
+	check(game.war.armies.is_empty(), "clear_armies")
+	for s: Settlement in game.settlements:
+		check(s.population > 0 and not s.cells.is_empty(), "empty place " + s.title)
+
 	var forms := {}
 	var senates := 0
 	for s: Settlement in game.settlements:
@@ -192,10 +222,11 @@ func run() -> void:
 	check(house.campaign(War.CITY, 0.25, prey, "subdue") != "", "no city army without office")
 	check(house.campaign(War.HOUSE, 1.0, prey, "raid") == "", "retinue marches")
 	check(house.retinue_free() == 0, "retinue is away")
+	var out := war.armies.size()
 	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save with an army out")
 	house = game.household
 	war = game.war
-	check(war.armies.size() == 1, "army saved")
+	check(war.armies.size() == out, "army saved")
 	for i in 30:
 		week()
 		if war.armies.is_empty():

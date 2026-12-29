@@ -31,6 +31,7 @@ var _food_kg := 0.0    # eaten each week by everyone here
 var _growth := 1.0     # how fast they multiply, next to humans
 var set_mother := ""   # the city a map file says this is a colony of
 var area_culture := "" # who a map file says lives in this part of the world
+var listed := false    # named by a map file
 var type: int
 var pos: Vector2i
 var population: int       # always the total of the pops

@@ -69,6 +69,8 @@ static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 
 # The chance a motion carries as things stand, 0 to 1.
 static func chance(s: Settlement, m: Dictionary, house: Household = null) -> float:
+	if Cheats.yes_man and house != null:
+		return 1.0
 	var kind: String = m.kind
 	var support := 0.0
 	var senate: Dictionary = s.government.senate

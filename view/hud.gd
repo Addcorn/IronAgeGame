@@ -32,6 +32,7 @@ var _hint := Label.new()       # what a click will do
 var _picking := Callable()
 var _picked_from: EventWindow
 var _army_hits: Array = []     # [area, army id] on the main view
+var _middles := {}             # settlement -> the middle of its streets, in tiles
 var _world_army_hits: Array = []
 var _backdrop := ColorRect.new()  # behind the world map
 var _list_text := Label.new()
@@ -511,6 +512,8 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 	for army: Dictionary in game.war.armies:
 		var here := game.war.position_of(army, day)
 		var p: Vector2 = place.call(here)
+		if game.manager.at(Vector2i(here)) != null:
+			p.y -= 20.0  # clear of the town's name
 		var mine := game.war.is_mine(army)
 		if int(army.id) == selected:
 			if army.phase in ["march", "return"] and army.path.size() > 1:
@@ -571,19 +574,36 @@ func _fill_list() -> void:
 	_list_text.text = "Total population: %s in %d settlements\n\n%s" % [
 		Settlement.commas(total), sorted.size(), "\n".join(lines)]
 
+# The middle of the built-up area, where its name goes. The founding spot if
+# the middle falls outside the streets (round a bay, say).
+func middle_of(s: Settlement) -> Vector2i:
+	if not _middles.has(s):
+		var w := Config.COARSE_SIZE.x
+		var sum := Vector2.ZERO
+		for i in s.cells:
+			sum += Vector2(i % w, i / w)
+		var middle := s.pos
+		if not s.cells.is_empty():
+			var found := Vector2i(sum / s.cells.size()) * Config.DETAIL + Vector2i.ONE
+			if game.manager.at(found) == s:
+				middle = found
+		_middles[s] = middle
+	return _middles[s]
+
 func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, hits: Array) -> void:
 	var colour := Color(Config.SETTLEMENT_TYPES[s.type][6])
+	if labelled:  # the name sits on the middle of the place
+		var font := UiTheme.font()
+		var text_size := font.get_string_size(s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		var where := at + Vector2(-text_size.x / 2.0, 5.0)
+		canvas.draw_string_outline(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, UiTheme.INK)
+		canvas.draw_string(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, colour)
+		hits.append([Rect2(where - Vector2(0, 13), Vector2(text_size.x, 18)), s])
+		return
 	canvas.draw_circle(at, 3.0 + s.type, Color.BLACK)
 	canvas.draw_circle(at, 2.0 + s.type, colour)
 	var reach := Vector2.ONE * (6.0 + s.type)
 	hits.append([Rect2(at - reach, reach * 2.0), s])
-	if labelled:
-		var font := UiTheme.font()
-		var where := at + Vector2(8, 4)
-		canvas.draw_string_outline(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, UiTheme.INK)
-		canvas.draw_string(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, colour)
-		var text_size := font.get_string_size(s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-		hits.append([Rect2(where - Vector2(0, 13), Vector2(text_size.x, 18)), s])
 
 # Zoom in to see the names of smaller places.
 func _draw_markers() -> void:
@@ -593,7 +613,7 @@ func _draw_markers() -> void:
 	var to_screen := game.get_viewport().get_canvas_transform() * game.global_transform
 	var screen := Rect2(Vector2(-150, -20), _markers.size + Vector2(170, 40))
 	for s in game.settlements:
-		var at := to_screen * game.map_to_local(s.pos)
+		var at := to_screen * game.map_to_local(middle_of(s))
 		if screen.has_point(at):
 			_draw_marker(_markers, at, s, s.type >= smallest, _hits)
 	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
@@ -604,7 +624,7 @@ func _draw_world_marks() -> void:
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
 	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
 	for s in game.settlements:
-		var at := corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
+		var at := corner + Vector2(middle_of(s)) / Vector2(Config.MAP_SIZE) * side
 		# The zone map also names every vassal, however small.
 		if game.renderer.mode >= 7 and s.type < 3:
 			continue  # small places would hide the materials and routes

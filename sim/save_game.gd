@@ -30,6 +30,7 @@ static func save(game: TerrainGame) -> bool:
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
 		"size": Config.COARSE_SIZE.x, "realism": Config.realism,
+		"population": Config.population_scale, "folded": Config.fold_villages,
 		"severity": Hardship.severity, "advice": game.director.advice, "week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
 	}
 	if game.family != null:

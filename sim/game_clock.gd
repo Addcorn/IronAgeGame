@@ -5,11 +5,13 @@ extends RefCounted
 signal week_passed
 
 const SEASONS := ["Spring", "Summer", "Autumn", "Winter"]
-const SPEEDS := [0.0, 1.0, 2.0, 4.0]  # 0 = paused
+const SPEEDS := [0.0, 0.25, 1.0, 2.0, 4.0]  # 0 = paused
+const NAMES := ["Pause", "¼x", "1x", "2x", "4x"]
+const NORMAL := 2
 
 var week := Config.START_WEEK  # weeks since the start of year 1
 var speed := 0                 # position in SPEEDS
-var _resume := 1               # speed to go back to after a pause
+var _resume := NORMAL          # speed to go back to after a pause
 var _timer := 0.0
 
 # The time in days, for things that happen part way through a week.
@@ -33,7 +35,7 @@ func set_speed(value: int) -> void:
 	var was := speed
 	speed = clampi(value, 0, SPEEDS.size() - 1)
 	if speed != was:
-		GameLog.write("ACTION", "Time %s" % ("paused" if speed == 0 else "at %dx" % int(SPEEDS[speed])))
+		GameLog.write("ACTION", "Time %s" % ("paused" if speed == 0 else "at " + NAMES[speed]))
 	if speed > 0:
 		_resume = speed
 

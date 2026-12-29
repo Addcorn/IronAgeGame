@@ -206,6 +206,9 @@ const BIG_ISLAND_CELLS := 4000  # these get a second, smaller place too
 
 # Settlements. The total population is kept under this limit.
 const POPULATION_CAP := 1000000
+# Chosen on the start screen: multiplies the number of places and the limit.
+static var population_scale := 1.0
+static var fold_villages := true  # cities absorb places they have grown against
 # name, how many, population range, smallest radius, spacing, marker colour.
 # A metropolis or megalopolis needs 1,000,000+, so none are generated.
 const SETTLEMENT_TYPES := [

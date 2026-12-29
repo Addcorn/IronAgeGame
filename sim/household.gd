@@ -206,7 +206,7 @@ func chance(office: String, person: Person) -> float:
 		"ruler":
 			if not Offices.is_claim(office, city):
 				total += city.government.regard / 150.0
-	return clampf(total, 0.02, 0.95)
+	return 1.0 if Cheats.yes_man else clampf(total, 0.02, 0.95)
 
 # Why they can't stand, or "".
 func why_not(office: String, person: Person) -> String:
@@ -400,7 +400,7 @@ func buildable(place: Settlement) -> Array:
 # The nearest places with a resource to spare.
 func sellers(good: String) -> Array:
 	var found := _game.settlements.filter(func(s: Settlement) -> bool:
-		return s != home() and Market.surplus(s, good) >= 1.0 and Diplomacy.will_trade(home(), s))
+		return s != home() and Market.surplus(s, good) >= 1.0 and (Cheats.yes_man or Diplomacy.will_trade(home(), s)))
 	found.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(home().pos) < b.pos.distance_squared_to(home().pos))
 	return found.slice(0, 10)
@@ -417,7 +417,7 @@ func unmarried() -> Array:
 
 # A good the town would sell you, or "".
 func sellers_include(s: Settlement) -> String:
-	if s != home() and Diplomacy.will_trade(home(), s):
+	if s != home() and (Cheats.yes_man or Diplomacy.will_trade(home(), s)):
 		for good: String in Goods.traded():
 			if Market.surplus(s, good) >= 1.0:
 				return good
@@ -565,7 +565,7 @@ func _arrive(order: Dictionary) -> void:
 func _answer(order: Dictionary, to: Settlement) -> void:
 	var regard: float = _game.families[order.house].opinion if order.house >= 0 else to.government.regard
 	var chance := clampf(0.35 + regard / 100.0 + favour / 200.0, 0.05, 0.95)
-	order.accepted = _rng.randf() < chance
+	order.accepted = _rng.randf() < chance or Cheats.yes_man
 	order.result = "They agree to the match." if order.accepted else "They refuse the match."
 
 func _finish(order: Dictionary) -> void:
