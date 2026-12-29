@@ -27,6 +27,7 @@ static func tick(week: int, house: Family, others: Array[Family], heir: String,
 			baby.race = house.race
 			baby.give_traits(rng.seed, week)
 			baby.parents = [house.head.name, house.partner.name]
+			Looks.inherit(baby, [house.head, house.partner])
 			house.children.append(baby)
 			news.append("%s: a %s, %s, is born." % [house.title(), "daughter" if female else "son", baby.name])
 	# Grown children of other houses marry out in their own time. The player

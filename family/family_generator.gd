@@ -47,6 +47,7 @@ static func generate(city: Settlement, city_number: int, world_seed: int) -> Arr
 			person.give_traits(world_seed, Config.START_WEEK)
 		for child in family.children:
 			child.parents = [family.head.name, family.partner.name]
+			Looks.inherit(child, [family.head, family.partner])
 		families.append(family)
 	return families
 

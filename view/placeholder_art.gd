@@ -9,29 +9,83 @@ enum Kind { CITY, PERSON, CREST }
 var kind := Kind.CITY
 var subject: Variant  # Settlement, Person or Family
 var age := 30         # for a person, to pick the right portrait
+var role := ""        # "ruler", "priest" or "soldier" changes what they wear
+var small := false    # a little picture beside a name in a list
+
+# A little picture of someone, to sit beside their name.
+static func thumb(person: Person, p_age: int, p_role := "") -> PlaceholderArt:
+	var art := make(Kind.PERSON, person)
+	art.age = p_age
+	art.role = p_role
+	art.small = true
+	art.custom_minimum_size = Vector2(72, 68)
+	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return art
+
+# The line for a list: a link, with a little picture if it leads to a person.
+static func beside(link: Control, subject: Variant, game: TerrainGame) -> Control:
+	if not (subject is Array and subject[0] is Person):
+		return link
+	var row := HBoxContainer.new()
+	var person: Person = subject[0]
+	row.add_child(thumb(person, person.age(game.clock.week), Looks.role_of(person, subject[1], game)))
+	row.add_child(link)
+	return row
 
 static func make(p_kind: Kind, p_subject: Variant) -> PlaceholderArt:
 	var art := PlaceholderArt.new()
 	art.kind = p_kind
 	art.subject = p_subject
-	art.custom_minimum_size = Vector2(420, 280) if p_kind == Kind.CITY else Vector2(260, 300)
+	art.custom_minimum_size = Vector2(420, 280) if p_kind == Kind.CITY else \
+		Vector2(288, 300) if p_kind == Kind.PERSON else Vector2(260, 300)
 	art.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	art.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.clip_contents = true
 	return art
 
+# The person drawn by the sprite generator. False for a race without sprites.
+func _sprite() -> bool:
+	var who := subject as Person
+	var shown := Looks.picture(who, age, role)
+	if shown.is_empty():
+		return false
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	draw_rect(Rect2(Vector2.ZERO, size), Color("5a4a38"))
+	var full := 1.0 if small else maxf(floorf(size.x / 72.0), 1.0)
+	var floor_y := size.y - (2.0 if small else 28.0)
+	if not small:
+		draw_rect(Rect2(0, floor_y - 6.0, size.x, size.y - floor_y + 6.0), Color("46392b"))
+	if age < 2:  # a babe in arms
+		var middle := Vector2(size.x / 2.0, floor_y - 9.0 * full)
+		draw_circle(middle, 8.0 * full, Color("cfc2a4"))
+		draw_circle(middle - Vector2(0, 9.0 * full), 5.0 * full, Color("dfa274"))
+		draw_line(middle - Vector2(6, 4) * full, middle + Vector2(6, 4) * full, Color("80705a"), 1.5 * full)
+	else:
+		var side: float = 72.0 * full * (maxf(shown.scale, 0.75) if small else shown.scale)
+		# Feet sit 64 of the 72 rows down, whatever the size.
+		draw_texture_rect(shown.texture, Rect2((size.x - side) / 2.0, floor_y - side * 64.0 / 72.0, side, side), false)
+	if not small:
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
+	return true
+
+# Races without sprites keep their portrait sheet, or a painted stand-in.
+func _old_portrait() -> void:
+	var who := subject as Person
+	var face := Races.named(who.race).portrait(who.female, age, absi(hash([who.name, who.born])))
+	if face != null:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("5a4a38"))
+		draw_texture_rect(face, Rect2(Vector2(0, size.y - size.x), Vector2(size.x, size.x)), false)
+	else:
+		_person()
+
 func _draw() -> void:
 	match kind:
 		Kind.CITY: _city()
 		Kind.PERSON:
-			var who := subject as Person
-			var face := Races.named(who.race).portrait(who.female, age, absi(hash([who.name, who.born])))
-			if face != null:  # from the race's portrait sheet
-				draw_rect(Rect2(Vector2.ZERO, size), Color("5a4a38"))
-				draw_texture_rect(face, Rect2(Vector2(0, size.y - size.x), Vector2(size.x, size.x)), false)
-			else:
-				_person()
+			if _sprite():
+				return
+			_old_portrait()
 		Kind.CREST: _crest()
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
 	draw_string(UiTheme.font(), Vector2(8, size.y - 8), "Placeholder picture",

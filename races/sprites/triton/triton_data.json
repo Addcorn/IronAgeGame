@@ -1,0 +1,503 @@
+{
+ "size": [72, 72],
+ "columns": 12,
+ "layers": [
+  {
+   "name": "clothing_back",
+   "depends": [
+    "clothing",
+    "body"
+   ],
+   "cells": [-1, -1, -1, -1, -1, -1, -1, -1, 45, 47]
+  },
+  {
+   "name": "legs",
+   "depends": [
+    "body",
+    "leg_injury"
+   ],
+   "cells": [1, 5, 6, 7, 12, 16, 17, 18]
+  },
+  {
+   "name": "body",
+   "depends": [
+    "body"
+   ],
+   "cells": [0, 11]
+  },
+  {
+   "name": "clothing",
+   "depends": [
+    "clothing",
+    "body"
+   ],
+   "cells": [37, 38, 39, 40, 41, 42, 43, 44, 46, 48]
+  },
+  {
+   "name": "weapon",
+   "depends": [
+    "weapon",
+    "arm_injury"
+   ],
+   "cells": [66, 66, 66, -1, 67, 67, 67, -1, 68, 68, 68, -1, 69, 69, 69, -1, 70, 70, 70, -1]
+  },
+  {
+   "name": "off_arm",
+   "depends": [
+    "body",
+    "arm_injury"
+   ],
+   "cells": [2, 8, 9, 2, 13, 19, 20, 13]
+  },
+  {
+   "name": "main_arm",
+   "depends": [
+    "body",
+    "arm_injury"
+   ],
+   "cells": [3, 3, 3, 10, 14, 14, 14, 21]
+  },
+  {
+   "name": "arm_wounds",
+   "depends": [
+    "wounds",
+    "body"
+   ],
+   "cells": [-1, -1, -1, -1, 77, 78, 80, 81]
+  },
+  {
+   "name": "gear",
+   "depends": [
+    "gear",
+    "body",
+    "arm_injury",
+    "leg_injury"
+   ],
+   "cells": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 51, 51, 51, 51, -1, -1, -1, -1, -1, -1, -1, -1, 51, 51, 51, 51, 52, 52, 52, 52, -1, -1, -1, -1, -1, -1, -1, -1, 52, 52, 52, 52, 53, 53, 53, 53, -1, -1, -1, -1, -1, -1, -1, -1, 53, 53, 53, 53, 54, 54, 54, 54, -1, -1, -1, -1, -1, -1, -1, -1, 54, 54, 54, 54, 55, 56, 57, 58, 59, 60, 61, -1, 55, 56, 57, 58, 55, 56, 57, 58, 62, 63, 64, 65, 59, 60, 61, -1, 62, 63, 64, 65, 62, 63, 64, 65]
+  },
+  {
+   "name": "crest",
+   "depends": [
+    "crest"
+   ],
+   "cells": [22, 23, 24, 25, 26]
+  },
+  {
+   "name": "ear_fins",
+   "depends": [
+    "ear_fins",
+    "body"
+   ],
+   "cells": [27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
+  },
+  {
+   "name": "head",
+   "depends": [
+    "body"
+   ],
+   "cells": [4, 15]
+  },
+  {
+   "name": "wounds",
+   "depends": [
+    "wounds"
+   ],
+   "cells": [-1, 75, 76, 79]
+  },
+  {
+   "name": "jewellery",
+   "depends": [
+    "jewellery"
+   ],
+   "cells": [-1, 71, 72, 73, 74]
+  }
+ ],
+ "shapes": [
+  {
+   "name": "crest",
+   "options": [
+    "Tall fin",
+    "Spines",
+    "Twin fins",
+    "Crown",
+    "Low ridge"
+   ]
+  },
+  {
+   "name": "ear_fins",
+   "options": [
+    "Fan",
+    "Spiked",
+    "Frilled",
+    "Short",
+    "Swept"
+   ]
+  },
+  {
+   "name": "clothing",
+   "options": [
+    "Kelp wrap",
+    "Scale kilt",
+    "Scale armour",
+    "Tunic",
+    "Finned cloak"
+   ]
+  },
+  {
+   "name": "gear",
+   "options": [
+    "None",
+    "Shell shoulders",
+    "Turtle shield",
+    "Fishing net",
+    "Limb fins"
+   ]
+  },
+  {
+   "name": "weapon",
+   "options": [
+    "Trident",
+    "Harpoon",
+    "Coral blade",
+    "Paddle",
+    "Bronze sword"
+   ]
+  },
+  {
+   "name": "jewellery",
+   "options": [
+    "None",
+    "Pearl necklace",
+    "Circlet",
+    "Markings",
+    "Barbels"
+   ]
+  }
+ ],
+ "colours": [
+  {
+   "name": "skin",
+   "swatch": [
+    "skin",
+    3
+   ],
+   "options": [
+    {
+     "name": "Sea green",
+     "ramps": {}
+    },
+    {
+     "name": "Deep teal",
+     "ramps": {
+      "skin": ["0a222c", "1c4a58", "307078", "4c969a", "84c0ba"]
+     }
+    },
+    {
+     "name": "Pale foam",
+     "ramps": {
+      "skin": ["2a4850", "5c908e", "8cc0b4", "b8e0ce", "e4faea"]
+     }
+    },
+    {
+     "name": "Grey-green",
+     "ramps": {
+      "skin": ["1e2a28", "505850", "7a867a", "a2ae9c", "ced6c0"]
+     }
+    },
+    {
+     "name": "Dusk blue",
+     "ramps": {
+      "skin": ["182042", "36487a", "546ca4", "7c98c8", "b0cae8"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "fins",
+   "swatch": [
+    "fin",
+    3
+   ],
+   "options": [
+    {
+     "name": "Blue",
+     "ramps": {}
+    },
+    {
+     "name": "Coral",
+     "ramps": {
+      "fin": ["440e1c", "8c2432", "cc4840", "ee7c5c", "ffbc98"]
+     }
+    },
+    {
+     "name": "Violet",
+     "ramps": {
+      "fin": ["240e44", "502478", "804aac", "ac7cd0", "d8b8f0"]
+     }
+    },
+    {
+     "name": "Gold",
+     "ramps": {
+      "fin": ["402408", "8c5410", "c88820", "ecbc48", "ffec9c"]
+     }
+    },
+    {
+     "name": "Night",
+     "ramps": {
+      "fin": ["06080f", "141c2c", "263248", "40506a", "708098"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "cloth",
+   "swatch": [
+    "cloth",
+    3
+   ],
+   "options": [
+    {
+     "name": "Crimson",
+     "ramps": {}
+    },
+    {
+     "name": "Tyrian purple",
+     "ramps": {
+      "cloth": ["1e0c2c", "432056", "69347e", "9250a2", "bc7cc4"]
+     }
+    },
+    {
+     "name": "Olive",
+     "ramps": {
+      "cloth": ["161c10", "36421e", "566630", "7a8a44", "a4b062"]
+     }
+    },
+    {
+     "name": "Aegean blue",
+     "ramps": {
+      "cloth": ["0c1a34", "1a3a66", "285c94", "4484bc", "78b0da"]
+     }
+    },
+    {
+     "name": "Undyed wool",
+     "ramps": {
+      "cloth": ["3c3026", "80705a", "ac9c80", "cfc2a4", "ece4cc"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "shell",
+   "swatch": [
+    "shell",
+    3
+   ],
+   "options": [
+    {
+     "name": "Pink conch",
+     "ramps": {}
+    },
+    {
+     "name": "Mother of pearl",
+     "ramps": {
+      "shell": ["38344c", "847c9c", "b8b4cc", "dedcee", "f8f8ff"]
+     }
+    },
+    {
+     "name": "Red coral",
+     "ramps": {
+      "shell": ["380a0e", "84181c", "c03430", "e4604c", "ffa488"]
+     }
+    },
+    {
+     "name": "Bone",
+     "ramps": {
+      "shell": ["3a2c1e", "8c7654", "bca880", "e0d0a8", "f8f0d4"]
+     }
+    },
+    {
+     "name": "Abalone",
+     "ramps": {
+      "shell": ["0e2c2c", "246460", "409c8c", "70c8ac", "b8f0d0"]
+     }
+    }
+   ]
+  },
+  {
+   "name": "eyes",
+   "swatch": [
+    "eye",
+    2
+   ],
+   "options": [
+    {
+     "name": "Amber",
+     "ramps": {}
+    },
+    {
+     "name": "Pearl",
+     "ramps": {
+      "eye": ["0a0c16", "707c88", "d8e4ea", "f2f8fc", "ffffff"]
+     }
+    },
+    {
+     "name": "Emerald",
+     "ramps": {
+      "eye": ["0a0c16", "105c2c", "30c868", "a0f8b0", "f0fff4"]
+     }
+    },
+    {
+     "name": "Crimson",
+     "ramps": {
+      "eye": ["0a0c16", "6c1018", "e83c3c", "ff8c7c", "fff0e8"]
+     }
+    },
+    {
+     "name": "Violet",
+     "ramps": {
+      "eye": ["0a0c16", "44186c", "a858e8", "d8a0ff", "faf0ff"]
+     }
+    }
+   ]
+  }
+ ],
+ "states": [
+  {
+   "name": "body",
+   "options": [
+    "Male",
+    "Female"
+   ]
+  },
+  {
+   "name": "arm_injury",
+   "options": [
+    "Whole",
+    "Lost arm",
+    "Lost hand",
+    "Lost weapon arm"
+   ],
+   "roll": 1
+  },
+  {
+   "name": "leg_injury",
+   "options": [
+    "Whole",
+    "Lost right leg",
+    "Lost left leg",
+    "Lost both"
+   ],
+   "roll": 1
+  },
+  {
+   "name": "wounds",
+   "options": [
+    "None",
+    "Lost eye",
+    "Scars",
+    "Bandages"
+   ],
+   "roll": 1
+  }
+ ],
+ "base": {
+  "hair": ["170c14", "2c1a22", "432630", "5c3438", "7a4844"],
+  "cloth": ["2e0d1e", "661a2c", "96272f", "c2413a", "e06a4a"],
+  "steel": ["1d2233", "47536e", "7787a0", "b0c0cd", "eaf4f4"],
+  "wood": ["2a1710", "4d2c1c", "70442a", "946038", "b07c4a"],
+  "leather": ["23120f", "43241a", "633622", "84502f", "a56d42"],
+  "gold": ["4a2a14", "8f5a1e", "cf922c", "f2c84b", "fff0a0"],
+  "bronze": ["33190f", "6e3a1c", "a4602c", "cf8c46", "f0c47c"],
+  "hoof": ["120c14", "241a24", "3a2c36", "574552", "78656c"],
+  "eye": ["0a0c16", "705a10", "e8b830", "ffe070", "fffbe0"],
+  "linen": ["3a3440", "8c8478", "bdb4a0", "ded6c2", "f8f4e6"],
+  "scar": ["5c1a22", "8c3438", "bc5a54", "dc8a7e", "f2bcae"],
+  "skin": ["12303e", "2c6a74", "449494", "64bcae", "a0e0c4"],
+  "fin": ["0c1f44", "1b4470", "2c70a0", "449cc4", "8cd4e4"],
+  "shell": ["4a1c2c", "9a4a4e", "d47c68", "f0aa88", "ffdcbc"]
+ },
+ "cell_names": [
+  "body",
+  "legs",
+  "off arm",
+  "main arm",
+  "head",
+  "legs (Lost right leg)",
+  "legs (Lost left leg)",
+  "legs (Lost both)",
+  "off arm (Lost arm)",
+  "off arm (Lost hand)",
+  "main arm (Lost weapon arm)",
+  "body (Female)",
+  "legs (Female)",
+  "off arm (Female)",
+  "main arm (Female)",
+  "head (Female)",
+  "legs (Female, Lost right leg)",
+  "legs (Female, Lost left leg)",
+  "legs (Female, Lost both)",
+  "off arm (Female, Lost arm)",
+  "off arm (Female, Lost hand)",
+  "main arm (Female, Lost weapon arm)",
+  "crest - Tall fin",
+  "crest - Spines",
+  "crest - Twin fins",
+  "crest - Crown",
+  "crest - Low ridge",
+  "ear fins - Fan",
+  "ear fins - Fan (Female)",
+  "ear fins - Spiked",
+  "ear fins - Spiked (Female)",
+  "ear fins - Frilled",
+  "ear fins - Frilled (Female)",
+  "ear fins - Short",
+  "ear fins - Short (Female)",
+  "ear fins - Swept",
+  "ear fins - Swept (Female)",
+  "clothing - Kelp wrap",
+  "clothing - Kelp wrap (Female)",
+  "clothing - Scale kilt",
+  "clothing - Scale kilt (Female)",
+  "clothing - Scale armour",
+  "clothing - Scale armour (Female)",
+  "clothing - Tunic",
+  "clothing - Tunic (Female)",
+  "clothing back - Finned cloak",
+  "clothing - Finned cloak",
+  "clothing back - Finned cloak (Female)",
+  "clothing - Finned cloak (Female)",
+  "gear - Shell shoulders",
+  "gear - Shell shoulders (Female)",
+  "gear - Turtle shield",
+  "gear - Turtle shield (Female)",
+  "gear - Fishing net",
+  "gear - Fishing net (Female)",
+  "gear - Limb fins",
+  "gear - Limb fins (Lost right leg)",
+  "gear - Limb fins (Lost left leg)",
+  "gear - Limb fins (Lost both)",
+  "gear - Limb fins (Lost arm)",
+  "gear - Limb fins (Lost arm, Lost right leg)",
+  "gear - Limb fins (Lost arm, Lost left leg)",
+  "gear - Limb fins (Female)",
+  "gear - Limb fins (Female, Lost right leg)",
+  "gear - Limb fins (Female, Lost left leg)",
+  "gear - Limb fins (Female, Lost both)",
+  "weapon - Trident",
+  "weapon - Harpoon",
+  "weapon - Coral blade",
+  "weapon - Paddle",
+  "weapon - Bronze sword",
+  "jewellery - Pearl necklace",
+  "jewellery - Circlet",
+  "jewellery - Markings",
+  "jewellery - Barbels",
+  "wounds - Lost eye",
+  "wounds - Scars",
+  "arm wounds - Scars",
+  "arm wounds - Scars (Female)",
+  "wounds - Bandages",
+  "arm wounds - Bandages",
+  "arm wounds - Bandages (Female)"
+ ]
+}

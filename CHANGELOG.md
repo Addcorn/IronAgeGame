@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1300A - 29 December 2026 (**major**)
+- Characters are drawn from the race sprite generator: on their pages, in family lists and for rulers.
+- Children are smaller and take after their parents; hair greys with age; dress follows their role.
+
 ## 0.1200A - 29 December 2026 (**major**)
 - Larger independent towns pick aims (stores, crafts, raids, conquest, revenge) and act on them.
 - They can attack your city after the second year; your retinue helps defend it.

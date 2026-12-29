@@ -109,8 +109,8 @@ func _section(heading: String, lines: Array) -> VBoxContainer:
 	column.add_child(HSeparator.new())
 	for line: Variant in lines:
 		if line is Array:  # [text, subject]: a link to its page
-			column.add_child(DetailPage.link(line[0], line[1], subject_pressed.emit,
-				_game.hud.quick_view))
+			column.add_child(PlaceholderArt.beside(DetailPage.link(line[0], line[1], subject_pressed.emit,
+				_game.hud.quick_view), line[1], _game))
 		else:
 			var body := Label.new()
 			body.text = line

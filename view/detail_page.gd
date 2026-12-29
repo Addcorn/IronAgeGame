@@ -166,7 +166,7 @@ func _section(heading: String, lines: Array) -> void:
 	column.add_child(HSeparator.new())
 	for line: Variant in lines:
 		if line is Array:
-			column.add_child(link(line[0], line[1], open, _game.hud.quick_view))
+			column.add_child(PlaceholderArt.beside(link(line[0], line[1], open, _game.hud.quick_view), line[1], _game))
 		else:
 			var body := Label.new()
 			body.text = line
@@ -585,13 +585,16 @@ func _race(race: Race) -> void:
 	_locate.visible = false
 	for female: bool in [false, true]:
 		var sex := "female" if female else "male"
-		var face := race.portrait(female, race.adult_age, 0) if sex in race.sexes else null
-		if face != null:
-			var picture := TextureRect.new()
-			picture.texture = face
-			picture.custom_minimum_size = Vector2(200, 200)
-			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			_picture.add_child(picture)
+		if sex not in race.sexes:
+			continue
+		var grown := race.adult_age + 10
+		var sample := Person.new(race.plural, female, Config.START_WEEK - grown * 52)
+		sample.race = race.name
+		if RaceSprites.has(race.name) or race.portrait(female, grown, 0) != null:
+			var art := PlaceholderArt.make(PlaceholderArt.Kind.PERSON, sample)
+			art.age = grown
+			art.custom_minimum_size = Vector2(216, 230)
+			_picture.add_child(art)
 	var about := Label.new()
 	about.text = race.description
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -649,6 +652,7 @@ func _person(person: Person, house: Family) -> void:
 	var week := _game.clock.week
 	var art := PlaceholderArt.make(PlaceholderArt.Kind.PERSON, person)
 	art.age = person.age(week)
+	art.role = Looks.role_of(person, house, _game)
 	_picture.add_child(art)
 	_section("About", [_role(person, house), "Age: " + _age(person, week),
 		"Born in " + _season(person.born),
@@ -701,6 +705,7 @@ func _ruler(subject: Dictionary) -> void:
 	_locate.visible = true
 	var art := PlaceholderArt.make(PlaceholderArt.Kind.PERSON, person)
 	art.age = person.age(week)
+	art.role = "ruler"
 	_picture.add_child(art)
 	var about := ["%s of %s" % [subject.role, city.title], "Age: " + _age(person, week),
 		["Race: " + person.race, Races.named(person.race)], [city.title, city]]
