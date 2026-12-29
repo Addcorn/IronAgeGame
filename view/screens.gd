@@ -345,14 +345,17 @@ func _orders() -> void:
 			maxi(ceili(item.until - now), 0)])
 	_section("Under way", away if not away.is_empty() else ["Nothing.", "Orders are only carried out",
 		"while the clock is running."])
-	var events := _section("Event log", house.log.slice(0, 25).map(func(e: Dictionary) -> String:
-		return "Year %d, week %d: %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1, e.text]))
+	var events := _section("Event log", [])
 	var pause := CheckButton.new()
 	pause.text = "Pause when a report comes in"
 	pause.focus_mode = Control.FOCUS_NONE
 	pause.button_pressed = house.auto_pause
 	pause.toggled.connect(func(on: bool) -> void: house.auto_pause = on)
 	events.add_child(pause)
+	for e: Dictionary in house.log.slice(0, 25):  # below the switch, so it stays on screen
+		var entry := Label.new()
+		entry.text = "Year %d, week %d: %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1, e.text]
+		events.add_child(entry)
 	var rules := _section("Game settings", ["How hard shortages hit:"])
 	var hardness := _list(range(Hardship.NAMES.size()).map(func(i: int) -> Array:
 		return [Hardship.NAMES[i], i]), Hardship.severity)

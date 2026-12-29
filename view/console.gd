@@ -21,6 +21,7 @@ const COMMANDS := [
 	["walls", "town", "Build a town's walls at once"],
 	["harbour", "town", "Open a harbour at once"],
 	["clear_armies", "", "Remove every army"],
+	["capture", "town", "A town takes the head of your house prisoner"],
 	["goto", "town", "Move the view to a town"],
 	["clear", "", "Clear this window"],
 ]
@@ -244,6 +245,15 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 				return "%s is not on the sea." % town.title
 			Walls.finish(_game, town, command)
 			return "Done."
+		"capture":
+			var holder := _town(rest)
+			if holder == null or holder == home:
+				return "Name another town: capture townname"
+			var head := _game.family.head.name
+			if Peace.captive(war, head):
+				return "%s is already a prisoner." % head
+			Peace.take(war, head, _game.settlements.find(holder), _game.settlements.find(home))
+			return "%s is now held by %s." % [head, holder.title]
 		"clear_armies":
 			# Send the men home first, so no town loses them.
 			for army: Dictionary in war.armies.duplicate():
