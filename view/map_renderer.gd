@@ -102,6 +102,16 @@ func recolour_zones() -> void:
 func zones_painted() -> bool:
 	return _mode_textures.has(5)
 
+# New streets show up on the zoomed-out picture too.
+func built(cells: PackedInt32Array) -> void:
+	if cells.is_empty() or _overview_image == null:
+		return
+	var w := Config.COARSE_SIZE.x
+	for i in cells:
+		var p := Vector2i(i % w, i / w)
+		_overview_image.set_pixelv(p, _overview_colour(_overview.tiles[i], p))
+	overview_texture.update(_overview_image)
+
 func land_picture() -> Image:
 	return _overview_image
 

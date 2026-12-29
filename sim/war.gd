@@ -544,7 +544,7 @@ func callable() -> Array:
 				"men": 40, "chance": 1.0, "days": 1.0})
 	var others: Array = []
 	for s: Settlement in _game.settlements:
-		if s == home:
+		if s == home or s.gone:
 			continue
 		var vassal: bool = s.suzerain == home or (s.overlord == home and s.type >= 2)
 		var km := Household._km(Vector2(s.pos), Vector2(home.pos))

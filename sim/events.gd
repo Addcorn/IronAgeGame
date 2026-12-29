@@ -68,7 +68,7 @@ static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> vo
 	var house := game.household
 	var of_year := week % 52
 	for s: Settlement in game.settlements:
-		if s.type == 0 or festival_week(s.religion) != of_year:
+		if s.gone or s.type == 0 or festival_week(s.religion) != of_year:
 			continue
 		var well := _provide(s, 0.15)
 		_cheer(s, 6.0 if well else -3.0)

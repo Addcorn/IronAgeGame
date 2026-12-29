@@ -11,9 +11,18 @@ var _ground := {}  # coarse cell -> the settlement built there
 
 func _init(settlements: Array[Settlement]) -> void:
 	list = settlements
+	reclaim()
+
+# Works out afresh who is built where.
+func reclaim() -> void:
+	_ground.clear()
 	for s in list:
-		for i in s.cells:
-			_ground[i] = s
+		if not s.gone:
+			for i in s.cells:
+				_ground[i] = s
+
+func claim(cell: int, s: Settlement) -> void:
+	_ground[cell] = s
 
 # ---------- Looking things up ----------
 

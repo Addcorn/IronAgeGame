@@ -157,7 +157,7 @@ static func week(game: TerrainGame, week: int, rng: RandomNumberGenerator) -> vo
 	var house := game.household
 	for n in game.settlements.size():
 		var s: Settlement = game.settlements[n]
-		if s.type == 0 or s.government.is_empty():
+		if s.gone or s.type == 0 or s.government.is_empty():
 			continue
 		var m := motion(s)
 		if not m.is_empty():

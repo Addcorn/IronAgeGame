@@ -28,7 +28,7 @@ static func raise(game: TerrainGame, preset := {}) -> EventWindow:
 	return game.hud.popup(w)
 
 static func _towns(game: TerrainGame, from: Settlement, keep: Settlement) -> Array:
-	var near: Array = game.settlements.filter(func(s: Settlement) -> bool:
+	var near: Array = game.towns().filter(func(s: Settlement) -> bool:
 		return s.type >= 2 and Household._km(Vector2(s.pos), Vector2(from.pos)) < 120.0)
 	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(from.pos) < b.pos.distance_squared_to(from.pos))

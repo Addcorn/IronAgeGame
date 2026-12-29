@@ -42,7 +42,7 @@ static func _related(a: Settlement, b: Settlement) -> bool:
 
 static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 	return game.settlements.filter(func(o: Settlement) -> bool:
-		return o.type >= 2 and o.island == s.island and not _related(s, o) \
+		return not o.gone and o.type >= 2 and o.island == s.island and not _related(s, o) \
 			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
 
 # The neighbour it would be surest of beating, or -1.
@@ -135,7 +135,7 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 		if (week_number + n) % THINK_EVERY != 0:
 			continue
 		var s: Settlement = game.settlements[n]
-		if not thinks(s):
+		if s.gone or not thinks(s):
 			continue
 		s.government["fund"] = s.government.get("fund", 0.0) + s.population / 1000.0 * DUES
 		var aim: Dictionary = s.government.get("aim", {})

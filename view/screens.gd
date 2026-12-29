@@ -226,7 +226,7 @@ func _people_to_deal_with() -> Array:
 	for i in _game.families.size():
 		if _game.families[i] != _game.family:
 			found.append(["%s (here)" % _game.families[i].title(), {"to": house.home(), "house": i}])
-	var towns := _game.settlements.filter(func(s: Settlement) -> bool:
+	var towns := _game.towns().filter(func(s: Settlement) -> bool:
 		return s != house.home() and s.type >= Config.TOWN_TYPE)
 	var here: Vector2i = house.home().pos
 	towns.sort_custom(func(a: Settlement, b: Settlement) -> bool:

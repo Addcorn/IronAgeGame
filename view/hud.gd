@@ -469,7 +469,7 @@ func _draw_minimap() -> void:
 	var view := game.get_viewport_rect().size / game._camera.zoom
 	var centre := game._camera.get_screen_center_position()
 	_minimap.draw_rect(Rect2((centre - view / 2.0) * to_minimap, view * to_minimap), Color.WHITE, false, 1.0)
-	for s in game.settlements:
+	for s in game.towns():
 		if s.type >= 3:
 			_minimap.draw_circle(game.map_to_local(s.pos) * to_minimap, 2.0, Color(Config.SETTLEMENT_TYPES[s.type][6]))
 	_minimap.draw_circle(game.map_to_local(game.unit.pos) * to_minimap, 3.0, Color.RED)
@@ -562,7 +562,7 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 func _fill_list() -> void:
 	var total := 0
 	var lines: PackedStringArray = []
-	var sorted := game.settlements.duplicate()
+	var sorted := game.towns()
 	sorted.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	for s in sorted:
 		total += s.population
@@ -590,6 +590,16 @@ func middle_of(s: Settlement) -> Vector2i:
 		_middles[s] = middle
 	return _middles[s]
 
+# Streets have spread or places merged: names and pages need redoing.
+func towns_changed() -> void:
+	_middles.clear()
+	if game == null:  # a world with no screen, as in some tests
+		return
+	if panel.visible and panel._shown != null and panel._shown.gone:
+		show_settlement(panel._shown.absorbed_by)
+	game._last_view = []
+	redraw()
+
 func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, hits: Array) -> void:
 	var colour := Color(Config.SETTLEMENT_TYPES[s.type][6])
 	if labelled:  # the name sits on the middle of the place
@@ -612,7 +622,7 @@ func _draw_markers() -> void:
 	var smallest := 3 if zoom < 0.2 else (2 if zoom < 0.4 else 0)
 	var to_screen := game.get_viewport().get_canvas_transform() * game.global_transform
 	var screen := Rect2(Vector2(-150, -20), _markers.size + Vector2(170, 40))
-	for s in game.settlements:
+	for s in game.towns():
 		var at := to_screen * game.map_to_local(middle_of(s))
 		if screen.has_point(at):
 			_draw_marker(_markers, at, s, s.type >= smallest, _hits)
@@ -623,12 +633,12 @@ func _draw_world_marks() -> void:
 	_world_hits.clear()
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
 	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
-	for s in game.settlements:
+	for s in game.towns():
 		var at := corner + Vector2(middle_of(s)) / Vector2(Config.MAP_SIZE) * side
 		# The zone map also names every vassal, however small.
 		if game.renderer.mode >= 7 and s.type < 3:
 			continue  # small places would hide the materials and routes
-		var named := s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
+		var named: bool = s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
 	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
 		return corner + tile / Vector2(Config.MAP_SIZE) * side)

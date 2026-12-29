@@ -26,7 +26,7 @@ static func save(game: TerrainGame) -> bool:
 			"government": s.government,
 			"buildings": s.buildings, "warehouses": s.warehouses, "shortfall": s.shortfall, "blighted": s.blighted_until,
 			"vassal_since": s.vassal_since, "free_after": s.free_after,
-		})
+		}.merged(Growth.save(game, s)))
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
 		"size": Config.COARSE_SIZE.x, "realism": Config.realism,
@@ -105,6 +105,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		for name in d.get("goods", {}):  # older saves keep the new world's stocks
 			s.goods[name] = float(d.goods[name])
 		s.recount()
+	Growth.restore(game, places)
 	game.clock.week = int(data.week)
 	Hardship.severity = int(data.get("severity", Hardship.severity))
 	var advice: Variant = data.get("advice")  # older saves have none

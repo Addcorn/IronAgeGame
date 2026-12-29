@@ -508,7 +508,7 @@ func _faith(cult: String) -> void:
 		"Festival: " + info[2], "Offering: " + info[3]])
 	var total := 0
 	var official: Array[Settlement] = []
-	for s in _game.settlements:
+	for s in _game.towns():
 		total += s.breakdown("religion").get(cult, 0)
 		if s.religion == cult:
 			official.append(s)

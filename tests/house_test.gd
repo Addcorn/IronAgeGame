@@ -70,7 +70,32 @@ func run() -> void:
 	check(seen[0] == 1 and game.clock.speed == 0, "intruder warning: %d, speed %d" % [seen[0], game.clock.speed])
 	game.console.run("clear_armies")
 	check(game.war.armies.is_empty(), "clear_armies")
+	# A swelling city spreads, swallows what it reaches, and stays that way on loading.
+	var big: Settlement = null
 	for s: Settlement in game.settlements:
+		if s != city and s.type >= 4 and big == null:
+			big = s
+	if big == null:
+		big = city
+	var streets := big.cells.size()
+	var standing := game.towns().size()
+	for i in 12:
+		if game.towns().size() < standing:
+			break
+		Console.add_people(game, big, big.population / 2)
+	check(big.cells.size() > streets, "city did not spread: %d" % big.cells.size())
+	check(game.towns().size() < standing, "nothing absorbed")
+	print("  growth: %s %d -> %d hectares, %d places swallowed" % [big.title, streets, big.cells.size(), standing - game.towns().size()])
+	var sizes := [big.cells.size(), game.towns().size(), game.manager.total_population()]
+	for s: Settlement in game.settlements:
+		if s.gone:
+			check(s.population == 0 and game.manager.at(s.pos) == s.absorbed_by, "swallowed place " + s.title)
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save grown city")
+	house = game.household
+	check([big.cells.size(), game.towns().size(), game.manager.total_population()] == sizes, "growth not saved")
+	for i in 8:
+		week()
+	for s: Settlement in game.towns():
 		check(s.population > 0 and not s.cells.is_empty(), "empty place " + s.title)
 
 	var forms := {}

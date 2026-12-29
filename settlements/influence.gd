@@ -157,7 +157,7 @@ func _spread(settlements: Array[Settlement]) -> void:
 	var order := []
 	for type in range(Config.SETTLEMENT_TYPES.size() - 1, -1, -1):
 		for n in count:
-			if settlements[n].type == type:
+			if settlements[n].type == type and not settlements[n].gone:
 				order.append(n)
 	for n: int in order:
 		if settlements[n].type < Config.ZONE_MIN_TYPE and parent[n] < 0:
@@ -227,7 +227,7 @@ func _spread(settlements: Array[Settlement]) -> void:
 	_fill_enclaves(settlements)
 	# A place with no zone of its own, inside a gap just filled, joins in.
 	for n in count:
-		if parent[n] < 0 and settlements[n].type < Config.ZONE_MIN_TYPE and owner[home[n]] >= 0:
+		if not settlements[n].gone and parent[n] < 0 and settlements[n].type < Config.ZONE_MIN_TYPE and owner[home[n]] >= 0:
 			roots[n] = roots[owner[home[n]]]
 	var cell_area := cell_km * cell_km
 	for i in size:

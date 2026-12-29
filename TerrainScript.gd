@@ -299,6 +299,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 	var stores := RandomNumberGenerator.new()
 	stores.seed = world.rng.seed
 	manager.fill_starting_values(stores, overview if map_file == "" else null)
+	Growth.baseline(self)
 	sea_lanes = SeaLanes.new(overview)
 	economy = Economy.new(manager, chosen_seed, sea_lanes)
 	diplomacy = Diplomacy.new(manager, chosen_seed)
@@ -391,8 +392,10 @@ func _on_week() -> void:
 		_vassals_changed()
 		_zones_dirty = true  # gaps between allies may open or close
 	# Once a month, see whether any place has changed size.
-	if clock.week % 4 == 0 and economy.reclassify():
-		_zones_dirty = true
+	if clock.week % 4 == 0:
+		if economy.reclassify():
+			_zones_dirty = true
+		Growth.spread(self)
 	hud.panel.refresh_if_open(clock.week)
 	hud.screens.refresh()
 	if hud.page.visible:
@@ -410,7 +413,7 @@ func _log_status() -> void:
 	var hungry := 0
 	var food := 0.0
 	var vassals := 0
-	for s in settlements:
+	for s in towns():
 		food += s.food
 		if s.hunger > 0.01:
 			hungry += 1
@@ -422,6 +425,10 @@ func _log_status() -> void:
 func _vassals_changed() -> void:
 	renderer.recolour_zones()
 	hud.redraw()
+
+# Every place still standing on its own (the list also keeps swallowed ones).
+func towns() -> Array:
+	return settlements.filter(func(s: Settlement) -> bool: return not s.gone)
 
 # Call after changing roads or settlement sizes; zones follow shortly.
 func mark_zones_dirty() -> void:

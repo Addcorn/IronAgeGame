@@ -33,7 +33,7 @@ static func build(game: TerrainGame, city: Settlement) -> Dictionary:
 			"materials": _materials(game, found.cell).keys(),
 			"nearest_settlement": nearest.title, "nearest_km": _km(nearest.pos, tile)})
 
-	var others := game.settlements.filter(func(s: Settlement) -> bool:
+	var others := game.towns().filter(func(s: Settlement) -> bool:
 		return s != centre and s.overlord == null and s.type >= Config.ZONE_MIN_TYPE)
 	others.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return (a.pos - city.pos).length_squared() < (b.pos - city.pos).length_squared())

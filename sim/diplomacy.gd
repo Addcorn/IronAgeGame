@@ -55,6 +55,8 @@ func vassals_of(centre: Settlement) -> Array[Settlement]:
 func _members() -> Dictionary:
 	var members := {}
 	for s in _list:
+		if s.gone:
+			continue
 		var centre := s.overlord if s.overlord != null else s
 		if not members.has(centre):
 			members[centre] = []

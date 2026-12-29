@@ -34,7 +34,7 @@ static func harbours(game: TerrainGame, city: Settlement) -> Array:
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 
 	var places: Array[Vector2i] = []
-	for s in game.settlements:
+	for s in game.towns():
 		places.append(s.pos / Config.DETAIL)
 	var chosen: Array = []
 	for entry: Array in found:
@@ -49,7 +49,7 @@ static func harbours(game: TerrainGame, city: Settlement) -> Array:
 		if water.x < 0:
 			continue  # no sea route from here: a lake shore
 		var nearest: Settlement = null
-		for s in game.settlements:
+		for s in game.towns():
 			if nearest == null or Vector2(s.pos / Config.DETAIL - cell).length_squared() \
 					< Vector2(nearest.pos / Config.DETAIL - cell).length_squared():
 				nearest = s

@@ -38,15 +38,19 @@ func prepare(world_seed: int, lanes: SeaLanes) -> void:
 		for name in Goods.traded():
 			s.goods[name] = minf(floorf(need(s, name) * rng.randf_range(6.0, 16.0)), capacity(s, name))
 		s.goods[Goods.MONEY] = roundf(s.population * Config.STARTING_MONEY * rng.randf_range(0.5, 1.5))
-	_find_neighbours()
+	find_neighbours()
 
-func _find_neighbours() -> void:
+func find_neighbours() -> void:
 	_near = {}
+	_links_cache = {}
 	var reach := Config.TRADE_REACH * Config.DETAIL  # in tiles
 	var buckets := {}
 	for s in _list:
-		buckets.get_or_add(s.pos / reach, []).append(s)
+		if not s.gone:
+			buckets.get_or_add(s.pos / reach, []).append(s)
 	for s in _list:
+		if s.gone:
+			continue
 		var close := []
 		var at := s.pos / reach
 		for y in range(at.y - 1, at.y + 2):
@@ -247,6 +251,8 @@ func _produce(slice: int) -> void:
 	var kinds := goods.size()
 	for n in range(slice, _list.size(), SLICES):
 		var s := _list[n]
+		if s.gone:
+			continue
 		s.deals.clear()
 		s.relay = {}
 		var staff := _count_industry_use(s)
@@ -299,6 +305,8 @@ func _haggle(slice: int) -> void:
 	var kinds := Goods.traded().size()
 	for n in range(slice, _list.size(), SLICES):
 		var s := _list[n]
+		if s.gone:
+			continue
 		var missing: PackedFloat64Array = _missing[s]
 		var wanted: Array[int] = []
 		for i in kinds:
@@ -379,15 +387,16 @@ func _note(s: Settlement, week: int, text: String, other: Settlement) -> void:
 func _links(network: TradeNetwork) -> Dictionary:
 	var sets := {}
 	for s in _list:
-		sets[s] = {}
-	for s in _list:
+		if not s.gone:
+			sets[s] = {}
+	for s: Settlement in sets:
 		var others: Array = _near.get(s, [])
 		if network != null and s.overlord == null:
 			others = others.duplicate()
 			for partner: Array in network.partners_of(s):
 				others.append(partner[0])
 		for other: Settlement in others:
-			if Diplomacy.will_trade(s, other):
+			if not other.gone and Diplomacy.will_trade(s, other):
 				sets[s][other] = true
 				sets[other][s] = true
 	var links := {}
@@ -411,6 +420,8 @@ func _pass_on(links: Dictionary, use: PackedFloat64Array, week: int) -> void:
 		var nearer := {}  # settlement -> its next step towards a supplier
 		var steps := {}
 		for s in _list:
+			if s.gone:
+				continue
 			if _missing[s][i] >= 1.0:
 				short.append(s)
 			if _spare[s][i] >= Config.RELAY_WORTH_FETCHING:

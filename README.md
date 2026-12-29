@@ -58,6 +58,12 @@ left-click to send it; right-click for orders. Orders to an army you are not wit
 - **Armies** (right): click one to go to it, Ctrl+click for a quick view.
 - **Info** (top left): point at it for the world's details, click to pin it.
 
+## Growing towns
+Once a month, places of village size or larger build on as much new ground as
+their new people need. Large towns and cities absorb smaller places they reach.
+Your own city, places named in a map file, and places an army or errand is
+heading to are never absorbed. To see it quickly, use add_population.
+
 ## Testing console
 Press ~ in a game. `help` lists the commands: money, yesman, add_population,
 favour, retainers, office, regard, vassal, food, weeks, instant, enemy,

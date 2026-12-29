@@ -17,7 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
-## 0.1700A - 2026-12-29
+## 0.1800A - 29 December 2026 (**major**)
+- Villages, towns and cities spread as their people multiply.
+- A large town or city whose streets reach a smaller place absorbs it, with its people and stores.
+
+## 0.1700A - 29 December 2026 (**major**)
 - Testing console on the ~ key: money, yesman, add_population, help and more.
 - A warning, and time paused, when an enemy force enters your city's zone.
 - New ¼x speed, so armies can be followed as they march.

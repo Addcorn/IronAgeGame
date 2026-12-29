@@ -32,6 +32,11 @@ var _growth := 1.0     # how fast they multiply, next to humans
 var set_mother := ""   # the city a map file says this is a colony of
 var area_culture := "" # who a map file says lives in this part of the world
 var listed := false    # named by a map file
+var born := 0          # hectares it covered when the world was made
+var born_people := 0   # and the people it had then
+var slack := 0.0       # hectares it holds beyond what its people need
+var gone := false      # swallowed by a larger neighbour (see sim/growth.gd)
+var absorbed_by: Settlement
 var type: int
 var pos: Vector2i
 var population: int       # always the total of the pops

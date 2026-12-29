@@ -37,7 +37,7 @@ static func find(game: TerrainGame, mine: Person) -> Array:
 
 	var generation := (week - Config.START_WEEK) / (GENERATION * 52)
 	var later := generation * GENERATION * 52
-	var towns := game.settlements.filter(func(s: Settlement) -> bool:
+	var towns := game.towns().filter(func(s: Settlement) -> bool:
 		return s != home and s.type >= Config.TOWN_TYPE and not s.government.is_empty())
 	towns.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(home.pos) < b.pos.distance_squared_to(home.pos))

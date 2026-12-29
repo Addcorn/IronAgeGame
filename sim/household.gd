@@ -109,6 +109,8 @@ func week_passed(week: int) -> void:
 	for n in _game.settlements.size():
 		if n % 52 == week % 52:
 			var s: Settlement = _game.settlements[n]
+			if s.gone:
+				continue
 			var news := PackedStringArray()
 			Government.tick(week, s, _rng, news, _seated(s))
 			if s == home() or s.overlord == home() or home().overlord == s:
@@ -400,7 +402,7 @@ func buildable(place: Settlement) -> Array:
 # The nearest places with a resource to spare.
 func sellers(good: String) -> Array:
 	var found := _game.settlements.filter(func(s: Settlement) -> bool:
-		return s != home() and Market.surplus(s, good) >= 1.0 and (Cheats.yes_man or Diplomacy.will_trade(home(), s)))
+		return s != home() and not s.gone and Market.surplus(s, good) >= 1.0 and (Cheats.yes_man or Diplomacy.will_trade(home(), s)))
 	found.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 		return a.pos.distance_squared_to(home().pos) < b.pos.distance_squared_to(home().pos))
 	return found.slice(0, 10)

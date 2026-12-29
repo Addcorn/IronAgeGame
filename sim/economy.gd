@@ -29,9 +29,11 @@ func _blight(week: int) -> void:
 	if week % 52 != 15 or _rng.randf() >= Hardship.BLIGHT[Hardship.severity] or _list.is_empty():
 		return
 	var centre := _list[_rng.randi() % _list.size()]
+	if centre.gone:
+		centre = centre.absorbed_by
 	var reach := Hardship.BLIGHT_KM * 1000.0 / Config.TILE_METRES
 	for s in _list:
-		if Vector2(s.pos - centre.pos).length() <= reach:
+		if not s.gone and Vector2(s.pos - centre.pos).length() <= reach:
 			s.food *= Hardship.BLIGHT_KEEPS[Hardship.severity]
 			s.blighted_until = week + 26
 			blighted.append(s)
@@ -44,6 +46,8 @@ func tick(week: int) -> void:
 	var season := week % 52 / 13
 	for n in _list.size():
 		var s := _list[n]
+		if s.gone:
+			continue
 		s.traded = 0.0
 		var crop := 0.0
 		if produced > 0.0:
@@ -89,6 +93,8 @@ func _luck(year: int, n: int) -> float:
 func trade_groups() -> Dictionary:
 	var groups := {}
 	for s in _list:
+		if s.gone:
+			continue
 		var centre := s.overlord if s.overlord != null else s
 		if s.overlord == null and s.type < Config.ZONE_MIN_TYPE and s.parent != null and s.parent.island == s.island:
 			centre = s.parent.overlord if s.parent.overlord != null else s.parent
@@ -200,6 +206,8 @@ func _eat_and_grow() -> void:
 	short_count = 0
 	riots.clear()
 	for s in _list:
+		if s.gone:
+			continue
 		var need := s.food_need()
 		var eaten := minf(s.food, need)
 		s.food -= eaten
@@ -237,7 +245,7 @@ func _eat_and_grow() -> void:
 func reclassify() -> bool:
 	var any := false
 	for s in _list:
-		if s.type == 0:
+		if s.type == 0 or s.gone:
 			continue
 		var old := s.type
 		# A bit of slack on the way down, so places don't flicker between sizes.

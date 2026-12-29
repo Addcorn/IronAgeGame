@@ -21,7 +21,7 @@ static func figures(game: TerrainGame) -> Dictionary:
 	var hungry := 0
 	var islands := {}
 	var races := {}
-	for s in game.settlements:
+	for s in game.towns():
 		types[s.type] += 1
 		people += s.population
 		islands[s.island] = true

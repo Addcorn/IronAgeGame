@@ -88,7 +88,7 @@ func _town(words: Array) -> Settlement:
 	if wanted == "":
 		return null
 	var starts: Array = []
-	for s: Settlement in _game.settlements:
+	for s: Settlement in _game.towns():
 		if s.title.to_lower() == wanted:
 			return s
 		if s.title.to_lower().begins_with(wanted):
@@ -205,7 +205,7 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 			war.advance(day)
 			return "Done."
 		"enemy":
-			var near: Array = _game.settlements.filter(func(s: Settlement) -> bool:
+			var near: Array = _game.towns().filter(func(s: Settlement) -> bool:
 				return s != home and s.type >= 2 and s.suzerain != home and s.overlord != home and s.island == home.island)
 			near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
 				return a.pos.distance_squared_to(home.pos) < b.pos.distance_squared_to(home.pos))
@@ -240,13 +240,20 @@ static func add_people(game: TerrainGame, s: Settlement, count: int) -> String:
 	var group := "%s %s %ss" % [largest.culture, Pop.SocialClass.keys()[largest.social_class].to_lower() + " class",
 		largest.race]
 	game.manager.change_pop(s, largest, count)
-	return "%s: %s %s now number %s; %s people in all." % [s.title, "+%d," % count if count > 0 else "%d," % count,
+	var text := "%s: %s %s now number %s; %s people in all." % [s.title, "+%d," % count if count > 0 else "%d," % count,
 		group, Settlement.commas(largest.number), Settlement.commas(s.population)]
+	var before := s.cells.size()
+	var taken := Growth.spread(game)
+	if s.cells.size() > before:
+		text += " The town spreads over %d more hectares." % (s.cells.size() - before)
+	if not taken.is_empty():
+		text += " Absorbed: %s." % ", ".join(taken.map(func(p: Array) -> String: return p[1].title))
+	return text
 
 # Pick a town, say how many, add them to its largest group.
 static func add_population_window(game: TerrainGame, chosen: Settlement) -> EventWindow:
 	var w := EventWindow.new("Add population", "order")
-	var towns: Array = game.settlements.duplicate()
+	var towns: Array = game.towns()
 	towns.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.title.naturalnocasecmp_to(b.title) < 0)
 	var find := LineEdit.new()
 	find.placeholder_text = "Find a town"
