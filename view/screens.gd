@@ -212,6 +212,7 @@ func _orders() -> void:
 	_title.text = "Orders"
 	var house := _game.household
 	_motions(house)
+	_warfare(house)
 	var box := _section("Send an order", ["Treasury: %s drachmae" % Settlement.commas(int(house.treasury))])
 	var kind: String = _choice(box, "What", "kind", [["Build in a town", "build"],
 		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"], ["Hold a feast or festival", "event"]])
@@ -304,6 +305,72 @@ func _orders() -> void:
 		Hardship.severity = i
 		Settings.set_value("severity", i))
 	rules.add_child(hardness)
+
+func _button(text: String, enabled: bool, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.disabled = not enabled
+	button.pressed.connect(func() -> void:
+		action.call()
+		refresh.call_deferred())
+	return button
+
+var _war_said := ""  # why the last march was refused
+
+func _warfare(house: Household) -> void:
+	var war := _game.war
+	var city := house.home()
+	var box := _section("War", ["Retinue: %d (%d at home)" % [house.retinue, house.retinue_free()],
+		"City can field: %s" % Settlement.commas(war.available(city))])
+	var row := HBoxContainer.new()
+	row.add_child(_button("Raise 25 (%d)" % (25 * War.RETINUE_PRICE),
+		house.treasury >= 25 * War.RETINUE_PRICE and house.retinue + 25 <= War.RETINUE_MAX,
+		func() -> void: house.raise_retinue(25)))
+	row.add_child(_button("Dismiss 25", house.retinue_free() > 0, func() -> void: house.dismiss_retinue(25)))
+	box.add_child(row)
+	var near := _game.settlements.filter(func(s: Settlement) -> bool:
+		return s != city and s.type >= 2 and s.overlord != city and s.suzerain != city and s.pos.distance_to(city.pos) * Config.TILE_METRES < 80000.0)
+	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(city.pos) < b.pos.distance_squared_to(city.pos))
+	var target: Variant = _choice(box, "Against", "war_target", near.slice(0, 20).map(
+		func(s: Settlement) -> Array: return ["%s, %d km" % [s.title,
+			roundi(s.pos.distance_to(city.pos) * Config.TILE_METRES / 1000.0)], s]))
+	var forces := [["Your retinue", [War.HOUSE, 1.0]]]
+	if house.commands_city():
+		forces.append_array([["A quarter of the city's army", [War.CITY, 0.25]],
+			["Half the city's army", [War.CITY, 0.5]]])
+	var force: Array = _choice(box, "With", "war_force", forces)
+	var aim: String = _choice(box, "To", "war_aim", War.AIMS.keys().map(
+		func(k: String) -> Array: return [War.AIMS[k], k]))
+	if target == null:
+		return
+	var men := house.retinue_free() if force[0] == War.HOUSE else int(war.available(city) * force[1])
+	var edge := 1.0 if force[0] == War.HOUSE else war.edge_of(city)
+	var lines := ["%s men, %d days' march." % [Settlement.commas(men), ceili(war.days_to(city, target))],
+		"Chance of winning the first battle: about %d in 10." % roundi(War.odds(men * edge, war.garrison(target)) * 10.0)]
+	if not house.commands_city():
+		lines.append("Win the office of strategos to lead the city.")
+	if _war_said != "":
+		lines.append(_war_said)
+	box.add_child(_note("\n".join(PackedStringArray(lines))))
+	box.add_child(_button("March", men >= 10, func() -> void:
+		_war_said = house.campaign(force[0], force[1], target, aim)))
+	var field := []
+	for army: Dictionary in war.armies:
+		var mine: bool = army.lord == War.HOUSE or war.town(army.home) == city
+		if not mine and war.town(army.target) != city:
+			continue
+		field.append("%d men of %s: %s %s" % [army.men, war.town(army.home).title,
+			{"march": "marching on", "siege": "besieging", "return": "returning from", "home": "at"}[army.phase],
+			war.town(army.target).title])
+	if field.is_empty():
+		return
+	var out := _section("Armies", field)
+	for army: Dictionary in war.armies:
+		if (army.lord == War.HOUSE or (war.town(army.home) == city and house.commands_city())) and army.phase != "return":
+			out.add_child(_button("Recall from %s" % war.town(army.target).title, true,
+				func() -> void: war.recall(army, _game.clock.day())))
 
 # What the rulers are weighing, and what your house can do about it.
 func _motions(house: Household) -> void:

@@ -214,10 +214,25 @@ func _make_settlement_ui() -> void:
 	_list.visible = false
 	add_child(_list)
 
+# Armies: a square with the number of men, red for those not yours.
+func _draw_armies(canvas: Control, place: Callable) -> void:
+	var day := game.clock.day()
+	for army: Dictionary in game.war.armies:
+		var p: Vector2 = place.call(game.war.position_of(army, day))
+		var mine: bool = army.lord == War.HOUSE or game.war.town(army.home) == game.family.home
+		var box := Rect2(p - Vector2(8, 8), Vector2(16, 16))
+		canvas.draw_rect(box, Color("5aa0ff") if mine else Color("e0554a"))
+		canvas.draw_rect(box, Color.BLACK, false, 2.0)
+		var font := canvas.get_theme_default_font()
+		var label := str(int(army.men))
+		canvas.draw_string_outline(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
+		canvas.draw_string(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
 # Your riders and ships: a pale diamond at where each one has got to.
 func _draw_messengers(canvas: Control, place: Callable) -> void:
 	if game.household == null:
 		return
+	_draw_armies(canvas, place)
 	for order: Dictionary in game.household.orders:
 		var at := game.household.position_of(order)
 		if at.x < 0.0:

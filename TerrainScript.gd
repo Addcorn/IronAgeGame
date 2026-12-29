@@ -39,6 +39,7 @@ var toolbar: Toolbar
 var families: Array[Family] = []  # the notable houses of the player's city
 var family: Family                # the one the player leads
 var household: Household           # their coin, offices and orders
+var war: War                       # armies on the map
 var chooser: StartChooser
 var map_type := 0
 var map_file := ""  # set instead of map_type for a map loaded from a file
@@ -190,6 +191,13 @@ func start_as(houses: Array[Family], index: int) -> void:
 func start_household() -> void:
 	household = Household.new()
 	household.setup(self)
+	war = War.new()
+	war.setup(self)
+	war.news.connect(func(text: String, mine: bool) -> void:
+		if mine:
+			household.note(text, true)
+		else:
+			GameLog.write("WAR", text))
 	household.reported.connect(func(text: String) -> void:
 		if toolbar != null:
 			toolbar.say(text))
@@ -606,8 +614,9 @@ func _process(delta: float) -> void:
 	clock.advance(delta)
 	if household != null:
 		household.advance(clock.day())
-		if not household.orders.is_empty():
-			hud.redraw()  # messengers on the move
+		war.advance(clock.day())
+		if not household.orders.is_empty() or not war.armies.is_empty():
+			hud.redraw()  # messengers and armies on the move
 	if economy != null and economy.market != null:
 		economy.market.step()
 	_update_zones()

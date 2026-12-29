@@ -17,6 +17,7 @@ var posts := {}             # your own offices: office -> {person, until} (week;
 var campaigns: Array = []   # candidacies not yet decided: {office, person, day}
 var heir := ""              # name of the child chosen to follow the head
 var last_held := {}         # event kind -> week you last held one
+var retinue := 0            # armed men your house keeps
 var renown := {}            # rival house index (as text) -> fame from their own events
 var auto_pause := true      # stop the clock when a report comes in
 var _game: TerrainGame
@@ -61,6 +62,8 @@ func income() -> Array:
 	for other: Family in _game.families:
 		if other != house and other.allied:
 			lines.append(["Trade with %s, kin by marriage" % other.title(), 3, other])
+	if retinue > 0:
+		lines.append(["Pay for %d armed retainers" % retinue, -ceili(retinue * War.RETINUE_UPKEEP), null])
 	for person: Person in house.members():
 		lines.append(["Keeping " + person.name, -1, [person, house]])
 	return lines
@@ -83,6 +86,7 @@ func _spend(amount: int, what: String) -> void:
 func week_passed(week: int) -> void:
 	Events.week(_game, week, _rng)
 	Politics.week(_game, week, _rng)
+	CityAI.week(_game, week, _rng)
 	_check_posts(week)
 	last_change = balance()
 	treasury = maxf(treasury + last_change, 0.0)
@@ -292,6 +296,49 @@ func _check_posts(week: int) -> void:
 			city.government.rulers[seat] = Government._someone(city, _rng, week, "", [post.person]).to_data()
 		note("%s's time as %s has ended." % [post.person, Offices.title(office, city,
 			person != null and person.female).to_lower()], true)
+
+# ---------- War ----------
+
+# Men of the retinue who are at home.
+func retinue_free() -> int:
+	var away := 0
+	for army: Dictionary in _game.war.armies:
+		if army.lord == War.HOUSE:
+			away += int(army.men)
+	return maxi(retinue - away, 0)
+
+func raise_retinue(men: int) -> bool:
+	if retinue + men > War.RETINUE_MAX or treasury < men * War.RETINUE_PRICE:
+		return false
+	retinue += men
+	_spend(-men * War.RETINUE_PRICE, "arming %d retainers" % men)
+	return true
+
+func dismiss_retinue(men: int) -> void:
+	retinue -= mini(men, retinue_free())
+
+# The city's army answers to its strategos and its head.
+func commands_city() -> bool:
+	return posts.has("Strategos") or posts.has(Offices.HEAD)
+
+# Sends the retinue, or a share of the city's muster. Returns why not, or "".
+func campaign(lord: String, share: float, target: Settlement, aim: String) -> String:
+	var war: War = _game.war
+	var city := home()
+	var men := retinue_free() if lord == War.HOUSE else int(war.available(city) * share)
+	if target == city:
+		return "Not against your own city."
+	if lord == War.CITY and not commands_city():
+		return "Only the strategos or the head of the city may lead its army."
+	if lord == War.HOUSE and aim != "raid":
+		return "A retinue can raid, but it can't hold a town."
+	if men < 10:
+		return "There are too few men."
+	var army := war.march(city, lord, men, target, aim, _game.clock.day(), 1.0 if lord == War.HOUSE else -1.0)
+	if army.is_empty():
+		return "There is no way there."
+	note("%d men march from %s to %s %s." % [men, city.title, War.AIMS[aim].to_lower(), target.title])
+	return ""
 
 # ---------- Getting there ----------
 
@@ -599,11 +646,12 @@ func position_of(order: Dictionary) -> Vector2:
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause,
-		"last_held": last_held, "renown": renown}
+		"last_held": last_held, "renown": renown, "retinue": retinue}
 
 func from_data(data: Dictionary) -> void:
 	last_held = data.get("last_held", {})
 	renown = data.get("renown", {})
+	retinue = int(data.get("retinue", 0))
 	treasury = data.treasury
 	favour = data.favour
 	log = data.log

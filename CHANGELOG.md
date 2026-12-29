@@ -17,6 +17,14 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1200A - 29 December 2026 (**major**)
+- Larger independent towns pick aims (stores, crafts, raids, conquest, revenge) and act on them.
+- They can attack your city after the second year; your retinue helps defend it.
+
+## 0.1100A - 29 December 2026 (**major**)
+- Armies on the map: raise a house retinue, or lead the city's army as strategos or head of the city.
+- Raid or subdue towns; battles and sieges resolve themselves. Casualties and plunder come home.
+
 ## 0.1000A - 29 December 2026 (**major**)
 - Rulers, councils and senates put motions and vote on them: warehouses, workshops, relief, festivals, taxes and calls on the great houses.
 - Your house can lobby for or against a motion, or propose one (Orders screen).

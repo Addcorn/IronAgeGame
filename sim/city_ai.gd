@@ -1,0 +1,148 @@
+class_name CityAI
+extends RefCounted
+# What the larger independent towns are trying to do. Each picks an aim, works
+# at it for up to a year, and uses the same workshops, stores and armies you do.
+# Kept in settlement.government.aim: {kind, target, since, tries}; a grievance
+# in settlement.government.grudge is the index of whoever last attacked.
+
+const THINK_EVERY := 6      # weeks between looking at the aim again
+const PATIENCE := 52        # weeks before an aim is abandoned
+const REACH_METRES := 45000.0
+const PEACE_WEEKS := 52     # no wars while the world settles
+const HOME_GRACE := 104     # nor against the player's city before this
+const MAX_ARMIES := 8       # computer armies on the road at once
+const SURE_ENOUGH := 0.65   # odds wanted before marching
+const DUES := 5.0           # per thousand people, into the public fund each look
+
+const AIMS := {"stores": "lay up stores", "craft": "build up its crafts", "people": "keep its people content",
+	"conquer": "bring %s under its rule", "raid": "raid %s", "avenge": "take revenge on %s"}
+
+static func thinks(s: Settlement) -> bool:
+	return s.type >= Config.TOWN_TYPE and s.overlord == null and s.holder == null and not s.government.is_empty()
+
+static func describe(game: TerrainGame, s: Settlement) -> String:
+	var aim: Dictionary = s.government.get("aim", {})
+	if aim.is_empty():
+		return ""
+	var text: String = AIMS[aim.kind]
+	return text % game.settlements[int(aim.target)].title if "%s" in text else text
+
+# How ready a ruler is to fight, around 1.
+static func boldness(s: Settlement) -> float:
+	var ruler := Person.from_data(s.government.rulers[0])
+	var bold := 1.0
+	for pair: Array in [["Ambitious", 0.8], ["Greedy", 0.5], ["Brave", 0.4], ["Kind", -0.5], ["Cautious", -0.5], ["Lazy", -0.4]]:
+		if ruler.has_trait(pair[0]):
+			bold += pair[1]
+	return maxf(bold, 0.1)
+
+static func _related(a: Settlement, b: Settlement) -> bool:
+	return a == b or b.overlord == a or b.suzerain == a or a.suzerain == b or b.holder == a \
+		or (a.suzerain != null and b.suzerain == a.suzerain)
+
+static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
+	return game.settlements.filter(func(o: Settlement) -> bool:
+		return o.type >= 2 and o.island == s.island and not _related(s, o) \
+			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
+
+# The neighbour it would be surest of beating, or -1.
+static func _prey(game: TerrainGame, s: Settlement, week: int) -> int:
+	var strength := game.war.available(s) * 0.5 * game.war.edge_of(s)
+	var best := -1
+	var odds := SURE_ENOUGH
+	for o: Settlement in _neighbours(game, s):
+		if game.family != null and o == game.family.home and week - Config.START_WEEK < HOME_GRACE:
+			continue
+		var chance := War.odds(strength, game.war.garrison(o))
+		if chance > odds:
+			odds = chance
+			best = game.settlements.find(o)
+	return best
+
+static func _choose(game: TerrainGame, s: Settlement, week: int, rng: RandomNumberGenerator) -> Dictionary:
+	var aim := {"kind": "people", "target": -1, "since": week, "tries": 0}
+	var war_allowed := week - Config.START_WEEK >= PEACE_WEEKS
+	var grudge := int(s.government.get("grudge", -1))
+	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) and rng.randf() < 0.3 * boldness(s):
+		aim.kind = "avenge"
+		aim.target = grudge
+	elif war_allowed and s.type >= 4 and rng.randf() < 0.15 * boldness(s):
+		var target := _prey(game, s, week)
+		if target >= 0:
+			aim.kind = "raid" if s.food < s.food_need() * 12.0 or rng.randf() < 0.4 else "conquer"
+			aim.target = target
+	if aim.kind != "people":
+		return aim
+	if s.warehouses < Hardship.usual_warehouses(s.population, s.type):
+		aim.kind = "stores"
+	elif not s.lacking.is_empty() and rng.randf() < 0.6:
+		aim.kind = "craft"
+	return aim
+
+# Works a step towards the aim. True once it is done or hopeless.
+static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week: int) -> bool:
+	var coin: float = s.goods.get(Goods.MONEY, 0.0)
+	var fund: float = s.government.get("fund", 0.0)
+	match aim.kind:
+		"stores":
+			var cost := Politics.price(s, "warehouse")
+			if coin + fund >= cost:
+				_pay(s, cost)
+				s.warehouses += 1
+			return s.warehouses >= Hardship.usual_warehouses(s.population, s.type)
+		"craft":
+			var cost := Politics.price(s, "workshop")
+			if coin + fund >= cost:
+				_pay(s, cost)
+				Politics.add_workshop(s)
+				return true
+			return false
+		"people":
+			return s.satisfaction() > 55.0 or week - int(aim.since) > 12
+	var target: Settlement = game.settlements[int(aim.target)]
+	var index := game.settlements.find(s)
+	var busy := 0
+	for army: Dictionary in game.war.armies:
+		if army.lord == War.CITY:
+			busy += 1
+			if int(army.home) == index:
+				return false  # wait for it to come back
+	if int(aim.tries) > 0 and (_related(s, target) or int(aim.tries) >= 2 or aim.kind == "raid"):
+		return true
+	if busy >= MAX_ARMIES or (game.family != null and s == game.family.home):
+		return false  # your own city marches only on your word
+	var men := int(game.war.available(s) * 0.5)
+	if men < 50 or War.odds(men * game.war.edge_of(s), game.war.garrison(target)) < SURE_ENOUGH - 0.1:
+		return false
+	var army := game.war.march(s, War.CITY, men, target, "raid" if aim.kind == "raid" else "subdue", game.clock.day())
+	if army.is_empty():
+		return true
+	aim.tries = int(aim.tries) + 1
+	if game.household != null and target == game.family.home:
+		game.household.note("%s is marching on %s with %d men: %d days away." % [s.title, target.title, men,
+			ceili(army.march_days)], true)
+	return false
+
+# The public fund goes first, then the town's own coin.
+static func _pay(s: Settlement, cost: float) -> void:
+	var fund: float = s.government.get("fund", 0.0)
+	s.government["fund"] = maxf(fund - cost, 0.0)
+	if cost > fund:
+		s.goods[Goods.MONEY] = maxf(s.goods.get(Goods.MONEY, 0.0) - (cost - fund), 0.0)
+
+static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
+	for n in game.settlements.size():
+		if (week_number + n) % THINK_EVERY != 0:
+			continue
+		var s: Settlement = game.settlements[n]
+		if not thinks(s):
+			continue
+		s.government["fund"] = s.government.get("fund", 0.0) + s.population / 1000.0 * DUES
+		var aim: Dictionary = s.government.get("aim", {})
+		if aim.is_empty() or week_number - int(aim.since) > PATIENCE:
+			aim = _choose(game, s, week_number, rng)
+			s.government["aim"] = aim
+		if _pursue(game, s, aim, week_number):
+			if int(s.government.get("grudge", -1)) == int(aim.target) and aim.kind == "avenge":
+				s.government.erase("grudge")
+			s.government.erase("aim")
