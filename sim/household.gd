@@ -86,6 +86,7 @@ func _spend(amount: int, what: String) -> void:
 func week_passed(week: int) -> void:
 	Events.week(_game, week, _rng)
 	Politics.week(_game, week, _rng)
+	CityAI.week(_game, week, _rng)
 	_check_posts(week)
 	last_change = balance()
 	treasury = maxf(treasury + last_change, 0.0)

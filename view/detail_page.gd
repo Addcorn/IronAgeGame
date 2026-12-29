@@ -724,6 +724,9 @@ func _politics(city: Settlement) -> void:
 	_section("Government", lines)
 	var m := Politics.motion(city)
 	var business: Array = []
+	var aim := CityAI.describe(_game, city)
+	if aim != "":
+		business.append_array(_wrapped("It means to %s." % aim, 46))
 	if not m.is_empty():
 		business.append("Now weighing: %s (%d weeks)" % [Politics.MOTIONS[m.kind].name.to_lower(),
 			maxi(int(m.due) - _game.clock.week, 0)])

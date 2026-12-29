@@ -2,6 +2,12 @@
 
 A 2D strategy game set in an ancient Greek and Roman style world, made with Godot 4.8. (The name is a placeholder.)
 
+## Since 0.0800A
+- Warehouses limit storage, and shortages bite (Gentle, Meaningful or Harsh, set on the Orders screen or main menu).
+- Hold feasts, banquets and festivals. Back, oppose or propose motions before your city's rulers.
+- Raise a retinue or lead the city's army to raid or subdue towns.
+- Independent towns pursue their own aims, including war, from the second year.
+
 ## Running it
 
 1. Install [Godot 4.8](https://godotengine.org/download).

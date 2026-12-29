@@ -105,10 +105,7 @@ static func _carry(s: Settlement, m: Dictionary, house: Household) -> String:
 		"warehouse":
 			s.warehouses += 1
 		"workshop":
-			for industry: Dictionary in Goods.industries():
-				if industry.makes in s.lacking and s.type >= industry.min_type and s.type <= industry.max_type:
-					s.buildings[industry.name] = s.buildings.get(industry.name, 0) + 1
-					break
+			add_workshop(s)
 		"relief":
 			Events._cheer(s, 8.0)
 		"festival":
@@ -124,6 +121,13 @@ static func _carry(s: Settlement, m: Dictionary, house: Household) -> String:
 				house.favour = minf(house.favour + 3.0, 100.0)
 	s.goods[Goods.MONEY] = coin
 	return MOTIONS[kind].name.to_lower()
+
+# One more workshop making something the town is short of.
+static func add_workshop(s: Settlement) -> void:
+	for industry: Dictionary in Goods.industries():
+		if industry.makes in s.lacking and s.type >= industry.min_type and s.type <= industry.max_type:
+			s.buildings[industry.name] = s.buildings.get(industry.name, 0) + 1
+			return
 
 static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household) -> void:
 	var m := motion(s)

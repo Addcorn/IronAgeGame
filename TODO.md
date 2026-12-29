@@ -108,7 +108,7 @@ breaks it into the same orders you can give, and spends within a budget. It only
 **Needs:** section 1's orders first; goals with stages, budget and a way to give up; a personality per
 city and house; memory of what was tried; a log for tuning.
 - [x] Advisor groundwork (advice and report files)
-- [ ] City AI that carries out a goal, starting with founding a colony
+- [x] City AI that carries out a goal, starting with founding a colony
 - [ ] Consult the advisor each season or after big events, with a spending cap
 - [ ] Personalities, grudges, debts and friendships
 - [ ] Limited knowledge, and memory of past advice

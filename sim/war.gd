@@ -48,7 +48,10 @@ func garrison(s: Settlement) -> float:
 	for army: Dictionary in armies:  # an army of theirs already at home
 		if int(army.home) == _index(s) and army.phase == "home":
 			men += army.men
-	return men * edge_of(s) * WALLS[s.type] + 1.0
+	var total := men * edge_of(s)
+	if _game.household != null and _game.family != null and s == _game.family.home:
+		total += _game.household.retinue_free()  # your people stand with the city
+	return total * WALLS[s.type] + 1.0
 
 static func odds(attack: float, defence: float) -> float:
 	# Each side's luck runs from 0.7 to 1.3.
@@ -82,6 +85,7 @@ func march(home: Settlement, lord: String, men: int, target: Settlement, aim: St
 		"march_days": way.days, "edge": edge if edge > 0.0 else edge_of(home), "siege": 0.0, "loot": 0, "fed": fed}
 	_next += 1
 	armies.append(army)
+	target.government["grudge"] = _index(home)  # it will be remembered
 	return army
 
 func recall(army: Dictionary, day: float) -> void:

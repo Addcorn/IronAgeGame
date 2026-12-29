@@ -227,14 +227,29 @@ func run() -> void:
 	check(not game.settlements[0].government.is_empty(), "governments saved")
 
 	# Twenty years.
+	var marched := {}
+	var vassals_before := game.settlements.filter(func(s: Settlement) -> bool: return s.suzerain != null).size()
+	var began := Time.get_ticks_msec()
 	for i in 52 * 20:
 		week()
+		for army: Dictionary in game.war.armies:
+			marched[army.id] = true
 		check(house.treasury >= 0.0, "treasury below zero")
 		check(game.family.head != null, "house without a head")
 	for i in 30:
 		week()
 	check(house.orders.is_empty(), "orders all came home: %d left" % house.orders.size())
 	check(city.buildings.get(industry, 0) >= before + 1, "workshop built")
+	var held := game.settlements.filter(func(s: Settlement) -> bool: return s.holder != null).size()
+	var aims := {}
+	for s: Settlement in game.settlements:
+		var aim: Dictionary = s.government.get("aim", {})
+		if not aim.is_empty():
+			aims[aim.kind] = aims.get(aim.kind, 0) + 1
+	print("  computer: %d armies marched, vassals %d to %d, occupied %d, aims %s, %d s" % [marched.size(), vassals_before,
+		game.settlements.filter(func(s: Settlement) -> bool: return s.suzerain != null).size(), held, aims,
+		(Time.get_ticks_msec() - began) / 1000])
+	check(marched.size() > 3, "no computer wars")
 	print("  after twenty years: %d in your house, %d drachmae, favour %d, offices %s" % [
 		game.family.members().size(), house.treasury, house.favour, house.offices])
 	for family: Family in game.families:
