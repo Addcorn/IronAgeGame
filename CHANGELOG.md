@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3002D - 30 December 2026
+- A repelled attacker loses at most about a third of its men.
+
 ## 0.3002C - 30 December 2026
 - Zones of influence are reworked less often at high speed, to stop a regular hitch; stutter log lines say whether that was going on.
 

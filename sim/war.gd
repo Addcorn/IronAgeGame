@@ -19,7 +19,7 @@ signal captured(captive: Dictionary)  ## One of yours has been taken, or you hav
 ## Share of a city army's plundered coin kept by the house that led it.
 const HOUSE_SHARE := 1.0 / 3.0
 ## The most a stronger enemy can multiply your losses.
-const MOST_HARM := 2.0
+const MOST_HARM := 1.4
 const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
 ## Most retainers a house can keep.

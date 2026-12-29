@@ -20,6 +20,13 @@ Last tidied 29 December 2026. Ticked items are in the game; "partly" says what i
 
 ---
 
+## Found in long test games (30 December)
+- [ ] A short hitch (about 55 ms) still shows every few seconds at 4x; find what it is
+- [ ] Show each town's size and likely strength in the "Against" list when raising an army
+- [ ] "The rider takes 1 days" should read "1 day"
+- [ ] Choose which reports pause the game, instead of all or none
+- [ ] Old saves, autosaves and test slots can't be deleted from the game
+
 ## 1. Player actions
 **How it works:** you lead one house. It earns drachmae each month from estates and office, and spends
 them on orders. An order takes weeks, costs coin and goods from the city's stores, and reports back in an
