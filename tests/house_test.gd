@@ -170,9 +170,32 @@ func run() -> void:
 		var had: int = band.loot
 		game.war.advance(at_time)
 		check(hunters.phase == "battle" and band.phase == "battle", "plunder not intercepted")
-		game.war.advance(at_time + Battles.FIELD_DAYS)
+		for army: Dictionary in [hunters, band]:
+			if army.has("field"):
+				army.field.round = 1  # past the point of slipping away
+				army.field.spirit[0 if army == band else 1] = 0.5  # and the raiders ready to break
+		for round in 6:
+			at_time += Battles.ROUND_DAYS
+			game.war.advance(at_time)
 		check(hunters.loot >= had and reports.any(func(r: Dictionary) -> bool: return r.kind == "field"), "loot not seized")
 	game.war.reported.disconnect(listen)
+	game.war.armies.clear()
+
+	# A siege: engines in time, terms or storm.
+	var host2 := game.war._new(game.settlements[game.settlements.find(raider)], War.CITY, 5000, 3.0, game.clock.day())
+	var walled_in: Settlement = game.settlements[game.settlements.find(victim)]
+	host2.target = game.settlements.find(walled_in)
+	host2.phase = "siege"
+	host2.siege = 60.0
+	host2.siege_start = 0.0
+	host2.until = 1.0e9
+	check(Battles.engines_ready(host2, Battles.ENGINE_DAYS), "engines never ready")
+	check(Battles.terms_chance(game.war, host2, 50.0) > Battles.terms_chance(game.war, host2, 1.0), "hunger does not soften them")
+	Cheats.yes_man = true
+	var holder := walled_in.suzerain
+	check(Battles.offer_terms(game.war, host2, 50.0), "terms refused despite YesMan")
+	walled_in.suzerain = holder
+	Cheats.yes_man = false
 	game.war.armies.clear()
 
 	# No marching through walls, and towns come out to meet those who come.

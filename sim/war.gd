@@ -10,6 +10,9 @@ signal intruder(army: Dictionary)  ## a stranger has come into your city's zone
 ## A battle, raid or siege has ended (see Battles for what a report holds).
 @warning_ignore("unused_signal")  # emitted by Battles
 signal reported(report: Dictionary)
+@warning_ignore("unused_signal")  # emitted by Battles
+## A battle in the open has been decided.
+signal field_won(winner: Dictionary, loser: Dictionary, report: Dictionary)
 
 const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
@@ -530,6 +533,7 @@ func _besiege(army: Dictionary, day: float) -> void:
 		_finish(army, day)
 	else:
 		army.until = day + 7.0
+		Battles.siege_council(self, army, day)
 
 ## Makes a beaten town a vassal or takes hold of it.
 func _subdue(army: Dictionary) -> void:
@@ -701,7 +705,7 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 func _clashes(day: float) -> void:
 	for a: Dictionary in armies:
 		for b: Dictionary in armies:
-			if a == b or not _hostile(a, b):
+			if a == b or a.get("avoid", 0.0) > day or b.get("avoid", 0.0) > day or not _hostile(a, b):
 				continue
 			var at_a := position_of(a, day)
 			var at_b := position_of(b, day)

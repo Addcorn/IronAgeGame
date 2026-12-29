@@ -56,7 +56,9 @@ Armies of yours that come home stay under arms for twelve weeks before standing 
 has been raised for more than four weeks a flag appears under the top bar: click it to go there,
 right-click to hide it. Forts (Diplomacy screen, War box) are for now only places to muster at.
 
-An assault takes three days and a battle in the open two. Raiders spend about two weeks moving between
+An assault takes three days. In the open, scouts meet first, a much weaker army may slip away, and the
+rest is fought in rounds of a day until a side breaks and is run down, or night ends it. At a siege you
+can wait, offer terms, or storm the walls, which is far cheaper once engines are ready after three weeks. Raiders spend about two weeks moving between
 fields, villages and hamlets, leaving fires behind. What they take travels with the army until it is
 home, and can be seized on the road. Armies go round city walls and stop outside a town that is shut
 to them. A town run by the computer marches out against an enemy that comes near, if it has a fair

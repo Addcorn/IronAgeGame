@@ -305,6 +305,13 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		if chosen.command == "semi":
 			w.choice("Add a leg to its orders...", func() -> void: leg(game, war.find(id)))
 		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
+		if chosen.phase == "siege":
+			var day := game.clock.day()
+			w.choice("Assault the walls%s" % ("" if Battles.engines_ready(chosen, day) else " (no engines yet: costly)"),
+				func() -> void: Battles.storm(war, war.find(id), game.clock.day()))
+			w.choice("Offer terms (about %d%% to be taken)" % roundi(Battles.terms_chance(war, chosen, day) * 100.0),
+				func() -> void: Battles.offer_terms(war, war.find(id), game.clock.day()),
+				"" if day >= chosen.get("terms_after", 0.0) else "They refused not long ago.")
 		if war.at_home(chosen):
 			w.choice("Stand them down", func() -> void:
 				war.disband(war.find(id))

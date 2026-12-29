@@ -8,8 +8,24 @@ extends RefCounted
 
 ## Days an assault on a town takes.
 const ASSAULT_DAYS := 3.0
-## Days two armies take to decide a battle in the open.
-const FIELD_DAYS := 2.0
+## Days two armies spend finding each other's line before they can fight.
+const SCOUT_DAYS := 1.0
+## Days each round of fighting in the open takes.
+const ROUND_DAYS := 1.0
+## Rounds before night and exhaustion end a battle that neither side can win.
+const ROUNDS := 3
+## A side whose spirit falls to this breaks and runs.
+const BREAKS := 0.45
+## Below this share of the enemy's strength an army would rather not fight.
+const SHY := 0.7
+## Days an army that slipped away cannot be brought to battle again.
+const AVOID_DAYS := 4.0
+## Days of work before a besieger's rams and ladders are ready.
+const ENGINE_DAYS := 21.0
+## What walls are still worth against engines.
+const BREACHED := 1.15
+## Days before terms can be offered again after a refusal.
+const TERMS_WAIT := 14.0
 ## Days raiders spend at each place they plunder.
 const BURN_DAYS := 2.0
 ## Days a looted place shows its fires.
@@ -175,6 +191,7 @@ static func resolve(war: War, army: Dictionary, day: float) -> void:
 	match army.get("fight", ""):
 		"assault": _end_assault(war, army, day)
 		"field": _end_field(war, army, day)
+		"storm": _end_storm(war, army, day)
 		_:  # the other side of a battle that has since broken off
 			var foe := war.find(int(army.get("foe", -1)))
 			if foe.is_empty() or foe.phase != "battle" or int(foe.get("foe", -1)) != int(army.id):
@@ -423,53 +440,214 @@ static func _end_raid(war: War, army: Dictionary, day: float) -> void:
 
 # ---------- In the open ----------
 
-## Two hostile armies have met.
+## Two hostile armies have found one another. First the scouts feel out the
+## ground, then one side forces the fight or the other slips away, then they
+## fight round by round until a side breaks, and the victors run down the rest.
 static func meet(war: War, a: Dictionary, b: Dictionary, day: float) -> void:
-	engage(war, a, day, FIELD_DAYS, "field")
-	engage(war, b, day, FIELD_DAYS, "held")
+	engage(war, a, day, SCOUT_DAYS, "field")
+	engage(war, b, day, SCOUT_DAYS, "held")
 	a.foe = int(b.id)
 	b.foe = int(a.id)
-	war._say(a if war._mine(a) else b, "The armies of %s and %s come to blows." % [war.town(a.home).title, war.town(b.home).title])
+	a.field = {"round": 0, "spirit": [1.0, 1.0], "lines": ["The scouts of both sides find one another."], "dead": [{}, {}],
+		"men": [int(a.men), int(b.men)]}
+	war._say(a if war._mine(a) else b, "The armies of %s and %s draw up against each other." % [war.town(a.home).title, war.town(b.home).title])
 
-## The end of a battle in the open.
+## Share of an army that can move fast: horse and skirmishers.
+static func nimble(army: Dictionary) -> float:
+	var kinds: Dictionary = army.get("kinds", {})
+	var quick := 0.0
+	for kind: String in ["Light cavalry", "Heavy cavalry", "Skirmishers"]:
+		quick += float(kinds.get(kind, 0))
+	return quick / maxf(army.men, 1.0)
+
+## Share of an army that is mounted.
+static func mounted(army: Dictionary) -> float:
+	var kinds: Dictionary = army.get("kinds", {})
+	return (float(kinds.get("Light cavalry", 0)) + float(kinds.get("Heavy cavalry", 0))) / maxf(army.men, 1.0)
+
+## The next step of a battle in the open.
 static func _end_field(war: War, a: Dictionary, day: float) -> void:
 	var b := war.find(int(a.get("foe", -1)))
 	if b.is_empty() or b.phase != "battle" or int(b.get("foe", -1)) != int(a.id):
 		resume(war, a, day)
 		return
-	var out := war._battle(a.men * a.edge, b.men * b.edge)
-	var winner := a if out.won else b
-	var loser := b if out.won else a
-	var mine := war._mine(a) or war._mine(b)
+	var state: Dictionary = a.get("field", {"round": 0, "spirit": [1.0, 1.0], "lines": [], "dead": [{}, {}],
+		"men": [int(a.men), int(b.men)]})
+	a.field = state
+	var pair := [a, b]
+	if int(state.round) == 0 and _slips_away(war, a, b, day):
+		return
+	state.round = int(state.round) + 1
+	var out := war._battle(a.men * a.edge * state.spirit[0], b.men * b.edge * state.spirit[1])
+	var shares := [out.attacker_lost * 0.5, out.defender_lost * 0.5]
+	for i in 2:
+		_add(state.dead[i], war._bury(pair[i], shares[i]))
+	var best := 0 if out.won else 1
+	state.spirit[best] -= war._rng.randf_range(0.05, 0.15)
+	state.spirit[1 - best] -= war._rng.randf_range(0.2, 0.4)
+	state.lines.append("Round %d: the army of %s gets the better of it." % [int(state.round), war.town(pair[best].home).title])
+	var broke: bool = minf(state.spirit[0], state.spirit[1]) <= BREAKS or a.men < 1 or b.men < 1
+	if not broke and int(state.round) < ROUNDS:
+		a.from = day
+		a.until = day + ROUND_DAYS
+		b.until = a.until
+		return
+	var w := 0 if state.spirit[0] >= state.spirit[1] else 1
+	_field_over(war, pair[w], pair[1 - w], w, broke, state, day)
+
+## Before the lines meet, a much weaker side may get away. True if it did.
+static func _slips_away(war: War, a: Dictionary, b: Dictionary, day: float) -> bool:
+	var mine: float = a.men * a.edge
+	var theirs: float = b.men * b.edge
+	var weak := a if mine < theirs else b
+	var strong := b if weak == a else a
+	if minf(mine, theirs) >= maxf(mine, theirs) * SHY:
+		a.field.lines.append("Neither side gives ground.")
+		return false
+	if war._rng.randf() >= clampf(0.3 + nimble(weak) - nimble(strong) * 0.5, 0.1, 0.75):
+		a.field.lines.append("The army of %s is caught and made to fight." % war.town(weak.home).title)
+		return false
+	for army: Dictionary in [a, b]:
+		army.erase("foe")
+		army.erase("field")
+		army.avoid = day + AVOID_DAYS
+		war._say(army, "The army of %s slips away without a fight." % war.town(weak.home).title)
+	weak.erase("before")
+	weak.erase("fight")
+	weak.erase("stops")
+	weak.phase = "hold"
+	war.recall(weak, day)
+	resume(war, strong, day)
+	return true
+
+## One side has had enough.
+static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int, broke: bool,
+		state: Dictionary, day: float) -> void:
+	var mine := war._mine(winner) or war._mine(loser)
 	var found := report(war, "field", "", winner)
-	found.ids = [int(a.id), int(b.id)]
-	found.mine = mine or found.mine
+	found.ids = [int(winner.id), int(loser.id)]
+	found.mine = mine or war._concerns_me(loser) or war._concerns_me(winner)
 	found.title = ("Victory in the field" if war._mine(winner) else "Defeat in the field") if mine else "Battle in the field"
-	for pair: Array in [[a, out.attacker_lost, out.won], [b, out.defender_lost, not out.won]]:
-		var army: Dictionary = pair[0]
-		var men := int(army.men)
-		side(found, "Army of %s" % war.town(army.home).title, men, war._bury(army, pair[1]))
-		_leader_falls(war, army, pair[2], found)
-	found.lines.append("The army of %s has the better of it." % war.town(winner.home).title)
-	if loser.loot > 0 or carried(loser) > 0.0:
+	found.lines = state.lines
+	if broke:
+		var share := clampf(0.04 + mounted(winner) * 0.3 - mounted(loser) * 0.15, 0.02, 0.25)
+		var ridden := war._bury(loser, share)
+		_add(state.dead[1 - w], ridden)
+		found.lines.append("The army of %s breaks and is run down as it flees." % war.town(loser.home).title)
+	else:
+		found.lines.append("Night falls on an undecided field, and the army of %s draws off." % war.town(loser.home).title)
+	for i in [w, 1 - w]:
+		var army: Dictionary = winner if i == w else loser
+		side(found, "Army of %s" % war.town(army.home).title, int(state.men[i]), state.dead[i])
+		_leader_falls(war, army, i == w, found)
+	if broke and (loser.loot > 0 or carried(loser) > 0.0):
 		winner.loot += loser.loot
 		winner.food = winner.get("food", 0.0) + loser.get("food", 0.0)
 		var spoils: Dictionary = winner.get("spoils", {})
-		for good: String in loser.get("spoils", {}):
-			spoils[good] = spoils.get(good, 0.0) + loser.spoils[good]
+		_add(spoils, loser.get("spoils", {}))
 		winner.spoils = spoils
 		found.loot = {"coin": float(loser.loot), "food": loser.get("food", 0.0), "goods": loser.get("spoils", {}).duplicate()}
 		found.lines.append("The baggage and plunder of the beaten are seized.")
 		loser.loot = 0
 		loser.food = 0.0
 		loser.spoils = {}
+	war.field_won.emit(winner, loser, found)
 	publish(war, found)
 	war._say(winner, "%s has the better of the battle." % war.town(winner.home).title)
-	for army: Dictionary in [a, b]:
+	for army: Dictionary in [winner, loser]:
 		army.erase("foe")
 		army.erase("fight")
+		army.erase("field")
+		army.avoid = day + 2.0
 	loser.erase("before")
 	loser.phase = "hold"
 	loser.erase("stops")
 	war.recall(loser, day)
 	resume(war, winner, day)
+
+## Adds one tally to another.
+static func _add(to: Dictionary, more: Dictionary) -> void:
+	for kind: String in more:
+		to[kind] = to.get(kind, 0) + more[kind]
+
+# ---------- Sieges ----------
+
+## Whether a besieger's engines are ready.
+static func engines_ready(army: Dictionary, day: float) -> bool:
+	return day - army.get("siege_start", day) >= ENGINE_DAYS
+
+## Each week of a siege the captain of a computer-run army weighs his choices.
+static func siege_council(war: War, army: Dictionary, day: float) -> void:
+	if war.commandable(army) and army.command != "auto":
+		return  # waiting for your word
+	var target := war.town(army.target)
+	var wall := BREACHED if engines_ready(army, day) else War.WALLS
+	var defence := war.garrison(target) / war.wall_factor(target) * wall
+	if engines_ready(army, day) and War.odds(army.men * army.edge, defence) > 0.7:
+		storm(war, army, day)
+	elif day - army.get("siege_start", day) > 28.0 and day >= army.get("terms_after", 0.0) \
+			and not (war._game.family != null and target == war._game.family.home):
+		offer_terms(war, army, day)
+
+## Goes over the walls.
+static func storm(war: War, army: Dictionary, day: float) -> void:
+	if army.phase != "siege":
+		return
+	engage(war, army, day, 1.0, "storm")
+	war._say(army, "The men of %s storm the walls of %s." % [war.town(army.home).title, war.town(army.target).title])
+
+## The end of an assault on a besieged town's walls.
+static func _end_storm(war: War, army: Dictionary, day: float) -> void:
+	var game := war._game
+	var target := war.town(army.target)
+	var wall := BREACHED if engines_ready(army, day) else War.WALLS
+	var defence := war.garrison(target) / war.wall_factor(target) * wall
+	var out := war._battle(army.men * army.edge, defence)
+	var fell := war._bury(army, out.attacker_lost * (1.0 if engines_ready(army, day) else 1.8))
+	var spent: Dictionary = army.get("siege_dead", {})
+	_add(spent, fell)
+	army.siege_dead = spent
+	var dead := mini(int(war.available(target) * War.DEFENDERS * out.defender_lost), target.population / 4)
+	game.manager.set_population(target, target.population - dead)
+	army.erase("fight")
+	if out.won and army.men > 0:
+		army.phase = "siege"
+		siege_over(war, army, day, true)
+		war._subdue(army)
+		war._finish(army, day)
+		return
+	var found := report(war, "battle", "Assault on %s thrown back" % target.title, army)
+	side(found, "Attackers from %s" % war.town(army.home).title, int(army.men), fell)
+	found.lines.append("The walls hold%s." % ("" if engines_ready(army, day) else "; without rams and ladders it was slaughter"))
+	_leader_falls(war, army, false, found)
+	publish(war, found)
+	resume(war, army, day)
+
+## The chance a besieged town would yield if asked now.
+static func terms_chance(war: War, army: Dictionary, day: float) -> float:
+	var spent: float = day - army.get("siege_start", day)
+	var hunger := spent / maxf(spent + army.siege, 1.0)
+	var might: float = army.men * army.edge / maxf(war.garrison(war.town(army.target)), 1.0)
+	return clampf(0.1 + 0.6 * hunger + 0.25 * clampf(might - 0.8, 0.0, 1.0), 0.05, 0.9)
+
+## Asks a besieged town to yield: no sack, but tribute. True if it does.
+static func offer_terms(war: War, army: Dictionary, day: float) -> bool:
+	if army.phase != "siege" or day < army.get("terms_after", 0.0):
+		return false
+	var target := war.town(army.target)
+	if war._rng.randf() >= terms_chance(war, army, day) and not Cheats.yes_man:
+		army.terms_after = day + TERMS_WAIT
+		war._say(army, "%s refuses terms." % target.title)
+		return false
+	var found := report(war, "siege", "%s yields on terms" % target.title, army)
+	var coin := floorf(target.goods.get(Goods.MONEY, 0.0) * 0.2)
+	target.goods[Goods.MONEY] = target.goods.get(Goods.MONEY, 0.0) - coin
+	army.loot += int(coin)
+	found.loot.coin = coin
+	side(found, "Besiegers from %s (fever and hunger)" % war.town(army.home).title, int(army.men), army.get("siege_dead", {}))
+	army.erase("siege_dead")
+	found.lines.append("The gates are opened in return for the town being spared.")
+	publish(war, found)
+	war._subdue(army)
+	war._finish(army, day)
+	return true

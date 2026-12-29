@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2600A - 29 December 2026 (**major**)
+- Battles in the open are fought in phases: scouting, forcing the fight or slipping away, rounds of fighting, and pursuit of a broken army.
+- Sieges offer choices: wait, storm the walls (engines take three weeks) or offer terms for tribute.
+
 ## 0.2500B - 29 December 2026
 - In famine most of the hungry now flee to fed towns instead of dying, and towns grow with less in store, so the world's population no longer drains away.
 - Battles kill fewer men.
