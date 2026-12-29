@@ -220,7 +220,17 @@ static func resume(war: War, army: Dictionary, day: float) -> void:
 static func assault(war: War, army: Dictionary, day: float) -> void:
 	var target := war.town(army.target)
 	engage(war, army, day, ASSAULT_DAYS, "assault")
+	_resent(war, army, target, army.get("objective", {}).get("kind", "take" if army.aim == "subdue" else "raid"))
 	war._say(army, "The men of %s fall upon %s." % [war.town(army.home).title, target.title])
+
+## The wronged remember who did it: once for each place and kind of attack
+## until the army is home again.
+static func _resent(war: War, army: Dictionary, victim: Settlement, kind: String) -> void:
+	var done: Array = army.get_or_add("wronged", [])
+	var mark := "%d %s" % [war._game.settlements.find(victim), kind]
+	if mark not in done and Opinions.WRONGS.has(kind):
+		done.append(mark)
+		war._game.opinions.wrong(victim, war.town(army.home), army.get("leader", ""), kind)
 
 ## Decides whatever fight an army is in, once its time is up.
 static func resolve(war: War, army: Dictionary, day: float) -> void:
@@ -289,6 +299,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 		war._say(army, "%s is under siege." % target.title)
 	else:
 		sack(war, army, target, SACKED.assault, found.loot)
+		_resent(war, army, target, "sack")
 		burn(war, Vector2(target.pos), int(army.target), day, 6 + target.type * 3)
 		found.kind = "sack"
 		found.lines.append("%s is taken." % target.title)
@@ -307,6 +318,7 @@ static func siege_over(war: War, army: Dictionary, day: float, taken: bool) -> v
 	army.erase("siege_dead")
 	if taken:
 		sack(war, army, target, SACKED.siege, found.loot)
+		_resent(war, army, target, "sack")
 		burn(war, Vector2(target.pos), int(army.target), day, 6 + target.type * 3)
 		var rulers: Array = target.government.get("rulers", [])
 		if not rulers.is_empty():
@@ -499,6 +511,8 @@ static func raid_step(war: War, army: Dictionary, day: float) -> void:
 	var where: String
 	if int(stop.town) >= 0:
 		var village := war.town(stop.town)
+		if village != target:
+			_resent(war, army, village, "raid")
 		sack(war, army, village, TAKEN, army.haul)
 		var dead := village.population / 50
 		war._game.manager.set_population(village, village.population - dead)

@@ -144,6 +144,8 @@ static func odds(attack: float, defence: float) -> float:
 
 ## Coarse cell -> walled town, worked out when first needed (see WallWays).
 var _walls: Variant = null
+## Numbers of the towns that have walls, worked out along with _walls.
+var _walled: Array = []
 
 ## Walls have been built or lost: armies must look again.
 func walls_changed() -> void:
@@ -153,6 +155,10 @@ func walls_changed() -> void:
 func wall_cells() -> Dictionary:
 	if _walls == null:
 		_walls = WallWays.cells_of(_game.settlements)
+		var seen := {}
+		for t: int in _walls.values():
+			seen[t] = true
+		_walled = seen.keys()
 	return _walls
 
 ## Whether the gates of "t" are open to the men of "home".
@@ -168,8 +174,10 @@ func prepare() -> void:
 
 ## The way from one point (in tiles) to another: {days, path}, or {} if none.
 ## Given the home of the men marching, it keeps them outside every wall but
-## their own and, at the end of the road, that of "enter".
-func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = null) -> Dictionary:
+## those of towns that welcome them and of "enter", a town that has asked them
+## in. The town they mean to attack, "shut", is closed to them whatever it was.
+func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = null,
+		shut: Settlement = null) -> Dictionary:
 	prepare()
 	var found := _land.path(a, b)
 	var extra := 0.0
@@ -196,6 +204,10 @@ func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = 
 	var days := (km - sea_km) / KM_PER_DAY + sea_km / Config.BOAT_KM_PER_DAY + extra
 	if home != null:
 		var open := [_index(home)]
+		wall_cells()
+		for t: int in _walled:
+			if town(t) != shut and welcome(home, town(t)):
+				open.append(t)
 		if enter != null:
 			open.append(_index(enter))
 		found = WallWays.keep_out(_game.overview, wall_cells(), found, open)
@@ -315,7 +327,8 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 	if int(objective.get("town", -1)) >= 0 and objective.kind not in ["take", "raid", "pillage"] \
 			and welcome(town(army.home), town(objective.town)):
 		enter = town(objective.town)
-	var way := route(here, goal, town(army.home), enter)
+	var attacking: bool = objective.kind in ["take", "raid", "pillage"] and int(objective.get("town", -1)) >= 0
+	var way := route(here, goal, town(army.home), enter, town(objective.town) if attacking else null)
 	if way.is_empty():
 		army.objective = {"kind": "hold"}
 		return false
@@ -595,7 +608,7 @@ func _reward(army: Dictionary, won: bool) -> void:
 	if not _mine(army) or house == null:
 		return
 	house.favour = clampf(house.favour + (6.0 if won else -8.0), 0.0, 100.0)
-	target.government.regard = -60.0
+	target.government.regard = minf(target.government.get("regard", 0.0), -60.0)
 
 ## An army that has reached home. Yours stays under arms for a while; others go
 ## straight back to their fields.
@@ -604,6 +617,7 @@ func _come_home(army: Dictionary, day: float) -> void:
 	var stays: bool = _game.family != null and army.men > 0 and _mine(army) \
 		and (army.lord == HOUSE or home == _game.family.home)
 	_unload(army)
+	army.erase("wronged")  # another outing would be another offence
 	if not stays:
 		disband(army)
 		return
@@ -993,7 +1007,10 @@ func _merge(day: float) -> void:
 			var goal := position_of(host, day)
 			if host.phase == "march" and not host.path.is_empty():
 				goal = Vector2(host.path[-1][0], host.path[-1][1])
-			var way := route(here, goal, town(army.home))
+			# The host's friends let in those who come to join it.
+			var inside := WallWays.town_at(wall_cells(), goal)
+			var way := route(here, goal, town(army.home),
+				town(inside) if inside >= 0 and welcome(town(host.home), town(inside)) else null)
 			army.repath = day + 2.0
 			if not way.is_empty() and here.distance_to(goal) > 1.0:
 				army.at = [here.x, here.y]

@@ -80,6 +80,8 @@ const TILE := 32                  ## pixels
 const STEP_TIME := 0.08
 ## Camera speed, in pixels a second at normal zoom.
 const PAN_SPEED := 900.0
+## How many times faster the camera pans while Shift is held.
+const PAN_FAST := 4.0
 ## Furthest the camera can zoom out.
 const MIN_ZOOM := 0.02
 ## Closest the camera can zoom in.

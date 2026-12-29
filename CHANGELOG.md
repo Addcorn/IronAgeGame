@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3100A - 30 December 2026 (**major**)
+- Opinions from -100 to 100: what each character and city thinks of each other one, shown on their pages. Raids, pillage and assaults are resented.
+- Reinforcements and friendly armies can now enter walled cities instead of stopping at the wall.
+- Hold Shift to pan the camera four times faster.
+
 ## 0.3003A - 30 December 2026
 - Console: capture TOWN takes the head of your house prisoner, for testing ransom.
 - Orders screen: the pause-on-report switch is above the event log, so it stays on screen.

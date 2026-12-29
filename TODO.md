@@ -116,6 +116,10 @@ screen where you make and answer offers.
 - [ ] Forts that hold ground and shelter armies
 - [ ] World population slowly falls over several years; find out why
 - [x] Vassals, allies and lords sending soldiers
+- [x] Opinions from -100 to 100 between characters and cities, soured by raids
+- [ ] Opinions: starting values from kinship, culture and faith; gifts and alliances raise them; fade with time
+- [ ] Opinions: let them drive alliances, trade, marriages and who goes to war
+- [ ] Plausible deniability and rogue armies
 - [ ] Loyalty through gifts, festivals, marriages and hostages
 - [ ] Offer, demand or refuse vassalage yourself
 - [ ] Organised revolts

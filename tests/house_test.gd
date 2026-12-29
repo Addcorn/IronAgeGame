@@ -27,6 +27,63 @@ func week() -> void:
 	game.household.advance(game.clock.day())
 	game.war.advance(game.clock.day())
 
+## Reinforcements are let through the walls of the town their host is in.
+func _guests_pass_walls() -> void:
+	var war := game.war
+	var home := game.family.home
+	var bare := home.walled.is_empty()
+	if bare:
+		Walls.finish(game, home, "walls")
+	war.armies.clear()
+	var day := game.clock.day()
+	var near := game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and s.island == home.island and s.type >= 3 and not war.welcome(s, home))
+	near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(home.pos) < b.pos.distance_squared_to(home.pos))
+	var host := war._new(home, War.HOUSE, 100, 1.0, day)
+	host.mine = true
+	war.summon(host, [{"kind": "cities", "town": game.settlements.find(near[0]), "house": 0,
+		"name": near[0].title, "men": 80, "chance": 1.0, "days": 0.5, "km": 5.0}], day)
+	var yes := Cheats.yes_man
+	Cheats.yes_man = true
+	for i in 60:
+		day += 1.0
+		war.advance(day)
+	Cheats.yes_man = yes
+	check(host.men == 180, "reinforcements stopped at the wall: host has %d" % host.men)
+	war.armies.clear()
+	war.calls.clear()
+	if bare:
+		home.walled = PackedInt32Array()
+		game.walls_changed()
+
+## Raids are resented by the town and its rulers, and opinions are saved.
+func _opinions() -> void:
+	var book := game.opinions
+	var home := game.family.home
+	var head := game.family.head
+	var others := game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and not Opinions.rulers(s).is_empty())
+	var victim: Settlement = others[-1]
+	var bystander: Settlement = others[-2]
+	var ruler: Person = Opinions.rulers(victim)[0]
+	book.held.clear()
+	victim.government.regard = 0.0
+	check(book.of(victim, home) == 0.0 and book.of(ruler, bystander) == 0.0, "strangers are not neutral")
+	book.wrong(victim, home, head.name, "raid")
+	check(book.of(victim, home) == -15.0 and book.of(victim, head) == -15.0, "town does not resent a raid")
+	check(book.of(ruler, home) == -15.0, "ruler does not resent the city")
+	check(book.of(ruler, head) == -15.0 and victim.government.regard == -15.0, "regard and opinion differ")
+	check(book.of(home, victim) < 0.0 and book.of(home, victim) > -15.0, "no ill will returned")
+	check(book.of(bystander, home) == 0.0, "a bystander minds")
+	book.put(ruler, bystander, 40.0)
+	book.put(bystander, ruler, -500.0)
+	check(book.of(ruler, bystander) == 40.0 and book.of(bystander, ruler) == Opinions.LOWEST, "opinions out of range or shared")
+	check(book.thought_of(home).size() >= 2 and book.thinks(ruler).size() >= 3, "lists incomplete")
+	check(book.page_of(book.key(ruler)).person.name == ruler.name, "ruler not found again")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save opinions")
+	check(game.opinions.of(game.settlements[game.settlements.find(victim)], game.family.home) == -15.0, "opinions lost in saving")
+
 ## Runs the checks.
 func run() -> void:
 	SaveGame.path = "user://test_save.json"  # never the player's own save
@@ -344,6 +401,8 @@ func run() -> void:
 		game.walls_changed()
 	Alliances.leave(game, victim, friend)
 	Cheats.yes_man = false
+	_guests_pass_walls()
+	_opinions()
 	# Merchants carry goods from cheap markets to dear ones.
 	var seller: Settlement = victim
 	seller.goods["Timber"] = 100000.0

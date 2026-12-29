@@ -60,6 +60,7 @@ var families: Array[Family] = []  ## the notable houses of the player's city
 var family: Family                ## the one the player leads
 var household: Household           ## their coin, offices and orders
 var war: War                       ## armies on the map
+var opinions: Opinions             ## what characters and cities think of one another
 var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
@@ -260,6 +261,7 @@ func start_household() -> void:
 	household = Household.new()
 	household.setup(self)
 	chronicle = Chronicle.new(self)
+	opinions = Opinions.new(self)
 	war = War.new()
 	war.setup(self)
 	war.prepare()
@@ -822,7 +824,7 @@ func move_camera(target: Vector2) -> void:
 	var half := get_viewport_rect().size / (2.0 * _camera.zoom.x)
 	_camera.position = target.clamp(half, Vector2(Config.MAP_SIZE * Config.TILE) - half)
 
-## Moves the camera with the arrow or WASD keys.
+## Moves the camera with the arrow or WASD keys, faster with Shift held.
 func _pan_camera(delta: float) -> void:
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return  # typing, not steering
@@ -831,7 +833,8 @@ func _pan_camera(delta: float) -> void:
 	dir.y += int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
 	if dir == Vector2.ZERO:
 		return
-	move_camera(_camera.position + dir.limit_length() * Config.PAN_SPEED * delta / _camera.zoom.x)
+	var speed := Config.PAN_SPEED * (Config.PAN_FAST if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+	move_camera(_camera.position + dir.limit_length() * speed * delta / _camera.zoom.x)
 	hovered = local_to_map(get_local_mouse_position())
 	_overlay.queue_redraw()
 

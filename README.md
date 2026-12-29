@@ -21,7 +21,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 
 | Input | Action |
 |---|---|
-| W A S D or arrow keys | Move the camera |
+| W A S D or arrow keys | Move the camera (hold Shift to move faster) |
 | Mouse wheel | Zoom |
 | Left click on the map | Move your unit there (by boat if it has to cross the sea) |
 | Click a settlement or its name | Show its information |

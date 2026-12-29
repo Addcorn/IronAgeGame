@@ -3,6 +3,9 @@ extends PanelContainer
 ## A full page about one city, house or person, with its picture. Names on it
 ## lead to further pages, and Back returns the way you came.
 
+## Most opinions listed on a page, each way.
+const OPINIONS_SHOWN := 12
+
 ## The running game.
 var _game: TerrainGame
 ## Page heading.
@@ -323,6 +326,7 @@ func _city(city: Settlement) -> void:
 	for partner: Array in _game.network.partners_of(centre):
 		trade.append(["%s by %s, %d km" % [partner[0].title, partner[1], roundi(partner[2])], partner[0]])
 	_section("Trades with", trade if not trade.is_empty() else ["No one beyond its own zone"])
+	_opinions(city)
 
 ## The military tab of a city.
 func _soldiers(city: Settlement) -> void:
@@ -566,6 +570,8 @@ func brief(subject: Variant) -> Array:
 			"Population: " + Settlement.commas(subject.population),
 			"Satisfaction: %d%%" % roundi(subject.satisfaction()),
 			"Worships " + subject.religion])
+		if _game.family != null and subject != _game.family.home:
+			lines.append("Opinion of your city: " + _signed(_game.opinions.of(subject, _game.family.home)))
 		return [subject.title, lines]
 	if subject is Family:
 		lines = PackedStringArray([subject.standing, "Home: " + subject.home.title,
@@ -576,6 +582,8 @@ func brief(subject: Variant) -> Array:
 		return [subject.plural, lines]
 	if subject is Dictionary and subject.has("person"):
 		lines = PackedStringArray(_wrapped(subject.person.description(_game.clock.week), 46))
+		if _game.family != null:
+			lines.insert(0, "Opinion of you: " + _signed(_game.opinions.of(subject.person, _game.family.head)))
 		return ["%s %s" % [subject.role, subject.person.name], lines]
 	if subject is Dictionary and subject.has("trait"):
 		return [subject["trait"], PackedStringArray(_wrapped(Traits.meaning(subject["trait"]), 46))]
@@ -584,6 +592,8 @@ func brief(subject: Variant) -> Array:
 		var house: Family = subject[1]
 		lines = PackedStringArray([_role(person, house), "Age: " + _age(person, _game.clock.week),
 			house.title(), "Lives in " + house.home.title] + _wrapped(person.description(_game.clock.week), 46))
+		if _game.family != null and person != _game.family.head:
+			lines.insert(3, "Opinion of you: " + _signed(_game.opinions.of(person, _game.family.head)))
 		return [person.name, lines]
 	if subject.has("faith"):
 		var info: Array = Religion.INFO[subject.faith]
@@ -727,6 +737,7 @@ func _person(person: Person, house: Family) -> void:
 		if word != "":
 			kin.append(["%s: %s, %s" % [word, other.name, _age(other, week)], [other, house]])
 	_section("Close family", kin)
+	_opinions(person)
 
 ## Adds a person's description and traits.
 func _character(person: Person, week: int) -> void:
@@ -765,6 +776,51 @@ func _ruler(subject: Dictionary) -> void:
 		about.insert(1, "Of the " + person.parents[0])
 	_section("About", about)
 	_character(person, week)
+	_opinions(person)
+
+## What a city or character thinks of others, and others of it. Your house and
+## city are always listed; after them, whoever feels strongly either way.
+func _opinions(who: Variant) -> void:
+	var book := _game.opinions
+	if book == null or _game.family == null:
+		return
+	var mine := book.key(who)
+	var shown := {}
+	var views := []
+	for other: Variant in [[_game.family.head, _game.family], _game.family.home]:
+		var party: Variant = Opinions.party(other)
+		if book.key(party) != mine:
+			shown[book.key(party)] = true
+			views.append(_opinion_line(other, book.of(who, party)))
+	for pair: Array in book.thinks(who):
+		if views.size() >= OPINIONS_SHOWN:
+			break
+		var other: Variant = null if shown.has(pair[0]) else book.page_of(pair[0])
+		if other != null:
+			views.append(_opinion_line(other, pair[1]))
+	views.append("Everyone else not listed: 0, neutral" if book.thinks(who).size() < OPINIONS_SHOWN
+		else "Only the strongest feelings are listed")
+	_section("Opinion of others (-100 to 100)", views)
+	var held := []
+	for pair: Array in book.thought_of(who):
+		if held.size() >= OPINIONS_SHOWN:
+			break
+		var other: Variant = book.page_of(pair[0])
+		if other != null:
+			held.append(_opinion_line(other, pair[1]))
+	_section("What others think", held if not held.is_empty() else ["No one minds either way yet."])
+
+## "Name: +20" as a link to the one named.
+func _opinion_line(page: Variant, value: float) -> Array:
+	var party: Variant = Opinions.party(page)
+	var label: String = party.title if party is Settlement else party.name
+	if page is Dictionary:
+		label = "%s %s" % [page.role, label]
+	return ["%s: %s" % [label, _signed(value)], page]
+
+## An opinion as written: +20, -5 or 0.
+static func _signed(value: float) -> String:
+	return "%+d" % roundi(value) if roundi(value) != 0 else "0"
 
 ## The politics tab of a city.
 func _politics(city: Settlement) -> void:
