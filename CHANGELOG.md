@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3101A - 30 December 2026
+- Noble houses now hold and receive opinions, and resent raids on their town.
+- City, house and character pages and Ctrl+click quick views show their approval of your house, its head and your city.
+- A star marks your house, its members and your home city.
+
 ## 0.3100A - 30 December 2026 (**major**)
 - Opinions from -100 to 100: what each character and city thinks of each other one, shown on their pages. Raids, pillage and assaults are resented.
 - Reinforcements and friendly armies can now enter walled cities instead of stopping at the wall.

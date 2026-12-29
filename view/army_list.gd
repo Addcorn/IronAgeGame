@@ -108,7 +108,8 @@ func _fleet_row(f: Dictionary) -> Button:
 func _row(army: Dictionary) -> Button:
 	var id := int(army.id)
 	var row := Button.new()
-	row.text = "%s: %s, %s" % [_game.war.town(army.home).title, Settlement.commas(int(army.men)), _state(army)]
+	row.text = Ours.mark("%s: %s, %s" % [_game.war.town(army.home).title, Settlement.commas(int(army.men)), _state(army)],
+		_game.war.town(army.home))
 	row.tooltip_text = "Click to go to it. Ctrl+click for a quick view."
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.clip_text = true

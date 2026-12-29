@@ -6,9 +6,10 @@ extends RefCounted
 ## a city is a Settlement. A city's opinion is kept apart from its rulers', so
 ## one may like a ruler and dislike the town, or the reverse.
 ##
-## Two numbers the game already had are opinions of the head of your house, and
-## are read and written here rather than kept twice: a town ruler's regard
-## (shared by all who rule that town) and a rival house head's opinion.
+## A notable house (a Family) holds and receives opinions too, apart from those
+## of its members. Two numbers the game already had are read and written here
+## rather than kept twice: a town ruler's regard for the head of your house
+## (shared by all who rule that town) and a rival house's opinion of your house.
 
 ## The least an opinion can be.
 const LOWEST := -100.0
@@ -28,10 +29,13 @@ var held := {}
 func _init(game: TerrainGame) -> void:
 	_game = game
 
-## The stored name of a city (a Settlement) or a character (a Person).
+## The stored name of a city (a Settlement), a house (a Family) or a character
+## (a Person).
 func key(who: Variant) -> String:
 	if who is Settlement:
 		return "c:%d" % _game.settlements.find(who)
+	if who is Family:
+		return "h:%d:%s" % [_game.settlements.find(who.home), who.name]
 	return "p:%s|%d" % [who.name, who.born]
 
 ## What "holder" thinks of "subject".
@@ -71,12 +75,13 @@ func _regard_of(holder: Variant, subject: Variant) -> Settlement:
 		return null
 	return ruled_by(holder)
 
-## The rival house whose own opinion this pair is, or null.
+## The rival house of your city whose own opinion this pair is, or null.
 func _house_of(holder: Variant, subject: Variant) -> Family:
-	if not (holder is Person and subject is Person and _is_head(subject)):
+	if not (holder is Family and subject is Family and _game.family != null
+			and key(subject) == key(_game.family) and key(holder) != key(_game.family)):
 		return null
 	for house: Family in _game.families:
-		if house != _game.family and key(house.head) == key(holder):
+		if key(house) == key(holder):
 			return house
 	return null
 
@@ -98,11 +103,19 @@ func ruled_by(who: Person) -> Settlement:
 	return null
 
 ## The city or character a stored name stands for, in the form its page takes:
-## a Settlement, [person, house] or {person, city, role}. Null if they are gone.
+## a Settlement, Family, [person, house] or {person, city, role}. Null if they
+## are gone.
 func page_of(name: String) -> Variant:
 	if name.begins_with("c:"):
 		var i := int(name.substr(2))
 		return _game.settlements[i] if i >= 0 and i < _game.settlements.size() else null
+	if name.begins_with("h:"):
+		var at := int(name.get_slice(":", 1))
+		if at >= 0 and at < _game.settlements.size():
+			for house: Family in houses_of(_game.settlements[at]):
+				if key(house) == name:
+					return house
+		return null
 	for house: Family in _game.families:
 		for person: Person in house.members():
 			if key(person) == name:
@@ -117,7 +130,7 @@ func page_of(name: String) -> Variant:
 static func party(page: Variant) -> Variant:
 	if page is Array:
 		return page[0]
-	if page is Dictionary:
+	if page is Dictionary and page.has("person"):
 		return page.person
 	return page
 
@@ -126,11 +139,11 @@ func thinks(holder: Variant) -> Array:
 	var found := {}
 	for name: String in held.get(key(holder), {}):
 		found[name] = held[key(holder)][name]
-	if holder is Person and _game.family != null:  # the two kept elsewhere
-		var head := _game.family.head
-		var regard := of(holder, head)
-		if not is_zero_approx(regard):
-			found[key(head)] = regard
+	if _game.family != null:  # the two kept elsewhere
+		for special: Variant in [_game.family.head, _game.family]:
+			var value := of(holder, special)
+			if key(holder) != key(special) and not is_zero_approx(value):
+				found[key(special)] = value
 	return _sorted(found)
 
 ## [name, opinion] for all who are not neutral about "who".
@@ -145,9 +158,10 @@ func thought_of(who: Variant) -> Array:
 			if not is_zero_approx(town.government.get("regard", 0.0)):
 				for ruler: Person in rulers(town):
 					found[key(ruler)] = town.government.regard
+	if who is Family and _game.family != null and key(who) == key(_game.family):
 		for house: Family in _game.families:
 			if house != _game.family and not is_zero_approx(house.opinion):
-				found[key(house.head)] = house.opinion
+				found[key(house)] = house.opinion
 	return _sorted(found)
 
 ## Strongest feelings first.
@@ -156,17 +170,30 @@ static func _sorted(found: Dictionary) -> Array:
 	list.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
 	return list
 
-## An army has attacked "victim": it, its rulers and (in your own city) its
-## notable houses think worse of the city the army came from and of whoever is
-## answerable for it. "leader" is the army's commander, if it has a named one.
+## The notable houses of a town: yours and its rivals at home, and elsewhere
+## those the world gave it.
+func houses_of(town: Settlement) -> Array[Family]:
+	if _game.family != null and town == _game.family.home:
+		return _game.families
+	if town.type < Config.START_CITY_TYPE:
+		var none: Array[Family] = []
+		return none
+	return FamilyGenerator.generate(town, _game.settlements.find(town), _game.world_seed)
+
+## An army has attacked "victim": it, its rulers, its notable houses and (in your
+## own city) your family think worse of the city the army came from and of
+## whoever is answerable for it, your house included if one of yours led it.
+## "leader" is the army's commander, if it has a named one.
 func wrong(victim: Settlement, from: Settlement, leader: String, kind: String) -> void:
 	if victim == from:
 		return
 	var cost: float = WRONGS[kind]
 	var culprits: Array = []
+	var ours := false  # whether your house is answerable
 	if _game.family != null and leader != "":
 		for person: Person in _game.family.members():
 			if person.name == leader:
+				ours = true
 				culprits = [person]
 				if person != _game.family.head:
 					culprits.append(_game.family.head)  # the house answers for its own
@@ -180,13 +207,19 @@ func wrong(victim: Settlement, from: Settlement, leader: String, kind: String) -
 		for house: Family in _game.families:
 			if house != _game.family:
 				wronged.append(house.head)
+	for house: Family in houses_of(victim):
+		wronged.append(house)
 	for culprit: Person in culprits:
 		change(victim, culprit, -cost)
+	if ours:
+		change(victim, _game.family, -cost)
 	var shared_done := false  # a town's regard for your head is one number
-	for holder: Person in wronged:
+	for holder: Variant in wronged:
 		change(holder, from, -cost)
+		if ours and not (holder is Family and key(holder) == key(_game.family)):
+			change(holder, _game.family, -cost)
 		for culprit: Person in culprits:
-			if _is_head(culprit) and ruled_by(holder) == victim:
+			if holder is Person and _is_head(culprit) and ruled_by(holder) == victim:
 				if shared_done:
 					continue
 				shared_done = true

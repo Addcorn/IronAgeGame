@@ -153,7 +153,7 @@ func _on_changed(s: Settlement) -> void:
 func _refresh() -> void:
 	var s := _shown
 	var faith := Religion.path_of(s.religion)
-	_title.text = s.full_name()
+	_title.text = Ours.mark(s.full_name(), s)
 	_subtitle.text = s.type_name()
 	_bond.visible = s.suzerain != null
 	if s.suzerain != null:

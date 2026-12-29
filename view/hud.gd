@@ -94,6 +94,7 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 				quick_view(subject)
 		else:
 			show_page(subject))
+	Ours.game = game
 	add_child(army_list)
 	army_list.setup(game)
 	add_child(alerts)
@@ -261,7 +262,7 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 		return false
 	_menu_actions = Actions.of(game, subject)
 	menu.clear()
-	menu.add_separator(Actions.title(game, subject))
+	menu.add_separator(Ours.mark(Actions.title(game, subject), subject))
 	if not (subject is Dictionary and (subject.has("army") or subject.has("orders") or subject.has("fort"))):
 		menu.add_item("Open full page", 0)
 		menu.set_item_metadata(menu.item_count - 1, subject)
@@ -775,10 +776,11 @@ func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, h
 	var colour := Color(Config.SETTLEMENT_TYPES[s.type][6])
 	if labelled:  # the name sits on the middle of the place
 		var font := UiTheme.font()
-		var text_size := font.get_string_size(s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		var written := Ours.mark(s.label(), s)
+		var text_size := font.get_string_size(written, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 		var where := at + Vector2(-text_size.x / 2.0, 5.0)
-		canvas.draw_string_outline(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, UiTheme.INK)
-		canvas.draw_string(font, where, s.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, colour)
+		canvas.draw_string_outline(font, where, written, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, UiTheme.INK)
+		canvas.draw_string(font, where, written, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, colour)
 		hits.append([Rect2(where - Vector2(0, 13), Vector2(text_size.x, 18)), s])
 		return
 	canvas.draw_circle(at, 3.0 + s.type, Color.BLACK)

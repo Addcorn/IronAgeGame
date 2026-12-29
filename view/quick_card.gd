@@ -54,7 +54,7 @@ func open(subject: Variant, title: String, lines: PackedStringArray, button := "
 	_subject = subject
 	_instead = instead
 	_open.text = button
-	_title.text = title
+	_title.text = Ours.mark(title, subject)
 	_body.text = "\n".join(lines)
 	show()
 	reset_size()

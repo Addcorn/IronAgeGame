@@ -163,7 +163,7 @@ func _named(person: Person, family: Family) -> Array:
 
 ## The family screen.
 func _family(family: Family) -> void:
-	_title.text = "%s of %s" % [family.title(), family.home.title]
+	_title.text = Ours.mark("%s of %s" % [family.title(), family.home.title], family)
 	var heads := [[family.title(), family], family.standing, "", _named(family.head, family)]
 	if family.partner != null:
 		heads.append(_named(family.partner, family))
@@ -460,7 +460,7 @@ func _note(text: String) -> Label:
 
 ## The city screen.
 func _city(city: Settlement) -> void:
-	_title.text = city.title
+	_title.text = Ours.mark(city.title, city)
 	var faith := Religion.path_of(city.religion)
 	_section("Overview", [city.type_name(), city.status_text(),
 		"Population: " + Settlement.commas(city.population),
