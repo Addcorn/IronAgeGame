@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2300B - 29 December 2026
+- Tidied code warnings; README and TODO brought up to date.
+
 ## 0.2300A - 29 December 2026 (**major**)
 - Prices: each town's goods cost more when short and less when plentiful (Stores tab). Your purchases pay the seller's price.
 - Merchants carry goods from cheap towns to dear ones by cart or ship, and bring a load home. Zoom in to see them.

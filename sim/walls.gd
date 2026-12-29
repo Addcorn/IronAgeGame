@@ -26,7 +26,7 @@ const _WATER := [TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER, TerrainData.
 const _SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 
 ## Gives the larger places of a new world their walls and harbours.
-static func found(game: TerrainGame) -> void:
+static func establish(game: TerrainGame) -> void:
 	for s: Settlement in game.settlements:
 		if s.gone or s.type < FOUNDED_TYPE:
 			continue
@@ -158,9 +158,9 @@ static func _building(s: Settlement, kind: String) -> bool:
 	return s.government.get("works", {}).has(kind)
 
 ## Starts work on walls or a harbour; it is finished some weeks later.
-static func begin(s: Settlement, kind: String, week: int) -> void:
+static func begin(s: Settlement, kind: String, now: int) -> void:
 	var works: Dictionary = s.government.get("works", {})
-	works[kind] = week + (BUILD_WEEKS if kind == "walls" else HARBOUR_WEEKS)
+	works[kind] = now + (BUILD_WEEKS if kind == "walls" else HARBOUR_WEEKS)
 	s.government["works"] = works
 
 ## Finishes a town's wall or harbour at once.

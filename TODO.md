@@ -54,15 +54,16 @@ and route; travel time and losses; a mood and growth effect for each unmet need.
 - [x] Trade by swap or coin, demand passed along a chain, monthly tribute demands
 - [x] Unmet needs affect mood, growth and workshop output; riots and blights (severity setting)
 - [x] Warehouses limit what can be stored, and more can be built
-- [ ] Prices by supply and demand
-- [ ] Cities with wants; merchants and caravans doing the trades
-- [ ] Transport time, cost and losses
+- [x] Prices by supply and demand (partly: weekly barter between neighbours still swaps at usual value)
+- [x] Merchants and caravans carrying goods for profit (partly: they cannot be raided or taxed)
+- [x] Transport time and losses for merchants
 - [ ] Food traded for coin in the same market
 - [ ] Use for construction materials and luxury goods, or fold them into the new goods
 - [ ] Workshops built, closed and upgraded during play
 - [ ] Scarce salt and iron: more sources or longer-range trade
 - [ ] Off-map trade through ports and map edges
-- [ ] Granaries, harbours, markets and walls
+- [x] Harbours and walls
+- [ ] Granaries and markets
 - [ ] Trade routes map shows what moves along each (partly: routes are drawn)
 - [ ] Technology
 
@@ -91,8 +92,11 @@ screen where you make and answer offers.
 - [x] Tribute paid and demanded (partly: you can't set rates yet)
 - [ ] Tax: reach limited by cart speed, rivers and ships
 - [ ] Tax: demand more from outlying settlements, so more arrives but it annoys them
-- [ ] Alliances; allies drifting between factions; punishing allies who don't help
-- [ ] Vassals sending soldiers
+- [x] Alliances, offered by envoy; allies answer attacks (partly: no punishing you for not helping)
+- [ ] AI cities offering you alliances
+- [ ] Forts that hold ground and shelter armies
+- [ ] World population slowly falls over several years; find out why
+- [x] Vassals, allies and lords sending soldiers
 - [ ] Loyalty through gifts, festivals, marriages and hostages
 - [ ] Offer, demand or refuse vassalage yourself
 - [ ] Organised revolts

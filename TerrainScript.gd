@@ -387,7 +387,7 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 	economy.market = Market.new(settlements, world.deposits)
 	economy.spread_work = true
 	economy.market.prepare(chosen_seed, sea_lanes)
-	Walls.found(self)  # after the market, which knows who is on the sea
+	Walls.establish(self)  # after the market, which knows who is on the sea
 	for n in settlements.size():
 		Government.found(settlements[n], n, chosen_seed)
 	pathfinder = Pathfinder.new(map, terrains)

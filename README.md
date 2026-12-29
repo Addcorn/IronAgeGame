@@ -34,14 +34,14 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | Space | Pause or resume time |
 | ~ | Testing console |
 | + and - | Faster or slower |
-| F5 / F9 | Save / load |
+| F5 / F9 | Quick save / quick load |
 | F10 | Back to the start screen |
 | F3 | Show or hide the log console |
 | P | Performance test (frame rate) |
 | U | Unit test (many units moving at once) |
 | Esc | Close the screen or panel, then quit |
 
-The bar along the top opens five screens: Family, City, Holdings, Finances and Diplomacy. Holdings and Finances are empty for now.
+The bar along the top opens five screens: Family, City, Holdings, Finances and Diplomacy. Finances itemises income and spending.
 
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
 
@@ -51,6 +51,30 @@ Raise one from your city's page, your house's Actions box, the Orders screen or 
 town. Command is automatic (an aim), guided (legs: where, when, what) or led in person by one of your
 house. Call allies, vassals and other cities to a muster point. Left-click your army to select it, then
 left-click to send it; right-click for orders. Orders to an army you are not with travel by rider.
+
+Armies of yours that come home stay under arms for twelve weeks before standing down. Once one
+has been raised for more than four weeks a flag appears under the top bar: click it to go there,
+right-click to hide it. Forts (Diplomacy screen, War box) are for now only places to muster at.
+
+## Walls and harbours
+Cities start with walls, and coastal cities with a harbour. A new wall leaves some room to grow; the
+town fills it, then spreads outside, until a new wall is built. Governments vote to build walls and
+harbours. Walls help defenders and force a siege. A harbour lets a walled port hold out longer and
+lose less at sea.
+
+## Alliances
+If you lead your city or its army, offer an alliance by right-clicking a town. When a town is
+attacked, its allies, vassals and lord send men, who go home when the danger has passed. If your ally,
+vassal or lord is attacked you are told, and raising help is your choice.
+
+## Prices and merchants
+Goods cost more where they are short (Stores tab). Merchants carry them from cheap towns to dear ones
+by cart or ship and bring a load home; zoom in to see them. Your own purchases pay the seller's price.
+
+## Saving
+Six named slots, a quick save (F5), and three rotating autosaves, every season unless changed. Saves
+made from 0.1900A on keep their own copy of the world, so later changes to world making don't break
+them. Each world copy takes about 23 MB.
 
 ## The map screen
 
@@ -67,7 +91,7 @@ heading to are never absorbed. To see it quickly, use add_population.
 ## Testing console
 Press ~ in a game. `help` lists the commands: money, yesman, add_population,
 favour, retainers, office, regard, vassal, food, weeks, instant, enemy,
-clear_armies, goto and clear. Capitals don't matter.
+ally, walls, harbour, clear_armies, goto and clear. Capitals don't matter.
 
 ## Logs and performance
 
@@ -90,7 +114,7 @@ Run from the editor, the game writes to the `logs/` folder (not kept in Git), ho
 - **Vassals**: a zone touching a more populous one may submit to it. It takes a shade of its leader's colour, starts paying tribute (food and luxury goods) after half a year, and has a loyalty score. If loyalty falls low it can break away.
 - **Families**: you lead one of five households in your home city: a male head, a female head and up to five children of their own. Ages advance with the clock. What a house is known for is only a description so far.
 - **World size** runs from Tiny (79 km across) to Huge (224 km). Tiles are always 50 m, so a bigger world is more land, with more settlements. Map files are always Standard.
-- **Saving** keeps the seed, the world size and type and everything that has changed. There is one save slot.
+- **Saving** keeps the world as first made and everything that has changed since (see Saving above).
 
 The numbers behind all this are in `config.gd`. World types are in `generation/map_types.gd`.
 

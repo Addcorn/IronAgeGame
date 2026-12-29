@@ -511,8 +511,8 @@ func _buy(buyer: Settlement, seller: Settlement, kind: int) -> void:
 	var units := floorf(minf(_missing[buyer][kind], _spare[seller][kind]))
 	if units < 1.0:
 		return
-	var price: float = Goods.info(name).value
-	var owed := units * price
+	var unit_value: float = Goods.info(name).value
+	var owed := units * unit_value
 	var swapped := {}  # kind -> units given in exchange
 	var mine: PackedFloat64Array = _spare[buyer]
 	var theirs: PackedFloat64Array = _missing[seller]
@@ -527,7 +527,7 @@ func _buy(buyer: Settlement, seller: Settlement, kind: int) -> void:
 			swapped[other] = give
 			owed -= give * worth
 	var coins := floorf(minf(owed, buyer.goods.get(Goods.MONEY, 0.0)))
-	var bought := floorf((units * price - owed + coins) / price)
+	var bought := floorf((units * unit_value - owed + coins) / unit_value)
 	if bought < 1.0:
 		return
 	_move(seller, buyer, kind, bought)
