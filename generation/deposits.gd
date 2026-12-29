@@ -91,6 +91,14 @@ static func _shift(what: int) -> int:
 func grade_of(i: int, what: int) -> int:
 	return (veins[i] >> _shift(what)) & 3
 
+## Puts back a survey made earlier.
+func restore(world: WorldGenerator, tiles: PackedByteArray, found: PackedInt32Array) -> void:
+	_world = world
+	_tiles = tiles
+	size = world.size
+	veins = found
+	_nearby = {}
+
 ## Records a material at a cell with the given grade.
 func _put(i: int, what: int, grade: int) -> void:
 	veins[i] = (veins[i] & ~(3 << _shift(what))) | (grade << _shift(what))

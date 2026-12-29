@@ -6,8 +6,8 @@ extends CanvasLayer
 signal chosen(index: int, world_seed: int)
 ## Emitted when a map file is picked.
 signal chosen_file(path: String, world_seed: int)
-## Emitted to continue the saved game.
-signal continue_saved
+## Emitted to load a saved game from this file.
+signal continue_saved(file: String)
 ## Emitted to start the generation test.
 signal run_generation_test
 
@@ -50,8 +50,14 @@ func _ready() -> void:
 		var resume := Button.new()
 		resume.text = "Continue saved game"
 		resume.custom_minimum_size.y = 40.0
-		resume.pressed.connect(continue_saved.emit)
+		var newest: Dictionary = SaveGame.all()[0]
+		resume.tooltip_text = "%s: %s" % [newest.name, newest.about]
+		resume.pressed.connect(continue_saved.emit.bind(newest.path))
 		column.add_child(resume)
+		var other := Button.new()
+		other.text = "Load another game..."
+		other.pressed.connect(_show_saves)
+		column.add_child(other)
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -156,6 +162,14 @@ func _ready() -> void:
 	test.text = "Run generation test (every map at every size, over an hour)"
 	test.pressed.connect(run_generation_test.emit)
 	column.add_child(test)
+
+## Opens the list of saves over the menu.
+func _show_saves() -> void:
+	var window := EventWindow.new("Load game")
+	SaveWindows.fill_load(window, func(file: String) -> void: continue_saved.emit(file))
+	add_child(window)
+	window.reset_size()
+	window.position = (get_viewport().get_visible_rect().size - window.size) / 2.0
 
 ## Passes on a map type choice.
 func _pick(index: int) -> void:

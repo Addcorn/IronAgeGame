@@ -45,8 +45,8 @@ func setup(game: TerrainGame) -> void:
 		button.toggle_mode = true
 		_speeds.append(button)
 	row.add_child(VSeparator.new())
-	_button(row, "Save (F5)", _game.save_game)
-	_button(row, "Load (F9)", _game.load_game)
+	_button(row, "Save... (F5 quick)", func() -> void: SaveWindows.save(_game))
+	_button(row, "Load... (F9 quick)", func() -> void: SaveWindows.load_list(_game))
 	_button(row, "Main menu (F10)", _game.open_menu)
 	row.add_child(VSeparator.new())
 	_button(row, "Advisor (I)", _game.toggle_advisor)

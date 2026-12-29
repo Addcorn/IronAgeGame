@@ -30,6 +30,7 @@ func week() -> void:
 ## Runs the checks.
 func run() -> void:
 	SaveGame.path = "user://test_save.json"  # never the player's own save
+	SaveGame.folder = "user://test_saves"
 	await process_frame
 	game = load("res://tile_map_layer.tscn").instantiate()
 	root.add_child(game)
@@ -39,6 +40,26 @@ func run() -> void:
 			c.queue_free()
 	Config.set_world_side(Config.STANDARD_SIDE)
 	game.start_game(0, 1001)
+	# The world is kept beside the save, and loads back the same.
+	check(SaveGame.save(game, SaveGame.slot_path(1)), "slot save")
+	var stored := SaveGame.read(SaveGame.slot_path(1))
+	var block := WorldStore.fetch(stored.world)
+	check(not block.is_empty(), "world kept")
+	var spare: TerrainGame = load("res://tile_map_layer.tscn").instantiate()
+	spare.stored = block
+	var before_load := Time.get_ticks_msec()
+	spare._generate(int(stored.map_type), int(stored.seed))
+	print("kept world: %.1f MB, opened in %d ms" % [block.size() / 1048576.0, Time.get_ticks_msec() - before_load])
+	check(spare.settlements.size() == game.settlements.size(), "kept world places")
+	check(spare.overview.tiles == game.overview.tiles, "kept world overview")
+	check(spare.world.deposits.veins == game.world.deposits.veins, "kept world deposits")
+	for i in spare.settlements.size():
+		var a: Settlement = spare.settlements[i]
+		var b: Settlement = game.settlements[i]
+		if a.title != b.title or a.pos != b.pos or a.cells != b.cells or a.population != b.population or a.sources != b.sources:
+			check(false, "kept world settlement " + b.title)
+			break
+	spare.free()
 	game.choose_start()
 	var city: Settlement = null
 	for s: Settlement in game.settlements:
@@ -76,6 +97,9 @@ func run() -> void:
 	check(seen[0] == 1 and game.clock.speed == 0, "intruder warning: %d, speed %d" % [seen[0], game.clock.speed])
 	game.console.run("clear_armies")
 	check(game.war.armies.is_empty(), "clear_armies")
+	for n in SaveGame.AUTOSAVES + 1:
+		SaveGame.autosave(game)
+	check(SaveGame.all().filter(func(e: Dictionary) -> bool: return e.name.begins_with("Autosave")).size() == SaveGame.AUTOSAVES, "autosaves rotate")
 	# A swelling city spreads, swallows what it reaches, and stays that way on loading.
 	var big: Settlement = null
 	for s: Settlement in game.settlements:

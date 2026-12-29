@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1900A - 29 December 2026 (**major**)
+- Six save slots and three rotating autosaves, with how often to autosave on the Save screen.
+- Each world is kept beside its saves, so later changes to the map generator can't break them.
+- Saved games open about four times faster.
+
 ## 0.1800B - 29 December 2026
 - Clean-up: unused code removed and confusing names changed.
 - Every class, variable, constant, signal and function has a description, shown in Godot on hover and in Search Help.

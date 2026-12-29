@@ -69,6 +69,10 @@ var map_type := 0
 var map_file := ""  ## set instead of map_type for a map loaded from a file
 ## Seed the world was built from.
 var world_seed := 0
+## The world as first made, packed for saving (see sim/world_store.gd).
+var world_block := PackedByteArray()
+## A kept world to load instead of building one.
+var stored := PackedByteArray()
 ## True once the world is built and can be played.
 var ready_to_play := false
 var testing := false  ## a test has the camera
@@ -135,18 +139,25 @@ func _ready() -> void:
 		menu.queue_free()
 		map_file = path_to_map
 		begin_loading(-1, chosen_seed))
-	menu.continue_saved.connect(func() -> void:
-		var data := SaveGame.read()
+	menu.continue_saved.connect(func(file: String) -> void:
+		var data := SaveGame.read(file)
 		if data.is_empty():
 			return
 		var saved_map: String = data.get("map_file", "")
-		if saved_map != "" and CustomMap.read(saved_map).error != "":
+		if not _can_load(data):
 			return  # the map file has gone or is broken
+		SaveGame.current = file
 		menu.queue_free()
 		map_file = saved_map
 		begin_loading(int(data.map_type), int(data.seed), data))
 	menu.run_generation_test.connect(func() -> void: GenerationTest.begin(get_tree()))
 	add_child(menu)
+
+## Whether the world behind a save can still be had.
+static func _can_load(data: Dictionary) -> bool:
+	var saved_map: String = data.get("map_file", "")
+	return saved_map == "" or CustomMap.read(saved_map).error == "" \
+		or FileAccess.file_exists(WorldStore.file_of(data.get("world", "")))
 
 ## One world of the generation test.
 func _build_test_world() -> void:
@@ -179,6 +190,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	Config.population_scale = saved.get("population", 1.0) if not saved.is_empty() \
 		else (1.0 if GenerationTest.active() else float(Settings.get_value("population", 1.0)))
 	Races.reload()  # pick up edited race files without restarting
+	stored = WorldStore.fetch(saved.get("world", ""))
 	_loading = LoadingScreen.new()
 	add_child(_loading)
 	_load_thread = Thread.new()
@@ -311,6 +323,15 @@ func _generate(type: int, chosen_seed: int) -> void:
 		overview = GridMap2D.new(Config.COARSE_SIZE)
 	for id in TerrainData.TERRAIN_DATA.size():
 		terrains.append(TerrainType.new(id, TerrainData.TERRAIN_DATA[id][0], Color(TerrainData.TERRAIN_DATA[id][1])))
+	if not stored.is_empty():
+		_report("Opening the saved world...", 0.2)
+		world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, maxi(type, 0), {})
+		var kept := WorldStore.unpack(self, stored)
+		if not kept.is_empty():
+			world_block = stored
+			_assemble(chosen_seed, kept.under, false)
+			return
+		GameLog.write("WARNING", "The kept copy of this world is damaged, so it is being built again")
 	_report("Raising the land...", 0.02)
 	var custom: Dictionary = {} if map_file == "" else CustomMap.read(map_file).data
 	world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, maxi(type, 0), custom)
@@ -331,18 +352,26 @@ func _generate(type: int, chosen_seed: int) -> void:
 	Farmland.lay_out(overview, builder, world.river_barrier, world.fertility)
 	_report("Filling in the detail...", 0.72)
 	Expander.expand(overview, builder, map, world.rng)
+	_assemble(chosen_seed, builder.under, true)
+
+## The rest of the work, the same for a new world and a kept one.
+func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 	_report("Working out zones of influence...", 0.84)
-	influence = Influence.new(overview, builder.under, world, settlements)
+	var ground := overview.tiles.duplicate()  # before the towns are painted on
+	influence = Influence.new(overview, under, world, settlements)
 	for s in settlements:  # show the town shapes in the zoomed-out picture
 		for i in s.cells:
 			overview.tiles[i] = TerrainData.BUILDING
 	world.deposits.clear_felled(overview.tiles)
 	_report("Peopling the world...", 0.9)
 	manager = SettlementManager.new(settlements)
-	var stores := RandomNumberGenerator.new()
-	stores.seed = world.rng.seed
-	manager.fill_starting_values(stores, overview if map_file == "" else null)
+	if new_world:
+		var stores := RandomNumberGenerator.new()
+		stores.seed = world.rng.seed
+		manager.fill_starting_values(stores, overview if map_file == "" else null)
 	Growth.baseline(self)
+	if new_world:
+		world_block = WorldStore.capture(self, ground, under)
 	sea_lanes = SeaLanes.new(overview)
 	economy = Economy.new(manager, chosen_seed, sea_lanes)
 	diplomacy = Diplomacy.new(manager, chosen_seed)
@@ -410,6 +439,9 @@ func _finish_setup() -> void:
 
 # ---------- Time ----------
 
+## Set when the week just run calls for an autosave.
+var _autosave_due := false
+
 ## Runs everything that happens once a week.
 func _on_week() -> void:
 	var started := Time.get_ticks_usec()
@@ -452,6 +484,9 @@ func _on_week() -> void:
 		GameLog.write("WARNING", "Week %d took %.0f ms to work out" % [clock.week, ms])
 	if clock.week % 4 == 0:
 		_log_status()
+	var every := SaveGame.autosave_weeks()
+	if every > 0 and clock.week % every == 0 and family != null and not testing:
+		_autosave_due = true
 
 ## A monthly line on how the world is doing.
 func _log_status() -> void:
@@ -529,20 +564,25 @@ func _exit_tree() -> void:
 
 # ---------- Saving and the start screen ----------
 
-## Saves the game and reports whether it worked.
-func save_game() -> void:
+## Saves the game (to the quick save unless told otherwise) and reports on it.
+func save_game(to := "") -> void:
 	var started := Time.get_ticks_usec()
-	var done := SaveGame.save(self)
+	var done := SaveGame.save(self, to)
 	GameLog.write("GAME", "%s at week %d (%.0f ms)" % ["Saved" if done else "Save FAILED", clock.week,
 		(Time.get_ticks_usec() - started) / 1000.0])
 	toolbar.say("Game saved." if done else "The game could not be saved.")
 
-## Reloads the scene with the saved game queued up.
-func load_game() -> void:
-	var data := SaveGame.read()
+## Reloads the scene with a save queued up (the quick save unless told otherwise).
+func load_game(from := "") -> void:
+	var data := SaveGame.read(from)
 	if data.is_empty():
 		toolbar.say("There is no saved game yet.")
 		return
+	if not _can_load(data):
+		toolbar.say("That save's map file has gone.")
+		return
+	if from != "":
+		SaveGame.current = from
 	_pending = data
 	get_tree().reload_current_scene()
 
@@ -732,6 +772,9 @@ func _zoom_camera(factor: float) -> void:
 
 ## Advances time, movement and background work each frame.
 func _process(delta: float) -> void:
+	if _autosave_due:
+		_autosave_due = false
+		SaveGame.autosave(self)
 	_pan_camera(delta)
 	clock.advance(delta)
 	if household != null:

@@ -19,6 +19,7 @@ func _init() -> void:
 	Races.all()
 	check(Races.problems.is_empty(), str(Races.problems))
 	SaveGame.path = "user://test_save.json"  # never the player's own save
+	SaveGame.folder = "user://test_saves"
 	for case in [[0, 1001], [11, 8]]:
 		var game := TerrainGame.new()
 		Config.set_world_side(Config.STANDARD_SIDE)

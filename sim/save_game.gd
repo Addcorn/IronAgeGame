@@ -3,16 +3,92 @@ extends RefCounted
 ## Saves the seed, the map type and everything that changes during play. The
 ## land itself is rebuilt from the seed when loading.
 
-static var path := "user://savegame.json"  ## tests point this elsewhere
+static var path := "user://savegame.json"  ## the quick save; tests point this elsewhere
+static var folder := "user://saves"  ## numbered saves, autosaves and kept worlds
+static var current := ""  ## the save last loaded, for "Continue"
+## Numbered save slots offered to the player.
+const SLOTS := 6
+## Autosaves kept, oldest overwritten first.
+const AUTOSAVES := 3
+## Choices for how often to autosave: label and weeks between (0 is never).
+const AUTOSAVE_CHOICES := [["Off", 0], ["Every month", 4], ["Every season", 13], ["Every year", 52]]
 ## Save file format number.
 const VERSION := 1
 
-## Whether there is a save file.
+## Whether there is any save.
 static func exists() -> bool:
-	return FileAccess.file_exists(path)
+	return not all().is_empty()
+
+## Where a numbered slot is kept.
+static func slot_path(n: int) -> String:
+	return folder.path_join("save%d.json" % n)
+
+## Where an autosave is kept.
+static func auto_path(n: int) -> String:
+	return folder.path_join("autosave%d.json" % n)
+
+## Weeks between autosaves, as the player has set it.
+static func autosave_weeks() -> int:
+	return int(Settings.get_value("autosave", 13))
+
+## Writes over the oldest autosave.
+static func autosave(game: TerrainGame) -> void:
+	var oldest := auto_path(1)
+	for n in range(1, AUTOSAVES + 1):
+		if not FileAccess.file_exists(auto_path(n)):
+			oldest = auto_path(n)
+			break
+		if FileAccess.get_modified_time(auto_path(n)) < FileAccess.get_modified_time(oldest):
+			oldest = auto_path(n)
+	var started := Time.get_ticks_usec()
+	var done := save(game, oldest)
+	GameLog.write("GAME", "Autosave %s (%.0f ms)" % ["written" if done else "FAILED",
+		(Time.get_ticks_usec() - started) / 1000.0])
+	if game.toolbar != null:
+		game.toolbar.say("Autosaved." if done else "The autosave failed.")
+
+## Every save there is, newest first: {path, name, about, time}.
+static func all() -> Array:
+	var places := [[path, "Quick save"]]
+	for n in range(1, SLOTS + 1):
+		places.append([slot_path(n), "Slot %d" % n])
+	for n in range(1, AUTOSAVES + 1):
+		places.append([auto_path(n), "Autosave %d" % n])
+	var found := []
+	for place: Array in places:
+		if FileAccess.file_exists(place[0]):
+			found.append({"path": place[0], "name": place[1], "about": about(place[0]),
+				"time": FileAccess.get_modified_time(place[0])})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.time > b.time)
+	return found
+
+## A line saying whose game a save is, and how far along.
+static func about(file: String) -> String:
+	var data := read(file)
+	if data.is_empty():
+		return "(can't be read)"
+	var meta: Dictionary = data.get("meta", {})
+	var week := int(data.week)
+	var when := "year %d, week %d" % [week / 52 + 1, week % 52 + 1]
+	if meta.is_empty():
+		return "An older save, %s" % when
+	return "%s of %s, %s - %s" % [meta.family, meta.city, when, meta.map]
+
+## Drops kept worlds that no save refers to any more.
+static func _prune(keep: String) -> void:
+	var worlds := folder.path_join("worlds")
+	if not DirAccess.dir_exists_absolute(worlds):
+		return
+	var used := {keep: true}
+	for entry: Dictionary in all():
+		used[read(entry.path).get("world", "")] = true
+	for name in DirAccess.get_files_at(worlds):
+		if not used.has(name.get_basename()):
+			DirAccess.remove_absolute(worlds.path_join(name))
 
 ## Writes the game to the save file.
-static func save(game: TerrainGame) -> bool:
+static func save(game: TerrainGame, to := "") -> bool:
+	var file_path := to if to != "" else path
 	game.economy.market.flush()  # no half-finished week in the file
 	var list := game.settlements
 	var places := []
@@ -43,17 +119,26 @@ static func save(game: TerrainGame) -> bool:
 			data["household"] = game.household.to_data()
 			data["war"] = game.war.to_data()
 			data["chronicle"] = game.chronicle.entries
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	data["world"] = WorldStore.keep(game.world_block)
+	data["meta"] = {"map": game.hud.world_name, "family": "" if game.family == null else game.family.title(),
+		"city": "" if game.family == null else game.family.home.title}
+	DirAccess.make_dir_recursive_absolute(file_path.get_base_dir())
+	var file := FileAccess.open(file_path, FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_string(JSON.stringify(data))
+	file.close()
+	current = file_path
+	_prune(data.world)
 	return true
 
-## The saved data, or an empty dictionary if there is none or it can't be read.
-static func read() -> Dictionary:
-	if not exists():
+## The saved data (the quick save unless told otherwise), or an empty dictionary
+## if there is none or it can't be read.
+static func read(from := "") -> Dictionary:
+	var file_path := from if from != "" else path
+	if not FileAccess.file_exists(file_path):
 		return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(file_path))
 	if data is Dictionary and int(data.get("version", 0)) == VERSION:
 		return data
 	return {}

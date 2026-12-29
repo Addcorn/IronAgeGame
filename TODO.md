@@ -163,8 +163,8 @@ change can say why on hover.
 ## 9. Fixes and foundations
 - [x] Clock, weekly eating and harvests, zones, sea routes
 - [x] Save and load, main menu, loading bar, tested on Windows PC
-- [ ] Keep old saves working when world generation changes
-- [ ] Autosave and several save slots
+- [x] Keep old saves working when world generation changes (saves made from 0.1900A on)
+- [x] Autosave and several save slots
 - [x] Headless tests in the project (tests/ folder)
 - [ ] Time the weekly market on your PC (partly: a TIME line is now logged each season)
 - [ ] Goblin towns can fall just under 25% slaves once newcomers arrive (new)
