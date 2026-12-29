@@ -99,7 +99,27 @@ static func publish(war: War, found: Dictionary) -> void:
 			history.pop_front()
 		army.history = history
 		army.report = found
+	_tally(war, found)
 	war.reported.emit(found)
+
+## Keeps score between the two towns of a finished action.
+static func _tally(war: War, found: Dictionary) -> void:
+	var first := war.find(int(found.ids[0]))
+	if first.is_empty():
+		return
+	var home := int(first.home)
+	match found.kind:
+		"field":  # the winner comes first
+			var other := war.find(int(found.ids[1]))
+			if not other.is_empty():
+				Peace.record(war, home, int(other.home), 1.0)
+		"raid": Peace.record(war, home, int(first.target), 0.5)
+		"sack": Peace.record(war, home, int(first.target), 2.0)
+		"siege": pass
+		"battle":
+			var won: bool = found.get("won", false)
+			var target := int(first.target)
+			Peace.record(war, home if won else target, target if won else home, 1.0)
 
 ## Adds a side's dead to a report.
 static func side(found: Dictionary, name: String, men: int, types: Dictionary) -> void:
@@ -132,8 +152,15 @@ static func fall(war: War, name: String, chance: float) -> String:
 	return "%s was killed." % name
 
 ## The army's own leader may fall with the rest.
-static func _leader_falls(war: War, army: Dictionary, won: bool, found: Dictionary) -> void:
-	var line := fall(war, army.get("leader", ""), FALL_CHANCE[1 if won else 0])
+static func _leader_falls(war: War, army: Dictionary, won: bool, found: Dictionary, holder := -1) -> void:
+	var name: String = army.get("leader", "")
+	var line := ""
+	if name != "" and not won and holder >= 0 and war._rng.randf() < FALL_CHANCE[0] \
+			and war._rng.randf() < Peace.CAPTURE_CHANCE:
+		Peace.take(war, name, holder, int(army.home))
+		line = "%s was taken prisoner by %s." % [name, war.town(holder).title]
+	else:
+		line = fall(war, name, FALL_CHANCE[1 if won else 0])
 	if line != "":
 		found.names.append(line)
 		army.leader = ""
@@ -213,6 +240,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	var men := int(army.men)
 	var ours := war._bury(army, out.attacker_lost)
 	side(found, "Attackers from %s" % home.title, men, ours)
+	found.won = out.won
 	var guards := war._standing_with(target)
 	var town_men := int(war.available(target) * War.DEFENDERS)
 	var dead := mini(int(town_men * out.defender_lost), target.population / 2)
@@ -225,7 +253,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 			theirs[kind] = theirs.get(kind, 0) + fell[kind]
 		found.ids.append(int(guard.id))
 	side(found, "Defenders of %s" % target.title, town_men, theirs)
-	_leader_falls(war, army, out.won, found)
+	_leader_falls(war, army, out.won, found, int(army.target))
 	found.lines.append("The attackers %s." % ("win the field" if out.won else "are beaten back"))
 	war._say(army, "Battle at %s: the men of %s %s." % [target.title, home.title,
 		"win the field" if out.won else "are beaten back"])
@@ -539,7 +567,7 @@ static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int,
 	for i in [w, 1 - w]:
 		var army: Dictionary = winner if i == w else loser
 		side(found, "Army of %s" % war.town(army.home).title, int(state.men[i]), state.dead[i])
-		_leader_falls(war, army, i == w, found)
+		_leader_falls(war, army, i == w, found, int(winner.home))
 	if broke and (loser.loot > 0 or carried(loser) > 0.0):
 		winner.loot += loser.loot
 		winner.food = winner.get("food", 0.0) + loser.get("food", 0.0)
@@ -619,7 +647,7 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 	var found := report(war, "battle", "Assault on %s thrown back" % target.title, army)
 	side(found, "Attackers from %s" % war.town(army.home).title, int(army.men), fell)
 	found.lines.append("The walls hold%s." % ("" if engines_ready(army, day) else "; without rams and ladders it was slaughter"))
-	_leader_falls(war, army, false, found)
+	_leader_falls(war, army, false, found, int(army.target))
 	publish(war, found)
 	resume(war, army, day)
 

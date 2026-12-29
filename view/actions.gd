@@ -223,6 +223,11 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 						var days := Alliances.offer(game, s, game.clock.day())
 						game.household.note("An envoy rides to %s; an answer is due in %d days." % [s.title, ceili(days)])),
 				Alliances.problem(game, s)))
+		var there := game.settlements.find(s)
+		var here := game.settlements.find(home)
+		if Peace.at_war(game.war, here, there) and s.type >= Config.TOWN_TYPE:
+			out.append(_act("Make peace...", func() -> void: WarTalk.peace(game, there),
+				"" if house.commands_city() else "Only the city's leader or general can."))
 		var own := s.overlord == home or s.suzerain == home
 		var no_war := "It already answers to your city." if own else \
 			("" if not game.war.march_problem(home, s) else "There is no way there.")

@@ -198,6 +198,32 @@ func run() -> void:
 	Cheats.yes_man = false
 	game.war.armies.clear()
 
+	# Peace: scores, truces, tribute and ransom.
+	var us := game.settlements.find(game.family.home)
+	var them := game.settlements.find(game.settlements[game.settlements.find(raider)])
+	if them != us:
+		Peace.record(game.war, us, them, 3.0)
+		check(Peace.score(game.war, us, them) >= 3.0 and Peace.score(game.war, them, us) <= -3.0, "war score")
+		check(Peace.at_war(game.war, us, them), "not at war")
+		check(Peace.chance(game.war, them, "we_pay") > Peace.chance(game.war, them, "they_pay"), "terms make no difference")
+		var asking := WarTalk.peace(game, them)
+		asking.close()
+		Cheats.yes_man = true
+		var days := Peace.offer(game.war, them, "they_pay", 100.0)
+		Peace.advance(game.war, 100.0 + days)
+		Cheats.yes_man = false
+		check(Peace.truce(game.war, us, them) and not Peace.at_war(game.war, us, them), "no truce after peace")
+		var before_ransom := game.household.treasury
+		var held := Peace.take(game.war, game.family.head.name, them, us)
+		check(held.ours and Peace.captive(game.war, game.family.head.name), "not captured")
+		check(game.war.commanders(true).all(func(c: Dictionary) -> bool: return c.name != held.name), "captive can still lead")
+		game.household.treasury = 1000.0
+		check(Peace.pay_ransom(game.war, held.name) and not Peace.captive(game.war, held.name), "ransom")
+		game.household.treasury = before_ransom
+		for c: Node in game.hud._windows.get_children():
+			(c as EventWindow).close()
+		game.war.truces.clear()
+
 	# No marching through walls, and towns come out to meet those who come.
 	var walls := game.war.wall_cells()
 	var shut: Settlement = victim

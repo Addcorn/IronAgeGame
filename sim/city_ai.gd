@@ -50,6 +50,7 @@ static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 	return game.settlements.filter(func(o: Settlement) -> bool:
 		return not o.gone and o.type >= 2 and o.island == s.island and not _related(s, o) \
 			and not Alliances.allied(game, s, o) \
+			and not Peace.truce(game.war, game.settlements.find(s), game.settlements.find(o)) \
 			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
 
 ## The neighbour it would be surest of beating, or -1.
@@ -72,7 +73,9 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS
 	var grudge := int(s.government.get("grudge", -1))
 	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) \
-			and not Alliances.allied(game, s, game.settlements[grudge]) and rng.randf() < 0.3 * boldness(s):
+			and not Alliances.allied(game, s, game.settlements[grudge]) \
+			and not Peace.truce(game.war, game.settlements.find(s), grudge) \
+			and rng.randf() < (0.6 if Peace.score(game.war, grudge, game.settlements.find(s)) > 0.0 else 0.3) * boldness(s):
 		aim.kind = "avenge"
 		aim.target = grudge
 	elif war_allowed and s.type >= 4 and rng.randf() < 0.15 * boldness(s):
@@ -116,7 +119,7 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 			busy += 0 if army.has("relief") else 1
 			if int(army.home) == index:
 				return false  # wait for it to come back
-	if Alliances.allied(game, s, target):
+	if Alliances.allied(game, s, target) or Peace.truce(game.war, index, int(aim.target)):
 		return true
 	if int(aim.tries) > 0 and (_related(s, target) or int(aim.tries) >= 2 or aim.kind == "raid"):
 		return true

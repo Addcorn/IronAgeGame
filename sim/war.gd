@@ -13,6 +13,12 @@ signal reported(report: Dictionary)
 @warning_ignore("unused_signal")  # emitted by Battles
 ## A battle in the open has been decided.
 signal field_won(winner: Dictionary, loser: Dictionary, report: Dictionary)
+@warning_ignore("unused_signal")  # emitted by Peace
+## A losing enemy offers tribute for peace.
+signal peace_offered(from: int, coin: int)
+@warning_ignore("unused_signal")  # emitted by Peace
+## One of yours has been taken, or you have taken one of theirs.
+signal captured(captive: Dictionary)
 
 const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
@@ -68,6 +74,16 @@ var burns: Array = []
 ## Your forts, as plain data: {id, at, name, ready (day), built}. For now they
 ## are only places to muster.
 var forts: Array = []
+## Who is ahead between pairs of towns, "a|b" -> score (see Peace).
+var scores: Dictionary = {}
+## Truces between pairs of towns, "a|b" -> the day they run out.
+var truces: Dictionary = {}
+## Envoys on the road with offers of peace: {to, terms, due}.
+var talks: Array = []
+## Prisoners: {name, holder, home, ours, taken_by_us, price, until}.
+var captives: Array = []
+## The day peace offers were last considered.
+var sued_day := -1
 ## Land routes, built when first needed.
 var _land: LandLanes
 ## Id the next army will get.
@@ -309,6 +325,14 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 	army.from = day
 	army.until = day + way.days
 	army.march_days = way.days
+	if objective.kind in ["take", "raid", "pillage"] and Peace.truce(self, int(army.home), int(army.target)):
+		truces.erase(Peace.key(int(army.home), int(army.target)))  # an oath broken
+		var wronged := town(army.target)
+		if wronged.government.has("regard"):
+			wronged.government.regard = maxf(wronged.government.regard - Alliances.BETRAYAL, -100.0)
+		if _mine(army):
+			_game.household.favour = maxf(_game.household.favour - 8.0, 0.0)
+		_say(army, "%s breaks its truce with %s." % [town(army.home).title, wronged.title])
 	if objective.kind in ["take", "raid", "pillage"] and int(army.get("rallied", -1)) != int(army.target):
 		army.rallied = int(army.target)
 		var from := town(army.home)
@@ -757,7 +781,8 @@ func commanders(in_person: bool) -> Array:
 	var home := _game.family.home
 	var busy := armies.map(func(a: Dictionary) -> String: return a.get("leader", ""))
 	var add := func(person: Person, title: String, race: String) -> void:
-		if person.age(_game.clock.week) < Races.named(race).adult_age or person.name in busy:
+		if person.age(_game.clock.week) < Races.named(race).adult_age or person.name in busy \
+				or Peace.captive(self, person.name):
 			return
 		if person.female and not home.women_fight:
 			return
@@ -1047,6 +1072,7 @@ func advance(day: float) -> void:
 			"siege": _besiege(army, day)
 			"return": _come_home(army, day)
 	Alliances.envoys_due(_game, day)
+	Peace.advance(self, day)
 	_sorties(day)
 	_merge(day)
 	_clashes(day)
@@ -1074,7 +1100,8 @@ func _watch_borders(day: float) -> void:
 
 ## Armies and calls as plain data for saving.
 func to_data() -> Dictionary:
-	return {"next": _next, "armies": armies, "calls": calls, "forts": forts, "burns": burns}
+	return {"next": _next, "armies": armies, "calls": calls, "forts": forts, "burns": burns,
+		"scores": scores, "truces": truces, "talks": talks, "captives": captives}
 
 ## Restores armies and calls from saved data.
 func from_data(data: Dictionary) -> void:
@@ -1088,3 +1115,7 @@ func from_data(data: Dictionary) -> void:
 			"objective": {"kind": "return" if army.phase == "return" else
 				("take" if army.aim == "subdue" else "raid"), "town": int(army.target)}})
 	burns = data.get("burns", [])
+	scores = data.get("scores", {})
+	truces = data.get("truces", {})
+	talks = data.get("talks", [])
+	captives = data.get("captives", [])

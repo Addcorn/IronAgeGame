@@ -265,6 +265,8 @@ func start_household() -> void:
 		else:
 			GameLog.write("WAR", text))
 	war.intruder.connect(_on_intruder)
+	war.peace_offered.connect(func(from: int, coin: int) -> void: WarTalk.sued(self, from, coin))
+	war.captured.connect(func(captive: Dictionary) -> void: WarTalk.captive(self, captive))
 	war.reported.connect(func(found: Dictionary) -> void:
 		if hud.visible and BattleReports.wanted(self, found):
 			BattleReports.open(self, found))

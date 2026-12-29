@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2700A - 29 December 2026 (**major**)
+- Wars can end: offer peace with or without tribute, hold a truce, or hear a beaten enemy's offer.
+- Leaders on the losing side can be captured and ransomed, or sent home for goodwill.
+- Towns that have been raided are keener to take revenge.
+
 ## 0.2600A - 29 December 2026 (**major**)
 - Battles in the open are fought in phases: scouting, forcing the fight or slipping away, rounds of fighting, and pursuit of a broken army.
 - Sieges offer choices: wait, storm the walls (engines take three weeks) or offer terms for tribute.

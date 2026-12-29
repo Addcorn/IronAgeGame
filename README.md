@@ -66,6 +66,9 @@ chance; otherwise it stays behind its walls. A report pops up for your own battl
 have selected. Click an army (your own: click it again once selected) for its units, what it is carrying
 and what has happened to it.
 
+Right-click a town you are fighting to make peace: as things stand, demanding tribute or paying it.
+A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
+
 ## Walls and harbours
 Cities start with walls, and coastal cities with a harbour. A new wall leaves some room to grow; the
 town fills it, then spreads outside, until a new wall is built. Governments vote to build walls and
