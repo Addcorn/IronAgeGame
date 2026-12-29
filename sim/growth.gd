@@ -143,9 +143,9 @@ static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, se
 			elif ground == TerrainData.RIVER or ground == TerrainData.BRIDGE:
 				effort = 4.0
 			elif ground != TerrainData.FARMLAND:
-				if not Townscape.EFFORT.has(ground):
+				effort = Townscape.ground_effort(ground, s.type)
+				if effort < 0.0:
 					continue
-				effort = Townscape.EFFORT[ground]
 		elif owner == s:
 			continue
 		seen[n] = true
@@ -159,10 +159,16 @@ static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, se
 static func paint(game: TerrainGame, i: int) -> void:
 	var w := Config.COARSE_SIZE.x
 	var corner := Vector2i(i % w, i / w) * Config.DETAIL
+	var under: int = game.overview.tiles[i]
+	var wet := Townscape.DRAINED.has(under) or under == TerrainData.SHALLOW_WATER
 	for dy in Config.DETAIL:
 		for dx in Config.DETAIL:
 			var p := corner + Vector2i(dx, dy)
 			var ground := game.map.get_terrain(p)
+			if wet and (Townscape.DRAINED.has(ground) or ground == TerrainData.SHALLOW_WATER
+					or ground == TerrainData.DEEP_WATER):
+				ground = TerrainData.GRASSLAND  # drained, or filled in
+				game.map.set_terrain(p, ground)
 			if (ground in SettlementBuilder.BUILDABLE or ground == TerrainData.FARMLAND) \
 					and absi(hash(Vector3i(p.x, p.y, game.world_seed))) % 100 < 55:
 				game.map.set_terrain(p, TerrainData.BUILDING)

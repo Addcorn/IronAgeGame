@@ -28,6 +28,14 @@ const BUCKET := 64                  ## cells each way
 var _nearby := {}                   ## bucket -> settlements in it
 var _towns: Array[Settlement] = []  ## small towns and bigger
 var _widest := 0                    ## largest radius so far
+var _island_size := {}              ## landmass number -> its cells
+var _island_used := {}              ## landmass number -> cells its towns need
+## Whether towns must have room: turned off only if nowhere else will do.
+var _roomy := true
+## Most of an island that towns' streets may cover.
+const MOST_BUILT := 0.3
+## Share of the country round a town that must be dry land.
+const LEAST_LAND := 0.45
 
 ## Sets up to settle a map.
 func _init(p_map: GridMap2D, p_rng: RandomNumberGenerator, p_all_islands := false) -> void:
@@ -90,6 +98,10 @@ func build(custom := {}) -> Array[Settlement]:
 			var spot := _pick(sites, type, radius)
 			if spot.x < 0:  # no room there: use the other kind of waterside
 				spot = _pick(coast if sites == riverside else riverside, type, radius)
+			if spot.x < 0 and type >= 4:  # a great city must go somewhere
+				_roomy = false
+				spot = _pick(riverside if not riverside.is_empty() else coast, type, radius)
+				_roomy = true
 			if spot.x < 0:
 				continue
 			var s := Settlement.new()
@@ -210,6 +222,8 @@ func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 ## Adds a settlement and files it for quick lookup by position.
 func _add(s: Settlement) -> void:
 	list.append(s)
+	var island := _island[s.pos.y * map.size.x + s.pos.x]
+	_island_used[island] = _island_used.get(island, 0.0) + _ground_needed(s.radius)
 	var at := s.pos / BUCKET
 	if not _nearby.has(at):
 		_nearby[at] = []
@@ -231,6 +245,29 @@ func _clear(p: Vector2i, type: int, radius: int) -> bool:
 				if Vector2(p - s.pos).length() < maxi(gap, spacing):
 					return false
 	return true
+
+## Cells of streets a place of this radius covers.
+static func _ground_needed(radius: int) -> float:
+	return PI * pow(float(radius) / Config.DETAIL, 2)
+
+## Whether there is land enough for a town here: not a small island already full,
+## nor a sliver of shore or a narrow neck.
+func _spacious(p: Vector2i, type: int, radius: int) -> bool:
+	if type < Townscape.ENGINEERS or not _roomy:
+		return true
+	var island := _island[p.y * map.size.x + p.x]
+	if _island_used.get(island, 0.0) + _ground_needed(radius) > _island_size.get(island, 0) * MOST_BUILT:
+		return false
+	var around := float(radius) / Config.DETAIL * 1.5
+	var dry := 0
+	var looked := 0
+	for ring in range(1, 5):
+		for k in 16:
+			var q := p + Vector2i(Vector2.from_angle(k * TAU / 16.0) * around * sqrt(ring / 4.0))
+			looked += 1
+			if map.has_cell(q) and _is_land(map.get_terrain(q)):
+				dry += 1
+	return float(dry) / looked >= LEAST_LAND
 
 ## Whether a bigger town lies close enough to cluster round.
 func _near_town(p: Vector2i, type: int, radius: int) -> bool:
@@ -265,6 +302,7 @@ func _settled_land() -> PackedInt32Array:
 				if not _island[n] and _is_land(map.tiles[n]):
 					_island[n] = count
 					found.append(n)
+		_island_size[count] = found.size()
 		if found.size() > best.size():
 			best = found
 		if found.size() >= Config.MIN_ISLAND_CELLS:
@@ -294,7 +332,7 @@ func _pick(candidates: Array[Vector2i], type: int, radius: int) -> Vector2i:
 	for attempt in 3000:
 		var p := candidates[rng.randi_range(0, candidates.size() - 1)]
 		# Stop insisting on a cluster if there's no room left in one.
-		if _clear(p, type, radius) and (not cluster or attempt > 1500 or _near_town(p, type, radius)):
+		if _clear(p, type, radius) and _spacious(p, type, radius) and (not cluster or attempt > 1500 or _near_town(p, type, radius)):
 			return p
 	return Vector2i(-1, -1)
 

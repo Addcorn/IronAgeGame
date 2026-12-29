@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2301A - 29 December 2026
+- Large towns and cities drain marshes and fill in shallows, and grow compact instead of in long strips.
+- No town crowds a small island or a narrow neck of land. Walls run straight across narrow bays.
+- Applies to newly made worlds; saved games keep their world.
+
 ## 0.2300B - 29 December 2026
 - Tidied code warnings; README and TODO brought up to date.
 

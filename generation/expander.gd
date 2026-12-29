@@ -60,7 +60,7 @@ static func expand(coarse: GridMap2D, builder: SettlementBuilder,
 
 	for s in builder.list:
 		s.pos *= Config.DETAIL
-		_footprint(full, s, cw, rng)
+		_footprint(full, s, coarse, rng)
 
 ## Lake shores are drawn from the four nearest coarse cells blended together, so
 ## they run in curves and diagonals rather than 2 x 2 steps.
@@ -91,15 +91,21 @@ static func _shore(source: PackedByteArray, size: Vector2i, x: int, y: int,
 	return ground
 
 ## Scatters buildings over the town's shape, thicker towards the middle.
-static func _footprint(map: GridMap2D, s: Settlement, coarse_width: int,
+static func _footprint(map: GridMap2D, s: Settlement, coarse: GridMap2D,
 		rng: RandomNumberGenerator) -> void:
+	var coarse_width := coarse.size.x
 	for n in s.cells.size():
 		var density := 0.8 if n < s.cells.size() / 2 else 0.5
 		var corner := Vector2i(s.cells[n] % coarse_width, s.cells[n] / coarse_width) * Config.DETAIL
+		var under: int = coarse.tiles[s.cells[n]]
+		var wet := Townscape.DRAINED.has(under) or under == TerrainData.SHALLOW_WATER
 		for dy in Config.DETAIL:
 			for dx in Config.DETAIL:
 				var p := corner + Vector2i(dx, dy)
 				var ground := map.get_terrain(p)
+				if wet and (Townscape.DRAINED.has(ground) or ground <= TerrainData.SHALLOW_WATER):
+					ground = TerrainData.GRASSLAND  # drained, or filled in
+					map.tiles[p.y * map.size.x + p.x] = ground
 				if (ground in SettlementBuilder.BUILDABLE or ground == TerrainData.FARMLAND) and rng.randf() < density:
 					map.tiles[p.y * map.size.x + p.x] = TerrainData.BUILDING
 	map.tiles[s.pos.y * map.size.x + s.pos.x] = TerrainData.MINE if s.type == 0 else TerrainData.BUILDING

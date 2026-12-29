@@ -60,10 +60,38 @@ static func enclose(game: TerrainGame, s: Settlement) -> PackedInt32Array:
 	found.sort()
 	return found
 
+## How deep a bay in the outline the wall goes straight across, in cells.
+const BRIDGED := 3
+
+## Grows the set outwards this many cells, all eight ways counted as four steps.
+static func _spread(from: Dictionary, steps: int, w: int) -> Dictionary:
+	var all := from.duplicate()
+	var edge: Array = all.keys()
+	for k in steps:
+		var next := []
+		for i: int in edge:
+			for side in _SIDES:
+				var n: int = i + side.y * w + side.x
+				if not all.has(n):
+					all[n] = true
+					next.append(n)
+		edge = next
+	return all
+
 ## Takes in the pockets and notches of open ground, so that no stretch of wall
 ## runs about inside the town.
 static func _fill(game: TerrainGame, s: Settlement, inside: Dictionary) -> void:
 	var w := Config.COARSE_SIZE.x
+	# Swell the outline and shrink it again: narrow bays close up.
+	var swollen := _spread(inside, BRIDGED, w)
+	var beyond := {}
+	for i: int in _spread(swollen, 1, w):
+		if not swollen.has(i):
+			beyond[i] = true
+	var shrunk := _spread(beyond, BRIDGED, w)
+	for i: int in swollen:
+		if not shrunk.has(i) and not inside.has(i) and _can_enclose(game, s, Vector2i(i % w, i / w)):
+			inside[i] = true
 	var box := Rect2i()
 	for i: int in inside:
 		var here := Rect2i(i % w, i / w, 1, 1)
