@@ -133,6 +133,41 @@ func run() -> void:
 	check(Alliances.allied(game, game.family.home, friend), "alliance not saved")
 	Alliances.leave(game, game.family.home, friend)
 	check(not Alliances.allied(game, game.family.home, friend), "leave")
+
+	# A raid takes days, carries its plunder, and can be robbed of it on the way.
+	var reports: Array = []
+	var listen := func(r: Dictionary) -> void: reports.append(r)
+	game.war.reported.connect(listen)
+	game.war.armies.clear()
+	victim = game.settlements[game.settlements.find(victim)]
+	var band := game.war.march(game.settlements[game.settlements.find(raider)], War.CITY, 300, victim, "raid", game.clock.day())
+	check(not band.is_empty(), "raiders would not march")
+	band.edge = 30.0  # sure to win, so that there is a raid to watch
+	var start := game.clock.day()
+	var at_time := start
+	var plundering := 0
+	while at_time < start + 200.0 and band in game.war.armies and band.phase != "return":
+		at_time += 0.25
+		game.war.advance(at_time)
+		if band.get("burning", false):
+			plundering += 1
+	var ended := reports.filter(func(r: Dictionary) -> bool: return r.kind == "raid")
+	print("  raid: %d days, %d quarter-days plundering, %d fires, loot %s" % [roundi(at_time - start), plundering,
+		game.war.burns.size(), ended[0].loot.coin if not ended.is_empty() else "none"])
+	check(not ended.is_empty(), "no raid report")
+	if not ended.is_empty():
+		check(plundering > 8 and not game.war.burns.is_empty(), "raid was over at once")
+		check(Battles.carried(band) > 0.0 or band.loot > 0, "nothing carried off")
+		check(not band.get("history", []).is_empty(), "raid left no history")
+		var hunters := game.war._new(victim, War.CITY, 2000, 100.0, at_time)
+		hunters.at = [game.war.position_of(band, at_time).x, game.war.position_of(band, at_time).y]
+		var had: int = band.loot
+		game.war.advance(at_time)
+		check(hunters.phase == "battle" and band.phase == "battle", "plunder not intercepted")
+		game.war.advance(at_time + Battles.FIELD_DAYS)
+		check(hunters.loot >= had and reports.any(func(r: Dictionary) -> bool: return r.kind == "field"), "loot not seized")
+	game.war.reported.disconnect(listen)
+	game.war.armies.clear()
 	Alliances.leave(game, victim, friend)
 	Cheats.yes_man = false
 	# Merchants carry goods from cheap markets to dear ones.
@@ -442,7 +477,7 @@ func run() -> void:
 	for family: Family in game.families:
 		for child: Person in family.children:
 			var colour := RaceSprites.traits(child.race).map(func(t: Dictionary) -> String: return t.name).find("skin")
-			if colour >= 0:
+			if colour >= 0 and family.head != null and family.partner != null:
 				check(Looks.code(child)[colour] in [Looks.code(family.head)[colour], Looks.code(family.partner)[colour]],
 					"child does not take after a parent: " + child.name)
 			check(Person.from_data(child.to_data()).look == child.look, "look lost on saving")

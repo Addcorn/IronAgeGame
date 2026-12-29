@@ -31,7 +31,8 @@ func _at_sea(army: Dictionary) -> bool:
 func _state(army: Dictionary) -> String:
 	if _game.war.at_home(army):
 		return "at home"
-	return {"march": "marching", "siege": "besieging", "return": "going home", "hold": "waiting"}[army.phase]
+	return {"march": "marching", "battle": "fighting", "raid": "raiding", "siege": "besieging", "return": "going home",
+		"hold": "waiting"}[army.phase]
 
 ## [heading, armies] pairs.
 func groups() -> Array:

@@ -261,7 +261,10 @@ static func doing(game: TerrainGame, force: Dictionary) -> String:
 			ceili(force.home_since + War.HOME_DAYS - game.clock.day()), 0)
 	match force.phase:
 		"return": return "Returning home to %s." % war.town(force.home).title
-		"siege": return "Besieging %s." % war.town(force.target).title
+		"siege": return "Besieging %s; it may hold out %d more days." % [war.town(force.target).title, maxi(ceili(force.siege), 0)]
+		"battle": return "Fighting; it will be decided in %d days." % maxi(ceili(force.until - game.clock.day()), 1)
+		"raid": return "%s in the country round %s." % ["Plundering" if force.get("burning", false) else "Moving on",
+			war.town(force.target).title]
 		"march":
 			return "Marching to %s: %d days to go." % [war.describe(force.objective).trim_prefix("march to "),
 				maxi(ceili(force.until - game.clock.day()), 0)] if force.objective.kind == "move" \

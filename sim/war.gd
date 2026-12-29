@@ -7,6 +7,9 @@ extends RefCounted
 ## Emitted with war news; "mine" if it concerns the player.
 signal news(text: String, mine: bool)
 signal intruder(army: Dictionary)  ## a stranger has come into your city's zone
+## A battle, raid or siege has ended (see Battles for what a report holds).
+@warning_ignore("unused_signal")  # emitted by Battles
+signal reported(report: Dictionary)
 
 const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
@@ -47,9 +50,12 @@ const FORT_REACH_KM := 80.0
 
 ## Each army is plain data: {id, home, lord, men, parts, target, aim, phase,
 ## path, from, until, at, edge, siege, loot, command, leader, objective,
-## queue, post, muster, mine}. Phases: march, siege, hold, return.
+## queue, post, muster, mine, kinds, history, food, spoils, victims}. Phases:
+## march, battle, raid, siege, hold, return.
 var armies: Array = []
 var calls: Array = []  ## summonses still on the road
+## Places lately plundered: {at, town (-1 for fields), until (day)}.
+var burns: Array = []
 ## Your forts, as plain data: {id, at, name, ready (day), built}. For now they
 ## are only places to muster.
 var forts: Array = []
@@ -158,7 +164,8 @@ func _new(home: Settlement, lord: String, men: int, edge: float, day: float) -> 
 		"aim": "subdue", "phase": "hold", "path": [], "from": day, "until": day, "march_days": 1.0,
 		"at": [home.pos.x, home.pos.y], "edge": edge, "siege": 0.0, "loot": 0, "fed": true, "fwd": true,
 		"command": "", "leader": "", "leader_title": "", "objective": {"kind": "hold"}, "queue": [],
-		"post": [], "muster": {}, "mine": false, "raised": day}
+		"post": [], "muster": {}, "mine": false, "raised": day, "history": [], "food": 0.0, "spoils": {},
+		"kinds": Battles.kinds_for(self, home, lord, men)}
 	_next += 1
 	armies.append(army)
 	return army
@@ -294,7 +301,7 @@ func relieve(from: Settlement, to: Settlement, day: float) -> Dictionary:
 ## Whether anyone is still marching on or besieging a town.
 func threatened(index: int) -> bool:
 	return armies.any(func(a: Dictionary) -> bool:
-		return int(a.target) == index and int(a.home) != index and a.phase in ["march", "siege"] \
+		return int(a.target) == index and int(a.home) != index and a.phase in ["march", "siege", "raid", "battle"] \
 			and not a.has("relief") and a.get("objective", {}).get("kind", "") in ["take", "raid", "pillage"])
 
 ## How long a rider takes to reach an army with new orders.
@@ -346,6 +353,7 @@ func recall(army: Dictionary, day: float) -> void:
 		army.parts.erase(part)
 		army.men -= int(part.men)
 		var other := _new(town(part.home), part.lord, int(part.men), army.edge, day)
+		Battles.take(army.get("kinds", {}), int(part.men))
 		other.at = army.at.duplicate()
 		other.mine = army.mine
 		_go_home(other, day)
@@ -410,6 +418,11 @@ func _concerns_me(army: Dictionary) -> bool:
 
 ## Records and announces news about an army.
 func _say(army: Dictionary, text: String) -> void:
+	var history: Array = army.get("history", [])
+	history.append({"day": _game.clock.day(), "text": text})
+	if history.size() > 40:
+		history.pop_front()
+	army.history = history
 	_game.chronicle.add("war", text, town(army.target))
 	news.emit(text, _concerns_me(army))
 
@@ -421,8 +434,8 @@ func _battle(attack: float, defence: float) -> Dictionary:
 	return {"won": won, "attacker_lost": _rng.randf_range(0.05, 0.15) if won else _rng.randf_range(0.2, 0.4),
 		"defender_lost": _rng.randf_range(0.2, 0.4) if won else _rng.randf_range(0.05, 0.15)}
 
-## Removes a share of an army's men as dead.
-func _bury(army: Dictionary, share: float) -> int:
+## Removes a share of an army's men as dead; returns how many of each kind.
+func _bury(army: Dictionary, share: float) -> Dictionary:
 	var dead := mini(ceili(army.men * share), int(army.men))
 	if not army.has("parts"):
 		army.parts = [{"home": army.home, "lord": army.lord, "men": army.men}]
@@ -436,7 +449,9 @@ func _bury(army: Dictionary, share: float) -> int:
 		if part.lord == HOUSE and _game.household != null:
 			_game.household.retinue = maxi(_game.household.retinue - fell, 0)
 	army.men -= dead
-	return dead
+	if not army.has("kinds"):
+		army.kinds = Battles.kinds_for(self, town(army.home), army.lord, int(army.men) + dead)
+	return Battles.take(army.kinds, dead)
 
 ## What an army does on reaching the end of its march.
 func _arrive(army: Dictionary, day: float) -> void:
@@ -449,40 +464,10 @@ func _arrive(army: Dictionary, day: float) -> void:
 			_say(army, "The army of %s stands guard at %s." % [town(army.home).title, town(told.town).title])
 		return
 	var target := town(army.target)
-	var home := town(army.home)
-	if _index(target) == int(army.home) or target.suzerain == home:
+	if _index(target) == int(army.home) or target.suzerain == town(army.home):
 		_finish(army, day)  # it is already ours
 		return
-	var defence := garrison(target)
-	if told.kind == "pillage":  # the fields, not the walls
-		defence = defence / wall_factor(target) * 0.6
-	var guards := _standing_with(target)
-	var out := _battle(army.men * army.edge, defence)
-	for guard: Dictionary in guards:
-		_bury(guard, out.defender_lost)
-	var lost := _bury(army, out.attacker_lost)
-	var dead := mini(int(available(target) * DEFENDERS * out.defender_lost), target.population / 2)
-	_game.manager.set_population(target, target.population - dead)
-	_say(army, "Battle at %s: the men of %s %s, losing %d; the defenders lose %d." % [target.title, home.title,
-		"win the field" if out.won else "are beaten back", lost, dead])
-	_reward(army, out.won)
-	if not out.won or army.men < 1:
-		recall(army, day)
-		return
-	if army.aim == "raid":
-		_plunder(army, 0.25)
-		_finish(army, day)
-	elif not target.walled.is_empty():  # walls: sit down and wait them out
-		army.phase = "siege"
-		army.siege = clampf(target.food / maxf(target.food_need(), 0.001) * 2.0, 14.0, 90.0)
-		if target.harbour:
-			army.siege *= HARBOUR_HOLD
-		army.from = day
-		army.until = day + 7.0
-		_say(army, "%s is under siege." % target.title)
-	else:
-		_subdue(army)
-		_finish(army, day)
+	Battles.assault(self, army, day)
 
 ## A week of siege.
 func _besiege(army: Dictionary, day: float) -> void:
@@ -490,27 +475,22 @@ func _besiege(army: Dictionary, day: float) -> void:
 	army.siege -= 7.0
 	target.food = maxf(target.food - target.food_need(), 0.0)
 	Events._cheer(target, -3.0)
-	_bury(army, 0.03 if army.fed else 0.08)  # camp fever, and worse if hungry
+	var fell := _bury(army, 0.03 if army.fed else 0.08)  # camp fever, and worse if hungry
+	var dead: Dictionary = army.get("siege_dead", {})
+	for kind: String in fell:
+		dead[kind] = dead.get(kind, 0) + fell[kind]
+	army.siege_dead = dead
 	if army.men < 20:
 		_say(army, "The siege of %s is given up." % target.title)
+		Battles.siege_over(self, army, day, false)
 		recall(army, day)
 	elif army.siege <= 0.0:
 		_say(army, "%s opens its gates." % target.title)
-		_plunder(army, 0.15)
+		Battles.siege_over(self, army, day, true)
 		_subdue(army)
 		_finish(army, day)
 	else:
 		army.until = day + 7.0
-
-## Carries off coin and food from an army's target.
-func _plunder(army: Dictionary, share: float) -> void:
-	var target := town(army.target)
-	var coin := floori(target.goods.get(Goods.MONEY, 0.0) * share)
-	target.goods[Goods.MONEY] = target.goods.get(Goods.MONEY, 0.0) - coin
-	target.food *= 1.0 - share * 0.8
-	Events._cheer(target, -8.0)
-	army.loot += coin
-	_say(army, "%s is sacked: the men of %s carry off %d drachmae." % [target.title, town(army.home).title, coin])
 
 ## Makes a beaten town a vassal or takes hold of it.
 func _subdue(army: Dictionary) -> void:
@@ -563,9 +543,18 @@ func _come_home(army: Dictionary, day: float) -> void:
 
 ## Hands over what an army carried off.
 func _unload(army: Dictionary) -> void:
+	var home := town(army.home)
+	var spoils: Dictionary = army.get("spoils", {})
+	if not spoils.is_empty() or army.get("food", 0.0) > 0.0:
+		for good: String in spoils:
+			home.goods[good] = home.goods.get(good, 0.0) + spoils[good]
+		home.food += army.get("food", 0.0)
+		_say(army, "The stores of %s take in the army's plunder." % home.title)
+		army.spoils = {}
+		army.food = 0.0
+	army.erase("victims")
 	if army.loot <= 0:
 		return
-	var home := town(army.home)
 	if army.lord == CITY:
 		home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) + army.loot
 	elif army.lord == HOUSE and _game.household != null:
@@ -645,36 +634,38 @@ func demolish(id: int) -> void:
 
 ## Whether a will set upon b if they meet.
 func _hostile(a: Dictionary, b: Dictionary) -> bool:
-	if a.phase == "return" or b.phase == "return":
+	if a.phase in ["return", "battle"] or b.phase == "battle":
 		return false
 	var told: Dictionary = a.get("objective", {})
 	if told.get("kind", "") == "destroy" and int(told.army) == int(b.id):
 		return true
 	if _mine(a) and _mine(b):
 		return false
+	# Plunder on its way home can be taken back by those it was taken from.
+	var robbed: bool = b.get("victims", []).any(func(v: Variant) -> bool:
+		return int(v) == int(a.home) or (_mine(a) and _game.family != null and town(v) == _game.family.home))
+	if robbed:
+		return true
+	if b.phase == "return":
+		return false
+	var attacking: bool = a.phase in ["march", "siege", "raid"]
 	# Men sent to help a town fight whoever comes against it.
 	if b.has("relief") and int(b.relief) == int(a.target) and int(a.home) != int(b.relief) \
-			and not a.has("relief") and a.phase in ["march", "siege"]:
+			and not a.has("relief") and attacking:
 		return true
-	if int(a.target) == int(b.home) and a.phase in ["march", "siege"]:
+	if int(a.target) == int(b.home) and attacking:
 		return true
 	# Your armies bar the way of anyone coming for your city.
 	return _game.family != null and not _mine(a) and _mine(b) and town(a.target) == _game.family.home
 
-## Enemy armies that meet in the open fight it out.
+## Armies that meet in the open and mean harm join battle.
 func _clashes(day: float) -> void:
-	for a: Dictionary in armies.duplicate():
-		for b: Dictionary in armies.duplicate():
-			if a == b or a not in armies or b not in armies or not _hostile(a, b):
+	for a: Dictionary in armies:
+		for b: Dictionary in armies:
+			if a == b or not _hostile(a, b):
 				continue
-			if position_of(a, day).distance_to(position_of(b, day)) * Config.TILE_METRES > FIELD_METRES:
-				continue
-			var out := _battle(a.men * a.edge, b.men * b.edge)
-			var lost := _bury(a, out.attacker_lost)
-			var other := _bury(b, out.defender_lost)
-			_say(a if _mine(a) else b, "The armies of %s and %s meet in the field (%d and %d fall), and %s has the better of it." % [
-				town(a.home).title, town(b.home).title, lost, other, town(a.home if out.won else b.home).title])
-			recall(b if out.won else a, day)
+			if position_of(a, day).distance_to(position_of(b, day)) * Config.TILE_METRES <= FIELD_METRES:
+				Battles.meet(self, a, b, day)
 
 # ---------- Raising and mustering ----------
 
@@ -874,6 +865,8 @@ func _merge(day: float) -> void:
 			host.men = int(total)
 			host.parts.append_array(army.parts)
 			host.fed = host.fed and army.fed
+			for kind: String in army.get("kinds", {}):
+				host.kinds[kind] = host.get("kinds", {}).get(kind, 0) + army.kinds[kind]
 			armies.erase(army)
 			_say(host, "%d men of %s join the host, now %d strong." % [army.men, town(army.home).title, host.men])
 		elif army.phase == "hold" or day >= army.get("repath", 0.0):
@@ -894,7 +887,7 @@ func _merge(day: float) -> void:
 ## A hunter keeps turning toward its quarry.
 func _hunt(army: Dictionary, day: float) -> void:
 	var quarry := find(int(army.objective.army))
-	if quarry.is_empty() or quarry.phase == "return":
+	if quarry.is_empty() or (quarry.phase == "return" and quarry.get("victims", []).is_empty()):
 		_say(army, "The quarry is gone.")
 		army.objective = {"kind": "hold"}
 		_finish(army, day)
@@ -940,7 +933,7 @@ func advance(day: float) -> void:
 		if at_home(army) and day - army.home_since >= HOME_DAYS and not army.has("then"):
 			disband(army)
 			continue
-		if army.has("relief") and army.phase != "return" and not threatened(int(army.relief)):
+		if army.has("relief") and army.phase not in ["return", "battle"] and not threatened(int(army.relief)):
 			recall(army, day)
 			continue
 		if army.men < 1:
@@ -948,11 +941,11 @@ func advance(day: float) -> void:
 			_say(army, "Nothing is left of the army from %s." % town(army.home).title)
 			continue
 		for message: Dictionary in army.get("post", []).duplicate():
-			if day >= message.arrives and army.phase != "return":
+			if day >= message.arrives and army.phase not in ["return", "battle"]:
 				army.post.erase(message)
 				_receive(army, message, day)
 		var kind: String = army.get("objective", {}).get("kind", "")
-		if kind == "destroy" and army.phase != "return":
+		if kind == "destroy" and army.phase not in ["return", "battle"]:
 			_hunt(army, day)
 		if army.phase == "hold":
 			if kind != "join" and kind != "destroy":
@@ -966,6 +959,8 @@ func advance(day: float) -> void:
 					_halt(army, day)
 				else:
 					_arrive(army, day)
+			"battle": Battles.resolve(self, army, day)
+			"raid": Battles.raid_step(self, army, day)
 			"siege": _besiege(army, day)
 			"return": _come_home(army, day)
 	Alliances.envoys_due(_game, day)
@@ -995,7 +990,7 @@ func _watch_borders(day: float) -> void:
 
 ## Armies and calls as plain data for saving.
 func to_data() -> Dictionary:
-	return {"next": _next, "armies": armies, "calls": calls, "forts": forts}
+	return {"next": _next, "armies": armies, "calls": calls, "forts": forts, "burns": burns}
 
 ## Restores armies and calls from saved data.
 func from_data(data: Dictionary) -> void:
@@ -1008,3 +1003,4 @@ func from_data(data: Dictionary) -> void:
 			"leader": "", "leader_title": "", "queue": [], "post": [], "muster": {}, "mine": false,
 			"objective": {"kind": "return" if army.phase == "return" else
 				("take" if army.aim == "subdue" else "raid"), "town": int(army.target)}})
+	burns = data.get("burns", [])

@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2400A - 29 December 2026 (**major**)
+- Assaults take three days and battles in the open two; armies can be seen fighting.
+- Raiders now move about the country for days, visiting fields, villages and hamlets, and leave fires behind them.
+- Plunder (coin, food and goods) is carried by the army until it gets home, and can be taken from it on the way.
+- Named leaders and rulers can be killed in battle.
+
 ## 0.2301A - 29 December 2026
 - Large towns and cities drain marshes and fill in shallows, and grow compact instead of in long strips.
 - No town crowds a small island or a narrow neck of land. Walls run straight across narrow bays.
