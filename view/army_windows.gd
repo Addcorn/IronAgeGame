@@ -151,7 +151,7 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 				objective = {"kind": state.aim, "town": game.settlements.find(state.target)}
 
 	# Who is asked to come.
-	var callable := war.callable()
+	var callable := war.callable(int(objective.get("town", -1)))
 	if not callable.is_empty():
 		w.text("Call to the muster:")
 		var all := Button.new()
@@ -422,7 +422,7 @@ static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
 	var war := game.war
 	var w := EventWindow.new("Call to arms", "war")
 	w.key = str(host.id)
-	var callable := war.callable()
+	var callable := war.callable(int(host.get("target", -1)))
 	var wanted := {}
 	if callable.is_empty():
 		w.text("There is no one you can call on.")

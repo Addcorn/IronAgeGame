@@ -822,7 +822,7 @@ static func leadership(traits: Array) -> float:
 	return bonus
 
 ## Who could be called to a muster: [{kind, town, house, name, men, chance, days}].
-func callable() -> Array:
+func callable(against := -1) -> Array:
 	var found: Array = []
 	if _game.household == null or _game.family == null:
 		return found
@@ -835,7 +835,8 @@ func callable() -> Array:
 				"men": 40, "chance": 1.0, "days": 1.0})
 	var others: Array = []
 	for s: Settlement in _game.settlements:
-		if s == home or s.gone:
+		# The town marched against is not asked to help.
+		if s == home or s.gone or (against >= 0 and (_index(s) == against or s.suzerain == town(against))):
 			continue
 		var vassal: bool = s.suzerain == home or (s.overlord == home and s.type >= 2)
 		var km := Household._km(Vector2(s.pos), Vector2(home.pos))
@@ -1107,7 +1108,11 @@ func _watch_borders(day: float) -> void:
 			continue
 		var inside := _our_ground(position_of(army, day))
 		if inside and not army.get("seen", false) and army.phase != "return":
-			intruder.emit(army)
+			# Only a force that means you harm is worth stopping the clock for.
+			var aimed := int(army.get("target", -1))
+			var at_us: bool = aimed >= 0 and (town(aimed) == home or town(aimed).suzerain == home)
+			if at_us or Peace.at_war(self, _index(home), int(army.home)):
+				intruder.emit(army)
 		army.seen = inside
 
 ## Armies and calls as plain data for saving.
