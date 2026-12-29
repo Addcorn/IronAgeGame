@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2401A - 29 December 2026
+- A report pops up after battles, sieges and raids, with a picture, the dead by unit type, named deaths and what was taken.
+- An army's window shows its units, the plunder it carries and what has happened to it.
+- Fire symbols mark looted fields and towns, and crossed swords mark armies that are fighting.
+
 ## 0.2400A - 29 December 2026 (**major**)
 - Assaults take three days and battles in the open two; armies can be seen fighting.
 - Raiders now move about the country for days, visiting fields, villages and hamlets, and leave fires behind them.

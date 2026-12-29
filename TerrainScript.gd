@@ -265,6 +265,9 @@ func start_household() -> void:
 		else:
 			GameLog.write("WAR", text))
 	war.intruder.connect(_on_intruder)
+	war.reported.connect(func(found: Dictionary) -> void:
+		if hud.visible and BattleReports.wanted(self, found):
+			BattleReports.open(self, found))
 	caravans = Caravans.new()
 	caravans.setup(self)
 	Cheats.yes_man = false

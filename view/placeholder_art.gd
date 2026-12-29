@@ -177,6 +177,9 @@ func _crest() -> void:
 ## that say what kind of thing is happening.
 func _event() -> void:
 	var what := str(subject)
+	if what in ["battle", "field", "raid", "sack", "siege"]:
+		_fighting(what)
+		return
 	var floor_y := size.y * 0.68
 	draw_rect(Rect2(Vector2.ZERO, size), Color("8fbfe6") if what == "war" else Color("5a4a38"))
 	draw_rect(Rect2(0, floor_y, size.x, size.y - floor_y), Color("8a7a52") if what == "war" else Color("46392b"))
@@ -200,3 +203,68 @@ func _event() -> void:
 		draw_rect(Rect2(size.x * 0.08, floor_y - 8, size.x * 0.84, 8), Color("8b5a2b"))
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
 	draw_string(UiTheme.font(), Vector2(8, size.y - 8), "Placeholder picture", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.7))
+
+## Pictures for battle reports: an assault, a battle in the open, a raid on
+## farms, a sacked town and a siege.
+func _fighting(what: String) -> void:
+	_box(0, 0, 1, 1, Color("d98a5a") if what in ["raid", "sack"] else Color("8fbfe6"))
+	_box(0, 0.68, 1, 0.32, Color("8a7a52"))
+	match what:
+		"field":  # two lines of spears, blue and red
+			for i in 6:
+				_soldier(0.06 + i * 0.062, Color("4a78c0"), 0.12)
+				_soldier(0.63 + i * 0.062, Color("b84a3c"), -0.12)
+		"battle":  # spearmen against a wall
+			_wall(0.6, 0.4)
+			for i in 6:
+				_soldier(0.08 + i * 0.075, Color("4a78c0"), 0.14)
+		"siege":  # tents before the walls
+			_wall(0.6, 0.4)
+			for i in 3:
+				var x := 0.08 + i * 0.15
+				_shape([Vector2(x, 0.78), Vector2(x + 0.06, 0.55), Vector2(x + 0.12, 0.78)], Color("d8c8a0"))
+				_box(x + 0.045, 0.69, 0.03, 0.09, Color("4a3826"))
+		"raid":  # a farm alight, its crop in rows
+			for i in 9:
+				_box(0.02 + i * 0.11, 0.76, 0.05, 0.2, Color("c9a94a"))
+			_house(0.2, 0.52)
+			_house(0.62, 0.5)
+			flame(self, Vector2(0.27, 0.46) * size, size.y * 0.16)
+			flame(self, Vector2(0.69, 0.44) * size, size.y * 0.2)
+		"sack":  # a town alight
+			for i in 6:
+				_house(0.04 + i * 0.16, 0.5 + (i % 2) * 0.08)
+			for i in 4:
+				flame(self, Vector2(0.11 + i * 0.25, 0.46 + (i % 2) * 0.05) * size, size.y * (0.14 + (i % 3) * 0.04))
+	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BRONZE, false, 3.0)
+
+## A spearman with a round shield; "lean" tips the spear towards the enemy.
+func _soldier(x: float, colour: Color, lean: float) -> void:
+	draw_line(Vector2(x, 0.86) * size, Vector2(x + lean * 0.5, 0.36) * size, Color("3a2a1a"), 3.0)
+	_box(x - 0.015, 0.58, 0.03, 0.24, colour.darkened(0.3))
+	draw_circle(Vector2(x, 0.54) * size, size.y * 0.05, Color("c8963c"))
+	draw_circle(Vector2(x, 0.68) * size, size.y * 0.09, colour)
+
+## A stretch of town wall with battlements and a gate.
+func _wall(x: float, w: float) -> void:
+	_box(x, 0.42, w, 0.38, Color("b9b2a3"))
+	for i in 6:
+		_box(x + i * w / 6.0, 0.34, w / 12.0, 0.09, Color("b9b2a3"))
+	_box(x + w * 0.4, 0.6, w * 0.2, 0.2, Color("4a3826"))
+
+## A small house with a tiled roof.
+func _house(x: float, y: float) -> void:
+	_box(x, y, 0.13, 0.24, Color("e6d4ac"))
+	_shape([Vector2(x - 0.015, y), Vector2(x + 0.065, y - 0.11), Vector2(x + 0.145, y)], Color("8a4838"))
+	_box(x + 0.05, y + 0.12, 0.03, 0.12, Color("4a3826"))
+
+## A tongue of flame standing on "at", "tall" pixels high. Also marks looted
+## places on the map.
+static func flame(canvas: CanvasItem, at: Vector2, tall: float) -> void:
+	for layer: Array in [[1.0, Color("d2481e")], [0.55, Color("ffc43a")]]:
+		var h: float = tall * layer[0]
+		var shape := PackedVector2Array()
+		for p: Vector2 in [Vector2(0, -1), Vector2(0.22, -0.6), Vector2(0.4, -0.72), Vector2(0.42, -0.25),
+				Vector2(0.22, 0), Vector2(-0.22, 0), Vector2(-0.42, -0.3), Vector2(-0.18, -0.55)]:
+			shape.append(at + p * h)
+		canvas.draw_colored_polygon(shape, layer[1])

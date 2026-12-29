@@ -588,6 +588,10 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 		if army.has("then") and not army.muster.is_empty():  # the muster flag
 			canvas.draw_line(p + Vector2(-9, -8), p + Vector2(-9, -28), Color.BLACK, 3.0)
 			canvas.draw_rect(Rect2(p + Vector2(-8, -28), Vector2(14, 9)), UiTheme.GOLD)
+		if army.phase == "battle":  # crossed swords above those fighting
+			for side in [-1.0, 1.0]:
+				canvas.draw_line(p + Vector2(-9 * side, -28), p + Vector2(9 * side, -11), Color.BLACK, 5.0)
+				canvas.draw_line(p + Vector2(-9 * side, -28), p + Vector2(9 * side, -11), Color.WHITE, 2.0)
 		var box := Rect2(p - Vector2(8, 8), Vector2(16, 16))
 		canvas.draw_rect(box, Color("5aa0ff") if mine else Color("e0554a"))
 		canvas.draw_rect(box, Color.BLACK, false, 2.0)
@@ -604,6 +608,7 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 	if canvas != _world_marks and game._camera.zoom.x >= Caravans.SEEN_ZOOM:
 		_draw_caravans(canvas, place)
 	_draw_forts(canvas, place)
+	_draw_burns(canvas, place)
 	_draw_armies(canvas, place)
 	for order: Dictionary in game.household.orders:
 		var at := game.household.position_of(order)
@@ -614,6 +619,19 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		canvas.draw_colored_polygon(shape, Color("8ecbff") if order.by == "ship" else Color("fff3b0"))
 		shape.append(shape[0])
 		canvas.draw_polyline(shape, Color.BLACK, 1.5)
+
+## A flame over every field or town looted in the last few weeks.
+func _draw_burns(canvas: Control, place: Callable) -> void:
+	var day := game.clock.day()
+	var screen := Rect2(Vector2.ZERO, canvas.size).grow(20.0)
+	for burn: Dictionary in game.war.burns:
+		if day >= burn.until:
+			continue
+		var town := int(burn.town)
+		var tile := Vector2(burn.at[0], burn.at[1]) if town < 0 else Vector2(middle_of(game.war.town(town)))
+		var p: Vector2 = place.call(tile)
+		if screen.has_point(p):
+			PlaceholderArt.flame(canvas, p + Vector2(0, -10) if town >= 0 else p, 24.0)
 
 ## Merchants: a brown cart, or a white sail at sea.
 func _draw_caravans(canvas: Control, place: Callable) -> void:

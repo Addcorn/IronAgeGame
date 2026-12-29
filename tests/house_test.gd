@@ -159,6 +159,12 @@ func run() -> void:
 		check(plundering > 8 and not game.war.burns.is_empty(), "raid was over at once")
 		check(Battles.carried(band) > 0.0 or band.loot > 0, "nothing carried off")
 		check(not band.get("history", []).is_empty(), "raid left no history")
+		var told := BattleReports.text_of(ended[0])
+		check(told.contains("Taken:") and told.contains("Named dead:") and band.has("report"), "report incomplete")
+		check(not BattleReports.army_lines(band).is_empty(), "army story empty")
+		var shown := BattleReports.open(game, ended[0])
+		check(shown != null, "report window")
+		shown.close()
 		var hunters := game.war._new(victim, War.CITY, 2000, 100.0, at_time)
 		hunters.at = [game.war.position_of(band, at_time).x, game.war.position_of(band, at_time).y]
 		var had: int = band.loot

@@ -66,8 +66,21 @@ static func report(war: War, kind: String, title: String, army: Dictionary) -> D
 		"mine": war._concerns_me(army), "sides": [], "names": [], "lines": [],
 		"loot": {"coin": 0.0, "food": 0.0, "goods": {}}}
 
-## Sends a report out, noting it in the armies' histories.
+## Sends a report out, noting it in the histories of the armies in it.
 static func publish(war: War, found: Dictionary) -> void:
+	var dead := PackedStringArray()
+	for one: Dictionary in found.sides:
+		dead.append("%s lost %d" % [one.name, one.lost])
+	for id: int in found.ids:
+		var army := war.find(id)
+		if army.is_empty():
+			continue
+		var history: Array = army.get("history", [])
+		history.append({"day": found.day, "text": "%s. %s." % [found.title, "; ".join(dead)]})
+		if history.size() > 40:
+			history.pop_front()
+		army.history = history
+		army.report = found
 	war.reported.emit(found)
 
 ## Adds a side's dead to a report.
@@ -220,6 +233,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 		war._say(army, "%s is under siege." % target.title)
 	else:
 		sack(war, army, target, 0.15, found.loot)
+		burn(war, Vector2(target.pos), int(army.target), day)
 		found.kind = "sack"
 		found.lines.append("%s is taken." % target.title)
 		publish(war, found)
@@ -237,6 +251,7 @@ static func siege_over(war: War, army: Dictionary, day: float, taken: bool) -> v
 	army.erase("siege_dead")
 	if taken:
 		sack(war, army, target, 0.2, found.loot)
+		burn(war, Vector2(target.pos), int(army.target), day)
 		var rulers: Array = target.government.get("rulers", [])
 		if not rulers.is_empty():
 			var line := fall(war, Person.from_data(rulers[0]).name, FALL_CHANCE[0])

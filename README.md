@@ -56,6 +56,12 @@ Armies of yours that come home stay under arms for twelve weeks before standing 
 has been raised for more than four weeks a flag appears under the top bar: click it to go there,
 right-click to hide it. Forts (Diplomacy screen, War box) are for now only places to muster at.
 
+An assault takes three days and a battle in the open two. Raiders spend about two weeks moving between
+fields, villages and hamlets, leaving fires behind. What they take travels with the army until it is
+home, and can be seized on the road. A report pops up for your own battles and those of the army you
+have selected. Click an army (your own: click it again once selected) for its units, what it is carrying
+and what has happened to it.
+
 ## Walls and harbours
 Cities start with walls, and coastal cities with a harbour. A new wall leaves some room to grow; the
 town fills it, then spreads outside, until a new wall is built. Governments vote to build walls and

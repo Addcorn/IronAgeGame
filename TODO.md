@@ -78,6 +78,9 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [ ] Laws and customs for who serves
 - [x] Raising armies on the map (replace the red dot with armies, envoys and traders)
 - [x] Marching, supply, battles and sieges (partly: no resupply or ransom)
+- [x] Raids, sieges and battles take time; plunder is carried home and can be seized; reports and army histories
+- [ ] Battles in phases: locate the enemy, force an engagement, fight (repeat if neither side gives way),
+      run down those who flee
 - [ ] Navies, blockades and piracy
 - [ ] Conquest, occupation, enslavement and refugees
 - [ ] Fog of war and scouting

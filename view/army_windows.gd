@@ -295,8 +295,11 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	for message: Dictionary in chosen.post:
 		lines.append("A rider is on the way (%d days): %s." % [maxi(ceili(message.arrives - game.clock.day()), 0),
 			war.describe(message.objective)])
+	lines.append_array(BattleReports.army_lines(chosen))
 	w.text("\n".join(lines))
 	var id := int(chosen.id)
+	if chosen.has("report"):
+		w.choice("Last battle report", func() -> void: BattleReports.open(game, war.find(id).report))
 	w.choice("Show it on the map", func() -> void: game.hud.show_armies(war.find(id)))
 	if war.commandable(chosen) and chosen.phase != "return":
 		if chosen.command == "semi":
