@@ -87,7 +87,8 @@ func _process(_delta: float) -> void:
 	_span += ms / 1000.0
 	if ms > STUTTER_MS and Time.get_ticks_msec() - _last_stutter > 1000:
 		_last_stutter = Time.get_ticks_msec()
-		GameLog.write("STUTTER", "%d ms frame: %s (%s)" % [roundi(ms), _blame(), context()])
+		GameLog.write("STUTTER", "%d ms frame: %s (%s%s, week %d)" % [roundi(ms), _blame(), context(),
+			", zones reworking" if _game.zones_reworking() else "", _game.clock.week])
 	_parts.clear()
 	if _span >= EVERY:
 		GameLog.write("FPS", "%s (%s)" % [summary(_frames), context()])

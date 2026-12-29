@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3002C - 30 December 2026
+- Zones of influence are reworked less often at high speed, to stop a regular hitch; stutter log lines say whether that was going on.
+
 ## 0.3002B - 30 December 2026
 - Armies merely passing through your lands no longer stop the game; only those aimed at you or at war with you do.
 - The town you march against is no longer offered as one to call for help.

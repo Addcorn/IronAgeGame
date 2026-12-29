@@ -538,6 +538,16 @@ func _vassals_changed() -> void:
 func towns() -> Array:
 	return settlements.filter(func(s: Settlement) -> bool: return not s.gone)
 
+## Real milliseconds between one reworking of the zones and the next.
+const ZONE_GAP_MS := 12000
+
+## When the zones were last reworked, in milliseconds since starting.
+var _zones_started := -ZONE_GAP_MS
+
+## Whether the zones are being reworked in the background just now.
+func zones_reworking() -> bool:
+	return _zone_thread != null
+
 ## Call after changing roads or settlement sizes; zones follow shortly.
 func mark_zones_dirty() -> void:
 	_zones_dirty = true
@@ -553,7 +563,9 @@ func _update_zones() -> void:
 		_use_zones(_next_zones)
 		GameLog.write("TIME", "Zones reworked: %.2f s in the background, then %.0f ms to show them" % [
 			(loaded - _zone_start) / 1000000.0, (Time.get_ticks_usec() - loaded) / 1000.0])
-	elif _zones_dirty:
+	elif _zones_dirty and Time.get_ticks_msec() - _zones_started >= ZONE_GAP_MS:
+		# Not every month: at speed the reworking never stopped, and frames caught.
+		_zones_started = Time.get_ticks_msec()
 		_zones_dirty = false
 		_zone_thread = Thread.new()
 		_zone_start = Time.get_ticks_usec()
@@ -562,7 +574,7 @@ func _update_zones() -> void:
 			var next := influence.recalculated(settlements)
 			if repaint:  # paint it here too, so the game doesn't stall
 				next.paint(settlements, renderer.land_picture())
-			_next_zones = next)
+			_next_zones = next, Thread.PRIORITY_LOW)
 
 ## Reworks the zones immediately, on this thread.
 func _recalculate_zones_now() -> void:
