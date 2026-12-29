@@ -514,8 +514,17 @@ func _on_week() -> void:
 	if clock.week % 4 == 0:
 		_log_status()
 	var every := SaveGame.autosave_weeks()
-	if every > 0 and clock.week % every == 0 and family != null and not testing:
+	if every > 0 and clock.week % every == 0 and family != null and not testing \
+			and Time.get_ticks_msec() - _last_autosave >= AUTOSAVE_GAP_MS:
+		_last_autosave = Time.get_ticks_msec()
 		_autosave_due = true
+
+## Real milliseconds at least between autosaves: at speed a season passes in
+## seconds, and writing a large world each time stalled the game.
+const AUTOSAVE_GAP_MS := 120000
+
+## When the last autosave was asked for, in milliseconds since starting.
+var _last_autosave := -AUTOSAVE_GAP_MS
 
 ## A monthly line on how the world is doing.
 func _log_status() -> void:
@@ -543,6 +552,9 @@ func towns() -> Array:
 ## Real milliseconds between one reworking of the zones and the next.
 const ZONE_GAP_MS := 12000
 
+## Real milliseconds before a change of vassals alone is worth reworking for.
+const ZONE_TIES_GAP_MS := 120000
+
 ## When the zones were last reworked, in milliseconds since starting.
 var _zones_started := -ZONE_GAP_MS
 
@@ -565,8 +577,7 @@ func _update_zones() -> void:
 		_use_zones(_next_zones)
 		GameLog.write("TIME", "Zones reworked: %.2f s in the background, then %.0f ms to show them" % [
 			(loaded - _zone_start) / 1000000.0, (Time.get_ticks_usec() - loaded) / 1000.0])
-	elif _zones_dirty and Time.get_ticks_msec() - _zones_started >= ZONE_GAP_MS:
-		# Not every month: at speed the reworking never stopped, and frames caught.
+	elif _zones_dirty and Time.get_ticks_msec() - _zones_started >= ZONE_GAP_MS and _zones_need_work():
 		_zones_started = Time.get_ticks_msec()
 		_zones_dirty = false
 		_zone_thread = Thread.new()
@@ -577,6 +588,17 @@ func _update_zones() -> void:
 			if repaint:  # paint it here too, so the game doesn't stall
 				next.paint(settlements, renderer.land_picture())
 			_next_zones = next, Thread.PRIORITY_LOW)
+
+## Whether anything the zones are drawn from has changed. The reworking slows
+## the whole game while it runs, so news that can't move a border is ignored,
+## and new vassal ties (which only fill gaps) wait their turn.
+func _zones_need_work() -> bool:
+	if Influence.sizes_of(settlements) != influence.sizes:
+		return true
+	if Influence.lords_of(settlements) == influence.lords:
+		_zones_dirty = false
+		return false
+	return Time.get_ticks_msec() - _zones_started >= ZONE_TIES_GAP_MS
 
 ## Reworks the zones immediately, on this thread.
 func _recalculate_zones_now() -> void:

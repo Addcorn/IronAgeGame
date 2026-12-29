@@ -30,6 +30,8 @@ var roots := PackedInt32Array()  ## settlement number -> the centre it belongs t
 var area_km2 := {}               ## centre's number -> land in its whole zone
 var borders := {}                ## Vector2i(a, b): the zones of these centres touch
 var image: Image                 ## the zone map, once it has been painted
+var sizes := PackedInt32Array()  ## the sizes these were worked out from (see sizes_of)
+var lords := PackedInt32Array()  ## and the vassal ties (see lords_of)
 var _cells := {}                 ## centre's number -> the pixels of its zone
 var _painted := {}               ## centre's number -> the colour it was given
 ## The zoomed-out land picture the zone colours are painted over.
@@ -61,6 +63,29 @@ func recalculated(settlements: Array[Settlement]) -> Influence:
 	next._river = _river
 	next._spread(settlements)
 	return next
+
+## What the reach of zones depends on: which centres stand, and how big. Places
+## too small to hold a zone only matter once they grow into one.
+static func sizes_of(settlements: Array[Settlement]) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for n in settlements.size():
+		var s := settlements[n]
+		if s.gone or s.type >= Config.ZONE_MIN_TYPE:
+			out.append(n)
+			out.append(-1 if s.gone else s.type)
+	return out
+
+## Who answers to whom, which decides only the filling of gaps between allies.
+static func lords_of(settlements: Array[Settlement]) -> PackedInt32Array:
+	var number := {}
+	for n in settlements.size():
+		number[settlements[n]] = n
+	var out := PackedInt32Array()
+	for n in settlements.size():
+		if settlements[n].suzerain != null:
+			out.append(n)
+			out.append(number.get(settlements[n].suzerain, -1))
+	return out
 
 ## What each cell costs to cross by cart, or -1 for sea and open water.
 func ground_efforts() -> PackedFloat32Array:
@@ -136,6 +161,8 @@ func _survey(map: GridMap2D, under: Dictionary, world: WorldGenerator) -> void:
 
 ## Spreads every settlement's reach across the grid.
 func _spread(settlements: Array[Settlement]) -> void:
+	sizes = sizes_of(settlements)
+	lords = lords_of(settlements)
 	var count := settlements.size()
 	var size := width * height
 	owner.resize(size)

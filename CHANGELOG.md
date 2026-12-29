@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3102B - 30 December 2026
+- Large maps stutter much less at speed: the zones of influence are only reworked when a border could move.
+- Autosaves are at least two minutes apart, however fast the clock runs.
+
 ## 0.3102A - 30 December 2026
 - Right-clicking a besieging army offers to assault the walls or offer terms.
 - The list of places to march on shows each one's people and likely defenders.

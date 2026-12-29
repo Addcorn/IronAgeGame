@@ -21,9 +21,10 @@ Last tidied 29 December 2026. Ticked items are in the game; "partly" says what i
 ---
 
 ## Found in long test games (30 December)
-- [ ] Huge maps at 4x stutter badly (about 120 fps, slowest frames 75 to 150 ms) once zones keep reworking
+- [x] Huge maps at 4x stutter badly: zones now rework only when a border could move, autosaves are spaced out
+- [ ] Huge maps at 4x still hitch now and then when armies, fleets or merchants plan routes (70 to 200 ms)
 - [x] Right-clicking a besieging army should offer "Assault the walls" and "Offer terms" (now only under Details)
-- [ ] A short hitch (about 55 ms) still shows every few seconds at 4x; find what it is
+- [ ] The weekly update takes 45 to 110 ms on Huge (economy, diplomacy, panels): spread it over several frames
 - [x] Show each town's size and likely strength in the "Against" list when raising an army
 - [x] "The rider takes 1 days" should read "1 day"
 - [x] Choose which reports pause the game, instead of all or none

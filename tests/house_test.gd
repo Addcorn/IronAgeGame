@@ -27,6 +27,18 @@ func week() -> void:
 	game.household.advance(game.clock.day())
 	game.war.advance(game.clock.day())
 
+## Zones are only reworked when something they are drawn from has changed.
+func _zone_thrift() -> void:
+	game._recalculate_zones_now()
+	game.mark_zones_dirty()
+	game._zones_started = -1000000
+	check(not game._zones_need_work(), "reworked zones though nothing changed")
+	var village: Settlement = game.towns().filter(func(s: Settlement) -> bool: return s.type == 2)[0]
+	village.type = 3
+	game.mark_zones_dirty()
+	check(game._zones_need_work(), "a grown village did not call for new zones")
+	village.type = 2
+
 ## Wording, pause choices and deleting saves.
 func _small_things() -> void:
 	check(Words.days(1) == "1 day" and Words.days(3) == "3 days", "days wording")
@@ -432,6 +444,7 @@ func run() -> void:
 	Alliances.leave(game, victim, friend)
 	Cheats.yes_man = false
 	_small_things()
+	_zone_thrift()
 	_guests_pass_walls()
 	_opinions()
 	# Merchants carry goods from cheap markets to dear ones.
