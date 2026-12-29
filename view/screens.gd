@@ -211,15 +211,28 @@ func _people_to_deal_with() -> Array:
 func _orders() -> void:
 	_title.text = "Orders"
 	var house := _game.household
+	_motions(house)
 	var box := _section("Send an order", ["Treasury: %s drachmae" % Settlement.commas(int(house.treasury))])
-	var kind: String = _choice(box, "What", "kind", [["Build a workshop", "build"],
-		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"]])
+	var kind: String = _choice(box, "What", "kind", [["Build in a town", "build"],
+		["Buy goods for the city", "buy"], ["Send a gift", "gift"], ["Arrange a marriage", "marry"], ["Hold a feast or festival", "event"]])
 	var order := {}
-	if kind == "build":
+	if kind == "event":
+		kind = _choice(box, "Which", "event", Events.KINDS.keys().map(
+			func(k: String) -> Array: return [Events.KINDS[k].name, k]))
+		order = {"to": house.home(), "house": -1}
+		if kind == "banquet":
+			var guest: Variant = _choice(box, "For", "guest", _people_to_deal_with().filter(
+				func(o: Array) -> bool: return o[1].house >= 0))
+			order = {} if guest == null else {"to": house.home(), "house": guest.house}
+		var cult: String = house.home().religion
+		var until: int = posmod(Events.festival_week(cult) - _game.clock.week, 52)
+		box.add_child(_note("%s's own festival is in %d weeks." % [house.home().title, until]))
+	elif kind == "build":
 		var place: Settlement = _choice(box, "Where", "place",
 			house.building_places().map(func(s: Settlement) -> Array: return [s.title, s]))
-		var industry: Variant = _choice(box, "Building", "industry", house.buildable(place).map(
-			func(i: Dictionary) -> Array: return ["%s (makes %s)" % [i.name, i.makes.to_lower()], i.name]))
+		var industry: Variant = _choice(box, "Building", "industry", [["Warehouse (more storage)", "Warehouse"]]
+			+ house.buildable(place).map(func(i: Dictionary) -> Array:
+				return ["%s (makes %s)" % [i.name, i.makes.to_lower()], i.name]))
 		if industry != null:
 			order = {"to": place, "industry": industry}
 	elif kind == "buy":
@@ -238,7 +251,7 @@ func _orders() -> void:
 		var amount: int = _choice(box, "Value", "gift", [["25 drachmae", 25], ["100 drachmae", 100], ["400 drachmae", 400]])
 		if target != null:
 			order = {"to": target.to, "house": target.house, "amount": amount}
-	else:
+	elif kind == "marry":
 		var person: Variant = _choice(box, "Who", "person",
 			house.unmarried().map(func(p: Person) -> Array: return [p.name, p.name]))
 		var target: Variant = _choice(box, "Into which family", "marry_to", _people_to_deal_with())
@@ -284,6 +297,52 @@ func _orders() -> void:
 	pause.button_pressed = house.auto_pause
 	pause.toggled.connect(func(on: bool) -> void: house.auto_pause = on)
 	events.add_child(pause)
+	var rules := _section("Game settings", ["How hard shortages hit:"])
+	var hardness := _list(range(Hardship.NAMES.size()).map(func(i: int) -> Array:
+		return [Hardship.NAMES[i], i]), Hardship.severity)
+	hardness.item_selected.connect(func(i: int) -> void:
+		Hardship.severity = i
+		Settings.set_value("severity", i))
+	rules.add_child(hardness)
+
+# What the rulers are weighing, and what your house can do about it.
+func _motions(house: Household) -> void:
+	var city := house.home()
+	var m := Politics.motion(city)
+	var senate: Dictionary = city.government.senate
+	var heading: String = "Before the %s" % senate.name if not senate.is_empty() else "Before the rulers"
+	if not m.is_empty():
+		var box := _section(heading, ["Motion to %s%s." % [Politics.MOTIONS[m.kind].name.to_lower(),
+				" (yours)" if m.by == "house" else ""],
+			"Decided in %d weeks." % maxi(int(m.due) - _game.clock.week, 0),
+			"Chance of passing: about %d in 10." % roundi(Politics.chance(city, m, house) * 10.0)])
+		var row := HBoxContainer.new()
+		for side: Array in [["Back it", true], ["Oppose it", false]]:
+			var button := Button.new()
+			button.text = "%s (%d)" % [side[0], Politics.SWAY_COST]
+			button.focus_mode = Control.FOCUS_NONE
+			button.disabled = m.get("swayed", false) or house.treasury < Politics.SWAY_COST
+			button.pressed.connect(func() -> void:
+				Politics.sway(house, side[1])
+				refresh.call_deferred())
+			row.add_child(button)
+		box.add_child(row)
+		return
+	var box := _section(heading, ["Nothing is being weighed."])
+	var kind: Variant = _choice(box, "Propose", "motion", Politics.MOTIONS.keys().filter(
+		func(k: String) -> bool: return Politics.price(city, k) <= city.goods.get(Goods.MONEY, 0.0)).map(
+		func(k: String) -> Array: return [Politics.MOTIONS[k].name, k]))
+	var why := Politics.why_not_propose(house)
+	if why != "":
+		box.add_child(_note(why))
+	var button := Button.new()
+	button.text = "Put the motion (%d)" % Politics.PROPOSE_COST
+	button.focus_mode = Control.FOCUS_NONE
+	button.disabled = why != "" or kind == null
+	button.pressed.connect(func() -> void:
+		Politics.propose(house, kind)
+		refresh.call_deferred())
+	box.add_child(button)
 
 func _note(text: String) -> Label:
 	var label := Label.new()

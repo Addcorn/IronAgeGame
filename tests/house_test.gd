@@ -150,6 +150,35 @@ func run() -> void:
 		if not sellers.is_empty():
 			check(house.send("buy", {"to": sellers[0], "good": good, "amount": 10}), "buy ordered")
 			break
+	var stores := city.warehouses
+	var room := Market.capacity(city, "Timber")
+	house.treasury += 500.0
+	check(house.send("build", {"to": city, "industry": "Warehouse"}), "warehouse ordered")
+	for i in 30:
+		week()
+		if city.warehouses > stores:
+			break
+	check(city.warehouses == stores + 1 and Market.capacity(city, "Timber") > room, "warehouse adds room")
+	house.treasury += 1000.0
+	var liked: float = game.families[1].opinion if game.families[0] == game.family else game.families[0].opinion
+	var guest := 1 if game.families[0] == game.family else 0
+	for event: String in Events.KINDS:
+		check(house.send(event, {"to": city, "house": guest}), event + " held")
+		check(not house.quote(event, {"to": city, "house": guest}).ok, event + " has to wait")
+	for i in 4:
+		week()
+	check(game.families[guest].opinion > liked, "guests warmed to you")
+	city.government.erase("motion")
+	city.goods[Goods.MONEY] = 100000.0
+	house.treasury += 1000.0
+	house.favour = 60.0
+	check(Politics.propose(house, "warehouse"), "motion proposed")
+	check(Politics.sway(house, true), "motion lobbied")
+	check(not Politics.sway(house, false), "only lobby once")
+	for i in Politics.DELIBERATE + 1:
+		week()
+	check(Politics.motion(city).get("by", "") != "house", "motion decided")
+	check(city.government.get("record", []).size() > 0, "decision recorded")
 	var free := house.unmarried()
 	if not free.is_empty():
 		check(house.send("marry", {"to": city, "house": 1, "person": free[0].name}), "match proposed")

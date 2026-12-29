@@ -328,6 +328,12 @@ func _on_week() -> void:
 	director.review(clock.week)
 	if household != null:
 		household.week_passed(clock.week)
+		for item in economy.news:
+			household.note(item, family.home in economy.blighted)
+		for item: Array in economy.riots:
+			var s: Settlement = item[0]
+			if s == family.home or s.overlord == family.home or s.suzerain == family.home:
+				household.note(item[1], true)
 	perf.add_time("Weekly economy", (after_economy - started) / 1000.0)
 	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
 	for item in news:

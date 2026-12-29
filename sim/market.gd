@@ -31,6 +31,9 @@ func prepare(world_seed: int, lanes: SeaLanes) -> void:
 			if best > 0:
 				s.sources[name] = best
 		_build(s, rng)
+		s.warehouses = roundi(Hardship.usual_warehouses(s.population, s.type) * rng.randf_range(0.6, 1.3))
+		if s.type >= Config.TOWN_TYPE:
+			s.warehouses = maxi(s.warehouses, 1)
 		s.goods = {}
 		for name in Goods.traded():
 			s.goods[name] = minf(floorf(need(s, name) * rng.randf_range(6.0, 16.0)), capacity(s, name))
@@ -129,7 +132,7 @@ func _work(s: Settlement, staff: Dictionary) -> void:
 		if number == 0:
 			continue
 		var full: float = number * industry.per_week
-		var made: float = full * staff[industry.labour]
+		var made: float = full * staff[industry.labour] * (1.0 - Hardship.OUTPUT[Hardship.severity] * Hardship.pinch(s))
 		# No more than there is room for.
 		made = minf(made, maxf(capacity(s, industry.makes) - s.goods.get(industry.makes, 0.0), 0.0))
 		for input: String in industry.uses:
@@ -148,8 +151,8 @@ static func need(s: Settlement, name: String) -> float:
 # and never less than half a year's use.
 static func capacity(s: Settlement, name: String) -> float:
 	var info := Goods.info(name)
-	var room: float = (Config.STORE_BASE_M3 + s.population * Config.STORE_M3_PER_PERSON) / Goods.traded().size()
-	return floorf(maxf(room * _per_m3(info), need(s, name) * 26.0))
+	var room: float = Hardship.store_room(s) / Goods.traded().size()
+	return floorf(maxf(room * _per_m3(info), need(s, name) * Config.SHORT_WEEKS))
 
 # Units to a cubic metre of storehouse. Heavy goods are limited by what a floor
 # can bear, not by how small they are.
@@ -249,7 +252,10 @@ func _produce(slice: int) -> void:
 		var staff := _count_industry_use(s)
 		var workers := _hands(s)
 		var thousands := s.population / 1000.0
-		var share: float = (Config.STORE_BASE_M3 + s.population * Config.STORE_M3_PER_PERSON) / kinds
+		var share: float = Hardship.store_room(s) / kinds
+		var without := 0.0
+		var used := 0
+		s.lacking = {}
 		for i in kinds:
 			var name := goods[i]
 			var made := 0.0
@@ -258,8 +264,17 @@ func _produce(slice: int) -> void:
 			for animal: String in _herds[i]:
 				made += s.farm_animals.get(animal, 0) * _herds[i][animal]
 			var needed: float = thousands * _use[i] + s.industry_use.get(name, 0.0)
-			s.goods[name] = clampf(s.goods.get(name, 0.0) + made - thousands * _use[i], 0.0,
-				floorf(maxf(share * _room[i], needed * 26.0)))
+			var wanted: float = thousands * _use[i]
+			if wanted >= 0.5:  # what households went without
+				used += 1
+				var missed := clampf((wanted - s.goods.get(name, 0.0) - made) / wanted, 0.0, 1.0)
+				without += missed
+				if missed > 0.25:
+					s.lacking[name] = missed
+			s.goods[name] = clampf(s.goods.get(name, 0.0) + made - wanted, 0.0,
+				floorf(maxf(share * _room[i], needed * Config.SHORT_WEEKS)))
+		# Smoothed, so one bad week isn't a crisis.
+		s.shortfall = lerpf(s.shortfall, without / used if used > 0 else 0.0, 0.25)
 		_work(s, staff)
 		var spare := PackedFloat64Array()
 		var missing := PackedFloat64Array()

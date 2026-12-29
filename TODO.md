@@ -52,7 +52,8 @@ and route; travel time and losses; a mood and growth effect for each unmet need.
 - [x] Raw materials gathered, resource database, stores per town
 - [x] Workshops and second-level goods, with workers by class
 - [x] Trade by swap or coin, demand passed along a chain, monthly tribute demands
-- [ ] Unmet needs affect mood, growth and workshop output
+- [x] Unmet needs affect mood, growth and workshop output; riots and blights (severity setting)
+- [x] Warehouses limit what can be stored, and more can be built
 - [ ] Prices by supply and demand
 - [ ] Cities with wants; merchants and caravans doing the trades
 - [ ] Transport time, cost and losses
@@ -96,7 +97,7 @@ screen where you make and answer offers.
 - [ ] Offer, demand or refuse vassalage yourself
 - [ ] Organised revolts
 - [x] Named rulers with traits and succession, councils and senates
-- [ ] Rulers, councils and senates make decisions and vote
+- [x] Rulers, councils and senates make decisions and vote; your house can lobby and propose
 - [ ] Interactions between senate and ruler
 - [ ] Revolutions that change the form of government
 - [ ] Notable houses able to take a seat on the council or the crown
@@ -125,7 +126,8 @@ calendar; hidden population groups for parasitic races.
 - [x] Religions, religion tab and temples (partly: temples have no cost or effect)
 - [ ] Faith and culture change and spread during play
 - [ ] Migration
-- [ ] Gods' favour, holy sites and festivals
+- [x] Feasts, banquets and festivals, held by you, rival houses and cities
+- [ ] Gods' favour and holy sites
 - [ ] Races' diets matter by food, unique goods affect mood, skills affect output and war
 - [ ] Parasitic races (changelings, goblin growth through hosts) and symbiotic races
 - [ ] In-game race creator

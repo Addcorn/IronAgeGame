@@ -4,6 +4,10 @@ extends RefCounted
 # those who are short, people eat, and populations grow or shrink.
 
 var short_count := 0      # settlements that went hungry last week
+var riots: Array = []     # this week's: [settlement, news]
+var news: PackedStringArray = []
+var blighted: Array = []  # places struck this week
+var _rng := RandomNumberGenerator.new()
 var sea_lanes: SeaLanes
 var network: TradeNetwork
 var market: Market
@@ -16,9 +20,26 @@ func _init(manager: SettlementManager, world_seed: int, lanes: SeaLanes) -> void
 	_manager = manager
 	_list = manager.list
 	_seed = world_seed
+	_rng.seed = hash([world_seed, "unrest"])
 	sea_lanes = lanes
 
+# Now and then rot takes the standing crop and the granaries of a whole district.
+func _blight(week: int) -> void:
+	blighted.clear()
+	if week % 52 != 15 or _rng.randf() >= Hardship.BLIGHT[Hardship.severity] or _list.is_empty():
+		return
+	var centre := _list[_rng.randi() % _list.size()]
+	var reach := Hardship.BLIGHT_KM * 1000.0 / Config.TILE_METRES
+	for s in _list:
+		if Vector2(s.pos - centre.pos).length() <= reach:
+			s.food *= Hardship.BLIGHT_KEEPS[Hardship.severity]
+			s.blighted_until = week + 26
+			blighted.append(s)
+	news.append("Blight strikes the country around %s: the harvest is lost and stores rot." % centre.title)
+
 func tick(week: int) -> void:
+	news.clear()
+	_blight(week)
 	var produced := _harvest_share(week % 52)
 	var season := week % 52 / 13
 	for n in _list.size():
@@ -29,6 +50,8 @@ func tick(week: int) -> void:
 			# Fields with nobody to work them yield nothing.
 			var hectares := minf(s.farmland_hectares, s.population * Config.HECTARES_ONE_PERSON_CAN_WORK)
 			crop = hectares * Config.FARM_TONNES_PER_HECTARE * s.fertility * produced * _luck(week / 52, n)
+			if week < s.blighted_until:
+				crop *= 0.1
 		var herds := 0.0
 		for kind in s.farm_animals:
 			herds += s.farm_animals[kind] * Config.ANIMAL_FOOD_KG[kind]
@@ -57,7 +80,7 @@ func _harvest_share(week: int) -> float:
 func _luck(year: int, n: int) -> float:
 	var everyone := absi(hash([_seed, year])) % 1000 / 999.0
 	var local := absi(hash([_seed, year, n])) % 1000 / 999.0
-	return lerpf(0.82, 1.18, everyone) * lerpf(0.92, 1.08, local)
+	return lerpf(Hardship.BAD_YEAR[Hardship.severity], 1.18, everyone) * lerpf(0.92, 1.08, local)
 
 # ---------- Trade ----------
 
@@ -175,18 +198,20 @@ func _trade_by_sea() -> void:
 
 func _eat_and_grow() -> void:
 	short_count = 0
+	riots.clear()
 	for s in _list:
 		var need := s.food_need()
 		var eaten := minf(s.food, need)
 		s.food -= eaten
-		s.food = minf(s.food, need * Config.MAX_STORE_WEEKS)  # the rest spoils
+		s.food = minf(s.food, need * Hardship.food_weeks(s))  # the rest spoils
 		s.hunger = 1.0 - eaten / need if need > 0.0 else 0.0
 		var change := 0.0
 		if s.hunger > 0.01:
 			short_count += 1
-			change = -Config.STARVATION_RATE * s.hunger
+			change = -Config.STARVATION_RATE * Hardship.STARVE[Hardship.severity] * s.hunger
 		elif s.food > need * Config.GROWTH_STORE_WEEKS:
-			change = Config.GROWTH_RATE * s.growth_factor() * clampf(s.satisfaction() / 50.0, 0.2, 1.5)
+			change = Config.GROWTH_RATE * s.growth_factor() * clampf(s.satisfaction() / 50.0, 0.2, 1.5) \
+				* (1.0 - Hardship.GROWTH[Hardship.severity] * Hardship.pinch(s))
 		for p in s.pops:
 			if s.hunger > 0.01:
 				p.satisfaction = maxf(p.satisfaction - 6.0 * s.hunger, 0.0)
@@ -194,7 +219,11 @@ func _eat_and_grow() -> void:
 				var usual: float = Config.USUAL_SATISFACTION[p.social_class]
 				if s.is_occupied():
 					usual -= Config.OCCUPATION_UNREST
+				usual -= Hardship.MOOD[Hardship.severity] * Hardship.pinch(s)
 				p.satisfaction = move_toward(p.satisfaction, usual, 0.5)
+		var unrest := Hardship.riot(s, _rng)
+		if unrest != "":
+			riots.append([s, unrest])
 		# Fractions of a person are carried over until they add up.
 		s.growth += s.population * change
 		var whole := int(s.growth)
