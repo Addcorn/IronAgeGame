@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2300A - 29 December 2026 (**major**)
+- Prices: each town's goods cost more when short and less when plentiful (Stores tab). Your purchases pay the seller's price.
+- Merchants carry goods from cheap towns to dear ones by cart or ship, and bring a load home. Zoom in to see them.
+- Saved games keep merchants on the road.
+
 ## 0.2200A - 29 December 2026 (**major**)
 - Alliances: offer one from a town's right-click menu (an envoy rides there and back), break it the same way. AI cities ally too, and allies don't attack each other.
 - When a town is attacked, its allies, vassals and lord send soldiers, who go home once the danger passes.

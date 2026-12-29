@@ -469,7 +469,8 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 				q.cost /= 2
 			q.work = Config.BUILD_DAYS
 		"buy":
-			q.cost = ceili(order.amount * Goods.info(order.good).value * (1.0 + Config.CARRIAGE_SHARE))
+			q.unit = Market.price(to, order.good)
+			q.cost = ceili(order.amount * q.unit * (1.0 + Config.CARRIAGE_SHARE))
 			q.work = 2.0
 			q.back = way.days * (1.0 if way.by == "ship" else Config.RIDER_KM_PER_DAY / Config.CART_KM_PER_DAY)
 		"gift":
@@ -503,6 +504,8 @@ func send(kind: String, order: Dictionary) -> bool:
 	data.to = _game.settlements.find(order.to)
 	data.kind = kind
 	data.cost = q.cost
+	if q.has("unit"):
+		data.unit = q.unit  # the price agreed when the order was given
 	data.by = q.by
 	data.work = q.work
 	data.days = q.days
@@ -606,7 +609,7 @@ func _finish(order: Dictionary) -> void:
 		"buy":
 			var got := floorf(minf(order.amount, to.goods.get(order.good, 0.0)))
 			to.goods[order.good] = to.goods.get(order.good, 0.0) - got
-			var paid: float = got * Goods.info(order.good).value
+			var paid: float = got * float(order.get("unit", Goods.info(order.good).value))
 			to.goods[Goods.MONEY] = to.goods.get(Goods.MONEY, 0.0) + paid
 			order.got = got
 			order.refund = order.cost - ceili(paid * (1.0 + Config.CARRIAGE_SHARE))

@@ -60,6 +60,7 @@ var families: Array[Family] = []  ## the notable houses of the player's city
 var family: Family                ## the one the player leads
 var household: Household           ## their coin, offices and orders
 var war: War                       ## armies on the map
+var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
 var console: Console              ## testing commands, on the ~ key
 ## The screen for picking a home city and family.
@@ -264,6 +265,8 @@ func start_household() -> void:
 		else:
 			GameLog.write("WAR", text))
 	war.intruder.connect(_on_intruder)
+	caravans = Caravans.new()
+	caravans.setup(self)
 	Cheats.yes_man = false
 	household.reported.connect(func(text: String) -> void:
 		if toolbar != null:
@@ -791,7 +794,9 @@ func _process(delta: float) -> void:
 	if household != null:
 		household.advance(clock.day())
 		war.advance(clock.day())
-		if not household.orders.is_empty() or not war.armies.is_empty():
+		caravans.advance(clock.day())
+		var merchants_seen: bool = not caravans.list.is_empty() and _camera.zoom.x >= Caravans.SEEN_ZOOM and clock.speed > 0
+		if not household.orders.is_empty() or not war.armies.is_empty() or merchants_seen:
 			hud.redraw()  # messengers and armies on the move
 	if economy != null and economy.market != null:
 		economy.market.step()

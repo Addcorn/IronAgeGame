@@ -135,6 +135,36 @@ func run() -> void:
 	check(not Alliances.allied(game, game.family.home, friend), "leave")
 	Alliances.leave(game, victim, friend)
 	Cheats.yes_man = false
+	# Merchants carry goods from cheap markets to dear ones.
+	var seller: Settlement = victim
+	seller.goods["Timber"] = 100000.0
+	var cheap := Market.price(seller, "Timber")
+	game.caravans.list.clear()
+	var went := false
+	for attempt in 40:
+		if game.caravans.start(seller, game.clock.day()):
+			went = true
+			break
+	check(went, "no merchant set out")
+	if went:
+		var c: Dictionary = game.caravans.list[0]
+		var buyer: Settlement = game.settlements[int(c.to)]
+		var there: float = buyer.goods.get(c.good, 0.0)
+		check(Market.price(buyer, c.good) > Market.price(seller, c.good), "sold where cheaper")
+		var coins: float = seller.goods.get(Goods.MONEY, 0.0)
+		game.caravans._next = c.until + 100.0  # so no one else trades meanwhile
+		game.caravans.advance(c.until)
+		check(c.phase == "back" and buyer.goods.get(c.good, 0.0) > there, "nothing sold")
+		check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save merchants")
+		check(not game.caravans.list.is_empty(), "merchants not saved")
+		game.caravans.advance(game.caravans.list[0].until + 0.01)
+		check(seller.goods.get(Goods.MONEY, 0.0) > coins or game.caravans.list.size() > 0, "no takings")
+	check(cheap < Goods.info("Timber").value, "a glut is not cheap")
+	game.caravans._next = 0.0
+	for d in 200:
+		game.caravans.advance(game.clock.day() + d * 0.25)
+	print("  merchants on the way: %d" % game.caravans.list.size())
+	check(game.caravans.list.size() > 5, "few merchants")
 	# Walls: a town fills the room inside them before building beyond.
 	var walled_cities := game.settlements.filter(func(s: Settlement) -> bool: return not s.walled.is_empty())
 	check(not walled_cities.is_empty() and walled_cities.all(func(s: Settlement) -> bool: return s.type >= Walls.FOUNDED_TYPE), "founded walls")

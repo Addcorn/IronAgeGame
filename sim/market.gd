@@ -170,6 +170,16 @@ static func capacity(s: Settlement, name: String) -> float:
 static func _per_m3(info: Dictionary) -> float:
 	return minf(info.kg_per_m3, Config.STORE_MAX_KG_PER_M3) / info.kg_per_unit
 
+## What a unit of a resource fetches here: dearer the shorter the town is of it,
+## from a quarter to four times its usual worth.
+static func price(s: Settlement, name: String) -> float:
+	var value: float = Goods.info(name).value
+	var wanted := need(s, name) * Config.RESERVE_WEEKS
+	var stock: float = s.goods.get(name, 0.0)
+	if wanted < 1.0:
+		return value * (0.6 if stock >= 1.0 else 1.0)
+	return value * clampf(sqrt(wanted / maxf(stock, 1.0)), 0.25, 4.0)
+
 ## Stock beyond what the town keeps for itself: what it offers to others.
 static func surplus(s: Settlement, name: String) -> float:
 	return floorf(maxf(s.goods.get(name, 0.0) - need(s, name) * Config.RESERVE_WEEKS, 0.0))

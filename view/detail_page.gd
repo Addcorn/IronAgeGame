@@ -365,10 +365,10 @@ func _stores(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
 	var table := GridContainer.new()
-	table.columns = 7
+	table.columns = 8
 	table.add_theme_constant_override("h_separation", 24)
 	table.add_theme_constant_override("v_separation", 3)
-	for heading in ["Resource", "In store", "Used a week", "Can store", "Spare, for sale", "Gathered a week", "To pass on"]:
+	for heading in ["Resource", "In store", "Used a week", "Can store", "Spare, for sale", "Gathered a week", "To pass on", "Price each"]:
 		_cell(table, heading, UiTheme.GOLD)
 	for entry_name: String in Goods.names():
 		var info := Goods.info(entry_name)
@@ -392,6 +392,9 @@ func _stores(city: Settlement) -> void:
 			var text := "no limit" if value < 0.0 else \
 				(Settlement.commas(int(value)) if value >= 10.0 or value == floorf(value) else "%.1f" % value)
 			_cell(table, text, UiTheme.FADED if value == 0.0 else UiTheme.PARCHMENT)
+		var traded := entry_name in Goods.traded()
+		_cell(table, "%.2f dr." % Market.price(city, entry_name) if traded else "-",
+			UiTheme.PARCHMENT if traded else UiTheme.FADED)
 	var box := PanelContainer.new()
 	box.add_child(table)
 	_sections.add_child(box)
@@ -401,6 +404,9 @@ func _stores(city: Settlement) -> void:
 	if city.deals.size() > 16:
 		deals.append("and %d more" % (city.deals.size() - 16))
 	_section("Trade last week", deals if not deals.is_empty() else ["Nothing yet. Trade happens weekly."])
+	if _game.caravans != null:
+		var merchants := _game.caravans.about(city)
+		_section("Merchants", merchants.slice(0, 12) if not merchants.is_empty() else ["None on the way."])
 	var demands := city.tribute_log.slice(0, 10).map(func(d: Dictionary) -> Array: return [d.text, d["with"]])
 	_section("Tribute demands", demands if not demands.is_empty() else ["None yet. They come monthly."])
 

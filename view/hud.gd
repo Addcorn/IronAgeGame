@@ -601,6 +601,8 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 func _draw_messengers(canvas: Control, place: Callable) -> void:
 	if game.household == null:
 		return
+	if canvas != _world_marks and game._camera.zoom.x >= Caravans.SEEN_ZOOM:
+		_draw_caravans(canvas, place)
 	_draw_forts(canvas, place)
 	_draw_armies(canvas, place)
 	for order: Dictionary in game.household.orders:
@@ -612,6 +614,26 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		canvas.draw_colored_polygon(shape, Color("8ecbff") if order.by == "ship" else Color("fff3b0"))
 		shape.append(shape[0])
 		canvas.draw_polyline(shape, Color.BLACK, 1.5)
+
+## Merchants: a brown cart, or a white sail at sea.
+func _draw_caravans(canvas: Control, place: Callable) -> void:
+	var day := game.clock.day()
+	var screen := Rect2(Vector2.ZERO, canvas.size).grow(20.0)
+	for c: Dictionary in game.caravans.list:
+		var p: Vector2 = place.call(game.caravans.position_of(c, day))
+		if not screen.has_point(p):
+			continue
+		if c.by == "ship":
+			var sail := PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 3), p + Vector2(-6, 3)])
+			canvas.draw_colored_polygon(sail, Color("f2ead8"))
+			sail.append(sail[0])
+			canvas.draw_polyline(sail, Color.BLACK, 1.2)
+			canvas.draw_line(p + Vector2(-7, 5), p + Vector2(7, 5), Color("6b4526"), 3.0)
+		else:
+			canvas.draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 7)), Color("b98a52"))
+			canvas.draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 7)), Color.BLACK, false, 1.2)
+			canvas.draw_circle(p + Vector2(-3, 3), 2.0, Color.BLACK)
+			canvas.draw_circle(p + Vector2(3, 3), 2.0, Color.BLACK)
 
 ## Forts: a little tower, hollow while still being built.
 func _draw_forts(canvas: Control, place: Callable) -> void:

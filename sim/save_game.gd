@@ -118,6 +118,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 		if game.household != null:
 			data["household"] = game.household.to_data()
 			data["war"] = game.war.to_data()
+			data["caravans"] = game.caravans.to_data()
 			data["chronicle"] = game.chronicle.entries
 	data["world"] = WorldStore.keep(game.world_block)
 	data["meta"] = {"map": game.hud.world_name, "family": "" if game.family == null else game.family.title(),
@@ -209,6 +210,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		if data.has("household"):
 			game.household.from_data(data.household)
 		game.war.from_data(data.get("war", {}))
+		game.caravans.from_data(data.get("caravans", {}))
 		game.chronicle.from_data(data.get("chronicle", []))
 	game.move_unit(Vector2i(int(data.unit[0]), int(data.unit[1])))
 	return true
