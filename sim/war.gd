@@ -16,6 +16,10 @@ signal peace_offered(from: int, coin: int)  ## A losing enemy offers tribute for
 @warning_ignore("unused_signal")  # emitted by Peace
 signal captured(captive: Dictionary)  ## One of yours has been taken, or you have taken one of theirs.
 
+## Share of a city army's plundered coin kept by the house that led it.
+const HOUSE_SHARE := 1.0 / 3.0
+## The most a stronger enemy can multiply your losses.
+const MOST_HARM := 2.0
 const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
 ## Most retainers a house can keep.
@@ -156,12 +160,17 @@ func welcome(home: Settlement, t: Settlement) -> bool:
 	return t == home or t.suzerain == home or t == home.suzerain or t == home.overlord or t.overlord == home \
 		or (home.suzerain != null and t.suzerain == home.suzerain) or Alliances.allied(_game, home, t)
 
+## Builds the map of the ways over land, if not yet done. It takes most of a
+## second, so it is done while loading rather than the first time it's needed.
+func prepare() -> void:
+	if _land == null:
+		_land = LandLanes.new(_game.overview, _game.terrains)
+
 ## The way from one point (in tiles) to another: {days, path}, or {} if none.
 ## Given the home of the men marching, it keeps them outside every wall but
 ## their own and, at the end of the road, that of "enter".
 func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = null) -> Dictionary:
-	if _land == null:
-		_land = LandLanes.new(_game.overview, _game.terrains)
+	prepare()
 	var found := _land.path(a, b)
 	var extra := 0.0
 	var sea_km := 0.0
@@ -493,8 +502,11 @@ func _battle(attack: float, defence: float) -> Dictionary:
 	var a := attack * _rng.randf_range(0.7, 1.3)
 	var d := defence * _rng.randf_range(0.7, 1.3)
 	var won := a > d
-	return {"won": won, "attacker_lost": _rng.randf_range(0.03, 0.08) if won else _rng.randf_range(0.1, 0.25),
-		"defender_lost": _rng.randf_range(0.1, 0.25) if won else _rng.randf_range(0.03, 0.08)}
+	# A small band can do a great host little harm, and suffers badly itself.
+	var against_a := clampf(defence / maxf(attack, 1.0), 0.02, MOST_HARM)
+	var against_d := clampf(attack / maxf(defence, 1.0), 0.02, MOST_HARM)
+	return {"won": won, "attacker_lost": (_rng.randf_range(0.03, 0.08) if won else _rng.randf_range(0.1, 0.25)) * against_a,
+		"defender_lost": (_rng.randf_range(0.1, 0.25) if won else _rng.randf_range(0.03, 0.08)) * against_d}
 
 ## Removes a share of an army's men as dead; returns how many of each kind.
 func _bury(army: Dictionary, share: float) -> Dictionary:
@@ -619,7 +631,11 @@ func _unload(army: Dictionary) -> void:
 	if army.loot <= 0:
 		return
 	if army.lord == CITY:
-		home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) + army.loot
+		# A house that led the city's men keeps a share of the coin.
+		var share := int(army.loot * HOUSE_SHARE) if army.command != "" and army.mine and _game.household != null else 0
+		if share > 0:
+			_game.household._spend(share, "your share of the plunder")
+		home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) + army.loot - share
 	elif army.lord == HOUSE and _game.household != null:
 		_game.household._spend(army.loot, "plunder brought home")
 	_say(army, "The army of %s brings home %d drachmae in plunder." % [home.title, army.loot])

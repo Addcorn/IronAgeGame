@@ -58,6 +58,10 @@ static func eligible(places: Array[Settlement]) -> Array[Settlement]:
 	found.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	return found
 
+## A word after a city's name if it lies on the sea.
+static func _shore(s: Settlement) -> String:
+	return ", harbour" if s.harbour else (", coast" if s.coastal else "")
+
 ## Builds the city page.
 func _make_city_page() -> void:
 	_city_page.add_theme_constant_override("separation", 14)
@@ -83,7 +87,7 @@ func _make_city_page() -> void:
 	var group := ButtonGroup.new()
 	for s in _cities:
 		var button := Button.new()
-		button.text = "%s  -  %s, %s" % [s.title, s.type_name(), Settlement.commas(s.population)]
+		button.text = "%s  -  %s, %s%s" % [s.title, s.type_name(), Settlement.commas(s.population), _shore(s)]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.toggle_mode = true
 		button.button_group = group
@@ -158,6 +162,8 @@ func select(s: Settlement) -> void:
 	_details.text = "%s\n%s of %s people\n%s culture, worships %s\nFarmland: %s hectares\n%s" % [
 		s.title, s.type_name(), Settlement.commas(s.population), "%s, %s" % [Races.named(s.race).plural, s.main_culture()], faith[2],
 		Settlement.commas(s.farmland_hectares), zone]
+	_details.text += "\n" + ("Has a harbour: it can build ships." if s.harbour else
+		("On the coast, with no harbour yet." if s.coastal else "Inland: no ships."))
 	_settle.text = "Settle in " + s.title
 	_marks.queue_redraw()
 

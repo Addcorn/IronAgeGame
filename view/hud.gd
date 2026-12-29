@@ -112,6 +112,17 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	menu.theme = UiTheme.theme()
 	add_child(quick)  # over every page
 	quick.setup(show_page)
+	var strip := CenterContainer.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(strip)
+	strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	strip.offset_top = TopBar.HEIGHT + 48.0  # below the warning flags
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.08, 0.06, 0.04, 0.9)
+	back.set_content_margin_all(6.0)
+	back.set_corner_radius_all(6)
+	_hint.add_theme_stylebox_override("normal", back)
+	strip.add_child(_hint)
 	add_child(_windows)
 	_windows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_windows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -120,9 +131,6 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_hint.add_theme_color_override("font_outline_color", UiTheme.INK)
 	_hint.add_theme_constant_override("outline_size", 6)
 	_hint.add_theme_font_size_override("font_size", 18)
-	add_child(_hint)
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_hint.offset_top = TopBar.HEIGHT + 48.0  # below the warning flags
 	add_child(top_bar)
 	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_bar.custom_minimum_size.y = TopBar.HEIGHT
@@ -261,7 +269,7 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 		var action: Dictionary = _menu_actions[i]
 		menu.add_item(action.text, i + 1)
 		menu.set_item_disabled(menu.item_count - 1, not action.ok)
-		menu.set_item_tooltip(menu.item_count - 1, action.why)
+		menu.set_item_tooltip(menu.item_count - 1, action.get("tip", action.why))
 	quick.hide()
 	menu.reset_size()
 	menu.position = Vector2i(at)
@@ -484,6 +492,7 @@ func refresh() -> void:
 		var chosen := game.war.find(selected) if game.war != null and not covered() else {}
 		_hint.text = "" if chosen.is_empty() else ("Army of %s, %d men: left-click to send it, right-click for orders, Esc to let go" % [
 			game.war.town(chosen.home).title, chosen.men] if game.war.commandable(chosen) else "")
+	_hint.visible = _hint.text != ""
 	_backdrop.visible = world_map.visible or page.visible  # a page hides the map
 	_minimap.visible = not world_map.visible and not covered()
 	army_list.visible = not covered()
@@ -622,6 +631,8 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 		if at.x < 0.0:
 			continue
 		var p: Vector2 = place.call(at)
+		if not _near_screen(canvas, p):
+			continue
 		var shape := PackedVector2Array([p + Vector2(0, -7), p + Vector2(7, 0), p + Vector2(0, 7), p + Vector2(-7, 0)])
 		canvas.draw_colored_polygon(shape, Color("8ecbff") if order.by == "ship" else Color("fff3b0"))
 		shape.append(shape[0])
@@ -639,6 +650,10 @@ func _draw_burns(canvas: Control, place: Callable) -> void:
 			if screen.has_point(p):
 				PlaceholderArt.flame(canvas, p, 8.0 if canvas == _world_marks else 22.0)
 
+## Whether a point falls on, or just off, what is drawn on.
+func _near_screen(canvas: Control, p: Vector2) -> bool:
+	return p.x > -60.0 and p.y > -60.0 and p.x < canvas.size.x + 60.0 and p.y < canvas.size.y + 60.0
+
 ## Fleets: a hull and square sail, blue for yours, black for pirates.
 func _draw_fleets(canvas: Control, place: Callable) -> void:
 	var hits := _world_fleet_hits if canvas == _world_marks else _fleet_hits
@@ -647,16 +662,18 @@ func _draw_fleets(canvas: Control, place: Callable) -> void:
 	var ours: Array = game.fleets.mine()
 	for f: Dictionary in game.fleets.list:
 		var p: Vector2 = place.call(game.fleets.position_of(f, day))
+		if not _near_screen(canvas, p):  # far off points break the drawing of shapes
+			continue
 		var colour := Color("5aa0ff") if f in ours else (Color("222222") if int(f.home) < 0 else Color("e0554a"))
-		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(-11, 2), p + Vector2(11, 2), p + Vector2(7, 9),
-			p + Vector2(-7, 9)]), Color("6b4526"))
-		canvas.draw_line(p + Vector2(0, 2), p + Vector2(0, -15), Color.BLACK, 2.0)
-		canvas.draw_rect(Rect2(p + Vector2(-8, -13), Vector2(16, 12)), colour)
-		canvas.draw_rect(Rect2(p + Vector2(-8, -13), Vector2(16, 12)), Color.WHITE, false, 1.5)
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(-18, 3), p + Vector2(18, 3), p + Vector2(11, 14),
+			p + Vector2(-11, 14)]), Color("6b4526"))
+		canvas.draw_line(p + Vector2(0, 3), p + Vector2(0, -24), Color.BLACK, 3.0)
+		canvas.draw_rect(Rect2(p + Vector2(-13, -21), Vector2(26, 20)), colour)
+		canvas.draw_rect(Rect2(p + Vector2(-13, -21), Vector2(26, 20)), Color.WHITE, false, 2.0)
 		var font := canvas.get_theme_default_font()
-		canvas.draw_string_outline(font, p + Vector2(13, 6), str(int(f.ships)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
-		canvas.draw_string(font, p + Vector2(13, 6), str(int(f.ships)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
-		hits.append([Rect2(p - Vector2(13, 16), Vector2(26, 28)), int(f.id)])
+		canvas.draw_string_outline(font, p + Vector2(20, 9), str(int(f.ships)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color.BLACK)
+		canvas.draw_string(font, p + Vector2(20, 9), str(int(f.ships)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+		hits.append([Rect2(p - Vector2(19, 25), Vector2(38, 40)), int(f.id)])
 
 ## The id of the fleet drawn at this point on screen, or -1.
 func fleet_at_screen(point: Vector2) -> int:

@@ -293,6 +293,15 @@ func run() -> void:
 		var shown_fleet := ArmyWindows.fleet(game, int(game.fleets.list[0].id))
 		shown_fleet.close()
 		game.fleets.list.clear()
+		game.fleets.building.append({"ready": 5.0, "ships": 5})
+		game.fleets.advance(1.0)
+		check(game.fleets.mine().is_empty(), "ships afloat before they were built")
+		game.fleets.advance(5.0)
+		check(game.fleets.mine().size() == 1 and game.fleets.upkeep() > 0, "ships never launched")
+		check(game.household.income().any(func(l: Array) -> bool: return l[0] == "Keeping the fleet"), "fleet costs not shown")
+		var crush: Dictionary = game.war._battle(10000, 100)
+		check(crush.attacker_lost < 0.02 and crush.defender_lost > crush.attacker_lost * 10.0, "a great host loses too many")
+		game.fleets.list.clear()
 		game.fleets.advance(2000.0)
 		check(not port.blockaded, "blockade never lifts")
 		game.fleets.list.clear()
@@ -349,12 +358,13 @@ func run() -> void:
 	if went:
 		var c: Dictionary = game.caravans.list[0]
 		var buyer: Settlement = game.settlements[int(c.to)]
-		var there: float = buyer.goods.get(c.good, 0.0)
-		check(Market.price(buyer, c.good) > Market.price(seller, c.good), "sold where cheaper")
+		var first: String = c.load.keys()[0]
+		var there: float = buyer.goods.get(first, 0.0)
+		check(Market.price(buyer, first) > Market.price(seller, first), "sold where cheaper")
 		var coins: float = seller.goods.get(Goods.MONEY, 0.0)
 		game.caravans._next = c.until + 100.0  # so no one else trades meanwhile
 		game.caravans.advance(c.until)
-		check(c.phase == "back" and buyer.goods.get(c.good, 0.0) > there, "nothing sold")
+		check(c.phase == "back" and buyer.goods.get(first, 0.0) > there, "nothing sold")
 		check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save merchants")
 		check(not game.caravans.list.is_empty(), "merchants not saved")
 		game.caravans.advance(game.caravans.list[0].until + 0.01)
@@ -364,7 +374,7 @@ func run() -> void:
 	for d in 200:
 		game.caravans.advance(game.clock.day() + d * 0.25)
 	print("  merchants on the way: %d" % game.caravans.list.size())
-	check(game.caravans.list.size() > 5, "few merchants")
+	check(game.caravans.list.size() > 2, "few merchants")  # no harvests here to restock
 	# Walls: a town fills the room inside them before building beyond.
 	var walled_cities := game.settlements.filter(func(s: Settlement) -> bool: return not s.walled.is_empty())
 	check(not walled_cities.is_empty() and walled_cities.all(func(s: Settlement) -> bool: return s.type >= Walls.FOUNDED_TYPE), "founded walls")

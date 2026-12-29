@@ -17,6 +17,10 @@ const MOST := 40
 const KM_PER_DAY := 50.0
 ## Fleets and merchants this near, in tiles (2 km), can be attacked.
 const REACH := 40.0
+## Days a shipyard takes over a batch.
+const BUILD_DAYS := 14.0
+## Days between an idle hunter's looks for prey.
+const LOOK_EVERY := 1.0
 ## Pirate bands at sea at once.
 const PIRATES := 3
 ## Days between new pirate bands.
@@ -28,6 +32,8 @@ var list: Array = []
 var _game: TerrainGame
 ## Chance in battle and where pirates appear.
 var _rng := RandomNumberGenerator.new()
+## Ships still on the slips: {ready (day), ships}.
+var building: Array = []
 ## Number for the next fleet.
 var _next := 1
 ## When pirates next put out.
@@ -114,26 +120,44 @@ func build_problem() -> String:
 	var have := 0
 	for f: Dictionary in mine():
 		have += int(f.ships)
+	for order_: Dictionary in building:
+		have += int(order_.ships)
 	if have + BATCH > MOST:
 		return "Your city can keep no more than %d ships." % MOST
 	if _game.household.treasury < BATCH * SHIP_PRICE:
 		return "You can't afford it."
 	return ""
 
-## Builds ships for your city; they join the fleet lying at home.
-func build(day: float) -> Dictionary:
-	if build_problem() != "":
-		return {}
-	var home := _game.family.home
-	var at := harbour_of(home)
-	if at.x < 0.0:
-		return {}
+## Orders ships for your city, ready in BUILD_DAYS. True if the work was begun.
+func build(day: float) -> bool:
+	if build_problem() != "" or harbour_of(_game.family.home).x < 0.0:
+		return false
 	_game.household._spend(-BATCH * SHIP_PRICE, "%d new ships" % BATCH)
-	for f: Dictionary in mine():
-		if position_of(f, day).distance_to(at) <= REACH:
-			f.ships += BATCH
-			return f
-	return _new(_game.settlements.find(home), BATCH, at)
+	building.append({"ready": day + BUILD_DAYS, "ships": BATCH})
+	_game.household.note("The shipwrights lay down %d warships. They will be ready in %d days." % [BATCH, int(BUILD_DAYS)],
+		true, "war")
+	return true
+
+## Finished ships leave the slips and join the fleet lying at home.
+func _launch(day: float) -> void:
+	for work: Dictionary in building.duplicate():
+		if day < work.ready or _game.family == null:
+			continue
+		var home := _game.family.home
+		var at := harbour_of(home)
+		if at.x < 0.0:
+			continue
+		building.erase(work)
+		var fleet := {}
+		for f: Dictionary in mine():
+			if position_of(f, day).distance_to(at) <= REACH:
+				fleet = f
+				break
+		if fleet.is_empty():
+			fleet = _new(_game.settlements.find(home), int(work.ships), at)
+		else:
+			fleet.ships += int(work.ships)
+		_game.household.note("%d new warships are launched at %s." % [int(work.ships), home.title], true, "war")
 
 ## Orders a fleet: "blockade" a town, "hunt" pirates, or "return".
 func order(f: Dictionary, what: String, day: float, target := -1) -> bool:
@@ -191,6 +215,7 @@ func advance(day: float) -> void:
 	if day >= _pirates_due:
 		_pirates_due = day + PIRATE_EVERY
 		_spawn_pirates(day)
+	_launch(day)
 	for f: Dictionary in list.duplicate():
 		if day >= f.until and f.path.size() > 1:
 			f.at = f.path[-1].duplicate()
@@ -200,7 +225,9 @@ func advance(day: float) -> void:
 				if int(f.home) >= 0 and _game.family != null and _game.settlements[int(f.home)] == _game.family.home:
 					_game.household._spend(int(f.loot), "prizes from the sea")
 					f.loot = 0
-		if f.path.is_empty() and (f.order == "hunt" or int(f.home) < 0):
+		# Searching the sea for a course is slow, so look only now and then.
+		if f.path.is_empty() and (f.order == "hunt" or int(f.home) < 0) and day >= f.get("look", 0.0):
+			f["look"] = day + LOOK_EVERY
 			_prowl(f, day)
 		if int(f.home) < 0 or f.order == "blockade":
 			_rob(f, day)
@@ -267,24 +294,24 @@ func _rob(f: Dictionary, day: float) -> void:
 			continue
 		if f.order == "blockade" and int(c.to) != int(f.target) and int(c.home) != int(f.target):
 			continue
-		var taken := int(c.get("coin", 0.0)) + int(c.get("units", 0.0) * Goods.info(c.good).value * 0.5) + 5
+		var taken := int(c.get("coin", 0.0)) + int(_game.caravans.cargo_value(c) * 0.5) + 5
 		f.loot += taken
 		_game.caravans.list.erase(c)
 
-## Each week: your ships are paid for.
-func week() -> void:
-	var upkeep := 0
+## What your city's ships cost to keep each week.
+func upkeep() -> int:
+	var total := 0
 	for f: Dictionary in mine():
-		upkeep += ceili(f.ships * SHIP_UPKEEP)
-	if upkeep > 0:
-		_game.household._spend(-mini(upkeep, int(_game.household.treasury)), "keeping the fleet")
+		total += ceili(f.ships * SHIP_UPKEEP)
+	return total
 
 ## Fleets as plain data for saving.
 func to_data() -> Dictionary:
-	return {"next": _next, "list": list, "due": _pirates_due}
+	return {"next": _next, "list": list, "due": _pirates_due, "building": building}
 
 ## Restores them.
 func from_data(data: Dictionary) -> void:
 	_next = int(data.get("next", 1))
 	list = data.get("list", [])
 	_pirates_due = data.get("due", _pirates_due)
+	building = data.get("building", [])

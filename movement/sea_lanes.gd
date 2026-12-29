@@ -11,6 +11,8 @@ var size: Vector2i
 var _astar := AStarGrid2D.new()
 ## 1 for each cell that is open water.
 var _wet := PackedByteArray()
+## [harbour cell, harbour cell] -> cells sailed between them.
+var _lengths := {}
 var _partners := {}  ## zone centre -> [[other centre, km], ...]
 var _port_cells := {}  ## settlement -> its harbour, or (-1, -1)
 
@@ -85,10 +87,10 @@ func partners(centre: Settlement, ports: Dictionary) -> Array:
 			var same := other.island == centre.island
 			if (same and home >= 2) or (not same and abroad >= 4):
 				continue
-			var path := route(ports[centre], ports[other])
-			if path.is_empty():
+			var cells := _length(ports[centre], ports[other])
+			if cells == 0:
 				continue
-			var km := path.size() * CELL * Config.DETAIL * Config.TILE_METRES / 1000.0
+			var km := cells * CELL * Config.DETAIL * Config.TILE_METRES / 1000.0
 			found.append([other, km])
 			if same:
 				home += 1
@@ -99,6 +101,15 @@ func partners(centre: Settlement, ports: Dictionary) -> Array:
 		_partners[centre] = found
 	return _partners[centre].filter(func(p: Array) -> bool: return ports.has(p[0]))
 
-## Zones change over time, so routes are looked up afresh after that.
+## The length in cells of the way between two harbours (0 if there is none).
+## Coasts never move, so each is searched for only once; searching again every
+## time the zones changed froze the game.
+func _length(from: Vector2i, to: Vector2i) -> int:
+	var key := [from, to]
+	if not _lengths.has(key):
+		_lengths[key] = route(from, to).size()
+	return _lengths[key]
+
+## Zones change over time, so partners are chosen afresh after that.
 func forget_partners() -> void:
 	_partners.clear()

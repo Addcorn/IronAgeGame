@@ -17,6 +17,14 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3002A - 30 December 2026
+- A large army no longer loses hundreds of men to a handful of defenders.
+- Army loot is shared, larger, and estimated before you set out; a house that leads the city's men keeps a third of the coin.
+- Fewer freezes: trade routes, merchants, pirates and saving no longer stall the game. Merchants travel together with up to three goods.
+- Warships take 14 days to build, their upkeep shows in your weekly expenses, and they are easier to see.
+- Loading or leaving a game asks first. Coastal cities are marked when choosing your home.
+- Fixed drawing errors from ships, windows running off the screen and hard-to-read hints.
+
 ## 0.3001A - 29 December 2026
 - Fuller diagnostics for testing: every part of a frame is timed, stutters say what was slow, the log counts armies, fleets and merchants, and world loading is timed.
 

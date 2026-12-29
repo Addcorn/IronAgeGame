@@ -262,6 +262,7 @@ func start_household() -> void:
 	chronicle = Chronicle.new(self)
 	war = War.new()
 	war.setup(self)
+	war.prepare()
 	war.news.connect(func(text: String, mine: bool) -> void:
 		if mine:
 			household.note(text, true, "war")
@@ -477,7 +478,6 @@ func _on_week() -> void:
 	Walls.week(self, clock.week)
 	if household != null:
 		household.week_passed(clock.week)
-		fleets.week()
 		for item in economy.news:
 			household.note(item, family.home in economy.blighted, "city")
 		for item: Array in economy.riots:
@@ -570,15 +570,29 @@ func _recalculate_zones_now() -> void:
 
 ## Switches to new zones and updates everything that depends on them.
 func _use_zones(zones: Influence) -> void:
+	var steps: PackedStringArray = []
+	var last := [Time.get_ticks_usec()]
+	var mark := func(what: String) -> void:
+		var now := Time.get_ticks_usec()
+		if now - last[0] > 5000:
+			steps.append("%s %.0f ms" % [what, (now - last[0]) / 1000.0])
+		last[0] = now
 	influence = zones
 	influence.apply(settlements)
+	mark.call("apply")
 	diplomacy.prune()
 	sea_lanes.forget_partners()
+	mark.call("diplomacy")
 	network.update(economy.trade_groups(), sea_lanes)
+	mark.call("trade routes")
 	renderer.refresh_zones(influence)
 	hud.world_map.texture = renderer.set_mode(renderer.mode)
+	mark.call("map picture (mode %d)" % renderer.mode)
 	hud.panel.use_zones(influence)
 	hud.redraw()
+	mark.call("panels")
+	if not steps.is_empty():
+		GameLog.write("TIME", "Showing zones: " + ", ".join(steps))
 
 ## Waits for background threads before the scene is closed.
 func _exit_tree() -> void:
@@ -591,6 +605,9 @@ func _exit_tree() -> void:
 
 # ---------- Saving and the start screen ----------
 
+## The week the game was last saved or loaded, or -1 if never.
+var saved_week := -1
+
 ## Saves the game (to the quick save unless told otherwise) and reports on it.
 func save_game(to := "") -> void:
 	var started := Time.get_ticks_usec()
@@ -600,7 +617,7 @@ func save_game(to := "") -> void:
 	toolbar.say("Game saved." if done else "The game could not be saved.")
 
 ## Reloads the scene with a save queued up (the quick save unless told otherwise).
-func load_game(from := "") -> void:
+func load_game(from := "", sure := false) -> void:
 	var data := SaveGame.read(from)
 	if data.is_empty():
 		toolbar.say("There is no saved game yet.")
@@ -608,14 +625,29 @@ func load_game(from := "") -> void:
 	if not _can_load(data):
 		toolbar.say("That save's map file has gone.")
 		return
+	if not sure and _confirm_leaving("Load a saved game?", "Load it", load_game.bind(from, true)):
+		return
 	if from != "":
 		SaveGame.current = from
 	_pending = data
 	get_tree().reload_current_scene()
 
 ## Returns to the start screen.
-func open_menu() -> void:
+func open_menu(sure := false) -> void:
+	if not sure and _confirm_leaving("Leave for the main menu?", "Leave", open_menu.bind(true)):
+		return
 	get_tree().reload_current_scene()
+
+## If a game is under way, asks before it is thrown away. True if it asked.
+func _confirm_leaving(title: String, word: String, go: Callable) -> bool:
+	if family == null or hud == null:
+		return false
+	var saved := "This game has not been saved."
+	if saved_week >= 0:
+		var ago := clock.week - saved_week
+		saved = "Last saved this week." if ago == 0 else "Last saved %d week%s ago." % [ago, "" if ago == 1 else "s"]
+	hud.confirm(title, saved + "\nAnything since then will be lost.", "scroll", word, go)
+	return true
 
 ## Starts the frame rate test.
 func run_performance_test() -> void:

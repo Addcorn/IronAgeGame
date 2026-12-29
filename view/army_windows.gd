@@ -184,6 +184,12 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 	if not plan.allies.is_empty():
 		summary += ", and up to %s more asked for" % Settlement.commas(
 			plan.allies.reduce(func(sum: int, e: Dictionary) -> int: return sum + int(e.men), 0))
+	var wanted: Settlement = state.target
+	if wanted != null and state.aim in ["take", "pillage"]:
+		var guess := Battles.expected(war, total, home, wanted, state.aim)
+		if not guess.is_empty():
+			summary += ".\nLoot to hope for at %s: %s. Coin is shared: a third to your house, the rest to the city" % [
+				wanted.title, Battles.expected_words(guess)]
 	w.text(summary + "." + ("" if why == "" else "\n" + why))
 	w.choice("Raise the army", func() -> void:
 		var force := war.raise(plan, game.clock.day())

@@ -36,8 +36,16 @@ const MOST_FIRES := 24
 const COUNTRY_KM := 6.0
 ## Weight one man can carry off, in kilograms.
 const CARRY_KG := 60.0
+## Share of the stores within reach in the fields of a raided town.
+const FIELD_TAKEN := 0.08
+## Share of a town's stores taken when it is stormed or starved out.
+const SACKED := {"assault": 0.35, "siege": 0.4}
+## Beasts one man can drive off.
+const BEASTS_A_MAN := 0.5
+## What raiders get for each beast, in drachmae.
+const BEAST_PRICE := {"Sheep": 0.5, "Goats": 0.4, "Cattle": 3.0, "Pigs": 0.8, "Horses": 6.0}
 ## Share of a village's goods raiders take.
-const TAKEN := 0.3
+const TAKEN := 0.5
 ## Chance a leader falls on the beaten side, and on the winning side.
 const FALL_CHANCE := [0.12, 0.03]
 
@@ -280,7 +288,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 		publish(war, found)
 		war._say(army, "%s is under siege." % target.title)
 	else:
-		sack(war, army, target, 0.15, found.loot)
+		sack(war, army, target, SACKED.assault, found.loot)
 		burn(war, Vector2(target.pos), int(army.target), day, 6 + target.type * 3)
 		found.kind = "sack"
 		found.lines.append("%s is taken." % target.title)
@@ -298,7 +306,7 @@ static func siege_over(war: War, army: Dictionary, day: float, taken: bool) -> v
 	side(found, "Besiegers from %s (fever and hunger)" % war.town(army.home).title, int(army.men), spent)
 	army.erase("siege_dead")
 	if taken:
-		sack(war, army, target, 0.2, found.loot)
+		sack(war, army, target, SACKED.siege, found.loot)
 		burn(war, Vector2(target.pos), int(army.target), day, 6 + target.type * 3)
 		var rulers: Array = target.government.get("rulers", [])
 		if not rulers.is_empty():
@@ -316,32 +324,49 @@ static func carried(army: Dictionary) -> float:
 		kg += army.spoils[good] * Goods.info(good).kg_per_unit
 	return kg
 
-## Takes coin, food and goods from a place into an army's baggage, adding them
-## to "tally" as well. "share" is how much of the place's stores are within reach.
-static func sack(war: War, army: Dictionary, from: Settlement, share: float, tally: Dictionary) -> void:
-	war._game.economy.market.flush()
+## What "men" men, with "room" kilograms of space left, would take from a place:
+## {coin, beasts, food, goods}. Nothing is moved.
+static func takings(from: Settlement, share: float, men: int, room: float) -> Dictionary:
 	var coin := floorf(from.goods.get(Goods.MONEY, 0.0) * share)
-	from.goods[Goods.MONEY] = from.goods.get(Goods.MONEY, 0.0) - coin
-	army.loot += int(coin)
-	tally.coin += coin
-	var room := maxf(army.men * CARRY_KG - carried(army), 0.0)
+	var beasts := {}
+	var herd := from.total_animals()
+	var reach := minf(1.0, men * BEASTS_A_MAN / maxf(herd * share, 1.0))  # no more than can be driven
+	for kind: String in from.farm_animals:
+		var driven := int(from.farm_animals[kind] * share * reach)
+		if driven > 0:
+			beasts[kind] = driven
+			coin += floorf(driven * BEAST_PRICE.get(kind, 0.5))
 	var food := minf(from.food * share, room / 2000.0)  # half the room for food
-	from.food -= food
-	army.food = army.get("food", 0.0) + food
-	tally.food += food
-	room = maxf(army.men * CARRY_KG - carried(army), 0.0)
-	var spoils: Dictionary = army.get("spoils", {})
+	room = maxf(room - food * 1000.0, 0.0)
+	var taken := {}
 	var goods := Goods.traded().duplicate()
 	goods.sort_custom(func(a: String, b: String) -> bool: return Goods.info(a).value > Goods.info(b).value)
 	for good: String in goods:  # the dearest first
 		var weight: float = Goods.info(good).kg_per_unit
 		var units := floorf(minf(from.goods.get(good, 0.0) * share, room / weight))
-		if units < 1.0:
-			continue
-		from.goods[good] -= units
-		spoils[good] = spoils.get(good, 0.0) + units
-		tally.goods[good] = tally.goods.get(good, 0.0) + units
-		room -= units * weight
+		if units >= 1.0:
+			taken[good] = units
+			room -= units * weight
+	return {"coin": coin, "beasts": beasts, "food": food, "goods": taken}
+
+## Takes coin, beasts, food and goods from a place into an army's baggage, adding
+## them to "tally" as well. "share" is how much of the place's stores are within reach.
+static func sack(war: War, army: Dictionary, from: Settlement, share: float, tally: Dictionary) -> void:
+	war._game.economy.market.flush()
+	var got := takings(from, share, int(army.men), maxf(army.men * CARRY_KG - carried(army), 0.0))
+	from.goods[Goods.MONEY] = maxf(from.goods.get(Goods.MONEY, 0.0) - floorf(from.goods.get(Goods.MONEY, 0.0) * share), 0.0)
+	for kind: String in got.beasts:
+		from.farm_animals[kind] -= got.beasts[kind]
+	army.loot += int(got.coin)
+	tally.coin += got.coin
+	from.food -= got.food
+	army.food = army.get("food", 0.0) + got.food
+	tally.food += got.food
+	var spoils: Dictionary = army.get("spoils", {})
+	for good: String in got.goods:
+		from.goods[good] -= got.goods[good]
+		spoils[good] = spoils.get(good, 0.0) + got.goods[good]
+		tally.goods[good] = tally.goods.get(good, 0.0) + got.goods[good]
 	army.spoils = spoils
 	Events._cheer(from, -8.0)
 	var index := war._game.settlements.find(from)
@@ -368,16 +393,55 @@ static func burn(war: War, tile: Vector2, town: int, day: float, fires: int) -> 
 		spots.append([spot.x, spot.y])
 	war.burns.append({"at": [tile.x, tile.y], "town": town, "spots": spots, "until": day + SMOKE_DAYS})
 
+## The open villages round a town that raiders from "home" could reach, nearest first.
+static func _villages(war: War, target: Settlement, home: Settlement) -> Array:
+	var villages := war._game.settlements.filter(func(v: Settlement) -> bool:
+		return not v.gone and v.type >= 1 and v.type <= 2 and v != home and not CityAI._related(home, v) \
+			and v.walled.is_empty() and v.island == target.island and Household._km(Vector2(v.pos), Vector2(target.pos)) <= COUNTRY_KM)
+	villages.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(target.pos) < b.pos.distance_squared_to(target.pos))
+	return villages
+
+## The most "men" men from "home" could hope to bring back from a town:
+## {coin, food, worth (of goods)}, or {}. "kind" is "raid", "pillage" or "take".
+static func expected(war: War, men: int, home: Settlement, target: Settlement, kind: String) -> Dictionary:
+	if men <= 0 or target == null or home == null:
+		return {}
+	var places: Array = []  # [settlement, share]
+	if kind == "take":
+		places.append([target, SACKED.assault])
+	else:
+		var villages := _villages(war, target, home)
+		for n in (5 if kind == "pillage" else 3):
+			if n % 2 == 1 and not villages.is_empty():
+				places.append([villages.pop_front(), TAKEN])
+			else:
+				places.append([target, FIELD_TAKEN])
+	var room := men * CARRY_KG
+	var coin := 0.0
+	var food := 0.0
+	var worth := 0.0
+	for place: Array in places:
+		var got := takings(place[0], place[1], men, room)
+		coin += got.coin
+		food += got.food
+		room = maxf(room - got.food * 1000.0, 0.0)
+		for good: String in got.goods:
+			worth += got.goods[good] * Goods.info(good).value
+			room = maxf(room - got.goods[good] * Goods.info(good).kg_per_unit, 0.0)
+	return {"coin": coin, "food": food, "worth": worth}
+
+## An estimate of loot in words.
+static func expected_words(guess: Dictionary) -> String:
+	return "about %s drachmae, %s t of food and goods worth %s" % [Settlement.commas(int(guess.coin)),
+		Settlement.commas(int(guess.food)), Settlement.commas(int(guess.worth))]
+
 ## Sends a raiding army round the fields and villages of its target.
 static func start_raid(war: War, army: Dictionary, day: float, visits: int) -> void:
 	var game := war._game
 	var target := war.town(army.target)
 	var home := war.town(army.home)
-	var villages := game.settlements.filter(func(v: Settlement) -> bool:
-		return not v.gone and v.type >= 1 and v.type <= 2 and v != home and not CityAI._related(home, v) \
-			and v.walled.is_empty() and v.island == target.island and Household._km(Vector2(v.pos), Vector2(target.pos)) <= COUNTRY_KM)
-	villages.sort_custom(func(a: Settlement, b: Settlement) -> bool:
-		return a.pos.distance_squared_to(target.pos) < b.pos.distance_squared_to(target.pos))
+	var villages := _villages(war, target, home)
 	var stops := []
 	var next_village := 0
 	for n in visits:
@@ -440,7 +504,7 @@ static func raid_step(war: War, army: Dictionary, day: float) -> void:
 		war._game.manager.set_population(village, village.population - dead)
 		where = village.title
 	else:  # barns and farmsteads of the town's own country
-		sack(war, army, target, 0.04, army.haul)
+		sack(war, army, target, FIELD_TAKEN, army.haul)
 		where = "the fields of " + target.title
 	army.raided.append(where)
 	war._say(army, "Raiders from %s plunder %s." % [war.town(army.home).title, where])

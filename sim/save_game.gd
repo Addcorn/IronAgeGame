@@ -3,6 +3,8 @@ extends RefCounted
 ## Saves the seed, the map type and everything that changes during play. The
 ## land itself is rebuilt from the seed when loading.
 
+## Save file -> [time written, the kept world it uses].
+static var _worlds_of := {}
 static var path := "user://savegame.json"  ## the quick save; tests point this elsewhere
 static var folder := "user://saves"  ## numbered saves, autosaves and kept worlds
 static var current := ""  ## the save last loaded, for "Continue"
@@ -79,12 +81,31 @@ static func _prune(keep: String) -> void:
 	var worlds := folder.path_join("worlds")
 	if not DirAccess.dir_exists_absolute(worlds):
 		return
+	var spare := Array(DirAccess.get_files_at(worlds)).filter(func(file: String) -> bool: return file.get_basename() != keep)
+	if spare.is_empty():
+		return  # the usual case, and no need to open any save
 	var used := {keep: true}
-	for entry: Dictionary in all():
-		used[read(entry.path).get("world", "")] = true
-	for name in DirAccess.get_files_at(worlds):
+	var files := [path]
+	for n in range(1, SLOTS + 1):
+		files.append(slot_path(n))
+	for n in range(1, AUTOSAVES + 1):
+		files.append(auto_path(n))
+	for file: String in files:
+		if FileAccess.file_exists(file):
+			used[_world_of(file)] = true
+	for name: String in spare:
 		if not used.has(name.get_basename()):
 			DirAccess.remove_absolute(worlds.path_join(name))
+
+## The kept world a save refers to. Remembered, as reading every save through on
+## every save froze the game.
+static func _world_of(file: String) -> String:
+	var changed := FileAccess.get_modified_time(file)
+	var known: Array = _worlds_of.get(file, [])
+	if known.is_empty() or known[0] != changed:
+		known = [changed, read(file).get("world", "")]
+		_worlds_of[file] = known
+	return known[1]
 
 ## Writes the game to the save file.
 static func save(game: TerrainGame, to := "") -> bool:
@@ -130,7 +151,9 @@ static func save(game: TerrainGame, to := "") -> bool:
 		return false
 	file.store_string(JSON.stringify(data))
 	file.close()
+	_worlds_of[file_path] = [FileAccess.get_modified_time(file_path), data.world]
 	current = file_path
+	game.saved_week = game.clock.week
 	_prune(data.world)
 	return true
 
@@ -197,6 +220,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		s.recount()
 	Growth.restore(game, places)
 	game.clock.week = int(data.week)
+	game.saved_week = game.clock.week
 	Hardship.severity = int(data.get("severity", Hardship.severity))
 	var advice: Variant = data.get("advice")  # older saves have none
 	game.director.advice = advice if advice is Dictionary else {}

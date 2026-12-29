@@ -15,6 +15,7 @@ signal closed
 
 ## Window width in pixels.
 const WIDTH := 360.0
+const BOTTOM_ROOM := 70.0  ## kept clear for the toolbar
 const MOST_HEIGHT := 620.0  ## beyond this, or on a small screen, the contents scroll
 
 var kind := ""  ## only one window of a kind is open at a time
@@ -67,6 +68,7 @@ func _init(title := "", picture: Variant = null) -> void:
 	_body.minimum_size_changed.connect(_fit)
 	_scroll.add_child(_body)
 	column.add_child(_scroll)
+	_choices.minimum_size_changed.connect(_fit)
 	column.add_child(_choices)
 
 ## Sets or removes the picture.
@@ -160,9 +162,18 @@ func _ready() -> void:
 
 ## Keeps the contents as tall as they need, up to a limit.
 func _fit() -> void:
-	var most := MOST_HEIGHT if not is_inside_tree() else clampf(get_viewport_rect().size.y - 460.0, 240.0, MOST_HEIGHT)
+	var most := MOST_HEIGHT
+	if is_inside_tree():  # leave room for the picture, the buttons and both bars
+		var other := _picture.get_combined_minimum_size().y + _choices.get_combined_minimum_size().y + 230.0
+		most = clampf(get_viewport_rect().size.y - other, 90.0, MOST_HEIGHT)
 	_scroll.custom_minimum_size.y = minf(_body.get_combined_minimum_size().y, most)
-	reset_size.call_deferred()
+	_settle.call_deferred()
+
+## Shrinks to its contents and pulls a window that hangs off the bottom back up.
+func _settle() -> void:
+	reset_size()
+	if is_inside_tree():
+		position.y = clampf(position.y, 0.0, maxf(get_viewport_rect().size.y - size.y - BOTTOM_ROOM, 0.0))
 
 ## Moves the window as its title is dragged.
 func _drag(event: InputEvent) -> void:

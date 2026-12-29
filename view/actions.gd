@@ -172,8 +172,13 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 		var home := war.town(army.home)
 		out.append(give.call("March to %s" % s.title, {"kind": "move", "town": town}))
 		if s != home and s.suzerain != home and s.overlord != home:
-			out.append(give.call("Assault %s" % s.title, {"kind": "take", "town": town}))
-			out.append(give.call("Pillage its country", {"kind": "pillage", "town": town}))
+			for deed: Array in [["Assault %s" % s.title, "take"], ["Pillage its country", "pillage"]]:
+				var guess := Battles.expected(war, int(army.men), home, s, deed[1])
+				var entry: Dictionary = give.call("%s (loot about %s dr.)" % [deed[0], Settlement.commas(int(guess.coin))],
+					{"kind": deed[1], "town": town})
+				if why == "":
+					entry.tip = "If all goes well: %s." % Battles.expected_words(guess)
+				out.append(entry)
 		out.append(give.call("Defend %s" % s.title, {"kind": "defend", "town": town}))
 	else:
 		out.append(give.call("March here", {"kind": "move", "at": spot.at}))
@@ -199,7 +204,8 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		out.append(_act("Lobby or propose a motion...", _orders(game, {})))
 		out.append(_raise(game, "Raise an army..."))
 		if s.coastal:
-			out.append(_act("Build %d warships (%d drachmae)" % [Fleets.BATCH, Fleets.BATCH * Fleets.SHIP_PRICE],
+			out.append(_act("Build %d warships (%d drachmae, %d days)" % [Fleets.BATCH, Fleets.BATCH * Fleets.SHIP_PRICE,
+				int(Fleets.BUILD_DAYS)],
 				func() -> void: game.fleets.build(game.clock.day()), game.fleets.build_problem()))
 	if s in house.building_places():
 		out.append(_act("Build here...", _orders(game, {"kind": "build", "place": s})))

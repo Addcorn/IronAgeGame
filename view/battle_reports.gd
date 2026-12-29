@@ -40,8 +40,10 @@ static func text_of(found: Dictionary) -> String:
 		lines.append(line)
 	for one: Dictionary in found.sides:
 		lines.append("")
-		lines.append("%s: %s men, %s dead." % [one.name, Settlement.commas(int(one.men)), Settlement.commas(int(one.lost))])
-		if int(one.lost) > 0:
+		var sea: bool = found.kind == "sea"
+		lines.append("%s: %s %s, %s %s." % [one.name, Settlement.commas(int(one.men)), "ships" if sea else "men",
+			Settlement.commas(int(one.lost)), "sunk" if sea else "dead"])
+		if int(one.lost) > 0 and not sea:
 			lines.append("Fallen: %s." % list_of(one.types))
 	lines.append("")
 	lines.append("Named dead: %s" % ("none." if found.names.is_empty() else " ".join(PackedStringArray(found.names))))

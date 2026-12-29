@@ -77,6 +77,9 @@ func income() -> Array:
 			lines.append(["Trade with %s, kin by marriage" % other.title(), 3, other])
 	if retinue > 0:
 		lines.append(["Pay for %d armed retainers" % retinue, -ceili(retinue * War.RETINUE_UPKEEP), null])
+	var upkeep: int = _game.fleets.upkeep()
+	if upkeep > 0:
+		lines.append(["Keeping the fleet", -upkeep, null])
 	for person: Person in house.members():
 		lines.append(["Keeping " + person.name, -1, [person, house]])
 	return lines
@@ -92,7 +95,12 @@ func balance() -> int:
 ## figures so those show what next week is likely to bring.
 func _spend(amount: int, what: String) -> void:
 	treasury += amount
-	ledger.push_front({"day": _game.clock.day(), "amount": amount, "what": what})
+	var day := _game.clock.day()
+	# The same thing again on the same day is one line.
+	if not ledger.is_empty() and ledger[0].what == what and int(ledger[0].day) == int(day):
+		ledger[0].amount = int(ledger[0].amount) + amount
+		return
+	ledger.push_front({"day": day, "amount": amount, "what": what})
 	if ledger.size() > 40:
 		ledger.pop_back()
 
