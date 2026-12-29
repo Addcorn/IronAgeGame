@@ -168,6 +168,17 @@ func run() -> void:
 	for i in 4:
 		week()
 	check(game.families[guest].opinion > liked, "guests warmed to you")
+	city.government.erase("motion")
+	city.goods[Goods.MONEY] = 100000.0
+	house.treasury += 1000.0
+	house.favour = 60.0
+	check(Politics.propose(house, "warehouse"), "motion proposed")
+	check(Politics.sway(house, true), "motion lobbied")
+	check(not Politics.sway(house, false), "only lobby once")
+	for i in Politics.DELIBERATE + 1:
+		week()
+	check(Politics.motion(city).get("by", "") != "house", "motion decided")
+	check(city.government.get("record", []).size() > 0, "decision recorded")
 	var free := house.unmarried()
 	if not free.is_empty():
 		check(house.send("marry", {"to": city, "house": 1, "person": free[0].name}), "match proposed")

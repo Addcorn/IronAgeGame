@@ -722,6 +722,15 @@ func _politics(city: Settlement) -> void:
 		if sender != null:
 			lines.append(["Appointed from " + sender.title, sender])
 	_section("Government", lines)
+	var m := Politics.motion(city)
+	var business: Array = []
+	if not m.is_empty():
+		business.append("Now weighing: %s (%d weeks)" % [Politics.MOTIONS[m.kind].name.to_lower(),
+			maxi(int(m.due) - _game.clock.week, 0)])
+	for item: String in government.get("record", []):
+		business.append_array(_wrapped(item, 46))
+	if not business.is_empty():
+		_section("Recent business", business)
 	_section("Rulers", government.rulers.map(func(data: Array) -> Array:
 		var person := Person.from_data(data)
 		var role := Government.title_of(city, person)

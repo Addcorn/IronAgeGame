@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.1000A - 29 December 2026 (**major**)
+- Rulers, councils and senates put motions and vote on them: warehouses, workshops, relief, festivals, taxes and calls on the great houses.
+- Your house can lobby for or against a motion, or propose one (Orders screen).
+
 ## 0.0900A - 29 December 2026 (**major**)
 - Hold public feasts, private banquets and festivals from the Orders screen.
 - Every town keeps its cult's yearly festival, which cheers or disappoints by the state of its stores.

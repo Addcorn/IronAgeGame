@@ -97,7 +97,7 @@ screen where you make and answer offers.
 - [ ] Offer, demand or refuse vassalage yourself
 - [ ] Organised revolts
 - [x] Named rulers with traits and succession, councils and senates
-- [ ] Rulers, councils and senates make decisions and vote
+- [x] Rulers, councils and senates make decisions and vote; your house can lobby and propose
 - [ ] Interactions between senate and ruler
 - [ ] Revolutions that change the form of government
 - [ ] Notable houses able to take a seat on the council or the crown
