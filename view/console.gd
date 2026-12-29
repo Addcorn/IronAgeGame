@@ -17,6 +17,8 @@ const COMMANDS := [
 	["weeks", "X", "Run the game forward X weeks"],
 	["instant", "", "Finish every march and errand of yours now"],
 	["enemy", "[X]", "Send an enemy army of X men against your city"],
+	["walls", "town", "Build a town's walls at once"],
+	["harbour", "town", "Open a harbour at once"],
 	["clear_armies", "", "Remove every army"],
 	["goto", "town", "Move the view to a town"],
 	["clear", "", "Clear this window"],
@@ -227,6 +229,14 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 				if not army.is_empty():
 					return "%d men of %s are marching on you: %d days." % [men, s.title, ceili(army.march_days)]
 			return "No one can reach you."
+		"walls", "harbour":
+			var town := _town(rest)
+			if town == null:
+				return "No town of that name."
+			if command == "harbour" and not town.coastal:
+				return "%s is not on the sea." % town.title
+			Walls.finish(_game, town, command)
+			return "Done."
 		"clear_armies":
 			# Send the men home first, so no town loses them.
 			for army: Dictionary in war.armies.duplicate():

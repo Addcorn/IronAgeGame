@@ -37,6 +37,9 @@ var born := 0          ## hectares it covered when the world was made
 var born_people := 0   ## and the people it had then
 var slack := 0.0       ## hectares it holds beyond what its people need
 var gone := false      ## swallowed by a larger neighbour (see sim/growth.gd)
+## Coarse cells inside its walls, if it has any (see sim/walls.gd).
+var walled := PackedInt32Array()
+var harbour := false   ## whether it has built a harbour
 ## The larger place this one became part of, if it is gone.
 var absorbed_by: Settlement
 ## Size class: an index into Config.SETTLEMENT_TYPES.

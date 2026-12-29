@@ -199,7 +199,10 @@ func _trade_by_sea() -> void:
 				var taken := sent * maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0) / spare
 				s.food -= taken
 				s.traded -= taken
-			var arrives := sent * (1.0 - minf(partner[1] * Config.SHIP_LOSS_PER_KM, 0.5))
+			var loss := minf(partner[1] * Config.SHIP_LOSS_PER_KM, 0.5)
+			# Good harbours at either end lose less to storms and spoiling.
+			loss *= (0.6 if centre.harbour else 1.0) * (0.6 if other.harbour else 1.0)
+			var arrives := sent * (1.0 - loss)
 			var still := 0.0
 			for s: Settlement in groups[centre]:
 				still += _wanted(s)

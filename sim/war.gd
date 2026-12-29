@@ -14,7 +14,8 @@ const SEA_DAYS := 3.0         ## extra, for loading and landing ships
 const RETINUE_MAX := 300
 const RETINUE_PRICE := 2      ## drachmae a man to raise
 const RETINUE_UPKEEP := 0.1   ## drachmae a man a week
-const WALLS := [1.0, 1.0, 1.0, 1.25, 1.4, 1.6]  ## by size of place
+const WALLS := 1.6            ## how much walls help those behind them
+const HARBOUR_HOLD := 1.6     ## how much longer a walled port can be fed by sea
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
 const FIELD_METRES := 2000.0  ## hostile armies this close must fight
 ## Names of the two campaign aims.
@@ -90,7 +91,11 @@ func garrison(s: Settlement) -> float:
 		total += army.men * army.edge
 	if _game.household != null and _game.family != null and s == _game.family.home:
 		total += _game.household.retinue_free()  # your people stand with the city
-	return total * WALLS[s.type] + 1.0
+	return total * wall_factor(s) + 1.0
+
+## What a town's walls are worth to its defenders.
+func wall_factor(s: Settlement) -> float:
+	return 1.0 if s.walled.is_empty() else WALLS
 
 ## Armies camped at a town and ready to fight for it.
 func _standing_with(s: Settlement) -> Array:
@@ -415,7 +420,7 @@ func _arrive(army: Dictionary, day: float) -> void:
 		return
 	var defence := garrison(target)
 	if told.kind == "pillage":  # the fields, not the walls
-		defence = defence / WALLS[target.type] * 0.6
+		defence = defence / wall_factor(target) * 0.6
 	var guards := _standing_with(target)
 	var out := _battle(army.men * army.edge, defence)
 	for guard: Dictionary in guards:
@@ -432,9 +437,11 @@ func _arrive(army: Dictionary, day: float) -> void:
 	if army.aim == "raid":
 		_plunder(army, 0.25)
 		_finish(army, day)
-	elif target.type >= 3:  # walls: sit down and wait them out
+	elif not target.walled.is_empty():  # walls: sit down and wait them out
 		army.phase = "siege"
 		army.siege = clampf(target.food / maxf(target.food_need(), 0.001) * 2.0, 14.0, 90.0)
+		if target.harbour:
+			army.siege *= HARBOUR_HOLD
 		army.from = day
 		army.until = day + 7.0
 		_say(army, "%s is under siege." % target.title)

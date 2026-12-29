@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.2100A - 29 December 2026 (**major**)
+- City walls: drawn as solid stone around a town, built with some room to grow. A town fills the inside first, then spreads beyond the wall.
+- Cities start with walls, coastal cities with a harbour. Governments can vote to build either.
+- Walls help defenders and force a siege; a harbour lets a walled port hold out longer and lose less trade at sea.
+- Console commands: walls <town>, harbour <town>.
+
 ## 0.2000A - 29 December 2026 (**major**)
 - Your armies stay under arms at home for 12 weeks after returning, or until you stand them down.
 - A warning flag under the top bar when an army has been raised for more than 4 weeks: point, click to go, right-click to hide.

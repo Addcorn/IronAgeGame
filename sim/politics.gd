@@ -19,6 +19,10 @@ const PROPOSE_FAVOUR := 15.0
 const MOTIONS := {
 	"warehouse": {"name": "Build a warehouse", "cost": 8.0,
 		"lean": {"Landowners": 0.05, "Merchants": 0.3, "Priesthoods": 0.0, "The commons": 0.1}},
+	"walls": {"name": "Build city walls", "cost": 30.0,
+		"lean": {"Landowners": 0.15, "Merchants": 0.1, "Priesthoods": 0.15, "The commons": 0.15}},
+	"harbour": {"name": "Build a harbour", "cost": 18.0,
+		"lean": {"Landowners": -0.1, "Merchants": 0.45, "Priesthoods": 0.0, "The commons": 0.15}},
 	"workshop": {"name": "Set up a workshop", "cost": 8.0,
 		"lean": {"Landowners": -0.05, "Merchants": 0.3, "Priesthoods": -0.05, "The commons": 0.15}},
 	"relief": {"name": "Share out grain and coin", "cost": 12.0,
@@ -48,6 +52,13 @@ static func _coin(s: Settlement) -> float:
 static func price(s: Settlement, kind: String) -> float:
 	return ceilf(s.population / 1000.0 * MOTIONS[kind].cost)
 
+## Whether there is anything for a motion of this kind to do here.
+static func possible(s: Settlement, kind: String) -> bool:
+	match kind:
+		"walls": return Walls.wants_walls(s)
+		"harbour": return Walls.can_harbour(s)
+	return true
+
 ## What the government would think of putting forward now.
 static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 	var wants := {"festival": 0.4, "contribution": 0.15}
@@ -60,6 +71,10 @@ static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 		wants["relief"] = 2.0
 	if _coin(s) < s.population * Config.STARTING_MONEY * 0.5:
 		wants["tax"] = 1.5
+	if Walls.wants_walls(s) and s.type >= Config.TOWN_TYPE:
+		wants["walls"] = 1.5 if s.government.has("grudge") else 0.3
+	if Walls.can_harbour(s):
+		wants["harbour"] = 0.5
 	var total := 0.0
 	for kind: String in wants:
 		if price(s, kind) <= _coin(s):
@@ -106,10 +121,12 @@ static func chance(s: Settlement, m: Dictionary, house: Household = null) -> flo
 	return clampf(0.5 + support, 0.05, 0.95)
 
 ## Carries out a motion that has passed.
-static func _carry(s: Settlement, m: Dictionary, house: Household) -> String:
+static func _carry(s: Settlement, m: Dictionary, house: Household, week_number: int) -> String:
 	var kind: String = m.kind
 	var coin := _coin(s) - minf(price(s, kind), _coin(s))
 	match kind:
+		"walls", "harbour":
+			Walls.begin(s, kind, week_number)
 		"warehouse":
 			s.warehouses += 1
 		"workshop":
@@ -138,12 +155,12 @@ static func add_workshop(s: Settlement) -> void:
 			return
 
 ## Carries or rejects a town's motion.
-static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household) -> void:
+static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household, week_number: int) -> void:
 	var m := motion(s)
 	var home := house != null and s == house.home()
 	var passed := rng.randf() < chance(s, m, house)
 	if passed:
-		_carry(s, m, house)
+		_carry(s, m, house, week_number)
 	var text := "%s %s a motion to %s." % [body(s).capitalize() if s.government.senate.is_empty() else "The " + body(s),
 		"carried" if passed else "threw out", MOTIONS[m.kind].name.to_lower()]
 	var record: Array = s.government.get("record", [])
@@ -170,7 +187,7 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 		var m := motion(s)
 		if not m.is_empty():
 			if week_number >= int(m.due):
-				decide(s, rng, house)
+				decide(s, rng, house, week_number)
 		elif (week_number + n) % EVERY == 0:
 			var kind := choose(s, rng)
 			s.government["motion"] = {"kind": kind, "due": week_number + DELIBERATE, "by": "rulers", "backing": 0.0}

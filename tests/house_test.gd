@@ -100,6 +100,36 @@ func run() -> void:
 	for n in SaveGame.AUTOSAVES + 1:
 		SaveGame.autosave(game)
 	check(SaveGame.all().filter(func(e: Dictionary) -> bool: return e.name.begins_with("Autosave")).size() == SaveGame.AUTOSAVES, "autosaves rotate")
+	# Walls: a town fills the room inside them before building beyond.
+	var walled_cities := game.settlements.filter(func(s: Settlement) -> bool: return not s.walled.is_empty())
+	check(not walled_cities.is_empty() and walled_cities.all(func(s: Settlement) -> bool: return s.type >= Walls.FOUNDED_TYPE), "founded walls")
+	var keep: Settlement = null
+	for s: Settlement in game.settlements:
+		if not s.gone and s.type == 3 and s.walled.is_empty() and s != game.family.home:
+			keep = s
+			break
+	Walls.finish(game, keep, "walls")
+	var ring := keep.walled.duplicate()
+	var empty_cells := 0
+	for i in ring:
+		if game.manager.at(Vector2i(i % Config.COARSE_SIZE.x, i / Config.COARSE_SIZE.x) * Config.DETAIL) == null:
+			empty_cells += 1
+	check(empty_cells > 0 and Walls.outside(keep) == 0 and not Walls.lines(game, keep).is_empty(), "wall with room: %d" % empty_cells)
+	check(game.war.wall_factor(keep) > 1.0, "walls defend")
+	keep.slack += empty_cells * 2 + 40
+	Growth.spread(game)
+	check(keep.walled == ring, "wall moved")
+	check(Walls.outside(keep) > 0, "did not spread beyond the wall: %d cells, %d walled" % [keep.cells.size(), ring.size()])
+	var open := 0
+	for i in ring:
+		if game.manager.at(Vector2i(i % Config.COARSE_SIZE.x, i / Config.COARSE_SIZE.x) * Config.DETAIL) == null:
+			open += 1
+	check(open < empty_cells, "room inside was not used first")
+	Walls.begin(keep, "walls", game.clock.week)
+	Walls.week(game, game.clock.week + Walls.BUILD_WEEKS)
+	check(Walls.outside(keep) == 0, "new wall did not take in the town")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save walls")
+	check(keep.walled.size() > ring.size(), "walls not saved")
 	# A swelling city spreads, swallows what it reaches, and stays that way on loading.
 	var big: Settlement = null
 	for s: Settlement in game.settlements:

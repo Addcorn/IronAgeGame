@@ -40,6 +40,7 @@ static func spread(game: TerrainGame) -> Array:
 		return []
 	game.renderer.built(built)
 	game.hud.towns_changed()
+	game.walls_changed()
 	if not taken.is_empty():
 		game.economy.market.find_neighbours()
 		if game.chronicle != null:
@@ -92,8 +93,11 @@ static func _grow(game: TerrainGame, s: Settlement, busy: Dictionary, taken: Arr
 	var seen := {}
 	for i in s.cells:
 		seen[i] = true
+	var walls := {}  # ground inside its walls is filled before any outside
+	for i in s.walled:
+		walls[i] = true
 	for i in s.cells:
-		_look(game, s, i, centre, seen, queue)
+		_look(game, s, i, centre, seen, queue, walls)
 	var goal := mini(wanted(s), s.cells.size() + MOST_AT_ONCE)
 	while s.cells.size() < goal and not queue.is_empty():
 		var i: int = _pop(queue)
@@ -107,18 +111,19 @@ static func _grow(game: TerrainGame, s: Settlement, busy: Dictionary, taken: Arr
 				for cell in other.cells:
 					seen[cell] = true
 				for cell in other.cells:
-					_look(game, s, cell, centre, seen, queue)
+					_look(game, s, cell, centre, seen, queue, walls)
 				goal = mini(maxi(wanted(s), s.cells.size()), goal + other.cells.size())
 			continue
 		s.cells.append(i)
 		game.manager.claim(i, s)
 		paint(game, i)
 		built.append(i)
-		_look(game, s, i, centre, seen, queue)
+		_look(game, s, i, centre, seen, queue, walls)
 	s.radius = maxi(s.radius, roundi(sqrt(s.cells.size() / PI) * Config.DETAIL))
 
 ## Queues the buildable neighbours of a cell.
-static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, seen: Dictionary, queue: Array) -> void:
+static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, seen: Dictionary, queue: Array,
+		walls: Dictionary) -> void:
 	var w := Config.COARSE_SIZE.x
 	var x := i % w
 	var y := i / w
@@ -145,7 +150,10 @@ static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, se
 			continue
 		seen[n] = true
 		var wobble := 1.0 + float(absi(hash(n)) % 100) / 250.0
-		_push(queue, (Vector2(p - centre).length() + 1.0) * effort * wobble, n)
+		var score := (Vector2(p - centre).length() + 1.0) * effort * wobble
+		if not walls.is_empty() and not walls.has(n):
+			score += 100000.0  # beyond the wall only once inside is full
+		_push(queue, score, n)
 
 ## Puts buildings on one hectare. The same hectare always comes out the same.
 static func paint(game: TerrainGame, i: int) -> void:
@@ -193,6 +201,10 @@ static func _absorb(game: TerrainGame, big: Settlement, small: Settlement) -> vo
 	small.warehouses = 0
 	small.goods = {}
 	small.buildings = {}
+	big.walled.append_array(small.walled)  # its wall stands on
+	big.harbour = big.harbour or small.harbour
+	small.walled = PackedInt32Array()
+	small.harbour = false
 	small.gone = true
 	small.absorbed_by = big
 	_cut_ties(game, big, small)
@@ -230,7 +242,8 @@ static func _cut_ties(game: TerrainGame, big: Settlement, small: Settlement) -> 
 ## A settlement's growth, as plain data for the save file.
 static func save(game: TerrainGame, s: Settlement) -> Dictionary:
 	return {"grown": Array(s.cells.slice(s.born)), "slack": s.slack,
-		"gone": game.settlements.find(s.absorbed_by) if s.gone else -1}
+		"gone": game.settlements.find(s.absorbed_by) if s.gone else -1,
+		"walled": Array(s.walled), "harbour": s.harbour}
 
 ## Puts saved growth back onto the world, repainting the new streets.
 static func restore(game: TerrainGame, places: Array) -> void:
@@ -247,6 +260,9 @@ static func restore(game: TerrainGame, places: Array) -> void:
 		s.gone = into >= 0
 		s.absorbed_by = game.settlements[into] if s.gone else null
 		s.slack = d.get("slack", 0.0)
+		if d.has("walled"):  # older saves keep the new world's walls
+			s.walled = PackedInt32Array(d.walled.map(func(c: Variant) -> int: return int(c)))
+			s.harbour = d.harbour
 		for cell: Variant in d.get("grown", []):
 			var i := int(cell)
 			s.cells.append(i)
@@ -256,6 +272,7 @@ static func restore(game: TerrainGame, places: Array) -> void:
 	game.manager.reclaim()
 	game.renderer.built(built)
 	game.hud.towns_changed()
+	game.walls_changed()
 	game.economy.market.find_neighbours()
 	game.mark_zones_dirty()
 

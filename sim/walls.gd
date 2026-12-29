@@ -1,0 +1,189 @@
+class_name Walls
+extends RefCounted
+## City walls and harbours. A wall encloses the streets as they stand, with a
+## little spare ground. The town fills that ground first and only then builds
+## outside; the wall stays where it is until a new one is built further out.
+
+## Smallest size of place that can be walled.
+const MIN_TYPE := 2
+## Smallest size of place that can have a harbour.
+const HARBOUR_TYPE := 3
+## Places this big have walls (and a harbour, if on the sea) when the world is made.
+const FOUNDED_TYPE := 4
+## Ground inside a new wall, next to the streets it encloses.
+const ROOM := 1.3
+## Weeks a wall takes to build.
+const BUILD_WEEKS := 26
+## Weeks a harbour takes to build.
+const HARBOUR_WEEKS := 20
+## Share of a town outside its walls before it is worth building new ones.
+const OUTGROWN := 0.15
+## Water a wall never takes in. Rivers can run through a walled town.
+const _OPEN_WATER := [TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER, TerrainData.LAKE]
+## Terrain a wall never stands on: water guards that side by itself.
+const _WATER := [TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER, TerrainData.LAKE, TerrainData.RIVER]
+## The four neighbours of a cell.
+const _SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+
+## Gives the larger places of a new world their walls and harbours.
+static func found(game: TerrainGame) -> void:
+	for s: Settlement in game.settlements:
+		if s.gone or s.type < FOUNDED_TYPE:
+			continue
+		s.walled = enclose(game, s)
+		s.harbour = s.coastal
+
+## The cells a wall built now would enclose: the streets and some room beyond.
+static func enclose(game: TerrainGame, s: Settlement) -> PackedInt32Array:
+	var w := Config.COARSE_SIZE.x
+	var inside := {}
+	for i in s.cells:
+		inside[i] = true
+	var edge: Array = inside.keys()
+	var wanted := int(inside.size() * ROOM)
+	var rings := 0
+	while (rings < 1 or inside.size() < wanted) and not edge.is_empty() and rings < 6:
+		rings += 1
+		var next := []
+		for i: int in edge:
+			var here := Vector2i(i % w, i / w)
+			for side in _SIDES:
+				var p := here + side
+				var n := p.y * w + p.x
+				if inside.has(n) or not _can_enclose(game, s, p):
+					continue
+				inside[n] = true
+				next.append(n)
+		edge = next
+	_fill(game, s, inside)
+	var found := PackedInt32Array(inside.keys())
+	found.sort()
+	return found
+
+## Takes in the pockets and notches of open ground, so that no stretch of wall
+## runs about inside the town.
+static func _fill(game: TerrainGame, s: Settlement, inside: Dictionary) -> void:
+	var w := Config.COARSE_SIZE.x
+	var box := Rect2i()
+	for i: int in inside:
+		var here := Rect2i(i % w, i / w, 1, 1)
+		box = here if box.size == Vector2i.ZERO else box.merge(here)
+	box = box.grow(1)
+	# Everything that can be reached from the edge of the box is outside.
+	var outer := {}
+	var queue: Array[Vector2i] = [box.position]
+	outer[box.position] = true
+	while not queue.is_empty():
+		var at: Vector2i = queue.pop_back()
+		for side in _SIDES:
+			var p := at + side
+			if box.has_point(p) and not outer.has(p) and not inside.has(p.y * w + p.x):
+				outer[p] = true
+				queue.append(p)
+	for y in range(box.position.y + 1, box.end.y - 1):
+		for x in range(box.position.x + 1, box.end.x - 1):
+			var p := Vector2i(x, y)
+			if not outer.has(p) and _can_enclose(game, s, p):
+				inside[y * w + x] = true
+	# Square off notches and close necks one cell wide.
+	for pass_number in 3:
+		for i: int in inside.keys():
+			for side in _SIDES:
+				var p := Vector2i(i % w, i / w) + side
+				if inside.has(p.y * w + p.x) or not _can_enclose(game, s, p):
+					continue
+				var n := p.y * w + p.x
+				var across := inside.has(n - 1) and inside.has(n + 1)
+				var down := inside.has(n - w) and inside.has(n + w)
+				var around := int(inside.has(n - 1)) + int(inside.has(n + 1)) + int(inside.has(n - w)) + int(inside.has(n + w))
+				if across or down or around >= 3:
+					inside[n] = true
+
+## Whether a wall may take this cell in: dry ground that is not another town's.
+static func _can_enclose(game: TerrainGame, s: Settlement, p: Vector2i) -> bool:
+	if not game.overview.has_cell(p) or game.overview.tiles[p.y * Config.COARSE_SIZE.x + p.x] in _OPEN_WATER:
+		return false
+	var owner := game.manager.at(p * Config.DETAIL)
+	return owner == null or owner == s
+
+## The lines of a town's wall, as pairs of points in tiles. Cell edges between
+## walled and open ground, leaving gaps where water or a road passes.
+static func lines(game: TerrainGame, s: Settlement) -> PackedVector2Array:
+	var w := Config.COARSE_SIZE.x
+	var inside := {}
+	for i in s.walled:
+		inside[i] = true
+	var found := PackedVector2Array()
+	var size := float(Config.DETAIL)
+	for i: int in inside:
+		var here := Vector2i(i % w, i / w)
+		for k in 4:
+			var p := here + _SIDES[k]
+			if not game.overview.has_cell(p) or inside.has(p.y * w + p.x):
+				continue
+			var ground: int = game.overview.tiles[p.y * w + p.x]
+			if ground in _WATER or ground == TerrainData.ROAD or ground == TerrainData.BRIDGE:
+				continue  # open water, or a gate where the road runs through
+			var corner := Vector2(here) * size
+			match k:
+				0: found.append_array([corner + Vector2(size, 0), corner + Vector2(size, size)])
+				1: found.append_array([corner + Vector2(0, size), corner + Vector2(size, size)])
+				2: found.append_array([corner, corner + Vector2(0, size)])
+				3: found.append_array([corner, corner + Vector2(size, 0)])
+	return found
+
+## How many of a town's cells lie outside its walls.
+static func outside(s: Settlement) -> int:
+	var inside := {}
+	for i in s.walled:
+		inside[i] = true
+	var count := 0
+	for i in s.cells:
+		if not inside.has(i):
+			count += 1
+	return count
+
+## Whether building walls (again) would be worth it.
+static func wants_walls(s: Settlement) -> bool:
+	if s.type < MIN_TYPE or _building(s, "walls"):
+		return false
+	return s.walled.is_empty() or outside(s) > s.cells.size() * OUTGROWN
+
+## Whether a harbour could be built here.
+static func can_harbour(s: Settlement) -> bool:
+	return s.coastal and not s.harbour and s.type >= HARBOUR_TYPE and not _building(s, "harbour")
+
+## Whether this work is already under way.
+static func _building(s: Settlement, kind: String) -> bool:
+	return s.government.get("works", {}).has(kind)
+
+## Starts work on walls or a harbour; it is finished some weeks later.
+static func begin(s: Settlement, kind: String, week: int) -> void:
+	var works: Dictionary = s.government.get("works", {})
+	works[kind] = week + (BUILD_WEEKS if kind == "walls" else HARBOUR_WEEKS)
+	s.government["works"] = works
+
+## Finishes a town's wall or harbour at once.
+static func finish(game: TerrainGame, s: Settlement, kind: String) -> void:
+	if kind == "walls":
+		s.walled = enclose(game, s)
+	else:
+		s.harbour = true
+	var works: Dictionary = s.government.get("works", {})
+	works.erase(kind)
+	game.walls_changed()
+	var text := ("%s has finished its walls." if kind == "walls" else "%s has opened its harbour.") % s.title
+	GameLog.write("NEWS", text)
+	if game.chronicle != null:
+		game.chronicle.add("city", text, s)
+
+## Finishes whatever is due this week.
+static func week(game: TerrainGame, week_number: int) -> void:
+	for s: Settlement in game.settlements:
+		var works: Dictionary = s.government.get("works", {})
+		for kind: String in works.keys():
+			if week_number >= int(works[kind]):
+				if s.gone:
+					works.erase(kind)
+				else:
+					finish(game, s, kind)

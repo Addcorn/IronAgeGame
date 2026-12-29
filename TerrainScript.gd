@@ -384,6 +384,7 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 	economy.market = Market.new(settlements, world.deposits)
 	economy.spread_work = true
 	economy.market.prepare(chosen_seed, sea_lanes)
+	Walls.found(self)  # after the market, which knows who is on the sea
 	for n in settlements.size():
 		Government.found(settlements[n], n, chosen_seed)
 	pathfinder = Pathfinder.new(map, terrains)
@@ -401,6 +402,8 @@ func _finish_setup() -> void:
 	renderer.settlements = settlements
 	renderer.network = network
 	map.cell_changed.connect(renderer.on_cell_changed)
+	walls.setup(self)
+	add_child(walls)
 	_overlay.z_index = 2
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
@@ -439,6 +442,13 @@ func _finish_setup() -> void:
 
 # ---------- Time ----------
 
+## Draws city walls and harbours.
+var walls := WallLayer.new()
+
+## Call when any wall or harbour changes.
+func walls_changed() -> void:
+	walls.refresh()
+
 ## Set when the week just run calls for an autosave.
 var _autosave_due := false
 
@@ -449,6 +459,7 @@ func _on_week() -> void:
 	var after_economy := Time.get_ticks_usec()
 	var news := diplomacy.tick(clock.week, influence)
 	director.review(clock.week)
+	Walls.week(self, clock.week)
 	if household != null:
 		household.week_passed(clock.week)
 		for item in economy.news:

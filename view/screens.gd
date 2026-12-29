@@ -434,7 +434,7 @@ func _motions(house: Household) -> void:
 		return
 	var box := _section(heading, ["Nothing is being weighed."])
 	var kind: Variant = _choice(box, "Propose", "motion", Politics.MOTIONS.keys().filter(
-		func(k: String) -> bool: return Politics.price(city, k) <= city.goods.get(Goods.MONEY, 0.0)).map(
+		func(k: String) -> bool: return Politics.possible(city, k) and Politics.price(city, k) <= city.goods.get(Goods.MONEY, 0.0)).map(
 		func(k: String) -> Array: return [Politics.MOTIONS[k].name, k]))
 	var why := Politics.why_not_propose(house)
 	if why != "":
