@@ -23,6 +23,8 @@ const COMMANDS := [
 	["clear_armies", "", "Remove every army"],
 	["capture", "town", "A town takes the head of your house prisoner"],
 	["goto", "town", "Move the view to a town"],
+	["plague", "town", "Sickness breaks out in a town"],
+	["flood", "town", "The river floods a town"],
 	["clear", "", "Clear this window"],
 ]
 
@@ -184,6 +186,19 @@ func _do(command: String, number: Variant, rest: Array) -> String:
 				return "Use: regard 50 townname"
 			s.government.regard = clampf(s.government.get("regard", 0.0) + number, -100.0, 100.0)
 			return "The ruler of %s now regards you at %d." % [s.title, int(s.government.regard)]
+		"plague":
+			var s := _town(rest)
+			if s == null:
+				return "Use: plague townname"
+			_game.nature.immune.erase(str(_game.settlements.find(s)))
+			_game.nature.infect(s)
+			return "%s is %s." % [s.title, "sick" if _game.nature.ill(s) else "untouched"]
+		"flood":
+			var s := _town(rest)
+			if s == null:
+				return "Use: flood townname"
+			_game.nature.flood(s)
+			return "%s is flooded." % s.title
 		"vassal":
 			var s := _town(rest)
 			if s == null or s == home:

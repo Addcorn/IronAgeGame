@@ -215,6 +215,22 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 	var home := house.home()
 	var out := []
 	if s == home:
+		var closed := game.nature.gates_shut(s)
+		out.append(_act("Open the gates to traders" if closed else "Shut the gates against sickness",
+			func() -> void: game.nature.set_gates(s, not closed),
+			"" if house.commands_city() else "Only the city's leader or general may order it."))
+	elif s.type >= 2:
+		var path_problem := game.works.road_problem(s)
+		out.append(_act("Build a road here", func() -> void: game.works.build_road(s), path_problem))
+	elif s.overlord == null and s.suzerain == null:
+		out.append(_act("Found a colony here (%d drachmae)" % Works.COLONY_PRICE,
+			func() -> void:
+				if game.works.send_colony(home, s, true):
+					house.note("Settlers set out for %s." % s.title, true, "city"),
+			game.works.colony_problem(home, s) if house.commands_city() and house.treasury >= Works.COLONY_PRICE
+				else ("It costs %d drachmae." % Works.COLONY_PRICE if house.commands_city()
+				else "Only the city's leader or general may order it.")))
+	if s == home:
 		out.append(_event(game, "feast", "Hold a public feast"))
 		out.append(_event(game, "festival", "Sponsor a festival"))
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))

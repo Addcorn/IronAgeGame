@@ -10,6 +10,8 @@ const MIN_TYPE := 2          ## hamlets and outposts don't spread
 const ABSORB_TYPE := 4       ## large towns and cities swallow their neighbours
 const MOST_AT_ONCE := 4000   ## hectares one place can add in a month
 const LEAST := 4             ## not worth laying out fewer than this
+const EMPTY_SHARE := 0.85    ## streets are abandoned once need falls below this share
+const LEAST_KEPT := 0.3      ## share of its first size a place never shrinks below
 
 ## Call once the world has its people: how crowded each place starts out.
 static func baseline(game: TerrainGame) -> void:
@@ -52,6 +54,45 @@ static func spread(game: TerrainGame) -> Array:
 				game.chronicle.add("city", text, pair[0])
 	game.mark_zones_dirty()
 	return taken
+
+## Pulls in the edges of every place that has lost too many people to fill its
+## streets: the outermost fall into ruin and go back to fields.
+static func shrink(game: TerrainGame) -> void:
+	var razed := PackedInt32Array()
+	for s: Settlement in game.settlements:
+		if s.gone or s.type < MIN_TYPE:
+			continue
+		var need := maxi(wanted(s), ceili(s.born * LEAST_KEPT))
+		if need >= s.cells.size() * EMPTY_SHARE or s.cells.size() - need < LEAST:
+			continue
+		var keep := PackedInt32Array()
+		var spare := s.cells.size() - need
+		for n in range(s.cells.size() - 1, -1, -1):  # the last built lie outermost
+			var i := s.cells[n]
+			if spare > 0:  # walls stay standing round empty ground
+				spare -= 1
+				s.ruined.append(i)
+				game.manager.release(i)
+				_raze(game, i)
+				razed.append(i)
+			else:
+				keep.append(i)
+		keep.reverse()
+		s.cells = keep
+	if not razed.is_empty():
+		game.renderer.built(razed)
+		game.hud.towns_changed()
+
+## Turns a built hectare back into fields.
+static func _raze(game: TerrainGame, i: int) -> void:
+	var w := Config.COARSE_SIZE.x
+	var corner := Vector2i(i % w, i / w) * Config.DETAIL
+	for dy in Config.DETAIL:
+		for dx in Config.DETAIL:
+			if game.map.get_terrain(corner + Vector2i(dx, dy)) == TerrainData.BUILDING:
+				game.map.set_terrain(corner + Vector2i(dx, dy), TerrainData.FARMLAND)
+	if game.overview.tiles[i] == TerrainData.BUILDING:
+		game.overview.tiles[i] = TerrainData.FARMLAND
 
 ## Places something is under way at, which can't be swallowed just yet.
 static func _busy(game: TerrainGame) -> Dictionary:
@@ -252,7 +293,8 @@ static func _cut_ties(game: TerrainGame, big: Settlement, small: Settlement) -> 
 static func save(game: TerrainGame, s: Settlement) -> Dictionary:
 	return {"grown": Array(s.cells.slice(s.born)), "slack": s.slack,
 		"gone": game.settlements.find(s.absorbed_by) if s.gone else -1,
-		"walled": Array(s.walled), "harbour": s.harbour}
+		"walled": Array(s.walled), "harbour": s.harbour, "ruined": Array(s.ruined),
+		"cells": Array(s.cells) if not s.ruined.is_empty() else []}
 
 ## Puts saved growth back onto the world, repainting the new streets.
 static func restore(game: TerrainGame, places: Array) -> void:
@@ -278,6 +320,17 @@ static func restore(game: TerrainGame, places: Array) -> void:
 			if not first.has(i):
 				paint(game, i)
 				built.append(i)
+		s.ruined = PackedInt32Array(d.get("ruined", []).map(func(c: Variant) -> int: return int(c)))
+		if not d.get("cells", []).is_empty():  # it has shrunk, so take the list as saved
+			s.cells = PackedInt32Array(d.cells.map(func(c: Variant) -> int: return int(c)))
+			for i in s.cells:
+				if not first.has(i) and game.overview.tiles[i] != TerrainData.BUILDING:
+					paint(game, i)
+					built.append(i)
+			for i in s.ruined:
+				if i not in s.cells:
+					_raze(game, i)
+					built.append(i)
 	game.manager.reclaim()
 	game.renderer.built(built)
 	game.hud.towns_changed()

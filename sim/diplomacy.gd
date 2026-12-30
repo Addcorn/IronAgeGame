@@ -8,6 +8,8 @@ const UNFRIENDLY := -10.0  ## combined feelings at or below this end all dealing
 
 ## What places think of each other, once a household exists.
 static var book: Opinions
+## Towns with their gates shut against everyone (see Nature).
+static var closed := {}
 
 ## Every settlement.
 var _list: Array[Settlement]
@@ -18,7 +20,7 @@ var _seed: int
 static func will_trade(a: Settlement, b: Settlement) -> bool:
 	var feeling: float = Races.named(a.race).relations.get(b.race, 0.0) \
 		+ Races.named(b.race).relations.get(a.race, 0.0)
-	return feeling > UNFRIENDLY and (book == null or book.ill_will(a, b) > Opinions.FEUD)
+	return not closed.has(a) and not closed.has(b) and feeling > UNFRIENDLY and (book == null or book.ill_will(a, b) > Opinions.FEUD)
 
 ## Remembers the settlements.
 func _init(manager: SettlementManager, world_seed: int) -> void:

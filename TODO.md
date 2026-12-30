@@ -168,10 +168,10 @@ calendar; hidden population groups for parasitic races.
 sea lanes, and disease travels with traders and armies.
 **Needs:** a weather state per region; effects on harvest, travel and health; roads and colonies that can
 be added after the world is made.
-- [ ] Weather, droughts, floods and disease
-- [ ] Wandering rivers
-- [ ] New roads and colonies during play
-- [ ] Towns visibly growing and shrinking on the map (partly: they grow and absorb neighbours; they don't shrink)
+- [x] Weather, droughts, floods and disease (storms closing sea lanes are not done)
+- [x] Wandering rivers (a short stretch moves after some floods, only over open ground)
+- [x] New roads and colonies during play (a colony takes over an empty hamlet or outpost)
+- [x] Towns visibly growing and shrinking on the map
 
 ## 8. Interface
 **How it works:** every name opens a full page on a click and a quick view on Ctrl+click. Numbers that

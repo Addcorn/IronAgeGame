@@ -147,6 +147,8 @@ static func save(game: TerrainGame, to := "") -> bool:
 			data["household"] = game.household.to_data()
 			data["war"] = game.war.to_data()
 			data["opinions"] = game.opinions.held
+			data["nature"] = game.nature.to_data()
+			data["works"] = game.works.to_data()
 			data["fleets"] = game.fleets.to_data()
 			data["caravans"] = game.caravans.to_data()
 			data["chronicle"] = game.chronicle.entries
@@ -246,6 +248,8 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		game.war.from_data(data.get("war", {}))
 		game.opinions.held = data.get("opinions", {})  # older saves have none
 		game.opinions.forget()
+		game.nature.from_data(data.get("nature", {}))
+		game.works.from_data(data.get("works", {}))
 		game.fleets.from_data(data.get("fleets", {}))
 		game.caravans.from_data(data.get("caravans", {}))
 		game.chronicle.from_data(data.get("chronicle", []))

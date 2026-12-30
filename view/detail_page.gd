@@ -323,6 +323,16 @@ func _city(city: Settlement) -> void:
 	if members.size() > 12:
 		ties.append("and %d more places in its zone" % (members.size() - 12))
 	_section("Ties", ties if not ties.is_empty() else ["Answers to no one"])
+	if _game.nature != null:
+		var year := _game.clock.week / 52
+		var lands := ["This year: %s." % Nature.WEATHER[_game.nature.weather(year, Nature.region(city))][0]]
+		if _game.nature.ill(city):
+			lands.append("Sickness is in the streets.")
+		if _game.nature.gates_shut(city):
+			lands.append("Its gates are shut to traders.")
+		if not city.ruined.is_empty():
+			lands.append("Empty houses stand at its edges.")
+		_section("Weather and health", lands)
 	var trade := []
 	for partner: Array in _game.network.partners_of(centre):
 		trade.append(["%s by %s, %d km" % [partner[0].title, partner[1], roundi(partner[2])], partner[0]])

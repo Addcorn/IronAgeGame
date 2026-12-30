@@ -87,6 +87,15 @@ static func lords_of(settlements: Array[Settlement]) -> PackedInt32Array:
 			out.append(number.get(settlements[n].suzerain, -1))
 	return out
 
+## New road on these coarse cells: travel over them is easier from the next
+## reworking on.
+func pave(cells: PackedInt32Array) -> void:
+	for i in cells:
+		var cell := Vector2i(i % Config.COARSE_SIZE.x, i / Config.COARSE_SIZE.x) / CELL
+		var c := mini(cell.y, height - 1) * width + mini(cell.x, width - 1)
+		if _kind[c] == LAND:
+			_effort[c] = minf(_effort[c], Config.ROAD_EFFORT)
+
 ## What each cell costs to cross by cart, or -1 for sea and open water.
 func ground_efforts() -> PackedFloat32Array:
 	var out := _effort.duplicate()

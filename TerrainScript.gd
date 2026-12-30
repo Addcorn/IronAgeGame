@@ -62,6 +62,8 @@ var household: Household           ## their coin, offices and orders
 var war: War                       ## armies on the map
 var opinions: Opinions             ## what characters and cities think of one another
 var scouting: Scouting             ## what you can see of the world
+var nature: Nature                 ## weather, floods and sickness
+var works: Works                   ## roads and colonies built during play
 var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
@@ -265,6 +267,9 @@ func start_household() -> void:
 	opinions = Opinions.new(self)
 	Diplomacy.book = opinions
 	scouting = Scouting.new(self)
+	nature = Nature.new(self)
+	works = Works.new(self)
+	economy.nature = nature
 	war = War.new()
 	war.setup(self)
 	war.prepare()
@@ -503,11 +508,15 @@ func _on_week() -> void:
 		_zones_dirty = true  # gaps between allies may open or close
 	if opinions != null:
 		opinions.week(clock.week)
+	if nature != null:
+		nature.week(clock.week)
+		works.week(clock.week)
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0:
 		if economy.reclassify():
 			_zones_dirty = true
 		Growth.spread(self)
+		Growth.shrink(self)
 	hud.panel.refresh_if_open(clock.week)
 	hud.screens.refresh()
 	if hud.page.visible:
@@ -885,6 +894,7 @@ func _process(delta: float) -> void:
 		t = perf.lap("Household", t)
 		war.advance(clock.day())
 		t = perf.lap("War", t)
+		works.advance(clock.day())
 		caravans.advance(clock.day())
 		t = perf.lap("Merchants", t)
 		fleets.advance(clock.day())

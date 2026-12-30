@@ -77,9 +77,25 @@ Rival houses that dislike you may bring charges, and may marry into one another.
 spread stories or buy votes against it. Victories and defeats by your own leaders raise or lower your
 standing, leaders can be wounded, and a new head of the house may be challenged by a sibling.
 
+## Conquest and service
+When a town gives in, the winner chooses mercy, enslavement or expulsion; refugees flee to nearby
+towns. Armies draw arms and armour from their city's stores and hand back what survives. The Military
+tab sets who serves, from men of property only to arming the slaves.
+
+## Fog of war
+Armies and fleets far from you and your friends are hidden, and distant towns' strength is unknown
+until you send scouts (right-click the town). Turn it off on the Orders screen.
+
+## Weather, sickness and works
+Each region has its own year: drought, dry, fair or wet. Wet years can flood river towns and sometimes
+move a stretch of river. Sickness travels along trade; right-click your city to shut its gates, which
+stops trade and slows it. Right-click a town to build a road to it, or an empty hamlet or outpost more
+than 15 km away to plant a colony. Towns that lose many people abandon their outer streets.
+
 ## Ships and the sea
 
-Right-click your own coastal city (with a harbour) to build warships, five at a time; each costs 30
+Your army can go by sea (a box on the raise window: one warship to 60 men) and storm a port from the
+water. Right-click your own coastal city (with a harbour) to build warships, five at a time; each costs 30
 drachmae and a little every week. Click a fleet on the map or in the list on the right to order it to
 hunt pirates, blockade a coastal town or come home. A blockaded port gets nothing by sea and gives in
 to a siege sooner, and great ports send out ships of their own to break it. Pirates rob merchant ships;
@@ -91,7 +107,11 @@ town fills it, then spreads outside, until a new wall is built. Governments vote
 harbours. Walls help defenders and force a siege. A harbour lets a walled port hold out longer and
 lose less at sea.
 
-## Alliances
+## Alliances and opinions
+Everyone starts with a view of everyone else from kinship, culture, faith, race and nearness. Gifts,
+marriages and alliances raise it, raids lower it, and both fade with time. It decides who trades,
+allies, marries and goes to war.
+
 If you lead your city or its army, offer an alliance by right-clicking a town. When a town is
 attacked, its allies, vassals and lord send men, who go home when the danger has passed. If your ally,
 vassal or lord is attacked you are told, and raising help is your choice.
@@ -101,12 +121,13 @@ Goods cost more where they are short (Stores tab). Merchants carry them from che
 by cart or ship and bring a load home; zoom in to see them. Your own purchases pay the seller's price.
 
 ## Saving
-Six named slots, a quick save (F5), and three rotating autosaves, every season unless changed. Saves
+Old saves can be deleted from the load window. Six named slots, a quick save (F5), and three rotating autosaves, every season unless changed. Saves
 made from 0.1900A on keep their own copy of the world, so later changes to world making don't break
 them. Each world copy takes about 23 MB.
 
 ## The map screen
 
+- **Pausing news**: the Orders screen picks which kinds of report stop the clock.
 - **Event log** (bottom right): point at it to open it; the buttons switch kinds of news on and off.
 - **Armies** (right): click one to go to it, Ctrl+click for a quick view.
 - **Info** (top left): point at it for the world's details, click to pin it.
@@ -120,7 +141,7 @@ heading to are never absorbed. To see it quickly, use add_population.
 ## Testing console
 Press ~ in a game. `help` lists the commands: money, yesman, add_population,
 favour, retainers, office, regard, vassal, food, weeks, instant, enemy,
-ally, walls, harbour, clear_armies, goto and clear. Capitals don't matter.
+ally, walls, harbour, clear_armies, capture, goto, plague, flood and clear. Capitals don't matter.
 
 ## Logs and performance
 

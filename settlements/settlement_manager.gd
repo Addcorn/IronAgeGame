@@ -26,6 +26,10 @@ func reclaim() -> void:
 func claim(cell: int, s: Settlement) -> void:
 	_ground[cell] = s
 
+## Gives a coarse cell back to the countryside.
+func release(cell: int) -> void:
+	_ground.erase(cell)
+
 # ---------- Looking things up ----------
 
 ## The settlement whose built-up area covers this tile, or null.

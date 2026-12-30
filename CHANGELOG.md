@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3400A - 30 December 2026 (**major**)
+- Weather by region: droughts, dry and wet years change the harvest.
+- Floods, and rivers that sometimes move after one.
+- Sickness that travels along trade; shut your city's gates against it.
+- Build roads and plant colonies; other cities do too.
+- Towns that lose people abandon their outer streets.
+
 ## 0.3303A - 30 December 2026
 - Fog of war: foreign armies and fleets are seen only near your people, and a distant town's strength is unknown.
 - Send scouts from a town's right-click menu to learn how it is defended. Fog can be switched off under Orders.

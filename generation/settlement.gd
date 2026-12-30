@@ -38,6 +38,7 @@ var listed := false    ## named by a map file
 var born := 0          ## hectares it covered when the world was made
 var born_people := 0   ## and the people it had then
 var slack := 0.0       ## hectares it holds beyond what its people need
+var ruined := PackedInt32Array()  ## coarse cells it has abandoned
 var gone := false      ## swallowed by a larger neighbour (see sim/growth.gd)
 ## Coarse cells inside its walls, if it has any (see sim/walls.gd).
 var walled := PackedInt32Array()

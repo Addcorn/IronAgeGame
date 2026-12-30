@@ -12,6 +12,8 @@ var blighted: Array = []  ## places struck this week
 var _rng := RandomNumberGenerator.new()
 ## Sea routes, for trade by ship.
 var sea_lanes: SeaLanes
+## The weather, once a game is under way.
+var nature: Nature
 ## Trading partners.
 var network: TradeNetwork
 ## The goods market.
@@ -64,6 +66,8 @@ func tick(week: int) -> void:
 			# Fields with nobody to work them yield nothing.
 			var hectares := minf(s.farmland_hectares, s.population * Config.HECTARES_ONE_PERSON_CAN_WORK)
 			crop = hectares * Config.FARM_TONNES_PER_HECTARE * s.fertility * produced * _luck(week / 52, n)
+			if nature != null:
+				crop *= nature.harvest(s, week / 52)
 			if week < s.blighted_until:
 				crop *= 0.1
 		var herds := 0.0

@@ -67,6 +67,67 @@ func _fog() -> void:
 	check(look.defenders(far) >= 0, "fog cannot be lifted")
 	look.on = true
 
+## Weather, floods, sickness, shrinking, roads and colonies.
+func _world() -> void:
+	var nature := game.nature
+	var home := game.family.home
+	var seen := {}
+	for year in 200:
+		seen[nature.weather(year, Nature.region(home))] = true
+	check(seen.size() == 4, "weather never changes")
+	var town: Settlement = game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and s.type >= 4)[0]
+	var people := town.population
+	nature.immune.clear()
+	nature.infect(town)
+	check(nature.ill(town), "no sickness")
+	for n in 20:
+		nature._fever(game.clock.week)
+	check(town.population < people and not nature.ill(town), "sickness neither kills nor passes")
+	nature.set_gates(town, true)
+	check(not Diplomacy.will_trade(home, town), "shut gates still trade")
+	nature.set_gates(town, false)
+	nature.flood(town)
+	var moved := false
+	for s: Settlement in game.towns():
+		if s.type >= 3 and nature.riverside(s) and nature.wander(s):
+			moved = true
+			break
+	check(moved and not nature.moved.is_empty(), "no river wanders")
+	# Streets empty when the people go.
+	var cells := town.cells.size()
+	game.manager.set_population(town, town.population / 3)
+	Growth.shrink(game)
+	check(town.cells.size() < cells and not town.ruined.is_empty(), "town did not shrink")
+	var kept := town.cells.size()
+	# A road is laid and remembered.
+	var other: Settlement = null
+	for s: Settlement in game.towns():
+		if s.type >= 3 and s != home and s.island == home.island:
+			var path := game.works.way(home, s)
+			if not path.is_empty() and game.works.unpaved(path) >= Works.HAS_ROAD:
+				other = s
+				game.works.lay(path)
+				check(game.works.unpaved(path) < Works.HAS_ROAD, "road not laid")
+				break
+	if other == null:
+		print("  roads: everywhere near is already joined")
+	# Settlers make a colony.
+	var sites := game.towns().filter(func(s: Settlement) -> bool:
+		return game.works.colony_problem(home, s) == "")
+	if sites.is_empty():
+		print("  colonies: no empty site on this map")
+	else:
+		var site: Settlement = sites[0]
+		check(game.works.send_colony(home, site), "no settlers sent")
+		game.works.advance(game.clock.day() + 1000.0)
+		check(site.status == Settlement.Status.COLONY and site.parent == home and site.type >= 2, "no colony")
+	var roads := game.works.roads.size()
+	var index := game.settlements.find(town)
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the world's changes")
+	check(game.works.roads.size() == roads and not game.nature.moved.is_empty(), "roads or rivers lost")
+	check(game.settlements[index].cells.size() == kept, "shrunken town regrew on loading")
+
 ## Armies carried by ship, and a port stormed from the sea.
 func _by_sea() -> void:
 	var war := game.war
@@ -1096,6 +1157,7 @@ func run() -> void:
 			family.head.age(game.clock.week), family.members().size()])
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
+	_world()
 	_service()
 	_by_sea()
 	_fog()
