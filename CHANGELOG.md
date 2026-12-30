@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3500C - 30 December 2026
+- Fixed a short freeze every few months while region borders were redrawn: the borders are now worked out in the background
+
 ## 0.3500B - 30 December 2026
 - Clicking town, army and region names on the world map now lands where they are drawn.
 - Region colours are easier to tell apart.

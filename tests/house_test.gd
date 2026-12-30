@@ -131,6 +131,7 @@ func _world() -> void:
 ## Areas and regions: every town has one, and borders follow the peoples.
 func _lands() -> void:
 	var lands := game.territories
+	lands.settle()
 	check(lands.areas.size() > 3 and lands.regions.size() > 1, "no areas or regions")
 	check(game.towns().all(func(s: Settlement) -> bool: return lands.area_of(s) >= 0), "a town has no area")
 	check(lands.regions.reduce(func(sum: int, r: Dictionary) -> int: return sum + r.areas.size(), 0)
@@ -145,6 +146,8 @@ func _lands() -> void:
 		for p: Pop in s.pops:
 			p.culture = "Egyptian"
 	lands.week(Territories.CHECK_EVERY * 40)
+	check(lands.drawings == drawn, "borders should be spread in the background")
+	lands.settle()
 	check(lands.drawings > drawn and lands.cells != before, "borders ignore a change of people")
 	check(lands.areas.slice(0, names.size()).map(func(a: Dictionary) -> String: return a.name) == names,
 		"areas lost their names")

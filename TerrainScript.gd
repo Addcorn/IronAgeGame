@@ -515,10 +515,7 @@ func _on_week() -> void:
 	if nature != null:
 		nature.week(clock.week)
 		works.week(clock.week)
-		var drawing := territories.drawings
 		territories.week(clock.week)
-		if territories.drawings != drawing and renderer.mode == 10:
-			set_mode(10)
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0:
 		if economy.reclassify():
@@ -917,6 +914,9 @@ func _process(delta: float) -> void:
 	t = perf.lap("Market", Time.get_ticks_usec())
 	_update_zones()
 	t = perf.lap("Zones", t)
+	if territories != null and territories.poll() and renderer.mode == 10:
+		set_mode(10)  # borders spread in the background are now in place
+	t = perf.lap("Regions", t)
 	toolbar.refresh(delta)
 	renderer.update_chunks()
 	t = perf.lap("Map chunks", t)

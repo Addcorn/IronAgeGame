@@ -46,6 +46,10 @@ var drawings := 0
 
 ## The world the ground was surveyed in.
 var _world: WorldGenerator
+## The background task spreading new borders, or -1.
+var _task := -1
+## What that task was given, and what it hands back.
+var _job := {}
 
 ## Surveys the ground. "old" hands on its survey if the world is the same one,
 ## so roads and moved rivers since don't shift borders on reloading.
@@ -229,48 +233,111 @@ static func _pop(heap: Array[Vector2]) -> Vector2:
 		heap[i] = last
 	return top
 
-## Draws every border afresh.
+## Draws every border afresh, all at once. Used when starting and loading.
 func redraw() -> void:
+	_drop_job()
 	var began := Time.get_ticks_usec()
+	var job := _prepare()
+	_spread(job)
+	_apply(job)
+	_report("drawn in", Time.get_ticks_usec() - began)
+
+## Takes from the game everything the spreading needs, so that it can run
+## without touching anything the game is changing.
+func _prepare() -> Dictionary:
 	if seeds.is_empty():
 		_choose_seeds()
-	var culture := _peoples()
-	cells = PackedInt32Array()
-	cells.resize(width * height)
-	cells.fill(-1)
 	var starts := []
 	for n in seeds.size():
 		starts.append([_cell_of(_game.settlements[int(seeds[n])]), n])
-	_grow(starts, cells, culture)
-	_claim_islands(culture)
-	_describe_areas()
-	_gather_regions()
-	_drawn_from = _state()
-	drawings += 1
-	GameLog.write("TIME", "%d areas in %d regions drawn in %.0f ms" % [
-		areas.size(), regions.size(), (Time.get_ticks_usec() - began) / 1000.0])
-
-## Land no chief town can walk to: an island with a town of its own gets an
-## area, and a bare one joins whichever area is nearest over the water.
-func _claim_islands(culture: PackedInt32Array) -> void:
+	# The largest town or village in each cell, largest first: any of them
+	# may turn out to be on an island no chief town can walk to.
 	var by_cell := {}
 	for n in _game.settlements.size():
 		var s := _game.settlements[n]
 		if not s.gone and s.type >= 1:
 			var c := _cell_of(s)
-			if cells[c] < 0 and (not by_cell.has(c) or _game.settlements[by_cell[c]].population < s.population):
+			if not by_cell.has(c) or _game.settlements[by_cell[c]].population < s.population:
 				by_cell[c] = n
 	var found: Array = by_cell.keys()
 	found.sort_custom(func(a: int, b: int) -> bool:
 		return _game.settlements[by_cell[a]].population > _game.settlements[by_cell[b]].population)
-	for c: int in found:
-		if cells[c] >= 0 or _going[c] < 0.0:
+	return {"state": _state(), "culture": _peoples(), "starts": starts,
+		"islands": found.map(func(c: int) -> Array: return [c, by_cell[c]]),
+		"tiles": _game.overview.tiles}
+
+## Spreads the borders and measures each area. Safe to run on another thread:
+## it reads only the surveyed ground and what "job" holds.
+func _spread(job: Dictionary) -> void:
+	var owner := PackedInt32Array()
+	owner.resize(width * height)
+	owner.fill(-1)
+	var culture: PackedInt32Array = job.culture
+	_grow(job.starts, owner, culture)
+	_claim_islands(job, owner)
+	job.cells = owner
+	job.measures = _measure(owner, job.starts.size() + job.added.size(), job.tiles)
+
+## Puts finished borders in place, then names the areas and gathers regions.
+func _apply(job: Dictionary) -> void:
+	seeds.append_array(job.added)
+	cells = job.cells
+	_describe_areas(job.measures)
+	_gather_regions()
+	_drawn_from = job.state
+	drawings += 1
+
+## Logs a finished redraw and how long the game had to stop for it.
+func _report(how: String, usec: int) -> void:
+	GameLog.write("TIME", "%d areas in %d regions %s %.0f ms" % [
+		areas.size(), regions.size(), how, usec / 1000.0])
+
+## Puts in place borders spread in the background, once they are ready.
+## Call every frame. Returns true on the frame the borders change.
+func poll() -> bool:
+	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+		return false
+	settle()
+	return true
+
+## Waits for any borders being spread in the background and puts them in place.
+func settle() -> void:
+	if _task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	var began := Time.get_ticks_usec()
+	_apply(_job)
+	_job = {}
+	_report("put in place in", Time.get_ticks_usec() - began)
+
+## Throws away any borders being spread in the background.
+func _drop_job() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_job = {}
+
+## Never leaves a background task behind.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+
+## Land no chief town can walk to: an island with a town of its own gets an
+## area, and a bare one joins whichever area is nearest over the water.
+func _claim_islands(job: Dictionary, owner: PackedInt32Array) -> void:
+	var culture: PackedInt32Array = job.culture
+	var added := []
+	for entry: Array in job.islands:
+		var c: int = entry[0]
+		if owner[c] >= 0 or _going[c] < 0.0:
 			continue
-		seeds.append(by_cell[c])
-		_grow([[c, seeds.size() - 1]], cells, culture)
+		added.append(entry[1])
+		_grow([[c, job.starts.size() + added.size() - 1]], owner, culture)
+	job.added = added
 	# Whatever is left takes after its neighbours, spreading over the sea.
 	var queue: Array[int] = []
-	var near := cells.duplicate()
+	var near := owner.duplicate()
 	for i in near.size():
 		if near[i] >= 0:
 			queue.append(i)
@@ -284,28 +351,36 @@ func _claim_islands(culture: PackedInt32Array) -> void:
 				near[j] = near[i]
 				queue.append(j)
 				if _going[j] >= 0.0:
-					cells[j] = near[i]
+					owner[j] = near[i]
 
-## Names each area and counts who lives there.
-func _describe_areas() -> void:
-	areas = []
+## Each area's size, middle and kinds of ground.
+func _measure(owner: PackedInt32Array, count: int, tiles: PackedByteArray) -> Array:
+	var out := []
 	var w := Config.COARSE_SIZE.x
 	var side := CELL * Influence.CELL
 	var hectares := pow(side * Config.DETAIL * Config.TILE_METRES / 1000.0, 2)
-	for n in seeds.size():
-		areas.append({"seed": int(seeds[n]), "towns": [], "people": 0, "km2": 0.0, "cultures": {},
-			"middle": Vector2.ZERO, "region": -1, "ground": {}, "cells": 0})
-	for i in cells.size():
-		var a := cells[i]
+	for n in count:
+		out.append({"km2": 0.0, "middle": Vector2.ZERO, "ground": {}, "cells": 0})
+	for i in owner.size():
+		var a := owner[i]
 		if a < 0:
 			continue
-		var area: Dictionary = areas[a]
+		var area: Dictionary = out[a]
 		var p := Vector2i(i % width, i / width) * side + Vector2i(side, side) / 2
 		area.km2 += hectares
 		area.cells += 1
 		area.middle += Vector2(p * Config.DETAIL)
-		var tile: int = _game.overview.tiles[mini(p.y, Config.COARSE_SIZE.y - 1) * w + mini(p.x, w - 1)]
+		var tile: int = tiles[mini(p.y, Config.COARSE_SIZE.y - 1) * w + mini(p.x, w - 1)]
 		area.ground[tile] = int(area.ground.get(tile, 0)) + 1
+	return out
+
+## Names each area and counts who lives there.
+func _describe_areas(measures: Array) -> void:
+	areas = []
+	for n in seeds.size():
+		var area: Dictionary = measures[n]
+		area.merge({"seed": int(seeds[n]), "towns": [], "people": 0, "cultures": {}, "region": -1})
+		areas.append(area)
 	recount()
 	for area: Dictionary in areas:
 		area.middle /= maxi(area.cells, 1)
@@ -459,10 +534,15 @@ func _found_region(area: int, owner: Dictionary) -> void:
 
 # ---------- The week, and saving ----------
 
-## Call once a week: now and then the borders follow the peoples.
+## Call once a week: now and then the borders follow the peoples. The new
+## borders are spread in the background; poll() puts them in place.
 func week(week_number: int) -> void:
-	if week_number % CHECK_EVERY == 0 and _state() != _drawn_from:
-		redraw()
+	if week_number % CHECK_EVERY != 0:
+		return
+	settle()  # in case nothing has polled since the last time
+	if _state() != _drawn_from:
+		_job = _prepare()
+		_task = WorkerThreadPool.add_task(_spread.bind(_job), false, "Region borders")
 
 ## As plain data for saving.
 func to_data() -> Dictionary:
