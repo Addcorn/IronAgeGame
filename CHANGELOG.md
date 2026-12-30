@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3300A - 30 December 2026 (**major**)
+- When your army takes a town you choose what becomes of its people: mercy, slavery or expulsion. Other leaders choose by their nature.
+- Plundered places lose refugees to nearby friendly towns.
+
 ## 0.3200A - 30 December 2026 (**major**)
 - Opinions start from kinship, neighbourhood, culture, faith and alliance, instead of everyone being neutral.
 - Gifts, marriages and alliances raise them; wrongs and favours fade with time.

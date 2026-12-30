@@ -27,6 +27,29 @@ func week() -> void:
 	game.household.advance(game.clock.day())
 	game.war.advance(game.clock.day())
 
+## Captives, refugees and mercy.
+func _conquests() -> void:
+	var towns := game.towns().filter(func(s: Settlement) -> bool:
+		return s != game.family.home and s.type >= 4 and Conquest.refuges(game, s, game.family.home).size() > 0)
+	var target: Settlement = towns[0]
+	var from: Settlement = towns[-1]
+	var army := {"id": -5, "home": game.settlements.find(from), "target": game.settlements.find(target), "men": 100,
+		"lord": War.CITY, "mine": false, "history": [], "loot": 0, "food": 0.0, "spoils": {}}
+	var before := target.population
+	var slaves := Conquest.free_people(from)
+	var total := from.population
+	Conquest.apply(game.war, army, target, "enslave")
+	check(target.population == before - 200 or target.population < before, "no one was carried off")
+	check(from.population - total == before - target.population, "captives went astray")
+	check(Conquest.free_people(from) == slaves, "captives arrived free")
+	var haven: Settlement = Conquest.refuges(game, target, from)[0]
+	var there := haven.population
+	before = target.population
+	var moved := Conquest.flee(game, target, 100, from)
+	check(moved > 0 and target.population == before - moved, "refugees did not leave")
+	check(haven.population > there and haven.pops.any(func(p: Pop) -> bool:
+		return p.social_class == Pop.SocialClass.REFUGEE and p.origin == target.title), "refugees did not arrive")
+
 ## Zones are only reworked when something they are drawn from has changed.
 func _zone_thrift() -> void:
 	game._recalculate_zones_now()
@@ -1006,5 +1029,6 @@ func run() -> void:
 			family.head.age(game.clock.week), family.members().size()])
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
+	_conquests()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)

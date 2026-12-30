@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Emitted with war news; "mine" if it concerns the player.
 signal news(text: String, mine: bool)
+@warning_ignore("unused_signal")  # emitted by Conquest
+signal conquered(army: Dictionary)  ## Your army has taken a town and you may decide its fate.
 signal intruder(army: Dictionary)  ## a stranger has come into your city's zone
 @warning_ignore("unused_signal")  # emitted by Battles
 signal reported(report: Dictionary)  ## A battle, raid or siege has ended (see Battles for what a report holds).
@@ -600,6 +602,7 @@ func _subdue(army: Dictionary) -> void:
 		target.status = Settlement.Status.OCCUPIED_COLONY if target.parent != null \
 			else Settlement.Status.OCCUPIED_CITY_STATE
 		news.emit("%s is occupied by %s." % [target.title, lord.title], _concerns_me(army))
+	Conquest.decide(self, army)
 
 ## What winning or losing does for the one who sent them.
 func _reward(army: Dictionary, won: bool) -> void:

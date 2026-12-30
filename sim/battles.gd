@@ -380,6 +380,7 @@ static func sack(war: War, army: Dictionary, from: Settlement, share: float, tal
 		spoils[good] = spoils.get(good, 0.0) + got.goods[good]
 		tally.goods[good] = tally.goods.get(good, 0.0) + got.goods[good]
 	army.spoils = spoils
+	Conquest.flee(war._game, from, int(Conquest.free_people(from) * share * Conquest.FLIGHT), war.town(army.home))
 	Events._cheer(from, -8.0)
 	var index := war._game.settlements.find(from)
 	var victims: Array = army.get("victims", [])

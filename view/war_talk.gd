@@ -55,3 +55,19 @@ static func captive(game: TerrainGame, held: Dictionary) -> EventWindow:
 		w.choice("Send them home unharmed", func() -> void: Peace.release(war, name, false))
 		w.choice("Keep them for now", Callable())
 	return game.hud.popup(w)
+
+## Your army has taken a town: what is to become of its people?
+static func conquered(game: TerrainGame, army: Dictionary) -> void:
+	var war := game.war
+	var target := war.town(army.target)
+	var home := war.town(army.home)
+	var window := EventWindow.new("%s is taken" % target.title, "war")
+	window.kind = "conquest"
+	window.key = str(army.id)
+	window.text(("Your men hold %s. What is to become of its people?\n\n" % target.title) \
+		+ "Mercy wins goodwill. Slaves (%d%% of the free) go to %s and are sold for coin. " % [
+			roundi(Conquest.ENSLAVED * 100.0), home.title] \
+		+ "Driving out %d%% leaves their goods for your men. Both will be remembered." % roundi(Conquest.EXPELLED * 100.0))
+	for fate: String in Conquest.FATES:
+		window.choice(Conquest.FATES[fate], func() -> void: Conquest.apply(war, army, target, fate))
+	game.hud.popup(window)
