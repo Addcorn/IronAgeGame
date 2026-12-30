@@ -144,11 +144,16 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 		if child is Control:
 			child.theme = UiTheme.theme()
 
+## A screen point as the marks on the showing map count it. The world map
+## starts below the top bar, so its marks do too.
+func _on_marks(point: Vector2) -> Vector2:
+	return point - _world_marks.global_position if world_map.visible else point
+
 ## The settlement whose dot or name is at this point on screen, or null.
 func settlement_at_screen(point: Vector2) -> Settlement:
 	var hits := _world_hits if world_map.visible else _hits
 	for i in range(hits.size() - 1, -1, -1):  # the one drawn on top first
-		if hits[i][0].has_point(point):
+		if hits[i][0].has_point(_on_marks(point)):
 			return hits[i][1]
 	return null
 
@@ -389,7 +394,7 @@ func select_army(id: int) -> void:
 func army_at_screen(point: Vector2) -> Dictionary:
 	var hits := _world_army_hits if world_map.visible else _army_hits
 	for i in range(hits.size() - 1, -1, -1):
-		if hits[i][0].has_point(point):
+		if hits[i][0].has_point(_on_marks(point)):
 			return game.war.find(hits[i][1])
 	return {}
 
@@ -687,7 +692,7 @@ func _draw_fleets(canvas: Control, place: Callable) -> void:
 ## The id of the fleet drawn at this point on screen, or -1.
 func fleet_at_screen(point: Vector2) -> int:
 	for hit: Array in (_world_fleet_hits if world_map.visible else _fleet_hits):
-		if hit[0].has_point(point):
+		if hit[0].has_point(_on_marks(point)):
 			return hit[1]
 	return -1
 
@@ -733,7 +738,7 @@ func _draw_forts(canvas: Control, place: Callable) -> void:
 ## The id of the fort drawn at this point on screen, or -1.
 func fort_at_screen(point: Vector2) -> int:
 	for hit: Array in (_world_fort_hits if world_map.visible else _fort_hits):
-		if hit[0].has_point(point):
+		if hit[0].has_point(_on_marks(point)):
 			return hit[1]
 	return -1
 
@@ -833,7 +838,7 @@ func _draw_land_names(canvas: Control, place: Callable, close: bool, hits: Array
 ## Opens the page or quick view for a region or area name under the mouse.
 func _click_land_name(point: Vector2) -> bool:
 	for hit: Array in (_world_land_hits if world_map.visible else _land_hits):
-		if game.renderer.mode == 10 and hit[0].has_point(point):
+		if game.renderer.mode == 10 and hit[0].has_point(_on_marks(point)):
 			if _ctrl_held():
 				quick_view(hit[1])
 			else:

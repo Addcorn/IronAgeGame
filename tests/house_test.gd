@@ -155,6 +155,20 @@ func _lands() -> void:
 	check(lands.cells == before, "borders do not come back")
 	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the areas")
 	check(game.territories.cells == before, "areas differ after loading")
+	game.set_mode(10)
+	game.hud.toggle_world_map()
+	game.hud._world_marks.queue_redraw()
+	await game.get_tree().process_frame
+	await game.get_tree().process_frame
+	check(not game.hud._world_land_hits.is_empty(), "no region names on the world map")
+	if not game.hud._world_land_hits.is_empty():
+		var label: Rect2 = game.hud._world_land_hits[0][0]
+		check(game.hud._click_land_name(label.get_center() + game.hud._world_marks.global_position),
+			"clicking a region name misses")
+		game.hud.page.close()
+		game.hud.quick.hide()
+	game.hud.toggle_world_map()
+	game.set_mode(0)
 	for subject: Dictionary in [{"area": 0}, {"region": 0}]:
 		Actions.of(game, subject)
 		game.hud.page.open(subject)
@@ -1190,7 +1204,7 @@ func run() -> void:
 			family.head.age(game.clock.week), family.members().size()])
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
-	_lands()
+	await _lands()
 	_world()
 	_service()
 	_by_sea()

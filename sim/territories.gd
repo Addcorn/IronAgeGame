@@ -12,6 +12,9 @@ const SEED_TYPE := 3         ## the smallest place an area grows from
 const CULTURE_COST := 14.0   ## extra cost of crossing from one people to another
 const RIVER_COST := 5.0      ## extra cost of crossing a river
 const AREAS_A_REGION := 5    ## about how many areas make a region
+## Region colours, chosen to be told apart at a glance.
+const COLOURS := [Color("d0493f"), Color("3f77c9"), Color("6fae3d"), Color("e0b23a"),
+	Color("8a55b8"), Color("2fa8a0"), Color("d9772f"), Color("cfcabd")]
 const PIXEL := 4              ## coarse cells to one pixel of the map picture
 const CHECK_EVERY := 13      ## weeks between looking for changed peoples
 const CULTURE_REACH := 14    ## territory cells a village's people are felt over
@@ -484,7 +487,7 @@ func paint(land: Image) -> Image:
 	for a in areas.size():
 		var r: int = areas[a].region
 		var shade: float = [0.0, 0.16, -0.14, 0.08, -0.07, 0.24, -0.2][a % 7]
-		var c := Color.from_hsv(fmod(r * 0.618034, 1.0), 0.55, 0.82)
+		var c: Color = COLOURS[r % COLOURS.size()]
 		colours.append(c.lightened(shade) if shade > 0.0 else c.darkened(-shade))
 	# Both passes go row by row across the processor's cores.
 	var parts := Parallel.rows(half.y, func(first: int, end: int) -> PackedByteArray:
