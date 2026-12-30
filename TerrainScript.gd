@@ -262,6 +262,7 @@ func start_household() -> void:
 	household.setup(self)
 	chronicle = Chronicle.new(self)
 	opinions = Opinions.new(self)
+	Diplomacy.book = opinions
 	war = War.new()
 	war.setup(self)
 	war.prepare()
@@ -497,6 +498,8 @@ func _on_week() -> void:
 		toolbar.say(news[0] + more)
 		_vassals_changed()
 		_zones_dirty = true  # gaps between allies may open or close
+	if opinions != null:
+		opinions.week(clock.week)
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0:
 		if economy.reclassify():

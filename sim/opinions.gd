@@ -1,8 +1,10 @@
 class_name Opinions
 extends RefCounted
 ## What each character and city thinks of each other one, from -100 to 100.
-## 0 is neutral: they don't know enough to mind either way, and only other
-## values are stored. A character is a Person (of a notable house, or a ruler);
+## 0 is neutral: they don't know enough to mind either way. Those who do know
+## each other start from a natural view (kinship, neighbourhood, culture, faith,
+## alliance); what has happened between them since is stored on top of that,
+## and fades with time. A character is a Person (of a notable house, or a ruler);
 ## a city is a Settlement. A city's opinion is kept apart from its rulers', so
 ## one may like a ruler and dislike the town, or the reverse.
 ##
@@ -19,11 +21,22 @@ const HIGHEST := 100.0
 const WRONGS := {"raid": 15.0, "pillage": 20.0, "take": 30.0, "sack": 20.0}
 ## Share of that by which the attacking city comes to think worse of its victim.
 const RETURNED := 0.25
+## Cities further apart than this don't know each other unless tied.
+const KNOWN_KM := 60.0
+## How much of a stored feeling is forgotten every four weeks.
+const FADE := 1.0
+## Stored ill will (both ways together) at which two places stop dealing.
+const FEUD := -50.0
 
 ## The running game.
 var _game: TerrainGame
-## Holder's key -> {subject's key -> opinion}.
+## Holder's key -> {subject's key -> feeling on top of the natural view}.
 var held := {}
+## Settlement -> its number, as looking it up by search was too slow.
+var _numbers := {}
+## Ruler's key -> town, and the week it was gathered in.
+var _ruled := {}
+var _ruled_week := -1  ## week _ruled was gathered in
 
 ## Starts with everyone neutral.
 func _init(game: TerrainGame) -> void:
@@ -33,10 +46,23 @@ func _init(game: TerrainGame) -> void:
 ## (a Person).
 func key(who: Variant) -> String:
 	if who is Settlement:
-		return "c:%d" % _game.settlements.find(who)
+		return "c:%d" % _number(who)
 	if who is Family:
-		return "h:%d:%s" % [_game.settlements.find(who.home), who.name]
+		return "h:%d:%s" % [_number(who.home), who.name]
 	return "p:%s|%d" % [who.name, who.born]
+
+## A settlement's place in the list.
+func _number(town: Settlement) -> int:
+	if not _numbers.has(town):
+		_numbers.clear()
+		for n in _game.settlements.size():
+			_numbers[_game.settlements[n]] = n
+	return _numbers.get(town, -1)
+
+## Drops what was worked out from the world, after loading a save.
+func forget() -> void:
+	_numbers.clear()
+	_ruled_week = -1
 
 ## What "holder" thinks of "subject".
 func of(holder: Variant, subject: Variant) -> float:
@@ -46,7 +72,7 @@ func of(holder: Variant, subject: Variant) -> float:
 	var house := _house_of(holder, subject)
 	if house != null:
 		return house.opinion
-	return held.get(key(holder), {}).get(key(subject), 0.0)
+	return clampf(leaning(holder, subject) + held.get(key(holder), {}).get(key(subject), 0.0), LOWEST, HIGHEST)
 
 ## Sets what "holder" thinks of "subject".
 func put(holder: Variant, subject: Variant, value: float) -> void:
@@ -60,14 +86,133 @@ func put(holder: Variant, subject: Variant, value: float) -> void:
 		house.opinion = value
 		return
 	var mine: Dictionary = held.get_or_add(key(holder), {})
-	if is_zero_approx(value):
+	var feeling := value - leaning(holder, subject)
+	if is_zero_approx(feeling):
 		mine.erase(key(subject))
 	else:
-		mine[key(subject)] = value
+		mine[key(subject)] = feeling
 
 ## Raises or lowers what "holder" thinks of "subject".
 func change(holder: Variant, subject: Variant, by: float) -> void:
 	put(holder, subject, of(holder, subject) + by)
+
+## The view "holder" takes of "subject" before anything has passed between them.
+func leaning(holder: Variant, subject: Variant) -> float:
+	var theirs := _house(holder)
+	var other := _house(subject)
+	if theirs != null and theirs == other:  # kin
+		if holder is Person and subject is Person:
+			return 50.0
+		return 0.0 if holder is Family and subject is Family else 40.0
+	var here := _town_of(holder)
+	var there := _town_of(subject)
+	if here == null or there == null:
+		return 0.0
+	if here == there:
+		if holder is Settlement:
+			return 0.0 if subject is Settlement else 20.0
+		if subject is Settlement:
+			return 20.0 if theirs != null else 30.0  # rulers are proud of their town
+		return 5.0  # neighbours
+	var between := _between(here, there)
+	return between if holder is Settlement and subject is Settlement else between * 0.5
+
+## How one city looks on another it has to do with.
+func _between(a: Settlement, b: Settlement) -> float:
+	var allied: bool = a.government.get("allies", []).any(func(i: Variant) -> bool: return int(i) == _number(b))
+	var tied := a.suzerain == b or b.suzerain == a or a.overlord == b or b.overlord == a
+	if not allied and not tied and a.pos.distance_to(b.pos) * Config.TILE_METRES > KNOWN_KM * 1000.0:
+		return 0.0  # no more than names to each other
+	var view := 10.0 if a.main_culture() == b.main_culture() else -5.0
+	view += 5.0 if Religion.path_of(a.religion)[0] == Religion.path_of(b.religion)[0] else -3.0
+	view += clampf(Races.named(a.race).relations.get(b.race, 0.0), -20.0, 20.0)
+	if allied:
+		view += 30.0
+	if a.suzerain == b:
+		view += (a.loyalty - 50.0) * 0.5
+	elif b.suzerain == a:
+		view += 15.0
+	if a.overlord == b or b.overlord == a:
+		view += 20.0
+	return view
+
+## The house of your city a character or house belongs to, or null.
+func _house(who: Variant) -> Family:
+	if who is Settlement or _game.family == null:
+		return null
+	for house: Family in _game.families:
+		if who is Family:
+			if key(who) == key(house):
+				return house
+		else:
+			for person: Person in house.members():
+				if person.name == who.name and person.born == who.born:
+					return house
+	return null
+
+## The city someone is, or is of, or null.
+func _town_of(who: Variant) -> Settlement:
+	if who is Settlement:
+		return who
+	if who is Family:
+		return who.home
+	var house := _house(who)
+	return house.home if house != null else ruled_by(who)
+
+## Ill will stored between two places, both ways; 0 or less.
+func ill_will(a: Settlement, b: Settlement) -> float:
+	if held.is_empty():
+		return 0.0
+	var from_a: float = held.get(key(a), {}).get(key(b), 0.0)
+	var from_b: float = held.get(key(b), {}).get(key(a), 0.0)
+	return minf(from_a, 0.0) + minf(from_b, 0.0)
+
+## Time heals: stored feelings weaken, and allies who have come to dislike each
+## other part. Call once a week.
+func week(week_number: int) -> void:
+	if week_number % 4 != 0:
+		return
+	for holder: String in held.keys():
+		var mine: Dictionary = held[holder]
+		for subject: String in mine.keys():
+			mine[subject] = move_toward(mine[subject], 0.0, FADE)
+			if is_zero_approx(mine[subject]):
+				mine.erase(subject)
+		if mine.is_empty():
+			held.erase(holder)
+	for town: Settlement in _game.settlements:
+		if town.government.has("regard"):
+			town.government.regard = move_toward(town.government.regard, 0.0, FADE * 0.5)
+		if not town.gone and not town.government.get("allies", []).is_empty():
+			for friend: Settlement in Alliances.of(_game, town):
+				if of(town, friend) <= -30.0:
+					Alliances.leave(_game, town, friend)
+
+## Those someone has to do with, whether or not anything has happened.
+func _known(who: Variant) -> Array:
+	var town := _town_of(who)
+	var found := []
+	if town == null:
+		return found
+	var house := _house(who)
+	if house != null:
+		found.append_array(house.members())
+		found.append(house)
+	if who is not Settlement:
+		found.append(town)
+	for other: Family in houses_of(town):
+		found.append(other)
+	found.append_array(rulers(town))
+	if who is Settlement:  # its neighbours, nearest first
+		var near: Array = _game.settlements.filter(func(s: Settlement) -> bool:
+			return s != town and not s.gone and not s.government.is_empty() \
+				and s.pos.distance_to(town.pos) * Config.TILE_METRES <= KNOWN_KM * 1000.0)
+		near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+			return a.pos.distance_squared_to(town.pos) < b.pos.distance_squared_to(town.pos))
+		found.append_array(near.slice(0, 20))
+		for friend: Settlement in Alliances.of(_game, town):
+			found.append(friend)
+	return found
 
 ## The town whose shared regard this pair is, or null.
 func _regard_of(holder: Variant, subject: Variant) -> Settlement:
@@ -95,12 +240,13 @@ static func rulers(town: Settlement) -> Array:
 
 ## The town this character helps to rule, or null.
 func ruled_by(who: Person) -> Settlement:
-	for town: Settlement in _game.settlements:
-		for data: Array in town.government.get("rulers", []):
-			var ruler := Person.from_data(data)
-			if ruler.name == who.name and ruler.born == who.born:
-				return town
-	return null
+	if _ruled_week != _game.clock.week:
+		_ruled_week = _game.clock.week
+		_ruled.clear()
+		for town: Settlement in _game.settlements:
+			for data: Array in town.government.get("rulers", []):
+				_ruled[key(Person.from_data(data))] = town
+	return _ruled.get(key(who))
 
 ## The city or character a stored name stands for, in the form its page takes:
 ## a Settlement, Family, [person, house] or {person, city, role}. Null if they
@@ -136,32 +282,45 @@ static func party(page: Variant) -> Variant:
 
 ## [name, opinion] for all that "holder" is not neutral about.
 func thinks(holder: Variant) -> Array:
-	var found := {}
+	var subjects := {}
 	for name: String in held.get(key(holder), {}):
-		found[name] = held[key(holder)][name]
+		subjects[name] = page_of(name)
+	for who: Variant in _known(holder):
+		subjects[key(who)] = who
 	if _game.family != null:  # the two kept elsewhere
-		for special: Variant in [_game.family.head, _game.family]:
-			var value := of(holder, special)
-			if key(holder) != key(special) and not is_zero_approx(value):
-				found[key(special)] = value
+		subjects[key(_game.family.head)] = _game.family.head
+		subjects[key(_game.family)] = _game.family
+	var found := {}
+	for name: String in subjects:
+		if name != key(holder) and subjects[name] != null:
+			var value := of(holder, party(subjects[name]))
+			if not is_zero_approx(value):
+				found[name] = value
 	return _sorted(found)
 
 ## [name, opinion] for all who are not neutral about "who".
 func thought_of(who: Variant) -> Array:
 	var name := key(who)
-	var found := {}
+	var holders := {}
 	for holder: String in held:
 		if held[holder].has(name):
-			found[holder] = held[holder][name]
+			holders[holder] = page_of(holder)
+	for other: Variant in _known(who):
+		holders[key(other)] = other
 	if who is Person and _is_head(who):
 		for town: Settlement in _game.settlements:
 			if not is_zero_approx(town.government.get("regard", 0.0)):
 				for ruler: Person in rulers(town):
-					found[key(ruler)] = town.government.regard
-	if who is Family and _game.family != null and key(who) == key(_game.family):
+					holders[key(ruler)] = ruler
+	if who is Family and _game.family != null and name == key(_game.family):
 		for house: Family in _game.families:
-			if house != _game.family and not is_zero_approx(house.opinion):
-				found[key(house)] = house.opinion
+			holders[key(house)] = house
+	var found := {}
+	for holder: String in holders:
+		if holder != name and holders[holder] != null:
+			var value := of(party(holders[holder]), who)
+			if not is_zero_approx(value):
+				found[holder] = value
 	return _sorted(found)
 
 ## Strongest feelings first.

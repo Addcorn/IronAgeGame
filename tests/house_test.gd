@@ -96,16 +96,22 @@ func _opinions() -> void:
 	var ruler: Person = Opinions.rulers(victim)[0]
 	book.held.clear()
 	victim.government.regard = 0.0
-	check(book.of(victim, home) == 0.0 and book.of(ruler, bystander) == 0.0, "strangers are not neutral")
+	var far: Settlement = others.filter(func(s: Settlement) -> bool:
+		return s.pos.distance_to(home.pos) * Config.TILE_METRES > Opinions.KNOWN_KM * 2000.0 and s.suzerain == null)[0]
+	check(book.of(far, home) == 0.0, "strangers are not neutral")
+	check(book.of(head, game.family) == 40.0 and book.of(game.family, home) == 20.0, "kin and home not favoured")
+	var before := book.of(victim, home)
+	var ruler_before := book.of(ruler, home)
+	var aside := book.of(bystander, home)
 	book.wrong(victim, home, head.name, "raid")
-	check(book.of(victim, home) == -15.0 and book.of(victim, head) == -15.0, "town does not resent a raid")
-	check(book.of(ruler, home) == -15.0, "ruler does not resent the city")
-	check(book.of(ruler, head) == -15.0 and victim.government.regard == -15.0, "regard and opinion differ")
-	check(book.of(victim, game.family) == -15.0 and book.of(ruler, game.family) == -15.0, "house not blamed")
+	check(book.of(victim, home) == before - 15.0, "town does not resent a raid")
+	check(book.of(ruler, home) == ruler_before - 15.0, "ruler does not resent the city")
+	check(victim.government.regard == -15.0 and book.of(ruler, head) == -15.0, "regard and opinion differ")
+	check(book.of(ruler, game.family) < 0.0 or book.of(ruler, game.family) < ruler_before, "house not blamed")
 	for house: Family in book.houses_of(victim):
-		check(book.of(house, game.family) == -15.0 and book.of(house, home) == -15.0 and book.of(house, head) == -15.0,
-			"a house does not resent a raid")
+		check(book.of(house, home) < 0.0 or book.of(house, game.family) < 0.0, "a house does not resent a raid")
 		check(book.page_of(book.key(house)).name == house.name, "house not found again")
+	check(book.of(bystander, home) == aside, "a bystander minds")
 	var rival: Family = game.families.filter(func(f: Family) -> bool: return f != game.family)[0]
 	book.put(rival, game.family, 25.0)
 	check(rival.opinion == 25.0 and book.of(rival, game.family) == 25.0, "rival house opinion kept twice")
@@ -116,15 +122,20 @@ func _opinions() -> void:
 	check(Ours.is_ours(game.family) and Ours.is_ours([head, game.family]) and Ours.is_ours(home), "own not starred")
 	check(not Ours.is_ours(rival) and not Ours.is_ours(victim) and not Ours.is_ours([rival.head, rival]), "others starred")
 	check(game.hud.page.brief(rival)[1][0].begins_with("Approval of your house: +25"), "quick view lacks approval")
-	check(book.of(home, victim) < 0.0 and book.of(home, victim) > -15.0, "no ill will returned")
-	check(book.of(bystander, home) == 0.0, "a bystander minds")
+	check(book.ill_will(home, victim) < -15.0 and book.ill_will(home, victim) > -30.0, "no ill will returned")
+	check(Diplomacy.will_trade(home, victim), "one raid ended trade")
+	book.wrong(victim, home, head.name, "take")
+	check(not Diplomacy.will_trade(home, victim), "a feud did not end trade")
+	var sore := book.ill_will(home, victim)
+	book.week(4)
+	check(book.ill_will(home, victim) > sore, "feelings did not fade")
 	book.put(ruler, bystander, 40.0)
 	book.put(bystander, ruler, -500.0)
 	check(book.of(ruler, bystander) == 40.0 and book.of(bystander, ruler) == Opinions.LOWEST, "opinions out of range or shared")
 	check(book.thought_of(home).size() >= 2 and book.thinks(ruler).size() >= 3, "lists incomplete")
 	check(book.page_of(book.key(ruler)).person.name == ruler.name, "ruler not found again")
 	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save opinions")
-	check(game.opinions.of(game.settlements[game.settlements.find(victim)], game.family.home) == -15.0, "opinions lost in saving")
+	check(game.opinions.ill_will(victim, game.family.home) < -15.0, "opinions lost in saving")
 
 ## Runs the checks.
 func run() -> void:

@@ -243,6 +243,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 			game.household.from_data(data.household)
 		game.war.from_data(data.get("war", {}))
 		game.opinions.held = data.get("opinions", {})  # older saves have none
+		game.opinions.forget()
 		game.fleets.from_data(data.get("fleets", {}))
 		game.caravans.from_data(data.get("caravans", {}))
 		game.chronicle.from_data(data.get("chronicle", []))

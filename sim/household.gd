@@ -597,6 +597,8 @@ func _arrive(order: Dictionary) -> void:
 			else:
 				to.government.regard = minf(to.government.regard + warmth, 100.0)
 				favour = minf(favour + warmth / 8.0, 100.0)
+				_game.opinions.change(to, home(), warmth * 0.5)
+				_game.opinions.change(to, _game.family, warmth * 0.5)
 			order.result = "%s received your gift warmly (+%d)." % [taker.name, roundi(warmth)]
 		"marry":
 			_answer(order, to)
@@ -604,6 +606,8 @@ func _arrive(order: Dictionary) -> void:
 ## Whether the other side says yes depends on what they think of you.
 func _answer(order: Dictionary, to: Settlement) -> void:
 	var regard: float = _game.families[order.house].opinion if order.house >= 0 else to.government.regard
+	if to != home():
+		regard += _game.opinions.of(to, home()) / 3.0
 	var odds := clampf(0.35 + regard / 100.0 + favour / 200.0, 0.05, 0.95)
 	order.accepted = _rng.randf() < odds or Cheats.yes_man
 	order.result = "They agree to the match." if order.accepted else "They refuse the match."
@@ -677,9 +681,12 @@ func _wed(order: Dictionary) -> void:
 	if theirs != null:
 		theirs.opinion = minf(theirs.opinion + 40.0, 100.0)
 		theirs.allied = true
+		_game.opinions.change(_game.family, theirs, 30.0)
 	else:
 		to.government.regard = minf(to.government.regard + 40.0, 100.0)
 		favour = minf(favour + 6.0, 100.0)
+		_game.opinions.change(to, home(), 15.0)
+		_game.opinions.change(home(), to, 15.0)
 	if person.female and person != mine.head:
 		mine.children.erase(person)
 		order.result = "%s has gone to live with her husband's people." % person.name

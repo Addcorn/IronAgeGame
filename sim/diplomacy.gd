@@ -6,6 +6,9 @@ extends RefCounted
 
 const UNFRIENDLY := -10.0  ## combined feelings at or below this end all dealings
 
+## What places think of each other, once a household exists.
+static var book: Opinions
+
 ## Every settlement.
 var _list: Array[Settlement]
 ## World seed, for repeatable chance.
@@ -15,7 +18,7 @@ var _seed: int
 static func will_trade(a: Settlement, b: Settlement) -> bool:
 	var feeling: float = Races.named(a.race).relations.get(b.race, 0.0) \
 		+ Races.named(b.race).relations.get(a.race, 0.0)
-	return feeling > UNFRIENDLY
+	return feeling > UNFRIENDLY and (book == null or book.ill_will(a, b) > Opinions.FEUD)
 
 ## Remembers the settlements.
 func _init(manager: SettlementManager, world_seed: int) -> void:
@@ -118,6 +121,8 @@ func loyalty_target(s: Settlement, week: int, strength: float) -> float:
 	if week - s.vassal_since >= Config.TRIBUTE_AFTER_WEEKS:
 		target -= 10.0  # nobody likes paying
 	target -= s.hunger * 40.0
+	if book != null:
+		target += book.ill_will(s, lord) * 0.25  # old wrongs rankle
 	return clampf(target, 0.0, 100.0)
 
 ## Lets small zones submit to big neighbours.

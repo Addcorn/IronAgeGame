@@ -39,6 +39,8 @@ static func join(game: TerrainGame, a: Settlement, b: Settlement) -> void:
 		if pair[1] not in list:
 			list.append(pair[1])
 			_store(game, pair[0], list)
+	game.opinions.change(a, b, 10.0)
+	game.opinions.change(b, a, 10.0)
 	_record(game, "%s and %s are now allies." % [a.title, b.title], a, b)
 
 ## Ends an alliance.
@@ -83,7 +85,8 @@ static func chance(game: TerrainGame, to: Settlement) -> float:
 	var home := game.family.home
 	if not Diplomacy.will_trade(home, to) or of(game, to).size() >= MOST:
 		return 0.0
-	var odds: float = 0.2 + float(to.government.get("regard", 0.0)) / 80.0 + game.household.favour / 300.0
+	var odds: float = 0.2 + float(to.government.get("regard", 0.0)) / 80.0 + game.household.favour / 300.0 \
+		+ game.opinions.of(to, home) / 200.0
 	if game.war.available(home) > game.war.available(to) * 0.8:
 		odds += 0.15  # a friend worth having
 	return clampf(odds, 0.0, 0.95)
@@ -138,7 +141,7 @@ static func rally(game: TerrainGame, target: Settlement, attacker: Settlement, d
 			game.war.news.emit("%s is marching on %s, your %s. Raise an army if you mean to help." % [
 				attacker.title, target.title, {"ally": "ally", "vassal": "lord", "lord": "vassal"}[friends[friend][1]]], true)
 			continue
-		if game.war._rng.randf() >= friends[friend][0] and not (Cheats.yes_man and target == home):
+		if game.war._rng.randf() >= friends[friend][0] + game.opinions.of(friend, target) / 200.0 and not (Cheats.yes_man and target == home):
 			if friends[friend][1] == "ally":
 				if target == home:
 					game.war.news.emit("%s will not come to your aid." % friend.title, true)
@@ -154,6 +157,15 @@ static func seek(game: TerrainGame, s: Settlement, neighbours: Array, rng: Rando
 	var home: Settlement = game.family.home if game.family != null else null
 	var willing := neighbours.filter(func(o: Settlement) -> bool:
 		return o != home and CityAI.thinks(o) and Diplomacy.will_trade(s, o) and of(game, o).size() < MOST - 1 \
-			and int(s.government.get("grudge", -1)) != game.settlements.find(o))
-	if not willing.is_empty():
-		join(game, s, willing[rng.randi_range(0, willing.size() - 1)])
+			and int(s.government.get("grudge", -1)) != game.settlements.find(o) \
+			and game.opinions.of(s, o) > -15.0 and game.opinions.of(o, s) > -15.0)
+	if willing.is_empty():
+		return
+	# The better they think of one, the likelier it is chosen.
+	var weights := willing.map(func(o: Settlement) -> float: return maxf(game.opinions.of(s, o) + 20.0, 1.0))
+	var roll := rng.randf() * float(weights.reduce(func(sum: float, w: float) -> float: return sum + w, 0.0))
+	for i in willing.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			join(game, s, willing[i])
+			return

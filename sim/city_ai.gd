@@ -57,13 +57,30 @@ static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
 	var strength := game.war.available(s) * 0.5 * game.war.edge_of(s)
 	var best := -1
-	var odds := SURE_ENOUGH
+	var liking := -INF
 	for o: Settlement in _neighbours(game, s):
 		if game.family != null and o == game.family.home and week_number - Config.START_WEEK < HOME_GRACE:
 			continue
+		var view := game.opinions.of(s, o)
+		if view >= 30.0:
+			continue  # no one marches on friends
 		var chance := War.odds(strength, game.war.garrison(o))
-		if chance > odds:
-			odds = chance
+		# Of those it could beat, the easiest and worst liked.
+		if chance > SURE_ENOUGH and chance - view / 200.0 > liking:
+			liking = chance - view / 200.0
+			best = game.settlements.find(o)
+	return best
+
+## The neighbour a town thinks worst of, if badly enough to fight over, or -1.
+static func _foe(game: TerrainGame, s: Settlement, week_number: int) -> int:
+	var best := -1
+	var worst := -30.0
+	for o: Settlement in _neighbours(game, s):
+		if game.family != null and o == game.family.home and week_number - Config.START_WEEK < HOME_GRACE:
+			continue
+		var view := game.opinions.of(s, o)
+		if view <= worst:
+			worst = view
 			best = game.settlements.find(o)
 	return best
 
@@ -78,6 +95,9 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 			and rng.randf() < (0.6 if Peace.score(game.war, grudge, game.settlements.find(s)) > 0.0 else 0.3) * boldness(s):
 		aim.kind = "avenge"
 		aim.target = grudge
+	elif war_allowed and s.type >= 4 and rng.randf() < 0.1 * boldness(s) and _foe(game, s, week_number) >= 0:
+		aim.kind = "avenge"
+		aim.target = _foe(game, s, week_number)
 	elif war_allowed and s.type >= 4 and rng.randf() < 0.15 * boldness(s):
 		var target := _prey(game, s, week_number)
 		if target >= 0:

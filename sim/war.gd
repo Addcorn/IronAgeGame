@@ -867,7 +867,8 @@ func callable(against := -1) -> Array:
 		elif s.type >= Config.TOWN_TYPE and s.government.has("regard") and km <= 150.0:
 			var regard: float = s.government.regard
 			kind = "allies" if regard >= 30.0 else "cities"
-			chance = clampf(0.1 + regard / 120.0 + _game.household.favour / 300.0, 0.03, 0.95)
+			chance = clampf(0.1 + regard / 120.0 + _game.household.favour / 300.0
+				+ _game.opinions.of(s, home) / 300.0, 0.03, 0.95)
 			if not Diplomacy.will_trade(home, s) and not Cheats.yes_man:
 				continue
 		else:

@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3200A - 30 December 2026 (**major**)
+- Opinions start from kinship, neighbourhood, culture, faith and alliance, instead of everyone being neutral.
+- Gifts, marriages and alliances raise them; wrongs and favours fade with time.
+- They affect alliances, who answers a call to arms, marriage offers and whom a city marches on.
+- Places at feud stop trading; allies who come to dislike each other part.
+
 ## 0.3102B - 30 December 2026
 - Large maps stutter much less at speed: the zones of influence are only reworked when a border could move.
 - Autosaves are at least two minutes apart, however fast the clock runs.

@@ -85,7 +85,9 @@ static func chance(game: TerrainGame, match_: Dictionary) -> float:
 		else (match_.to as Settlement).government.regard
 	if Cheats.yes_man:
 		return 1.0
-	return clampf(0.35 + regard / 100.0 + game.household.favour / 200.0, 0.05, 0.95)
+	var to: Settlement = match_.to
+	var city := 0.0 if to == game.family.home else game.opinions.of(to, game.family.home) / 300.0
+	return clampf(0.35 + regard / 100.0 + game.household.favour / 200.0 + city, 0.05, 0.95)
 
 ## What to send as the order.
 static func order(match_: Dictionary, mine: String) -> Dictionary:
