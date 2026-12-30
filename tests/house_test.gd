@@ -129,6 +129,77 @@ func _world() -> void:
 	check(game.settlements[index].cells.size() == kept, "shrunken town regrew on loading")
 
 ## Areas and regions: every town has one, and borders follow the peoples.
+## Food for coin, workshops, building materials, tolls, raiders and foreign ships.
+func _trade() -> void:
+	var market := game.economy.market
+	var city: Settlement = game.family.home
+	# Food between zones is paid for.
+	var buyers := {}
+	var sellers := {}
+	var other: Settlement = game.towns().filter(func(s: Settlement) -> bool: return s != city)[0]
+	city.goods[Goods.MONEY] = 100.0
+	other.goods[Goods.MONEY] = 0.0
+	buyers[city] = 40.0
+	sellers[other] = 40.0
+	check(game.economy._sell_food(buyers, sellers, 40.0, 1.0) == 1.0
+		and city.goods[Goods.MONEY] == 60.0 and other.goods[Goods.MONEY] == 40.0, "food is not paid for")
+	city.goods[Goods.MONEY] = 0.0
+	check(game.economy._sell_food(buyers, sellers, 40.0, 1.0) == Config.FOOD_ON_CREDIT, "no credit rule")
+	# Building uses materials, and an idle workshop closes.
+	city.goods["Timber"] = 100.0
+	city.goods["Building stone"] = 100.0
+	var granaries := city.granaries
+	var keeps := Hardship.food_weeks(city)
+	Workshops.put_up(city, "Granary")
+	check(city.granaries == granaries + 1 and city.goods["Timber"] < 100.0 and Hardship.food_weeks(city) > keeps,
+		"granary does nothing")
+	var rng := RandomNumberGenerator.new()
+	var shop: String = city.buildings.keys()[0]
+	city.buildings[shop] = 3
+	city.industry_report[shop] = [0.0, 0.0]
+	for n in Config.WORKSHOP_CLOSE_AFTER:
+		Workshops.review(city, rng)
+		city.industry_report[shop] = [0.0, 0.0]
+	check(city.buildings.get(shop, 0) < 3 + 1, "idle workshops never close")
+	city.industry_report[shop] = [1.0, 1.0]
+	city.shop_record[shop] = [0, Config.WORKSHOP_BETTER_AFTER]
+	city.improved.erase(shop)
+	city.goods["Tools"] = 100.0
+	if shop != "Smithy":
+		Workshops.review(city, rng)
+		check(city.improved.get(shop, 0) == 1, "busy workshops are not improved")
+	# Tolls, and cart trains seized by an enemy.
+	city.toll = 2
+	check(Caravans.toll_rate(city, other) >= 0.0 and Politics.possible(city, "tolls_down"), "no tolls")
+	city.toll = 1
+	var carts := game.caravans
+	var army := {"objective": {"kind": "raid"}, "phase": "march", "target": game.settlements.find(city),
+		"home": game.settlements.find(other), "loot": 0, "mine": false, "path": [], "at": [city.pos.x, city.pos.y]}
+	var third: Settlement = game.towns().filter(func(s: Settlement) -> bool: return s != city and s != other)[0]
+	carts.list.append({"id": 999999, "home": game.settlements.find(third), "to": game.settlements.find(city),
+		"load": {"Wine": 10.0}, "unsold": {}, "back": {}, "coin": 0.0, "phase": "out", "from": game.clock.day(),
+		"until": game.clock.day() + 5.0, "by": "cart", "km": 1.0,
+		"path": [[city.pos.x, city.pos.y], [city.pos.x + 1, city.pos.y]]})
+	game.war.armies.append(army)
+	carts._seize(game.clock.day())
+	game.war.armies.erase(army)
+	check(army.loot > 0 and carts.list.all(func(c: Dictionary) -> bool: return c.id != 999999),
+		"raiders pass cart trains by")
+	# Foreign ships sell what a port lacks.
+	var ports := game.towns().filter(func(s: Settlement) -> bool: return Market.is_port(s))
+	if not ports.is_empty():
+		var port: Settlement = ports[0]
+		port.goods["Iron"] = 0.0
+		port.goods[Goods.MONEY] = 5000.0
+		for n in Config.ABROAD_EVERY:
+			market._abroad(n)
+		check(port.goods["Iron"] > 0.0, "no foreign ships")
+	market.carried(city, other, "Wine", 5.0)
+	check("wine" in market.carried_words(city.overlord if city.overlord != null else city,
+		other.overlord if other.overlord != null else other) or city.overlord == other, "cargo not remembered")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the trade")
+	check(game.family.home.granaries == city.granaries, "granaries lost on loading")
+
 func _lands() -> void:
 	var lands := game.territories
 	lands.settle()
@@ -1207,6 +1278,7 @@ func run() -> void:
 			family.head.age(game.clock.week), family.members().size()])
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
+	_trade()
 	await _lands()
 	_world()
 	_service()

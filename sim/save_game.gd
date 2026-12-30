@@ -131,6 +131,8 @@ static func save(game: TerrainGame, to := "") -> bool:
 			"suzerain": list.find(s.suzerain), "loyalty": s.loyalty, "race": s.race, "goods": s.goods, "women_fight": s.women_fight,
 			"service_law": s.service_law,
 			"government": s.government,
+			"granaries": s.granaries, "market_hall": s.market_hall, "improved": s.improved,
+			"shop_record": s.shop_record, "toll": s.toll,
 			"buildings": s.buildings, "warehouses": s.warehouses, "shortfall": s.shortfall, "blighted": s.blighted_until,
 			"vassal_since": s.vassal_since, "free_after": s.free_after,
 		}.merged(Growth.save(game, s)))
@@ -216,6 +218,13 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 				p[6] if p.size() > 6 else ""))
 		s.warehouses = int(d.get("warehouses", s.warehouses))
 		s.shortfall = d.get("shortfall", 0.0)
+		s.granaries = int(d.get("granaries", s.granaries))
+		s.market_hall = d.get("market_hall", s.market_hall)
+		s.toll = int(d.get("toll", 1))
+		s.shop_record = d.get("shop_record", {})
+		s.improved = {}
+		for name in d.get("improved", {}):
+			s.improved[name] = int(d.improved[name])
 		s.blighted_until = int(d.get("blighted", 0))
 		s.race = d.get("race", "Human")
 		s.women_fight = d.get("women_fight", false)

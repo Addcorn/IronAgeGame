@@ -495,6 +495,10 @@ func _on_week() -> void:
 		household.week_passed(clock.week)
 		for item in economy.news:
 			household.note(item, family.home in economy.blighted, "city")
+		for item: Array in economy.shop_news:
+			var place: Settlement = item[0]
+			if place == family.home or place.overlord == family.home or place.suzerain == family.home:
+				household.note(item[1], false, "city")
 		for item: Array in economy.riots:
 			var s: Settlement = item[0]
 			if s == family.home or s.overlord == family.home or s.suzerain == family.home:

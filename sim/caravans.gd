@@ -32,6 +32,15 @@ const BUDGET := 2000
 ## Days a town's list of nearby markets is kept before it is looked at again.
 const MARKETS_KEPT := 30.0
 
+## Share of the takings a town keeps from visiting merchants, by its toll setting.
+const TOLLS := [0.04, 0.08, 0.15]
+## What the settings are called.
+const TOLL_NAMES := ["low", "usual", "high"]
+## How near an army must pass to seize a cart train, in km.
+const SEIZE_KM := 2.0
+## Days between looking for cart trains that armies have caught.
+const SEIZE_EVERY := 0.25
+
 ## Those now travelling.
 var list: Array[Dictionary] = []
 ## The running game.
@@ -46,6 +55,10 @@ var _near := {}
 var _next := 0.0
 ## Number for the next merchant.
 var _id := 1
+## When to next look for caught cart trains.
+var _seize_due := 0.0
+## Cart trains seized by armies since the game began.
+var seized := 0
 
 ## Remembers the game.
 func setup(game: TerrainGame) -> void:
@@ -106,6 +119,12 @@ func _markets(home: Settlement, day: float) -> Array:
 		_near[home] = kept
 	return kept[1]
 
+## What a town takes of a visitor's takings. Its own people pay nothing.
+static func toll_rate(there: Settlement, home: Settlement) -> float:
+	if home.overlord == there or home.suzerain == there or there.overlord == home or there.suzerain == home:
+		return 0.0
+	return TOLLS[there.toll]
+
 ## The cargo worth taking from one town to another: {load, gain}. Takes the most
 ## profitable goods first, within the room and the buyers' coin.
 func _cargo(home: Settlement, other: Settlement, offers: Array[String], room: float) -> Dictionary:
@@ -115,12 +134,13 @@ func _cargo(home: Settlement, other: Settlement, offers: Array[String], room: fl
 	for good in offers:
 		var here := Market.price(home, good)
 		var there := Market.price(other, good)
-		if there <= here * 1.2 or Market.need(other, good) <= 0.0:
+		var kept := there * (1.0 - toll_rate(other, home))
+		if kept <= here * 1.2 or Market.need(other, good) <= 0.0:
 			continue
 		var units := floorf(minf(Market.surplus(home, good), room / Goods.info(good).kg_per_unit))
 		units = minf(units, ceilf(Market.need(other, good) * Config.RESERVE_WEEKS))
 		units = minf(units, floorf(coin / there))
-		var profit := units * (there - here) - units * rough * Config.CART_LOSS_PER_KM * 0.1
+		var profit := units * (kept - here) - units * rough * Config.CART_LOSS_PER_KM * 0.1
 		if profit > 0.0:
 			choices.append([profit, good, units, there])
 	choices.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
@@ -128,7 +148,7 @@ func _cargo(home: Settlement, other: Settlement, offers: Array[String], room: fl
 	var gain := 0.0
 	var left := room
 	for choice: Array in choices:
-		if cargo.size() >= KINDS:
+		if cargo.size() >= KINDS + (1 if home.market_hall else 0):
 			break
 		var kg: float = Goods.info(choice[1]).kg_per_unit
 		var units := floorf(minf(minf(choice[2], left / kg), coin / choice[3]))
@@ -156,15 +176,17 @@ func start(home: Settlement, day: float) -> bool:
 		if other.gone or not Diplomacy.will_trade(home, other):
 			continue
 		var cargo := _cargo(home, other, offers, SHIP_KG)
-		if cargo.gain > gain:
-			gain = cargo.gain
+		var draw: float = cargo.gain * (1.15 if other.market_hall else 1.0)
+		if draw > gain:
+			gain = draw
 			to = other
 	if to == null:
 		return false
 	var route := way(home, to)
 	if route.is_empty():
 		return false
-	var goods: Dictionary = _cargo(home, to, offers, SHIP_KG if route.by == "ship" else CART_KG).load
+	var room := (SHIP_KG if route.by == "ship" else CART_KG) * (1.5 if home.market_hall else 1.0)
+	var goods: Dictionary = _cargo(home, to, offers, room).load
 	if goods.is_empty():
 		return false
 	for good: String in goods:
@@ -189,8 +211,11 @@ func _sell(c: Dictionary) -> void:
 		there.goods[Goods.MONEY] = there.goods.get(Goods.MONEY, 0.0) - paid
 		there.goods[good] = there.goods.get(good, 0.0) + sold
 		takings += paid
+		if sold > 0.0:
+			_game.economy.market.carried(home, there, good, sold)
 		if arrived > sold:
 			c.unsold[good] = arrived - sold
+	takings -= _levy(there, home, takings)
 	var choices := []
 	for good in Goods.traded():
 		if not c.load.has(good) and Market.surplus(there, good) >= 1.0 and Market.need(home, good) > 0.0:
@@ -214,7 +239,48 @@ func _sell(c: Dictionary) -> void:
 		takings -= paid
 		left -= units * kg
 		c.back[good] = units
+		_game.economy.market.carried(there, home, good, units)
 	c.coin = takings
+
+## Takes the town's toll from a merchant. If your house heads that city, half
+## of it comes to you. Returns what the merchant paid.
+func _levy(there: Settlement, home: Settlement, takings: float) -> float:
+	var toll := floorf(takings * toll_rate(there, home))
+	if toll < 1.0:
+		return 0.0
+	var mine := 0.0
+	var house := _game.household
+	if house != null and _game.family != null and there == _game.family.home and house.posts.has(Offices.HEAD):
+		mine = floorf(toll * 0.5)
+		if mine >= 1.0:
+			house._spend(int(mine), "market tolls")
+	there.goods[Goods.MONEY] = there.goods.get(Goods.MONEY, 0.0) + toll - mine
+	return toll
+
+## Armies out to raid or conquer take any cart train of their enemy they pass.
+func _seize(day: float) -> void:
+	var war := _game.war
+	if war == null or war.armies.is_empty():
+		return
+	var reach := SEIZE_KM * 1000.0 / Config.TILE_METRES
+	for army: Dictionary in war.armies:
+		if army.get("objective", {}).get("kind", "") not in ["take", "raid", "pillage"] \
+				or army.phase not in ["march", "siege", "raid"]:
+			continue
+		var target := _town(army.target)
+		var at: Vector2 = war.position_of(army, day)
+		for c: Dictionary in list.duplicate():
+			if c.by != "cart" or (_town(c.home) != target and _town(c.to) != target) \
+					or _town(c.home) == _town(army.home) or position_of(c, day).distance_to(at) > reach:
+				continue
+			var taken := int(c.get("coin", 0.0)) + int(cargo_value(c) * 0.5) + 5
+			army.loot += taken
+			list.erase(c)
+			seized += 1
+			var house := _game.household
+			if house != null and (army.mine or (_game.family != null and _town(c.home) == _game.family.home)):
+				house.note("The army of %s seizes a cart train from %s, worth %d drachmae." % [
+					_town(army.home).title, _town(c.home).title, taken], not army.mine, "war")
 
 ## Unloads at home.
 func _return(c: Dictionary) -> void:
@@ -259,6 +325,9 @@ func advance(day: float) -> void:
 		else:
 			_return(c)
 			list.erase(c)
+	if day >= _seize_due:
+		_seize_due = day + SEIZE_EVERY
+		_seize(day)
 	_next = maxf(_next, day - 1.0)
 	var tries := 0
 	var began := Time.get_ticks_usec()

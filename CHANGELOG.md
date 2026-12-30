@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3600A - 30 December 2026 (**major**)
+- Food between zones is bought and sold for coin
+- Workshops open, close and improve during play, and building uses timber and stone
+- Granaries and market halls; city market tolls
+- Armies seize enemy cart trains
+- Foreign ships trade at ports, and the trade routes map shows what moves
+
 ## 0.3500C - 30 December 2026
 - Fixed a short freeze every few months while region borders were redrawn: the borders are now worked out in the background
 

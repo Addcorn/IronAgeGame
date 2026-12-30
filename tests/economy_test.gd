@@ -36,13 +36,15 @@ func _init() -> void:
 			ms.append((Time.get_ticks_usec() - t) / 1000.0)
 			for s in list:
 				for d in s.deals:
-					if d.text.begins_with("Bought"):
+					if d.text.begins_with("Bought") and not "foreign" in d.text:
 						deals += 1
 						if not d.text.ends_with("drachmas") or " and " in d.text: swaps += 1
 					if d.text.begins_with("Struck"): minted += int(d.text.split(" ")[1])
 				for n in s.goods:
 					check(s.goods[n] >= -0.001, "negative %s in %s" % [n, s.title])
-		check(absf(total(list, Goods.MONEY) - money0 - minted) < 1.0, "coin appears or vanishes: %f %f %d" % [total(list, Goods.MONEY), money0, minted])
+		var abroad := game.economy.market.abroad_coin
+		check(absf(total(list, Goods.MONEY) - money0 - minted - abroad) < 1.0,
+			"coin appears or vanishes: %f %f %d %f" % [total(list, Goods.MONEY), money0, minted, abroad])
 		var slowest := 0.0
 		for week in range(Config.START_WEEK + 157, Config.START_WEEK + 181):
 			game.economy.market.tick(game.economy.network, week, true)

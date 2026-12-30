@@ -19,6 +19,14 @@ const PROPOSE_FAVOUR := 15.0
 const MOTIONS := {
 	"warehouse": {"name": "Build a warehouse", "cost": 8.0,
 		"lean": {"Landowners": 0.05, "Merchants": 0.3, "Priesthoods": 0.0, "The commons": 0.1}},
+	"granary": {"name": "Build a granary", "cost": 9.0,
+		"lean": {"Landowners": 0.25, "Merchants": 0.0, "Priesthoods": 0.05, "The commons": 0.3}},
+	"market": {"name": "Build a market hall", "cost": 11.0,
+		"lean": {"Landowners": -0.1, "Merchants": 0.5, "Priesthoods": -0.05, "The commons": 0.1}},
+	"tolls_up": {"name": "Raise the market tolls", "cost": 0.0,
+		"lean": {"Landowners": 0.15, "Merchants": -0.45, "Priesthoods": 0.05, "The commons": 0.05}},
+	"tolls_down": {"name": "Lower the market tolls", "cost": 0.0,
+		"lean": {"Landowners": -0.05, "Merchants": 0.45, "Priesthoods": 0.0, "The commons": 0.05}},
 	"walls": {"name": "Build city walls", "cost": 30.0,
 		"lean": {"Landowners": 0.15, "Merchants": 0.1, "Priesthoods": 0.15, "The commons": 0.15}},
 	"harbour": {"name": "Build a harbour", "cost": 18.0,
@@ -57,6 +65,10 @@ static func possible(s: Settlement, kind: String) -> bool:
 	match kind:
 		"walls": return Walls.wants_walls(s)
 		"harbour": return Walls.can_harbour(s)
+		"granary": return s.type >= 2 and s.granaries < Config.GRANARIES_MOST
+		"market": return s.type >= 2 and not s.market_hall
+		"tolls_up": return s.type >= Config.TOWN_TYPE and s.toll < Caravans.TOLLS.size() - 1
+		"tolls_down": return s.type >= Config.TOWN_TYPE and s.toll > 0
 	return true
 
 ## What the government would think of putting forward now.
@@ -75,6 +87,14 @@ static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 		wants["walls"] = 1.5 if s.government.has("grudge") else 0.3
 	if Walls.can_harbour(s):
 		wants["harbour"] = 0.5
+	if possible(s, "granary") and s.food < s.food_need() * 16.0:
+		wants["granary"] = 0.8
+	if possible(s, "market") and s.type >= Config.TOWN_TYPE:
+		wants["market"] = 0.4
+	if possible(s, "tolls_up") and _coin(s) < s.population * Config.STARTING_MONEY * 0.5:
+		wants["tolls_up"] = 0.5
+	if possible(s, "tolls_down") and not s.lacking.is_empty():
+		wants["tolls_down"] = 0.3
 	var total := 0.0
 	for kind: String in wants:
 		if price(s, kind) <= _coin(s):
@@ -128,7 +148,15 @@ static func _carry(s: Settlement, m: Dictionary, house: Household, week_number: 
 		"walls", "harbour":
 			Walls.begin(s, kind, week_number)
 		"warehouse":
-			s.warehouses += 1
+			Workshops.put_up(s, "Warehouse")
+		"granary":
+			Workshops.put_up(s, "Granary")
+		"market":
+			Workshops.put_up(s, "Market")
+		"tolls_up":
+			s.toll = mini(s.toll + 1, Caravans.TOLLS.size() - 1)
+		"tolls_down":
+			s.toll = maxi(s.toll - 1, 0)
 		"workshop":
 			add_workshop(s)
 		"relief":
@@ -151,7 +179,7 @@ static func _carry(s: Settlement, m: Dictionary, house: Household, week_number: 
 static func add_workshop(s: Settlement) -> void:
 	for industry: Dictionary in Goods.industries():
 		if industry.makes in s.lacking and s.type >= industry.min_type and s.type <= industry.max_type:
-			s.buildings[industry.name] = s.buildings.get(industry.name, 0) + 1
+			Workshops.put_up(s, industry.name)
 			return
 
 ## Carries or rejects a town's motion.

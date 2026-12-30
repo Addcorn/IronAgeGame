@@ -279,7 +279,8 @@ func _orders() -> void:
 	elif kind == "build":
 		var place: Settlement = _choice(box, "Where", "place",
 			house.building_places().map(func(s: Settlement) -> Array: return [s.title, s]))
-		var industry: Variant = _choice(box, "Building", "industry", [["Warehouse (more storage)", "Warehouse"]]
+		var industry: Variant = _choice(box, "Building", "industry", [["Warehouse (more storage)", "Warehouse"],
+			["Granary (food keeps longer)", "Granary"], ["Market hall (more trade)", "Market"]]
 			+ house.buildable(place).map(func(i: Dictionary) -> Array:
 				return ["%s (makes %s)" % [i.name, i.makes.to_lower()], i.name]))
 		if industry != null:

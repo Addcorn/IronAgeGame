@@ -8,6 +8,7 @@ var riots: Array = []     ## this week's: [settlement, news]
 ## This week's news lines.
 var news: PackedStringArray = []
 var blighted: Array = []  ## places struck this week
+var shop_news: Array = []  ## this week's workshop changes: [settlement, news]
 ## Random numbers for unrest and blight.
 var _rng := RandomNumberGenerator.new()
 ## Sea routes, for trade by ship.
@@ -45,7 +46,7 @@ func _blight(week: int) -> void:
 	var reach := Hardship.BLIGHT_KM * 1000.0 / Config.TILE_METRES
 	for s in _list:
 		if not s.gone and Vector2(s.pos - centre.pos).length() <= reach:
-			s.food *= Hardship.BLIGHT_KEEPS[Hardship.severity]
+			s.food *= Hardship.blight_keeps(s)
 			s.blighted_until = week + 26
 			blighted.append(s)
 	news.append("Blight strikes the country around %s: the harvest is lost and stores rot." % centre.title)
@@ -61,6 +62,7 @@ func tick(week: int) -> void:
 		if s.gone:
 			continue
 		s.traded = 0.0
+		s.food_coin = 0.0
 		var crop := 0.0
 		if produced > 0.0:
 			# Fields with nobody to work them yield nothing.
@@ -81,6 +83,7 @@ func tick(week: int) -> void:
 	_trade_between_towns()
 	_trade_by_sea()
 	_eat_and_grow()
+	shop_news = Workshops.week(_list, week, _rng)
 	if market != null:
 		market.tick(network, week, spread_work)
 
@@ -169,8 +172,15 @@ func _trade_between_towns() -> void:
 			var sent := minf(wanted, spare)
 			if sent <= 0.001:
 				continue
+			var sellers := {}
+			var buyers := {}
 			for s: Settlement in groups[way[1]]:
-				var taken := sent * maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0) / spare
+				sellers[s] = maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0)
+			for s: Settlement in groups[way[0]]:
+				buyers[s] = _wanted(s)
+			sent *= _sell_food(buyers, sellers, sent, food_price(wanted, spare))
+			for s: Settlement in groups[way[1]]:
+				var taken: float = sent * sellers[s] / spare
 				s.food -= taken
 				s.traded -= taken
 			var arrives := sent * (1.0 - minf(link[2] * Config.CART_LOSS_PER_KM, 0.6))
@@ -199,6 +209,15 @@ func _trade_by_sea() -> void:
 			var sent := minf(wanted, spare)
 			if sent <= 0.0:
 				continue
+			var shut: bool = centre.blockaded or other.blockaded
+			if not shut:  # nothing is paid for a cargo that can't sail
+				var sellers := {}
+				var buyers := {}
+				for s: Settlement in groups[other]:
+					sellers[s] = maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0)
+				for s: Settlement in groups[centre]:
+					buyers[s] = _wanted(s)
+				sent *= _sell_food(buyers, sellers, sent, food_price(wanted, spare))
 			for s: Settlement in groups[other]:
 				var taken := sent * maxf(s.food - s.food_need() * Config.SEA_KEEP_WEEKS, 0.0) / spare
 				s.food -= taken
@@ -220,6 +239,53 @@ func _trade_by_sea() -> void:
 			wanted -= sent
 			if wanted <= 0.001:
 				break
+
+## What a tonne of food fetches between zones: dearer when more is wanted than
+## there is to spare, from half to twice the usual.
+static func food_price(wanted: float, spare: float) -> float:
+	return Config.FOOD_PRICE * clampf(sqrt(wanted / maxf(spare, 0.001)), 0.5, 2.0)
+
+## Buyers pay sellers for food. "buyers" and "sellers" are {settlement: tonnes
+## wanted or spare}. Returns the share of the food that is sent: all of it when
+## paid for, less when the buyers are short of coin, since not every seller
+## will give credit.
+func _sell_food(buyers: Dictionary, sellers: Dictionary, tonnes: float, price: float) -> float:
+	var wanted := 0.0
+	var spare := 0.0
+	for s: Settlement in buyers:
+		wanted += buyers[s]
+	for s: Settlement in sellers:
+		spare += sellers[s]
+	var owed := tonnes * price
+	if owed <= 0.0 or wanted <= 0.0 or spare <= 0.0:
+		return 1.0
+	var paid := 0.0
+	for s: Settlement in buyers:
+		# Coin is only ever in whole drachmae.
+		var due := floorf(minf(owed * buyers[s] / wanted + _rng.randf(), s.goods.get(Goods.MONEY, 0.0)))
+		if due >= 1.0:
+			s.goods[Goods.MONEY] -= due
+			s.food_coin -= due
+			paid += due
+	var left := paid
+	var last: Settlement = null
+	for s: Settlement in sellers:
+		if sellers[s] <= 0.0:
+			continue
+		var share := minf(floorf(paid * sellers[s] / spare), left)
+		s.goods[Goods.MONEY] = s.goods.get(Goods.MONEY, 0.0) + share
+		s.food_coin += share
+		left -= share
+		last = s
+	if last != null and left > 0.0:  # the odd coins
+		last.goods[Goods.MONEY] += left
+		last.food_coin += left
+	var share := lerpf(Config.FOOD_ON_CREDIT, 1.0, clampf(paid / owed, 0.0, 1.0))
+	if market != null:
+		var from: Settlement = sellers.keys()[0]
+		var to: Settlement = buyers.keys()[0]
+		market.carried(from, to, "Food", tonnes * share)
+	return share
 
 # ---------- People ----------
 

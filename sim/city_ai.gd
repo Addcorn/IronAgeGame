@@ -120,7 +120,7 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 			var cost := Politics.price(s, "warehouse")
 			if coin + fund >= cost:
 				_pay(s, cost)
-				s.warehouses += 1
+				Workshops.put_up(s, "Warehouse")
 			return s.warehouses >= Hardship.usual_warehouses(s.population, s.type)
 		"craft":
 			var cost := Politics.price(s, "workshop")

@@ -257,6 +257,10 @@ const WAREHOUSE_M3 := 1500.0        ## room in one warehouse
 const CELLAR_M3_PER_PERSON := 0.05  ## what households keep for themselves
 const FOOD_WEEKS_BARE := 30.0       ## food kept with no warehouses at all
 const WAREHOUSE_COST := 120         ## drachmae to have one built
+const GRANARY_COST := 140         ## drachmae to have a granary built
+const MARKET_COST := 180          ## drachmae to have a market hall built
+const GRANARY_WEEKS := 12.0       ## longer food keeps for each granary
+const GRANARIES_MOST := 3         ## as many as a town can use
 const STARTING_MONEY := 0.05      ## drachmas a head
 const MINT_BELOW := 0.02          ## strike new coin when there is less than this a head
 const RELAY_SHARE := 0.5          ## how much of a shortage each link in a chain asks for
@@ -264,6 +268,36 @@ const OUTPOST_HANDS := 4.0        ## an outpost works its source as hard as a to
 const RELAY_WORTH_FETCHING := 10  ## less spare than this doesn't make a supplier
 const RELAY_LINKS := 5            ## how far a request is passed along
 const WORKFORCE_SHARE := 0.3      ## most of a class that industry can employ
+
+# ---------- Food for coin ----------
+## Drachmae for a tonne of food sold beyond a town's own zone, when supply meets demand.
+const FOOD_PRICE := 0.25
+## Share of food still sent to a buyer with no coin at all.
+const FOOD_ON_CREDIT := 0.8
+
+# ---------- Trade beyond the map ----------
+const ABROAD_EVERY := 8           ## weeks between a port's visits from foreign ships
+const ABROAD_GOODS := ["Salt", "Iron", "Tin", "Copper"]  ## what they bring to sell
+const ABROAD_SELLS := 1.6         ## times the usual worth they ask
+const ABROAD_PAYS := 0.7          ## times the usual worth they give for a town's surplus
+const ABROAD_UNITS := 30          ## most units of one good a ship carries
+
+# ---------- Workshops during play ----------
+const WORKSHOP_REVIEW := 13       ## weeks between a town looking over its workshops
+const WORKSHOP_IDLE := 0.08       ## working below this share counts as idle
+const WORKSHOP_CLOSE_AFTER := 8   ## reviews in a row idle before one closes
+const WORKSHOP_BETTER_AFTER := 6  ## reviews in a row fully busy before it can be improved
+const WORKSHOP_LEVELS := 2        ## most times a kind of workshop can be improved
+const WORKSHOP_GAIN := 0.2        ## extra output for each improvement
+
+# ---------- Building materials ----------
+## What goes into each building: {resource: units}.
+const MATERIALS := {
+	"Workshop": {"Timber": 6, "Building stone": 3},
+	"Warehouse": {"Timber": 12, "Building stone": 10},
+	"Granary": {"Timber": 8, "Building stone": 14},
+	"Market": {"Timber": 10, "Building stone": 12},
+}
 
 # ---------- Tribute demands ----------
 ## Weeks between demands for tribute.

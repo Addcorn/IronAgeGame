@@ -234,6 +234,8 @@ static func _absorb(game: TerrainGame, big: Settlement, small: Settlement) -> vo
 	big.luxury_goods += small.luxury_goods
 	big.farmland_hectares += small.farmland_hectares
 	big.warehouses += small.warehouses
+	big.granaries = mini(big.granaries + small.granaries, Config.GRANARIES_MOST)
+	big.market_hall = big.market_hall or small.market_hall
 	for kind: String in small.farm_animals:
 		big.farm_animals[kind] += small.farm_animals[kind]
 		small.farm_animals[kind] = 0
@@ -246,6 +248,8 @@ static func _absorb(game: TerrainGame, big: Settlement, small: Settlement) -> vo
 	small.luxury_goods = 0
 	small.farmland_hectares = 0
 	small.warehouses = 0
+	small.granaries = 0
+	small.market_hall = false
 	small.goods = {}
 	small.buildings = {}
 	big.walled.append_array(small.walled)  # its wall stands on

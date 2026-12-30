@@ -9,7 +9,7 @@ Last tidied 30 December 2026. Ticked items are in the game; "partly" says what i
 1. Play a few years on the PC and note what is confusing, too harsh or too rare.
 2. Smooth out Huge maps (route planning and the weekly update).
 3. Migration, and faith and culture spreading during play.
-4. Economy gaps: food sold for coin, workshops opening and closing, merchants raided or taxed.
+4. Balance the new economy after playing it: workshop closures, food prices, tolls.
 5. Politics, when ready (section 4).
 
 ## Decide first
@@ -66,16 +66,16 @@ and route; travel time and losses; a mood and growth effect for each unmet need.
 - [x] Unmet needs affect mood, growth and workshop output; riots and blights (severity setting)
 - [x] Warehouses limit what can be stored, and more can be built
 - [x] Prices by supply and demand (partly: weekly barter between neighbours still swaps at usual value)
-- [x] Merchants and caravans carrying goods for profit (partly: they cannot be raided or taxed)
+- [x] Merchants and caravans carrying goods for profit (cities toll them; armies seize cart trains, pirates take ships)
 - [x] Transport time and losses for merchants
-- [ ] Food traded for coin in the same market
-- [ ] Use for construction materials and luxury goods, or fold them into the new goods
-- [ ] Workshops built, closed and upgraded during play
-- [ ] Scarce salt and iron: more sources or longer-range trade
-- [ ] Off-map trade through ports and map edges
+- [x] Food sold for coin between zones (partly: merchant caravans don't carry grain)
+- [x] Building uses timber, stone and loose building supplies; the well-off use up luxury goods
+- [x] Workshops built, closed and upgraded during play
+- [x] Scarce salt and iron: foreign ships sell them to ports
+- [x] Off-map trade through ports (partly: nothing comes overland from the map edges)
 - [x] Harbours and walls
-- [ ] Granaries and markets
-- [ ] Trade routes map shows what moves along each (partly: routes are drawn)
+- [x] Granaries and market halls
+- [x] Trade routes map shows what moves along each (hover over a route)
 - [ ] Technology
 
 ## 3. War

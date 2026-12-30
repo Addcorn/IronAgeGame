@@ -13,6 +13,12 @@ var _links_cache := {}
 var _relay_asked: Array = []  ## by resource: {settlement: units} from its last turn
 var _near := {}  ## settlement -> the places close enough to deal with
 
+## Net drachmae that have come in from beyond the map.
+var abroad_coin := 0.0
+## Goods moved between zones this season and last: {[a, b]: {good: units from a to b}}.
+var season := {}
+var last_season := {}
+
 ## Remembers the settlements and deposits.
 func _init(list: Array[Settlement], deposits: Deposits) -> void:
 	_list = list
@@ -38,6 +44,8 @@ func prepare(world_seed: int, lanes: SeaLanes) -> void:
 		s.warehouses = roundi(Hardship.usual_warehouses(s.population, s.type) * rng.randf_range(0.6, 1.3))
 		if s.type >= Config.TOWN_TYPE:
 			s.warehouses = maxi(s.warehouses, 1)
+		s.granaries = 1 if s.type >= 4 else 0
+		s.market_hall = s.type >= 4 or (s.type == 3 and rng.randf() < 0.3)
 		s.goods = {}
 		for name in Goods.traded():
 			s.goods[name] = minf(floorf(need(s, name) * rng.randf_range(6.0, 16.0)), capacity(s, name))
@@ -129,7 +137,7 @@ func _count_industry_use(s: Settlement) -> Dictionary:
 		var industry := Goods.industry(name)
 		for input: String in industry.uses:
 			s.industry_use[input] = s.industry_use.get(input, 0.0) \
-				+ s.buildings[name] * industry.per_week * industry.uses[input] * staff[industry.labour]
+				+ s.buildings[name] * industry.per_week * industry.uses[input] * staff[industry.labour] * quality(s, name)
 	return staff
 
 ## A week's work: each kind of building makes what its stores and workers allow.
@@ -141,7 +149,7 @@ func _work(s: Settlement, staff: Dictionary) -> void:
 		var number: int = s.buildings.get(industry.name, 0)
 		if number == 0:
 			continue
-		var full: float = number * industry.per_week
+		var full: float = number * industry.per_week * quality(s, industry.name)
 		var made: float = full * staff[industry.labour] * (1.0 - Hardship.OUTPUT[Hardship.severity] * Hardship.pinch(s))
 		# No more than there is room for.
 		made = minf(made, maxf(capacity(s, industry.makes) - s.goods.get(industry.makes, 0.0), 0.0))
@@ -151,6 +159,10 @@ func _work(s: Settlement, staff: Dictionary) -> void:
 			s.goods[input] = maxf(s.goods.get(input, 0.0) - made * industry.uses[input], 0.0)
 		s.goods[industry.makes] = s.goods.get(industry.makes, 0.0) + made
 		s.industry_report[industry.name] = [made, made / full]
+
+## How much more a town's improved workshops of a kind turn out.
+static func quality(s: Settlement, industry: String) -> float:
+	return 1.0 + Config.WORKSHOP_GAIN * s.improved.get(industry, 0)
 
 # ---------- What a place has, needs and can hold ----------
 
@@ -246,6 +258,10 @@ func tick(network: TradeNetwork, week := 0, spread := false) -> void:
 	_queue.append(_trace.bind(network, week))
 	for k in SLICES:
 		_queue.append(_haggle.bind(k))
+	_queue.append(_abroad.bind(week))
+	if week % 13 == 0:
+		last_season = season
+		season = {}
 	if week > 0 and week % Config.DEMAND_EVERY_WEEKS == 0:
 		_queue.append(_demand_tribute.bind(week))
 	if not spread:
@@ -341,6 +357,98 @@ func _haggle(slice: int) -> void:
 			for i in wanted:
 				if offered[i] >= 1.0 and _missing[s][i] >= 1.0:
 					_buy(s, seller, i)
+
+# ---------- Beyond the map ----------
+
+## Whether foreign ships put in at a place.
+static func is_port(s: Settlement) -> bool:
+	return s.coastal and (s.harbour or s.type >= Config.TOWN_TYPE) and not s.blockaded
+
+## Now and then foreign ships put into a port. They sell what is scarce there,
+## dearly, and buy what it has too much of, cheaply.
+func _abroad(week: int) -> void:
+	for n in _list.size():
+		if (n + week) % Config.ABROAD_EVERY != 0:
+			continue
+		var s := _list[n]
+		if s.gone or not is_port(s):
+			continue
+		var holds := Config.ABROAD_UNITS * (2 if s.harbour else 1)
+		# What it has most to spare goes first, so there is coin to buy with.
+		var spare := Goods.traded().filter(func(g: String) -> bool: return surplus(s, g) >= 1.0)
+		spare.sort_custom(func(a: String, b: String) -> bool: return surplus(s, a) > surplus(s, b))
+		for good: String in spare.slice(0, 2):
+			var units := floorf(minf(surplus(s, good), holds))
+			var coins := floorf(units * Goods.info(good).value * Config.ABROAD_PAYS)
+			if coins < 1.0:
+				continue
+			s.goods[good] -= units
+			s.goods[Goods.MONEY] = s.goods.get(Goods.MONEY, 0.0) + coins
+			abroad_coin += coins
+			s.deals.append({"text": "Sold %d %s to foreign ships for %d drachmae" % [units, good.to_lower(), coins]})
+		for good: String in Config.ABROAD_GOODS:
+			var short: float = need(s, good) * Config.RESERVE_WEEKS - s.goods.get(good, 0.0)
+			var each: float = Goods.info(good).value * Config.ABROAD_SELLS
+			var units := floorf(minf(minf(short, holds), s.goods.get(Goods.MONEY, 0.0) / each))
+			if units < 1.0:
+				continue
+			var coins := floorf(units * each)
+			s.goods[good] = s.goods.get(good, 0.0) + units
+			s.goods[Goods.MONEY] -= coins
+			abroad_coin -= coins
+			s.deals.append({"text": "Bought %d %s from foreign ships for %d drachmae" % [units, good.to_lower(), coins]})
+
+# ---------- What moves where ----------
+
+## Notes goods carried from one zone to another, for the trade routes map.
+func carried(from: Settlement, to: Settlement, good: String, units: float) -> void:
+	var a := from.overlord if from.overlord != null else from
+	var b := to.overlord if to.overlord != null else to
+	if a == b or units <= 0.0:
+		return
+	var load: Dictionary = season.get_or_add([a, b], {})
+	load[good] = load.get(good, 0.0) + units
+
+## The goods most carried from one zone centre to another lately, in words.
+func carried_words(from: Settlement, to: Settlement) -> String:
+	var total := {}
+	for held: Dictionary in [last_season, season]:
+		var load: Dictionary = held.get([from, to], {})
+		for good: String in load:
+			total[good] = total.get(good, 0.0) + load[good]
+	var goods := total.keys()
+	goods.sort_custom(func(a: String, b: String) -> bool: return total[a] > total[b])
+	return Caravans.words(goods.slice(0, 4).reduce(func(out: Dictionary, good: String) -> Dictionary:
+		out[good] = total[good]
+		return out, {}))
+
+## What a zone has sent and taken in lately: [words, other centre], busiest first.
+func traffic(centre: Settlement) -> Array:
+	var found := {}  # other centre -> true
+	for held: Dictionary in [last_season, season]:
+		for pair: Array in held:
+			if pair[0] == centre or pair[1] == centre:
+				found[pair[1] if pair[0] == centre else pair[0]] = true
+	var lines := []
+	for other: Settlement in found:
+		var parts := PackedStringArray()
+		var out := carried_words(centre, other)
+		var back := carried_words(other, centre)
+		if out != "":
+			parts.append("sends " + out)
+		if back != "":
+			parts.append("takes " + back)
+		lines.append(["%s: %s" % [other.title, "; ".join(parts)], other, _volume(centre, other) + _volume(other, centre)])
+	lines.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	return lines.map(func(line: Array) -> Array: return [line[0], line[1]])
+
+## Units carried one way lately.
+func _volume(from: Settlement, to: Settlement) -> float:
+	var total := 0.0
+	for held: Dictionary in [last_season, season]:
+		for units: float in held.get([from, to], {}).values():
+			total += units
+	return total
 
 # ---------- Tribute ----------
 
@@ -530,6 +638,7 @@ func _buy(buyer: Settlement, seller: Settlement, kind: int) -> void:
 	var bought := floorf((units * unit_value - owed + coins) / unit_value)
 	if bought < 1.0:
 		return
+	carried(seller, buyer, name, bought)
 	_move(seller, buyer, kind, bought)
 	var paid := PackedStringArray()
 	for other: int in swapped:

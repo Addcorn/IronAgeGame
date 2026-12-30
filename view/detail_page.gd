@@ -334,6 +334,14 @@ func _city(city: Settlement) -> void:
 	stores.append("Warehouses: %d (usual for its size: %d)" % [city.warehouses,
 		Hardship.usual_warehouses(city.population, city.type)])
 	stores.append("Food keeps for up to %d weeks" % roundi(Hardship.food_weeks(city)))
+	stores.append("Granaries: %d. %s" % [city.granaries, "Has a market hall." if city.market_hall else "No market hall."])
+	if city.food_coin != 0.0:
+		stores.append("%s food last week: %d drachmae" % ["Sold" if city.food_coin > 0.0 else "Bought",
+			absi(int(city.food_coin))])
+	if city.type >= Config.TOWN_TYPE:
+		stores.append("Market tolls: %s (%d%%)" % [Caravans.TOLL_NAMES[city.toll], roundi(Caravans.TOLLS[city.toll] * 100.0)])
+	if Market.is_port(city):
+		stores.append("Foreign ships put in here")
 	if Hardship.pinch(city) > 0.0:
 		var short: Array = city.lacking.keys()
 		stores.append("Going short (%d%% unmet)%s" % [roundi(city.shortfall * 100.0),
@@ -388,6 +396,9 @@ func _city(city: Settlement) -> void:
 	for partner: Array in _game.network.partners_of(centre):
 		trade.append(["%s by %s, %d km" % [partner[0].title, partner[1], roundi(partner[2])], partner[0]])
 	_section("Trades with", trade if not trade.is_empty() else ["No one beyond its own zone"])
+	var traffic := _game.economy.market.traffic(centre)
+	if not traffic.is_empty():
+		_section("Carried this season", traffic.slice(0, 8))
 	_opinions(city)
 
 ## The military tab of a city.
@@ -520,7 +531,9 @@ func _industry(city: Settlement) -> void:
 		var workers := roundi(city.buildings[entry_name] * industry.workers * staff[industry.labour])
 		employed[industry.labour] += workers
 		var made: Array = city.industry_report.get(entry_name, [0.0, 0.0])
-		_section("%s x %d" % [entry_name, city.buildings[entry_name]], [
+		var better: int = city.improved.get(entry_name, 0)
+		_section("%s x %d%s" % [entry_name, city.buildings[entry_name],
+				" (improved +%d%%)" % roundi(better * Config.WORKSHOP_GAIN * 100.0) if better > 0 else ""], [
 			["About this building", {"industry": entry_name, "city": city}],
 			"Workers: %s %s" % [Settlement.commas(workers), industry.labour],
 			["Makes: " + industry.makes, {"good": industry.makes}],

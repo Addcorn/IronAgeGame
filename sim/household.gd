@@ -479,10 +479,20 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 				q.why = "Too soon after the last one: wait %d weeks." % (event.wait - since)
 				return q
 		"build":
-			q.cost = Config.WAREHOUSE_COST if order.industry == "Warehouse" \
+			var plain := {"Warehouse": Config.WAREHOUSE_COST, "Granary": Config.GRANARY_COST,
+				"Market": Config.MARKET_COST}
+			q.cost = plain[order.industry] if order.industry in plain \
 				else 60 + int(Goods.industry(order.industry).workers) * 10
 			if holds("Master of works"):
 				q.cost /= 2
+			# Timber and stone the town hasn't got must be bought in.
+			q.cost += Workshops.shortfall_cost(to, order.industry if order.industry in Config.MATERIALS else "Workshop")
+			if order.industry == "Granary" and to.granaries >= Config.GRANARIES_MOST:
+				q.why = "It has all the granaries it can use."
+				return q
+			if order.industry == "Market" and to.market_hall:
+				q.why = "It has a market hall already."
+				return q
 			q.work = Config.BUILD_DAYS
 		"buy":
 			q.unit = Market.price(to, order.good)
@@ -619,12 +629,12 @@ func _finish(order: Dictionary) -> void:
 		"feast", "banquet", "festival":
 			order.result = Events.hold(self, _game, order.kind, int(order.get("house", -1)))
 		"build":
-			if order.industry == "Warehouse":
-				to.warehouses += 1
-				order.result = "The new warehouse is open."
-			else:
-				to.buildings[order.industry] = to.buildings.get(order.industry, 0) + 1
-				order.result = "The new %s is at work." % order.industry.to_lower()
+			Workshops.put_up(to, order.industry)
+			match order.industry:
+				"Warehouse": order.result = "The new warehouse is open."
+				"Granary": order.result = "The new granary is filling."
+				"Market": order.result = "The market hall is open to merchants."
+				_: order.result = "The new %s is at work." % order.industry.to_lower()
 			favour = minf(favour + 4.0, 100.0)
 		"buy":
 			var got := floorf(minf(order.amount, to.goods.get(order.good, 0.0)))

@@ -183,6 +183,7 @@ func _refresh() -> void:
 		"Food: %s (%s)" % [_tonnes(s.food), _weeks(s)],
 		"Made last week: " + _tonnes(s.produced),
 		("Received: " if s.traded >= 0.0 else "Sent away: ") + _tonnes(absf(s.traded)),
+		"Granaries: %d%s" % [s.granaries, ", market hall" if s.market_hall else ""],
 		"Construction materials: %s cartloads" % Settlement.commas(s.construction_materials),
 		"Luxury goods: %s crates" % Settlement.commas(s.luxury_goods),
 		"",

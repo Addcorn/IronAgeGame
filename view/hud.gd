@@ -928,6 +928,21 @@ func _make_race_key() -> void:
 	_race_key.offset_top = -80.0
 	_race_key.offset_bottom = -80.0
 
+## What moves along the trade route under the pointer, if there is one.
+func _route_lines(point: Vector2) -> Array:
+	for links: Array in [game.network.land, game.network.sea]:
+		for link: Array in links:
+			var points: PackedVector2Array = link[3]
+			for i in points.size() - 1:
+				if Geometry2D.get_closest_point_to_segment(point, points[i], points[i + 1]).distance_to(point) > 8.0:
+					continue
+				var out := ["%s to %s:" % [link[0].title, link[1].title]]
+				for way: Array in [[link[0], link[1]], [link[1], link[0]]]:
+					var words := game.economy.market.carried_words(way[0], way[1])
+					out.append("  from %s: %s" % [way[0].title, words if words != "" else "nothing lately"])
+				return out
+	return []
+
 ## Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
 	if game.family != null:
@@ -968,6 +983,8 @@ func _update_info() -> void:
 		if area >= 0:
 			lines.append("%s, %s" % [game.territories.areas[area].name,
 				game.territories.regions[game.territories.areas[area].region].name])
+		if game.renderer.mode == 8:
+			lines.append_array(_route_lines(Vector2(game.hovered) / Config.DETAIL))
 		if game.renderer.mode == 5:
 			var centre := game.influence.centre_at(game.hovered, game.settlements)
 			lines.append("Zone of " + (centre.full_name() if centre != null else "no one"))

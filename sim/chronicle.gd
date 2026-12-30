@@ -14,7 +14,7 @@ var entries: Array = []  ## newest first: {day, kind, text, place}
 var changes := 0         ## goes up with every entry, so the log knows to redraw
 ## The running game.
 var _game: TerrainGame
-var _places: Array = []  ## [overlord, suzerain, holder, buildings, warehouses] a week ago
+var _places: Array = []  ## [overlord, suzerain, holder, buildings, warehouses, granaries, market] a week ago
 var _allies := {}        ## who counts your house a friend
 
 ## Remembers the game.
@@ -50,7 +50,8 @@ func shown(hidden: Array, whole_world: bool) -> Array:
 
 ## The things about a settlement that are watched for changes.
 func _snapshot(s: Settlement) -> Array:
-	return [s.overlord, s.suzerain, s.holder, s.buildings.duplicate(), s.warehouses]
+	return [s.overlord, s.suzerain, s.holder, s.buildings.duplicate(), s.warehouses,
+		s.granaries, s.market_hall]
 
 ## Takes the world as it is, without reporting anything.
 func baseline() -> void:
@@ -99,6 +100,10 @@ func watch() -> void:
 				add("building", "%s has a new %s." % [s.title, name.to_lower()], s)
 		if s.warehouses > was[4]:
 			add("building", "%s has a new warehouse." % s.title, s)
+		if s.granaries > was[5]:
+			add("building", "%s has a new granary." % s.title, s)
+		if s.market_hall and not was[6]:
+			add("building", "%s has a new market hall." % s.title, s)
 		_places[i] = _snapshot(s)
 
 	var now := _friends()

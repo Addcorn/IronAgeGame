@@ -46,6 +46,16 @@ The bar along the top opens five screens: Family, City, Holdings, Finances and D
 
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
 
+## Economy
+
+- Food sent beyond a town's own zone is paid for in coin; a buyer with none gets less.
+- Towns close workshops that stand idle for two years, set up ones for what is dear, and
+  improve busy ones with tools. Buildings use timber and stone.
+- Granaries keep food longer and guard it from blight. Market halls draw and send more merchants.
+- Cities toll visiting merchants (low, usual or high). If your house heads the city, half is yours.
+- Armies out to raid or conquer seize their enemy's cart trains.
+- Foreign ships put into ports, selling salt and metals and buying surplus.
+
 ## Armies
 
 Raise one from your city's page, your house's Actions box, the Orders screen or by right-clicking a

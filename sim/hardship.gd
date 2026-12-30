@@ -37,7 +37,12 @@ static func store_room(s: Settlement) -> float:
 static func food_weeks(s: Settlement) -> float:
 	var usual := usual_warehouses(s.population, s.type)
 	var share := 1.0 if usual == 0 else minf(s.warehouses / float(usual), 2.0)
-	return Config.FOOD_WEEKS_BARE + (Config.MAX_STORE_WEEKS - Config.FOOD_WEEKS_BARE) * share
+	return Config.FOOD_WEEKS_BARE + (Config.MAX_STORE_WEEKS - Config.FOOD_WEEKS_BARE) * share \
+		+ s.granaries * Config.GRANARY_WEEKS
+
+## Share of stored food that survives a blight: granaries keep out the rot.
+static func blight_keeps(s: Settlement) -> float:
+	return lerpf(BLIGHT_KEEPS[severity], 1.0, 0.25 * s.granaries)
 
 ## How much worse than usual the town's lack of goods is, 0 to 1.
 static func pinch(s: Settlement) -> float:
