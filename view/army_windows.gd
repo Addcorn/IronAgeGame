@@ -23,7 +23,7 @@ static func raise(game: TerrainGame, preset := {}) -> EventWindow:
 	var state := {"command": "auto", "leader": 0, "city": 2 if game.household.commands_city() else 0,
 		"house": 1, "muster": preset.get("muster", {"at": [home.pos.x, home.pos.y], "town": game.settlements.find(home)}),
 		"aim": preset.get("aim", "take" if game.household.commands_city() else "pillage"),
-		"target": aimed, "army": -1, "allies": {}}
+		"target": aimed, "army": -1, "allies": {}, "sea": false}
 	var w := EventWindow.new("Raise an army", "war")
 	w.key = "%s %s %s" % [state.aim, "" if aimed == null else aimed.title, state.muster.at]
 	_fill_raise(game, w, state)
@@ -159,9 +159,22 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 					state.target = lines[i][1]
 					again.call())
 				objective = {"kind": state.aim, "town": game.settlements.find(state.target)}
+				if home.harbour and state.target.harbour and state.aim != "defend":
+					var by_sea := CheckBox.new()
+					by_sea.text = "Go by sea (one warship to %d men)" % War.MEN_PER_SHIP
+					by_sea.focus_mode = Control.FOCUS_NONE
+					by_sea.button_pressed = state.sea
+					by_sea.toggled.connect(func(on: bool) -> void:
+						state.sea = on
+						again.call())
+					w.add(by_sea)
+					if state.sea:
+						objective.sea = true
 
 	# Who is asked to come.
 	var callable := war.callable(int(objective.get("town", -1)))
+	if objective.get("sea", false):
+		callable = []  # there is no room aboard for friends
 	if not callable.is_empty():
 		w.text("Call to the muster:")
 		var all := Button.new()

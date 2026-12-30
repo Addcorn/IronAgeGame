@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3302A - 30 December 2026
+- Your armies can go by warship (60 men to a ship) and storm a port from the sea, with no siege.
+- Great ports put guard ships out to meet them, and pirates fall on transports they cross.
+
 ## 0.3301A - 30 December 2026
 - Marching armies draw arms and armour from their town's stores, fight better for it, and hand back what survives.
 - Laws of service on the Military tab: men of property only, all free men, or arm the slaves too. Threatened cities call out all free men.

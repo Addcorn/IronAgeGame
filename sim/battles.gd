@@ -250,9 +250,14 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	var target := war.town(army.target)
 	var home := war.town(army.home)
 	var defence := war.garrison(target)
+	var landing := int(army.get("ships", 0)) > 0
 	if told.kind == "pillage":  # the fields, not the walls
 		defence = defence / war.wall_factor(target) * 0.6
+	elif landing and not target.walled.is_empty():  # the harbour side is weaker
+		defence = defence / war.wall_factor(target) * War.SEA_WALLS
 	var out := war._battle(army.men * army.edge, defence)
+	if landing and not out.won:
+		out.attacker_lost *= War.LANDING_LOSS
 	var found := report(war, "battle", "%s at %s" % ["Victory" if out.won == war._mine(army) else "Defeat", target.title], army)
 	if not war._mine(army) and not found.mine:
 		found.title = "Battle at %s" % target.title
@@ -285,7 +290,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	elif army.aim == "raid":
 		publish(war, found)
 		start_raid(war, army, day, 5 if told.kind == "pillage" else 3)
-	elif not target.walled.is_empty():  # walls: sit down and wait them out
+	elif not target.walled.is_empty() and not landing:  # walls: sit down and wait them out
 		army.phase = "siege"
 		army.path = [army.at, army.at]
 		army.siege = clampf(target.food / maxf(target.food_need(), 0.001) * 2.0, 14.0, 90.0)

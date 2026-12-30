@@ -97,7 +97,7 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [x] Rival houses accuse and ally; you can slander and bribe; glory, wounds and disputed inheritance
 - [x] Ending wars: peace with or without tribute, truces, ransom of captured leaders, revenge raids
 - [x] Navies, blockades and piracy
-- [ ] Carry armies by ship, and storm a port from the sea
+- [x] Carry armies by ship, and storm a port from the sea (your city only; computer-run cities still cross by any boat)
 - [ ] Scouting and fog of war (held back for now)
 - [x] Conquest, occupation, enslavement and refugees
 - [ ] Fog of war and scouting

@@ -24,6 +24,12 @@ const HOUSE_SHARE := 1.0 / 3.0
 const KIT_DRAWN := {"Arms": 10, "Armour": 20}
 ## Share of a survivor's gear fit to go back into store.
 const KIT_KEPT := 0.85
+## Men one warship can carry.
+const MEN_PER_SHIP := 60
+## What walls are worth against men landing at the harbour.
+const SEA_WALLS := 1.25
+## How much worse a landing that is thrown back suffers.
+const LANDING_LOSS := 1.3
 ## The most a stronger enemy can multiply your losses.
 const MOST_HARM := 1.4
 const KM_PER_DAY := 22.0      ## an army on the road
@@ -223,6 +229,110 @@ func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = 
 		days += maxf(walked - km, 0.0) / KM_PER_DAY
 	return {"days": maxf(days, 0.05), "path": found.map(func(p: Vector2) -> Array: return [p.x, p.y])}
 
+## The way by ship between two points (in tiles): {days, path}, or {}.
+func sea_route(a: Vector2, b: Vector2) -> Dictionary:
+	var lanes: SeaLanes = _game.sea_lanes
+	var from := lanes.nearest_water(Vector2i(a), 60)
+	var to := lanes.nearest_water(Vector2i(b), 60)
+	if from.x < 0 or to.x < 0:
+		return {}
+	var cells := lanes.route(from, to)
+	if cells.is_empty():
+		return {}
+	var found: Array = [[a.x, a.y]]
+	for cell in cells:
+		var tile := Vector2(lanes.tile_of(cell))
+		found.append([tile.x, tile.y])
+	found.append([b.x, b.y])
+	var km := 0.0
+	for i in found.size() - 1:
+		km += Household._km(Vector2(found[i][0], found[i][1]), Vector2(found[i + 1][0], found[i + 1][1]))
+	return {"days": km / Config.BOAT_KM_PER_DAY + 1.0, "path": found}
+
+# ---------- Ships ----------
+
+## Warships lying idle in your city's harbour.
+func ships_at_home() -> Array:
+	var at := _game.fleets.harbour_of(_game.family.home)
+	var day := _game.clock.day()
+	return _game.fleets.mine().filter(func(f: Dictionary) -> bool:
+		return f.order == "station" and f.path.is_empty() and _game.fleets.position_of(f, day).distance_to(at) <= Fleets.REACH)
+
+## Why "men" men of "home" can't be carried to "target" by sea, or "".
+func sea_problem(home: Settlement, target: Settlement, men: int) -> String:
+	if _game.family == null or home != _game.family.home:
+		return "Only your own city's ships answer to you."
+	if not home.harbour or not target.harbour:
+		return "Both ends need a harbour."
+	var wanted := ceili(men / float(MEN_PER_SHIP))
+	var have: int = ships_at_home().reduce(func(sum: int, f: Dictionary) -> int: return sum + int(f.ships), 0)
+	if have < wanted:
+		return "It takes %d warships lying at home; there are %d." % [wanted, have]
+	if sea_route(Vector2(home.pos), Vector2(target.pos)).is_empty():
+		return "No sea lies between them."
+	return ""
+
+## Takes the ships an army needs out of the harbour.
+func _embark(army: Dictionary) -> void:
+	var wanted := ceili(army.men / float(MEN_PER_SHIP))
+	army.ships = wanted
+	for f: Dictionary in ships_at_home():
+		var taken := mini(int(f.ships), wanted)
+		f.ships -= taken
+		wanted -= taken
+		if f.ships <= 0:
+			_game.fleets.list.erase(f)
+		if wanted <= 0:
+			break
+
+## Brings an army's ships back into the harbour.
+func _moor(army: Dictionary) -> void:
+	var ships := int(army.get("ships", 0))
+	army.erase("ships")
+	if ships <= 0:
+		return
+	var lying := ships_at_home()
+	if not lying.is_empty():
+		lying[0].ships += ships
+	else:
+		_game.fleets._new(int(army.home), ships, _game.fleets.harbour_of(town(army.home)))
+
+## Whether an army is aboard ship and on the water.
+func afloat(army: Dictionary, day: float) -> bool:
+	if int(army.get("ships", 0)) <= 0:
+		return false
+	var tile := Vector2i(position_of(army, day))
+	return _game.map.has_cell(tile) and _game.is_sea(tile)
+
+## Pirates and enemy warships fall upon transports they cross.
+func _intercepts(day: float) -> void:
+	for army: Dictionary in armies:
+		if army.get("avoid", 0.0) > day or not afloat(army, day):
+			continue
+		var here := position_of(army, day)
+		for f: Dictionary in _game.fleets.list.duplicate():
+			var hostile: bool = int(f.home) < 0 or int(f.home) == int(army.target) and int(army.target) != int(army.home) \
+				or (f.order == "blockade" and int(f.target) == int(army.home))
+			if hostile and _game.fleets.position_of(f, day).distance_to(here) <= Fleets.REACH:
+				sea_fight(army, f, day)
+				break
+
+## Transports against warships: ships are lost on both sides, and men drown.
+func sea_fight(army: Dictionary, f: Dictionary, day: float) -> void:
+	var out := _battle(army.ships, f.ships)
+	var sunk := mini(ceili(army.ships * out.attacker_lost * 1.5), int(army.ships))
+	var theirs := mini(ceili(f.ships * out.defender_lost * 1.5), int(f.ships))
+	_bury(army, float(sunk) / army.ships)
+	army.ships -= sunk
+	f.ships -= theirs
+	army.avoid = day + 5.0
+	if f.ships <= 0:
+		_game.fleets.list.erase(f)
+	if army.ships <= 0:
+		army.men = 0
+	_say(army, "%s fall upon the transports of %s: %d of their ships and %d of the others are sunk." % [
+		"Pirates" if int(f.home) < 0 else "The ships of %s" % town(f.home).title, town(army.home).title, sunk, theirs])
+
 ## Whether no road or sea lane leads from one place to the other.
 func march_problem(from: Settlement, to: Settlement) -> bool:
 	return route(Vector2(from.pos), Vector2(to.pos)).is_empty()
@@ -321,7 +431,7 @@ func describe(objective: Dictionary) -> String:
 		"return": return "return home"
 		"hold": return "halt and wait"
 	var where: String = town(objective.town).title if int(objective.get("town", -1)) >= 0 else "a point in the field"
-	return "%s %s" % [ORDERS[objective.kind].to_lower(), where]
+	return "%s %s%s" % [ORDERS[objective.kind].to_lower(), where, " from the sea" if objective.get("sea", false) else ""]
 
 ## Stops an army where it is.
 func _halt(army: Dictionary, day: float) -> void:
@@ -360,7 +470,23 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 			and welcome(town(army.home), town(objective.town)):
 		enter = town(objective.town)
 	var attacking: bool = objective.kind in ["take", "raid", "pillage"] and int(objective.get("town", -1)) >= 0
-	var way := route(here, goal, town(army.home), enter, town(objective.town) if attacking else null)
+	var way: Dictionary
+	if objective.get("sea", false) or int(army.get("ships", 0)) > 0:  # once aboard, they stay with the ships
+		if int(army.get("ships", 0)) <= 0:
+			var why := sea_problem(town(army.home), town(objective.town), int(army.men))
+			if here.distance_to(Vector2(town(army.home).pos)) > MEET:
+				why = "They must embark at home."
+			if why != "":
+				army.objective = {"kind": "hold"}
+				_say(army, "The army of %s cannot sail. %s" % [town(army.home).title, why])
+				return false
+			_embark(army)
+			var against := town(objective.town)
+			if attacking and against.type >= 4:  # a great port puts its guard ships to sea
+				_game.fleets._new(int(objective.town), _rng.randi_range(2, against.type * 2), _game.fleets.harbour_of(against))
+		way = sea_route(here, goal)
+	else:
+		way = route(here, goal, town(army.home), enter, town(objective.town) if attacking else null)
 	if way.is_empty():
 		army.objective = {"kind": "hold"}
 		return false
@@ -479,7 +605,8 @@ func recall(army: Dictionary, day: float) -> void:
 ## Turns an army for home.
 func _go_home(army: Dictionary, day: float) -> void:
 	var here := Vector2(army.at[0], army.at[1])
-	var way := route(here, Vector2(town(army.home).pos), town(army.home))
+	var way := sea_route(here, Vector2(town(army.home).pos)) if int(army.get("ships", 0)) > 0 \
+		else route(here, Vector2(town(army.home).pos), town(army.home))
 	if way.is_empty():
 		way = {"days": 1.0, "path": [army.at, [town(army.home).pos.x, town(army.home).pos.y]]}
 	army.phase = "return"
@@ -651,6 +778,7 @@ func _come_home(army: Dictionary, day: float) -> void:
 	var stays: bool = _game.family != null and army.men > 0 and _mine(army) \
 		and (army.lord == HOUSE or home == _game.family.home)
 	_unload(army)
+	_moor(army)
 	army.erase("wronged")  # another outing would be another offence
 	if not stays:
 		disband(army)
@@ -692,6 +820,7 @@ func _unload(army: Dictionary) -> void:
 ## Ends an army, sending its men back to the places they came from.
 func disband(army: Dictionary) -> void:
 	_hand_in(army)
+	_moor(army)
 	_unload(army)
 	armies.erase(army)
 	for part: Dictionary in army.get("parts", [{"home": army.home, "lord": army.lord, "men": army.men}]):
@@ -790,7 +919,8 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 func _clashes(day: float) -> void:
 	for a: Dictionary in armies:
 		for b: Dictionary in armies:
-			if a == b or a.get("avoid", 0.0) > day or b.get("avoid", 0.0) > day or not _hostile(a, b):
+			if a == b or a.get("avoid", 0.0) > day or b.get("avoid", 0.0) > day or not _hostile(a, b) \
+					or afloat(a, day) != afloat(b, day):
 				continue
 			var at_a := position_of(a, day)
 			var at_b := position_of(b, day)
@@ -986,6 +1116,12 @@ func raise_problem(plan: Dictionary) -> String:
 		return "No one is free to lead it."
 	if plan.command == "auto" and plan.objective.kind == "take" and plan.city_men == 0 and plan.allies.is_empty():
 		return "A retinue can raid, but it can't hold a town."
+	if plan.objective.get("sea", false):
+		var why := sea_problem(home, town(plan.objective.town), plan.city_men + plan.house_men)
+		if why != "":
+			return why
+		if int(plan.muster.get("town", -1)) != _index(home):
+			return "Ships load at home: muster there."
 	if int(plan.muster.get("town", -1)) != _index(home) and \
 			route(Vector2(home.pos), Vector2(plan.muster.at[0], plan.muster.at[1])).is_empty():
 		return "There is no way to the muster point."
@@ -1153,6 +1289,7 @@ func advance(day: float) -> void:
 	_sorties(day)
 	_merge(day)
 	_clashes(day)
+	_intercepts(day)
 	_watch_borders(day)
 
 ## Your city's zone, and those of its vassals.

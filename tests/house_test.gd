@@ -48,6 +48,33 @@ func _service() -> void:
 	game.war._hand_in(army)
 	check(city.goods.Arms == 88.0, "gear not handed back")
 
+## Armies carried by ship, and a port stormed from the sea.
+func _by_sea() -> void:
+	var war := game.war
+	var home := game.family.home
+	var ports := game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and s.harbour and s.type >= 3 and not war.sea_route(Vector2(home.pos), Vector2(s.pos)).is_empty())
+	if not home.harbour or ports.is_empty():
+		print("  by sea: home has no harbour here, skipped")
+		return
+	var target: Settlement = ports[0]
+	game.fleets.list.clear()
+	check(war.sea_problem(home, target, 120) != "", "sailed without ships")
+	game.fleets._new(game.settlements.find(home), 5, game.fleets.harbour_of(home))
+	check(war.sea_problem(home, target, 120) == "", "ships not found: " + war.sea_problem(home, target, 120))
+	var army := war._new(home, War.HOUSE, 120, 1.0, game.clock.day())
+	army.mine = true
+	army.command = "auto"
+	check(war._set_objective(army, {"kind": "raid", "town": game.settlements.find(target), "sea": true}, game.clock.day()), "no course")
+	check(army.ships == 2 and war.ships_at_home()[0].ships == 3, "ships not taken")
+	var pirates := game.fleets._new(-1, 4, game.fleets.harbour_of(home))
+	war.sea_fight(army, pirates, game.clock.day())
+	check(army.ships < 2 or army.men == 120, "sea fight")
+	army.ships = 2
+	war._moor(army)
+	check(war.ships_at_home()[0].ships == 5, "ships not brought back")
+	war.armies.erase(army)
+
 ## Captives, refugees and mercy.
 func _conquests() -> void:
 	var towns := game.towns().filter(func(s: Settlement) -> bool:
@@ -1051,6 +1078,7 @@ func run() -> void:
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
 	_service()
+	_by_sea()
 	_conquests()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)

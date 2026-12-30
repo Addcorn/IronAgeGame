@@ -186,6 +186,14 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 				if why == "":
 					entry.tip = "If all goes well: %s." % Battles.expected_words(guess)
 				out.append(entry)
+			if home.harbour and s.harbour and home == game.family.home:
+				for deed: Array in [["Storm %s from the sea" % s.title, "take"], ["Raid %s from the sea" % s.title, "raid"]]:
+					var trip: Dictionary = give.call(deed[0], {"kind": deed[1], "town": town, "sea": true})
+					var cannot := "" if int(army.get("ships", 0)) > 0 else war.sea_problem(home, s, int(army.men))
+					if cannot != "" and why == "":
+						trip.ok = false
+						trip.why = cannot
+					out.append(trip)
 		out.append(give.call("Defend %s" % s.title, {"kind": "defend", "town": town}))
 	else:
 		out.append(give.call("March here", {"kind": "move", "at": spot.at}))
