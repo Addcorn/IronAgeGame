@@ -15,9 +15,9 @@ var _near := {}  ## settlement -> the places close enough to deal with
 
 ## Net drachmae that have come in from beyond the map.
 var abroad_coin := 0.0
-## Goods moved between zones this season and last: {[a, b]: {good: units from a to b}}.
+## Goods moved between zones this season: {[a, b]: {good: units from a to b}}.
 var season := {}
-var last_season := {}
+var last_season := {}   ## the same for the season before
 
 ## Remembers the settlements and deposits.
 func _init(list: Array[Settlement], deposits: Deposits) -> void:

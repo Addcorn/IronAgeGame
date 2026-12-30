@@ -128,7 +128,6 @@ func _world() -> void:
 	check(game.works.roads.size() == roads and not game.nature.moved.is_empty(), "roads or rivers lost")
 	check(game.settlements[index].cells.size() == kept, "shrunken town regrew on loading")
 
-## Areas and regions: every town has one, and borders follow the peoples.
 ## Food for coin, workshops, building materials, tolls, raiders and foreign ships.
 func _trade() -> void:
 	var market := game.economy.market
@@ -200,6 +199,7 @@ func _trade() -> void:
 	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the trade")
 	check(game.family.home.granaries == city.granaries, "granaries lost on loading")
 
+## Areas and regions: every town has one, and borders follow the peoples.
 func _lands() -> void:
 	var lands := game.territories
 	lands.settle()
