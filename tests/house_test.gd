@@ -128,6 +128,39 @@ func _world() -> void:
 	check(game.works.roads.size() == roads and not game.nature.moved.is_empty(), "roads or rivers lost")
 	check(game.settlements[index].cells.size() == kept, "shrunken town regrew on loading")
 
+## Areas and regions: every town has one, and borders follow the peoples.
+func _lands() -> void:
+	var lands := game.territories
+	check(lands.areas.size() > 3 and lands.regions.size() > 1, "no areas or regions")
+	check(game.towns().all(func(s: Settlement) -> bool: return lands.area_of(s) >= 0), "a town has no area")
+	check(lands.regions.reduce(func(sum: int, r: Dictionary) -> int: return sum + r.areas.size(), 0)
+		== lands.areas.size(), "an area is in no region")
+	var names: Array = lands.areas.map(func(a: Dictionary) -> String: return a.name)
+	var before := lands.cells.duplicate()
+	var drawn := lands.drawings
+	var changed: Array = []
+	for s: Settlement in lands.areas[lands.area_of(game.family.home)].towns:
+		var held: Array = s.pops.map(func(p: Pop) -> String: return p.culture)
+		changed.append([s, held])
+		for p: Pop in s.pops:
+			p.culture = "Egyptian"
+	lands.week(Territories.CHECK_EVERY * 40)
+	check(lands.drawings > drawn and lands.cells != before, "borders ignore a change of people")
+	check(lands.areas.slice(0, names.size()).map(func(a: Dictionary) -> String: return a.name) == names,
+		"areas lost their names")
+	for entry: Array in changed:
+		for n in entry[1].size():
+			entry[0].pops[n].culture = entry[1][n]
+	lands.redraw()
+	check(lands.cells == before, "borders do not come back")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the areas")
+	check(game.territories.cells == before, "areas differ after loading")
+	for subject: Dictionary in [{"area": 0}, {"region": 0}]:
+		Actions.of(game, subject)
+		game.hud.page.open(subject)
+		check(game.hud.page.brief(subject)[0] != "", "no quick view")
+		game.hud.page.close()
+
 ## Armies carried by ship, and a port stormed from the sea.
 func _by_sea() -> void:
 	var war := game.war
@@ -1157,6 +1190,7 @@ func run() -> void:
 			family.head.age(game.clock.week), family.members().size()])
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
+	_lands()
 	_world()
 	_service()
 	_by_sea()

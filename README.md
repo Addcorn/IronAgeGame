@@ -13,7 +13,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 1. Install [Godot 4.8](https://godotengine.org/download).
 2. In Godot's Project Manager choose **Import** and pick `project.godot`.
 3. Press **F5** (or the play button). Pick a world size, style and type, and type a seed if you want a particular world again.
-4. Choose your home city, then one of its five notable families.
+4. Choose your home city (the middle column describes it), then one of its five notable families.
 
 **World style.** *Gameplay* (the default) gives varied country with plenty of good land. *Realism* gives one regional climate, much more hill country and fewer metal deposits, as around the ancient Mediterranean. Map files are not changed by this setting. A save remembers its style.
 
@@ -28,7 +28,8 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | M | World map |
 | L | List of settlements |
 | F | Your family's screen |
-| 1 to 9 | Map modes (6 is zones of influence, 7 is fertility, 8 is raw materials, 9 is trade routes) |
+| 1 to 9, 0 | Map modes (6 is zones of influence, 7 is fertility, 8 is raw materials, 9 is trade routes, 0 is races) |
+| R | Regions and areas map |
 | Click a settlement | Full page with its picture, people, houses, ties and trade |
 | Ctrl + click | Small panel over the map (on its buildings, your unit also walks there) |
 | Space | Pause or resume time |
@@ -91,6 +92,12 @@ Each region has its own year: drought, dry, fair or wet. Wet years can flood riv
 move a stretch of river. Sickness travels along trade; right-click your city to shut its gates, which
 stops trade and slows it. Right-click a town to build a road to it, or an empty hamlet or outpost more
 than 15 km away to plant a colony. Towns that lose many people abandon their outer streets.
+
+## Regions and areas
+Press **R**. The land is split into areas, each grown from a chief town, and areas are gathered into
+regions. Borders settle along mountains, rivers, marsh and where one people gives way to another,
+and are redrawn if the peoples change (checked each season). Click a name for its page, or Ctrl+click
+for a quick view; zoom in to see area names. Town pages link to their area and region.
 
 ## Ships and the sea
 

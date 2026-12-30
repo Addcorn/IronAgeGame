@@ -3,7 +3,7 @@ extends RefCounted
 ## Draws the tiles near the camera, the hill shading and the map modes.
 
 ## Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races", "Regions and areas"]
 ## What the colours of each map mode mean.
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
@@ -11,7 +11,8 @@ const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"brown = poor, green = rich, dark = nothing grows",
 	"colours below, brighter = richer",
 	"orange = roads between towns, blue dashes = ships, tan = carts within a zone",
-	"each settlement's land in its people's colour"]
+	"each settlement's land in its people's colour",
+	"one colour per region, shades are areas; click a name for its page"]
 ## Colour ramp for each map mode that uses one.
 const RAMPS := [
 	[],
@@ -29,6 +30,10 @@ var network: TradeNetwork
 var influence: Influence
 ## Every settlement.
 var settlements: Array[Settlement]
+## Regions and areas, once a game is under way.
+var territories: Territories
+## Which drawing of the borders the territory picture shows.
+var _territory_drawing := -1
 var overview_texture: ImageTexture  ## one pixel per coarse cell
 ## Shows the current mode's picture over the map.
 var mode_layer := Sprite2D.new()
@@ -152,11 +157,17 @@ func set_mode(new_mode: int) -> Texture2D:
 		if picture == null:  # asked for before the background drawing got to it
 			picture = _build_mode_image(mode)
 		_mode_textures[mode] = ImageTexture.create_from_image(picture)
+	if mode == 10:
+		if territories == null:  # no game yet
+			mode = 0
+		elif _territory_drawing != territories.drawings:
+			_territory_drawing = territories.drawings
+			_mode_textures[10] = ImageTexture.create_from_image(territories.paint(_overview_image))
 	if not _mode_textures.has(mode):
 		_mode_textures[mode] = _build_mode_texture(mode)
 	mode_layer.texture = _mode_textures[mode]
 	# Zone pictures are coarser, so they're stretched further.
-	var cells := Influence.CELL if mode == 5 else 1
+	var cells := Influence.CELL if mode == 5 else (Territories.PIXEL if mode == 10 else 1)
 	mode_layer.scale = Vector2(Config.TILE, Config.TILE) * Config.DETAIL * cells
 	mode_layer.z_index = -1 if mode == 0 else 1
 	return _mode_textures[mode]

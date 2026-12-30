@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3500A - 30 December 2026 (**major**)
+- Regions and areas map (press R), with a page for each.
+- Borders follow terrain and peoples, and move when the peoples change.
+- Much fuller details on each town when choosing your home.
+- To-do list tidied.
+
 ## 0.3400A - 30 December 2026 (**major**)
 - Weather by region: droughts, dry and wet years change the harvest.
 - Floods, and rivers that sometimes move after one.

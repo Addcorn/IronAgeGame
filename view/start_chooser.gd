@@ -22,8 +22,10 @@ var _root := Control.new()
 var _city_page := HBoxContainer.new()
 ## The family choice page.
 var _family_page := VBoxContainer.new()
-## About the picked city.
-var _details := Label.new()
+## About the picked city, in headed sections.
+var _details := VBoxContainer.new()
+## Scrolls those sections.
+var _about := ScrollContainer.new()
 ## Button that settles in the picked city.
 var _settle := Button.new()
 var _marks := Control.new()    ## city markers over the map
@@ -95,13 +97,21 @@ func _make_city_page() -> void:
 		list.add_child(button)
 		_buttons[s] = button
 	column.add_child(HSeparator.new())
-	column.add_child(_details)
 	_settle.pressed.connect(func() -> void: show_families(_selected))
 	column.add_child(_settle)
 	var menu := Button.new()
 	menu.text = "Back to main menu"
 	menu.pressed.connect(back_to_menu.emit)
 	column.add_child(menu)
+
+	var sheet := PanelContainer.new()
+	sheet.custom_minimum_size.x = 390.0
+	_city_page.add_child(sheet)
+	_about.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sheet.add_child(_about)
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details.add_theme_constant_override("separation", 3)
+	_about.add_child(_details)
 
 	var map := TextureRect.new()
 	map.texture = _game.renderer.overview_texture
@@ -155,17 +165,137 @@ func select(s: Settlement) -> void:
 		_buttons[city].set_pressed_no_signal(city == s)
 	if _scroll.is_inside_tree():
 		_scroll.ensure_control_visible.call_deferred(_buttons[s])
-	var faith := Religion.path_of(s.religion)
-	var zone := "Its own zone"
-	if s.overlord != null:
-		zone = "In the zone of " + s.overlord.title
-	_details.text = "%s\n%s of %s people\n%s culture, worships %s\nFarmland: %s hectares\n%s" % [
-		s.title, s.type_name(), Settlement.commas(s.population), "%s, %s" % [Races.named(s.race).plural, s.main_culture()], faith[2],
-		Settlement.commas(s.farmland_hectares), zone]
-	_details.text += "\n" + ("Has a harbour: it can build ships." if s.harbour else
-		("On the coast, with no harbour yet." if s.coastal else "Inland: no ships."))
+	for old in _details.get_children():
+		_details.remove_child(old)
+		old.queue_free()
+	var town := Label.new()
+	town.text = s.title
+	UiTheme.heading(town, 24)
+	_details.add_child(town)
+	for section: Array in report(_game, s):
+		var head := Label.new()
+		head.text = section[0]
+		UiTheme.heading(head, 17)
+		_details.add_child(HSeparator.new())
+		_details.add_child(head)
+		var body := Label.new()
+		body.text = "\n".join(PackedStringArray(section[1]))
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_theme_font_size_override("font_size", 14)
+		_details.add_child(body)
+	_about.scroll_vertical = 0
 	_settle.text = "Settle in " + s.title
 	_marks.queue_redraw()
+
+## Everything worth knowing before settling somewhere, as [heading, lines].
+static func report(game: TerrainGame, s: Settlement) -> Array:
+	var index := game.settlements.find(s)
+	var centre := s.overlord if s.overlord != null else s
+	var found := game.world.deposits.nearby(s.pos / Config.DETAIL)
+	var materials := PackedStringArray()
+	for what in range(Deposits.KINDS.size() - 1, 0, -1):
+		if found.has(what):
+			materials.append("%s (%s)" % [Deposits.KINDS[what][0], Deposits.RICHNESS[found[what][1]]])
+	var partners := []
+	for partner: Array in game.network.partners_of(centre):
+		partners.append(partner[0])
+	var muster := Military.muster(s, game.settlements, game.world.deposits, partners)
+	var weeks := roundi(s.food / maxf(s.food_need(), 0.000001))
+	var places := game.settlements.filter(func(o: Settlement) -> bool: return not o.gone and o.overlord == s).size()
+	var vassals := game.settlements.filter(func(o: Settlement) -> bool: return not o.gone and o.suzerain == s).size()
+
+	# What stands out, for good and ill.
+	var good := PackedStringArray()
+	var bad := PackedStringArray()
+	if s.fertility >= 1.0:
+		good.append("rich farmland")
+	elif s.fertility < 0.7:
+		bad.append("poor soil")
+	if s.harbour:
+		good.append("a harbour")
+	elif not s.coastal:
+		bad.append("no way to the sea")
+	if places >= 10:
+		good.append("a wide zone of its own")
+	if s.overlord != null:
+		bad.append("in another city's zone")
+	if not found.is_empty() and materials.size() >= 4:
+		good.append("many raw materials")
+	elif materials.size() <= 1:
+		bad.append("few raw materials")
+	if weeks < 40:
+		bad.append("thin food stores")
+	if s.satisfaction() < 45.0:
+		bad.append("unhappy people")
+	var glance := [s.type_name() + _shore(s), s.status_text(),
+		"Population: " + Settlement.commas(s.population), "Satisfaction: %d%%" % roundi(s.satisfaction())]
+	if not good.is_empty():
+		glance.append("In its favour: " + ", ".join(good) + ".")
+	if not bad.is_empty():
+		glance.append("Against it: " + ", ".join(bad) + ".")
+	var out := [["At a glance", glance]]
+
+	var rule := []
+	if not s.government.is_empty():
+		var ruler := Person.from_data(s.government.rulers[0])
+		rule.append(s.government.form)
+		rule.append("%s %s of the %s" % [Government.title_of(s, ruler), ruler.name,
+			ruler.parents[0] if not ruler.parents.is_empty() else "city"])
+		if not s.government.senate.is_empty():
+			rule.append("With a %s of %d seats" % [s.government.senate.name, s.government.senate.seats])
+	rule.append("In the zone of " + s.overlord.title if s.overlord != null
+		else "Its zone holds %d other places" % places)
+	if s.suzerain != null:
+		rule.append("A vassal of " + s.suzerain.title)
+	if vassals > 0:
+		rule.append("Vassal cities and towns: %d" % vassals)
+	out.append(["Rule", rule])
+
+	var people := []
+	var classes := PackedStringArray()
+	for c: int in Pop.SocialClass.values():
+		if s.class_total(c) > 0:
+			classes.append("%s %s" % [Pop.CLASS_NAMES[c], Settlement.commas(s.class_total(c))])
+	people.append("Classes: " + ", ".join(classes))
+	for group: Array in [["Races", "race"], ["Cultures", "culture"], ["Faiths", "religion"]]:
+		var totals := s.breakdown(group[1])
+		var names := totals.keys()
+		names.sort_custom(func(a: String, b: String) -> bool: return totals[a] > totals[b])
+		var parts := PackedStringArray()
+		for n: String in names.slice(0, 3):
+			parts.append("%s %d%%" % [n, roundi(totals[n] * 100.0 / maxi(s.population, 1))])
+		people.append("%s: %s" % [group[0], ", ".join(parts)])
+	out.append(["People", people])
+
+	var land := ["Farmland: %s hectares" % Settlement.commas(s.farmland_hectares),
+		"Fertility: %.2f (%s)" % [s.fertility, Fertility.describe(s.fertility)],
+		"Food in store: %d weeks" % weeks]
+	var herds := PackedStringArray()
+	for kind: String in s.farm_animals:
+		herds.append("%s %s" % [Settlement.commas(s.farm_animals[kind]), kind.to_lower()])
+	if not herds.is_empty():
+		land.append("Herds: " + ", ".join(herds))
+	land.append("Within %d km: %s" % [Deposits.REACH / 10,
+		", ".join(materials) if not materials.is_empty() else "nothing of note"])
+	out.append(["Land and resources", land])
+
+	out.append(["War", ["Men who can be called up: " + Settlement.commas(muster.fighting),
+		"Readiness: %d%%" % roundi(muster.overall * 100.0),
+		"Walled" if not s.walled.is_empty() else "No walls"]])
+
+	var others: Array = game.towns().filter(func(o: Settlement) -> bool: return o != s and o.type >= 4)
+	others.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+		return a.pos.distance_squared_to(s.pos) < b.pos.distance_squared_to(s.pos))
+	var near := others.slice(0, 3).map(func(o: Settlement) -> String:
+		return "%s: %d km, %s people%s" % [o.title, roundi(Household._km(Vector2(o.pos), Vector2(s.pos))),
+			Settlement.commas(o.population), "" if o.island == s.island else ", over the sea"])
+	if not near.is_empty():
+		out.append(["Nearest large towns and cities", near])
+
+	if s.type >= Config.START_CITY_TYPE:
+		out.append(["Houses you could lead", FamilyGenerator.generate(s, index, game.world_seed).map(
+			func(f: Family) -> String: return "%s: %s" % [f.title(), f.standing.to_lower()])])
+	return out
 
 ## Builds the family page.
 func _make_family_page() -> void:

@@ -1,20 +1,21 @@
 # TODO
 
-Last tidied 29 December 2026. Ticked items are in the game; "partly" says what is still missing.
+Last tidied 30 December 2026. Ticked items are in the game; "partly" says what is still missing.
 
 ## My list
 <!-- Add your own items here. -->
 
-## Suggested order
-1. Play the house loop and say what is dull or missing.
-2. Make shortages matter, so trade and workshops have consequences.
-3. Let rulers and senates act, and let your house deal with them.
-4. Armies on the map, then war.
-5. Computer-run cities that act on their own goals.
+## Next up
+1. Play a few years on the PC and note what is confusing, too harsh or too rare.
+2. Smooth out Huge maps (route planning and the weekly update).
+3. Migration, and faith and culture spreading during play.
+4. Economy gaps: food sold for coin, workshops opening and closing, merchants raided or taxed.
+5. Politics, when ready (section 4).
 
 ## Decide first
 - [ ] Your role: head of a ruling family (what is built), or also trader or general
-- [ ] Winning and losing, or an open sandbox
+- [x] Winning and losing, or an open sandbox: a sandbox for now; objectives come later
+- [ ] Objectives to aim for
 - [ ] Real time with pause (what there is now), or turns
 - [ ] A name for the game (still "New Game Project")
 
@@ -48,7 +49,7 @@ with progress; a saved event log; a list of which events pause.
 - [ ] Offices unlock orders of their own
 - [ ] Property your house owns (Holdings shows offices only)
 - [x] Event log, so news doesn't vanish
-- [ ] Auto-pause on events you choose (partly: one switch on the Orders screen)
+- [x] Auto-pause on events you choose (Orders screen)
 - [x] Standing in the city: offices, favour and rivalry between houses
 - [x] Family over time: ageing, births, deaths, marriages and an heir
 
@@ -100,6 +101,8 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [x] Carry armies by ship, and storm a port from the sea (your city only; computer-run cities still cross by any boat)
 - [x] Conquest, occupation, enslavement and refugees
 - [x] Fog of war and scouting (switch it off under Orders, Game settings)
+- [ ] Order an army to patrol an area or region
+- [ ] Computer-run cities cross the sea in warships, so you can be invaded
 
 ## 4. Politics and diplomacy
 **How it works:** every pair of powers has an opinion built from race, culture, faith, debts and past
@@ -114,7 +117,7 @@ screen where you make and answer offers.
 - [x] Alliances, offered by envoy; allies answer attacks (partly: no punishing you for not helping)
 - [ ] AI cities offering you alliances
 - [ ] Forts that hold ground and shelter armies
-- [ ] World population slowly falls over several years; find out why
+- [x] World population slowly falling over several years: fixed
 - [x] Vassals, allies and lords sending soldiers
 - [x] Opinions from -100 to 100 between characters and cities, soured by raids
 - [x] Opinions: starting values from kinship, culture and faith; gifts and alliances raise them; fade with time
@@ -136,7 +139,7 @@ breaks it into the same orders you can give, and spends within a budget. It only
 city and house; memory of what was tried; a log for tuning.
 - [x] Advisor groundwork (advice and report files)
 - [x] City AI that picks and carries out goals
-- [ ] City AI founding a colony
+- [x] City AI founding a colony
 - [ ] Consult the advisor each season or after big events, with a spending cap
 - [ ] Personalities, grudges, debts and friendships
 - [ ] Limited knowledge, and memory of past advice
@@ -154,6 +157,7 @@ calendar; hidden population groups for parasitic races.
 - [x] Religions, religion tab and temples (partly: temples have no cost or effect)
 - [ ] Faith and culture change and spread during play
 - [ ] Migration
+- [ ] A history of your house: births, wars, offices and disasters
 - [x] Feasts, banquets and festivals, held by you, rival houses and cities
 - [ ] Gods' favour and holy sites
 - [ ] Races' diets matter by food, unique goods affect mood, skills affect output and war
@@ -172,6 +176,10 @@ be added after the world is made.
 - [x] Wandering rivers (a short stretch moves after some floods, only over open ground)
 - [x] New roads and colonies during play (a colony takes over an empty hamlet or outpost)
 - [x] Towns visibly growing and shrinking on the map
+- [x] Areas grouped into regions, with borders that follow terrain and peoples (R on the map)
+- [ ] Events that strike a whole area or region
+- [ ] Storms that close sea lanes
+- [ ] Refugees drift home once their town is safe
 
 ## 8. Interface
 **How it works:** every name opens a full page on a click and a quick view on Ctrl+click. Numbers that
@@ -179,8 +187,11 @@ change can say why on hover.
 **Needs:** a record of what changed each number; weekly history for graphs; a settings file.
 - [x] City pages with tabs, click and Ctrl+click on names
 - [x] Legends for the resources and races maps
-- [ ] "Why is this rising or falling?" tooltips
-- [ ] Graphs of population, food, coin and loyalty
+- [x] Full town details when choosing your home
+- [ ] A weather and sickness map mode
+- [ ] An in-game help screen for the right-click actions and map keys
+- [x] "Why is this rising or falling?" tooltips
+- [x] Graphs of population, food, coin and loyalty (Records)
 - [ ] Sortable, searchable settlement list
 - [ ] Stop names overlapping on the world map
 - [ ] Map showing who serves whom

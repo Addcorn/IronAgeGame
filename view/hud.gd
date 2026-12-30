@@ -60,6 +60,8 @@ var _world_army_hits: Array = []
 var _backdrop := ColorRect.new()  ## behind the world map
 ## Text of the settlement list.
 var _list_text := Label.new()
+var _land_hits: Array = []        ## clickable [area, subject] region and area names
+var _world_land_hits: Array = []  ## the same on the world map
 var _hits: Array = []             ## clickable [area, settlement] on the main view
 var _world_hits: Array = []       ## the same on the world map
 
@@ -415,7 +417,7 @@ func _input(event: InputEvent) -> void:
 	var on_map := over == null and not covered()
 	var handled := false
 	if event.button_index == MOUSE_BUTTON_LEFT and on_map:
-		handled = _left_on_map(event.position)
+		handled = _click_land_name(event.position) or _left_on_map(event.position)
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		if picking():
 			cancel_pick()
@@ -797,6 +799,7 @@ func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, h
 ## Zoom in to see the names of smaller places.
 func _draw_markers() -> void:
 	_hits.clear()
+	_land_hits.clear()
 	var zoom := game._camera.zoom.x
 	var smallest := 3 if zoom < 0.2 else (2 if zoom < 0.4 else 0)
 	var to_screen := game.get_viewport().get_canvas_transform() * game.global_transform
@@ -807,21 +810,54 @@ func _draw_markers() -> void:
 			_draw_marker(_markers, at, s, s.type >= smallest, _hits)
 	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
 		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE))
+	_draw_land_names(_markers, func(tile: Vector2) -> Vector2:
+		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE), zoom >= 0.08, _land_hits)
+
+## Names of regions (or, zoomed in, areas) on the territory map.
+func _draw_land_names(canvas: Control, place: Callable, close: bool, hits: Array) -> void:
+	var lands := game.territories
+	if game.renderer.mode != 10 or lands == null:
+		return
+	var font := UiTheme.font()
+	var size := 15 if close else 19
+	for n in (lands.areas.size() if close else lands.regions.size()):
+		var entry: Dictionary = lands.areas[n] if close else lands.regions[n]
+		var at: Vector2 = place.call(entry.middle)
+		var text_size := font.get_string_size(entry.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+		var where := at + Vector2(-text_size.x / 2.0, 5.0)
+		canvas.draw_string_outline(font, where, entry.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 7, UiTheme.INK)
+		canvas.draw_string(font, where, entry.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, UiTheme.PARCHMENT)
+		hits.append([Rect2(where - Vector2(0, size), Vector2(text_size.x, size + 6)),
+			{"area": n} if close else {"region": n}])
+
+## Opens the page or quick view for a region or area name under the mouse.
+func _click_land_name(point: Vector2) -> bool:
+	for hit: Array in (_world_land_hits if world_map.visible else _land_hits):
+		if game.renderer.mode == 10 and hit[0].has_point(point):
+			if _ctrl_held():
+				quick_view(hit[1])
+			else:
+				show_page(hit[1])
+			return true
+	return false
 
 ## Draws the settlements on the world map.
 func _draw_world_marks() -> void:
 	_world_hits.clear()
+	_world_land_hits.clear()
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
 	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
 	for s in game.towns():
 		var at := corner + Vector2(middle_of(s)) / Vector2(Config.MAP_SIZE) * side
 		# The zone map also names every vassal, however small.
-		if game.renderer.mode >= 7 and s.type < 3:
+		if game.renderer.mode >= 7 and s.type < (5 if game.renderer.mode == 10 else 3):
 			continue  # small places would hide the materials and routes
 		var named: bool = s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
 	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
 		return corner + tile / Vector2(Config.MAP_SIZE) * side)
+	_draw_land_names(_world_marks, func(tile: Vector2) -> Vector2:
+		return corner + tile / Vector2(Config.MAP_SIZE) * side, false, _world_land_hits)
 
 ## Top left, out of the way until pointed at. Clicking pins it open.
 func _make_hover() -> void:
@@ -923,6 +959,10 @@ func _update_info() -> void:
 			var here := game.manager.at(game.hovered)
 			if here != null:
 				lines.append("A %s %s" % [here.race, here.type_name().to_lower()])
+		var area := game.territories.area_at(game.hovered) if game.territories != null else -1
+		if area >= 0:
+			lines.append("%s, %s" % [game.territories.areas[area].name,
+				game.territories.regions[game.territories.areas[area].region].name])
 		if game.renderer.mode == 5:
 			var centre := game.influence.centre_at(game.hovered, game.settlements)
 			lines.append("Zone of " + (centre.full_name() if centre != null else "no one"))

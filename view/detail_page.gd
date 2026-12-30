@@ -158,6 +158,10 @@ func refresh() -> void:
 		_temple(subject.temple, subject.city)
 	elif subject is Dictionary and subject.has("trait"):
 		_trait(subject["trait"])
+	elif subject is Dictionary and subject.has("area"):
+		_area(subject.area)
+	elif subject is Dictionary and subject.has("region"):
+		_region(subject.region)
 	elif subject is Dictionary and subject.has("person"):
 		_ruler(subject)
 	elif subject is Dictionary and subject.has("good"):
@@ -230,6 +234,47 @@ func _houses(city: Settlement) -> Array[Family]:
 		return none
 	return FamilyGenerator.generate(city, _game.settlements.find(city), _game.world_seed)
 
+# ---------- Areas and regions ----------
+
+## An area's page: who lives there and what stands in it.
+func _area(number: int) -> void:
+	_game.territories.recount()
+	var area: Dictionary = _game.territories.areas[number]
+	_title.text = area.name
+	_locate.visible = false
+	_section("Area", [["Part of the " + _game.territories.regions[area.region].name, {"region": area.region}],
+		"People: " + Settlement.commas(area.people), "About %d km²" % roundi(area.km2),
+		"Mostly %s" % area.culture if area.culture != "" else "Empty country"])
+	_section("Peoples", _shares(area.cultures, area.people))
+	var towns: Array = area.towns
+	var lines := towns.slice(0, 14).map(func(s: Settlement) -> Variant:
+		return ["%s, %s" % [s.title, s.type_name().to_lower()], s])
+	if towns.size() > 14:
+		lines.append("and %d more places" % (towns.size() - 14))
+	_section("Places", lines)
+
+## A region's page: its areas and great towns.
+func _region(number: int) -> void:
+	_game.territories.recount()
+	var region: Dictionary = _game.territories.regions[number]
+	_title.text = region.name
+	_locate.visible = false
+	_section("Region", ["People: " + Settlement.commas(region.people), "About %d km²" % roundi(region.km2),
+		"Mostly %s" % region.culture if region.culture != "" else "Empty country"])
+	_section("Peoples", _shares(region.cultures, region.people))
+	_section("Areas", region.areas.map(func(a: int) -> Variant:
+		return [_game.territories.areas[a].name, {"area": a}]))
+	var towns: Array = region.towns.filter(func(s: Settlement) -> bool: return s.type >= 3)
+	_section("Towns and cities", towns.slice(0, 12).map(func(s: Settlement) -> Variant:
+		return ["%s, %s" % [s.title, s.type_name().to_lower()], s]))
+
+## Each culture's share of some people, largest first.
+func _shares(totals: Dictionary, people: int) -> Array:
+	var names := totals.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return totals[a] > totals[b])
+	return names.map(func(n: String) -> String:
+		return "%s: %d%%" % [n, roundi(totals[n] * 100.0 / maxi(people, 1))])
+
 # ---------- A city ----------
 
 ## The overview tab of a city.
@@ -243,6 +288,12 @@ func _city(city: Settlement) -> void:
 		"Satisfaction: %d%%" % roundi(city.satisfaction()),
 		"Main culture: " + city.main_culture(),
 		["Worships %s (%s)" % [faith[2], faith[0]], {"faith": city.religion}]]
+	var map_of := _game.territories
+	if map_of != null and map_of.area_of(city) >= 0:
+		var a := map_of.area_of(city)
+		var r := map_of.region_of(city)
+		overview.append([map_of.areas[a].name, {"area": a}])
+		overview.append([map_of.regions[r].name, {"region": r}])
 	if city.parent != null:
 		overview.append(["Parent city: " + city.parent.title, city.parent])
 	if city.holder != null:
@@ -621,6 +672,12 @@ func brief(subject: Variant) -> Array:
 			Ours.mark(house.title(), house), "Lives in " + Ours.mark(house.home.title, house.home)]
 			+ _wrapped(person.description(_game.clock.week), 46))
 		return [person.name, _with_approval(lines, person)]
+	if subject.has("area") or subject.has("region"):
+		var found: Dictionary = _game.territories.areas[subject.area] if subject.has("area") \
+			else _game.territories.regions[subject.region]
+		lines = PackedStringArray(["An area" if subject.has("area") else "A region of %d areas" % found.areas.size(),
+			"People: " + Settlement.commas(found.people), "Mostly %s" % found.culture])
+		return [found.name, lines]
 	if subject.has("faith"):
 		var info: Array = Religion.INFO[subject.faith]
 		var path := Religion.path_of(subject.faith)

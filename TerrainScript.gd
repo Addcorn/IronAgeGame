@@ -64,6 +64,7 @@ var opinions: Opinions             ## what characters and cities think of one an
 var scouting: Scouting             ## what you can see of the world
 var nature: Nature                 ## weather, floods and sickness
 var works: Works                   ## roads and colonies built during play
+var territories: Territories       ## the land's areas and regions
 var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
@@ -270,6 +271,9 @@ func start_household() -> void:
 	nature = Nature.new(self)
 	works = Works.new(self)
 	economy.nature = nature
+	territories = Territories.new(self, territories)
+	territories.redraw()
+	renderer.territories = territories
 	war = War.new()
 	war.setup(self)
 	war.prepare()
@@ -511,6 +515,10 @@ func _on_week() -> void:
 	if nature != null:
 		nature.week(clock.week)
 		works.week(clock.week)
+		var drawing := territories.drawings
+		territories.week(clock.week)
+		if territories.drawings != drawing and renderer.mode == 10:
+			set_mode(10)
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0:
 		if economy.reclassify():
@@ -764,6 +772,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_mode(event.physical_keycode - KEY_1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_0:
 		set_mode(9)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+		set_mode(10)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
 		clock.toggle_pause()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_EQUAL, KEY_KP_ADD]:
