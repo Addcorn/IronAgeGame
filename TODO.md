@@ -84,8 +84,8 @@ type, equipment and numbers. Winners besiege, then occupy, tax or enslave.
 **Needs:** an army object with units and supplies; equipment taken from stores of arms and armour; a
 battle calculation; siege and occupation states; casualties removed from the population.
 - [x] Muster by class, with readiness, women's service and dimorphism
-- [ ] Equipment drawn from stores and used up
-- [ ] Laws and customs for who serves
+- [x] Equipment drawn from stores and used up
+- [x] Laws and customs for who serves
 - [x] Raising armies on the map (replace the red dot with armies, envoys and traders)
 - [x] Marching, supply, battles and sieges (partly: no resupply or ransom)
 - [x] Armies stay outside city walls, and computer-run towns march out against attackers
@@ -99,7 +99,7 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [x] Navies, blockades and piracy
 - [ ] Carry armies by ship, and storm a port from the sea
 - [ ] Scouting and fog of war (held back for now)
-- [ ] Conquest, occupation, enslavement and refugees
+- [x] Conquest, occupation, enslavement and refugees
 - [ ] Fog of war and scouting
 
 ## 4. Politics and diplomacy

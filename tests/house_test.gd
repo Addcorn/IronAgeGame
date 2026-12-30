@@ -27,6 +27,27 @@ func week() -> void:
 	game.household.advance(game.clock.day())
 	game.war.advance(game.clock.day())
 
+## Service laws and gear drawn from the stores.
+func _service() -> void:
+	var city: Settlement = game.towns().filter(func(s: Settlement) -> bool:
+		return s != game.family.home and s.type >= 4)[0]
+	city.service_law = Military.CUSTOM
+	var usual := game.war.available(city)
+	var edge := game.war.edge_of(city)
+	city.service_law = 1
+	check(game.war.available(city) < usual and game.war.edge_of(city) > edge, "property law")
+	city.service_law = 3
+	check(game.war.available(city) > usual and game.war.edge_of(city) < edge, "slaves under arms")
+	city.service_law = Military.CUSTOM
+	city.goods["Arms"] = 100.0
+	city.goods["Armour"] = 0.0
+	var army := {"men": 200, "edge": 1.0, "home": game.settlements.find(city)}
+	game.war._equip(army, city)
+	check(city.goods.Arms == 80.0 and army.edge > 0.92, "no arms drawn")
+	army.men = 100
+	game.war._hand_in(army)
+	check(city.goods.Arms == 88.0, "gear not handed back")
+
 ## Captives, refugees and mercy.
 func _conquests() -> void:
 	var towns := game.towns().filter(func(s: Settlement) -> bool:
@@ -1029,6 +1050,7 @@ func run() -> void:
 			family.head.age(game.clock.week), family.members().size()])
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
+	_service()
 	_conquests()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)

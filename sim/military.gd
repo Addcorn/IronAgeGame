@@ -1,9 +1,17 @@
 class_name Military
 extends RefCounted
 ## Who a city could put in the field, in what kind of unit, and how well they
-## are equipped. For now every able-bodied male citizen serves. Laws and customs
-## can change these rules later; the figures are all in config.gd.
+## are equipped. By custom every able-bodied male citizen serves; a city's law
+## can narrow or widen that. The figures are mostly in config.gd.
 
+## The laws of service, in the order Settlement.service_law counts them.
+const LAWS := ["Citizens", "Men of property only", "All free men", "Arm the slaves too"]
+## How well men serving under each law fight.
+const LAW_QUALITY := [1.0, 1.15, 0.9, 0.8]
+## The usual law.
+const CUSTOM := 0
+## Every free man of the town's own people, born there or not.
+const ALL_FREE := 2
 ## The kinds of equipment supply.
 const MATERIALS := ["Timber", "Hides", "Metal", "Horses"]
 ## Classes whose men serve.
@@ -14,6 +22,14 @@ const _CITIZEN_CLASSES := [Pop.SocialClass.HIGH, Pop.SocialClass.MIDDLE, Pop.Soc
 static func is_citizen(city: Settlement, p: Pop, culture: String) -> bool:
 	return p.social_class in _CITIZEN_CLASSES and p.race == city.race and p.origin == "" \
 		and p.culture == culture
+
+## Whether a group's men are called up under the city's law.
+static func serves(city: Settlement, p: Pop, culture: String) -> bool:
+	match city.service_law:
+		1: return is_citizen(city, p, culture) and p.social_class != Pop.SocialClass.LOW
+		ALL_FREE: return p.race == city.race and p.social_class != Pop.SocialClass.SLAVE
+		3: return p.race == city.race
+	return is_citizen(city, p, culture)
 
 ## Everything about a city's soldiers. "partners" are the places it trades with.
 static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
@@ -34,8 +50,10 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 	var called_up := city.women_fight and "female" in race.sexes
 	var by_class := {}
 	for p in city.pops:
-		if is_citizen(city, p, culture):
-			by_class[p.social_class] = by_class.get(p.social_class, 0) + p.number
+		if serves(city, p, culture):
+			# Slaves and refugees under arms fight as the poorest do.
+			var rank: int = p.social_class if p.social_class in Config.CLASS_TROOPS else Pop.SocialClass.LOW
+			by_class[rank] = by_class.get(rank, 0) + p.number
 		else:
 			out.outsiders += p.number
 	for social_class in by_class:
@@ -73,6 +91,7 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 
 	# What they are worth in a fight, counted in men.
 	out["strength"] = out.fighting - out.women_fighting * race.military_dimorphism / 100.0
+	out["quality"] = LAW_QUALITY[city.service_law]
 	_equip(out, city, race, all, deposits, partners)
 	return out
 

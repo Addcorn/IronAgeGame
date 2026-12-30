@@ -349,9 +349,25 @@ func _soldiers(city: Settlement) -> void:
 		city.women_fight = on
 		refresh.call_deferred())
 	_sections.add_child(law)
-	var serving := ["Every able-bodied citizen, men and women." if city.women_fight else "Every able-bodied male citizen.",
-		"Aged %d and over, not too old" % m.service_age,
-		"or unfit. Slaves and outsiders", "are not counted.",
+	var who := OptionButton.new()
+	for law_name: String in Military.LAWS:
+		who.add_item(law_name)
+	who.selected = city.service_law
+	who.focus_mode = Control.FOCUS_NONE
+	who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	who.disabled = not (_game.family != null and city == _game.family.home and _game.household.commands_city())
+	who.tooltip_text = "Who is called up. Only your city's strategos or head may change it." if who.disabled \
+		else "Who is called up."
+	who.item_selected.connect(func(i: int) -> void:
+		city.service_law = i
+		refresh.call_deferred())
+	_sections.add_child(who)
+	var serving := [["Every able-bodied male citizen.", "The able-bodied men of property.",
+		"Every able-bodied free man.", "Every able-bodied man, slave or free."][city.service_law]
+			+ (" Women too." if city.women_fight else ""),
+		"Aged %d and over, not too old" % m.service_age, "or unfit.",
+		"They fight at %d%%." % roundi(m.quality * 100.0),
+		"In store: %d arms, %d armour" % [city.goods.get("Arms", 0.0), city.goods.get("Armour", 0.0)],
 		"Men: %s" % Settlement.commas(m.fighting - m.women_fighting)]
 	if m.women_fighting > 0:
 		serving.append("Women: %s, each fighting at %d%%" % [Settlement.commas(m.women_fighting),

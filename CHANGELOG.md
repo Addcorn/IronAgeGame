@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3301A - 30 December 2026
+- Marching armies draw arms and armour from their town's stores, fight better for it, and hand back what survives.
+- Laws of service on the Military tab: men of property only, all free men, or arm the slaves too. Threatened cities call out all free men.
+
 ## 0.3300A - 30 December 2026 (**major**)
 - When your army takes a town you choose what becomes of its people: mercy, slavery or expulsion. Other leaders choose by their nature.
 - Plundered places lose refugees to nearby friendly towns.

@@ -129,6 +129,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 			"food": s.food, "materials": s.construction_materials, "luxury": s.luxury_goods,
 			"animals": s.farm_animals, "growth": s.growth, "hunger": s.hunger, "pops": pops,
 			"suzerain": list.find(s.suzerain), "loyalty": s.loyalty, "race": s.race, "goods": s.goods, "women_fight": s.women_fight,
+			"service_law": s.service_law,
 			"government": s.government,
 			"buildings": s.buildings, "warehouses": s.warehouses, "shortfall": s.shortfall, "blighted": s.blighted_until,
 			"vassal_since": s.vassal_since, "free_after": s.free_after,
@@ -215,6 +216,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		s.blighted_until = int(d.get("blighted", 0))
 		s.race = d.get("race", "Human")
 		s.women_fight = d.get("women_fight", false)
+		s.service_law = int(d.get("service_law", 0))
 		s.deals.clear()
 		s.government = d.get("government", s.government)
 		s.tribute_log.clear()

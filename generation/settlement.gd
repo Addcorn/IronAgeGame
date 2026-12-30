@@ -22,6 +22,7 @@ var sources := {}        ## resource name -> how rich a source lies nearby (1 to
 var deals: Array = []    ## last week's trades, for the screen
 var government := {}      ## who rules here (see sim/government.gd)
 var women_fight := false ## whether women may be called to serve
+var service_law := 0     ## who is called up (see Military.LAWS)
 var coastal := false      ## whether there is sea close enough for a harbour
 var buildings := {}      ## industry name -> how many stand here
 var industry_use := {}   ## resource name -> units those buildings want a week

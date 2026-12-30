@@ -173,6 +173,8 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 		if s.gone or not thinks(s):
 			continue
 		s.government["fund"] = s.government.get("fund", 0.0) + s.population / 1000.0 * DUES
+		if s.service_law != Military.CUSTOM and not game.war.threatened(n):
+			s.service_law = Military.CUSTOM  # the danger has passed
 		Alliances.seek(game, s, game.settlements.filter(func(o: Settlement) -> bool:
 			return o != s and not o.gone and o.island == s.island and not _related(s, o) \
 				and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES), rng)

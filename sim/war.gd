@@ -20,6 +20,10 @@ signal captured(captive: Dictionary)  ## One of yours has been taken, or you hav
 
 ## Share of a city army's plundered coin kept by the house that led it.
 const HOUSE_SHARE := 1.0 / 3.0
+## Stores drawn by a marching army -> men each unit equips.
+const KIT_DRAWN := {"Arms": 10, "Armour": 20}
+## Share of a survivor's gear fit to go back into store.
+const KIT_KEPT := 0.85
 ## The most a stronger enemy can multiply your losses.
 const MOST_HARM := 1.4
 const KM_PER_DAY := 22.0      ## an army on the road
@@ -115,7 +119,7 @@ func available(s: Settlement) -> int:
 ## How well armed a town's soldiers are, as a multiplier.
 func edge_of(s: Settlement) -> float:
 	var muster := Military.muster(s, _game.settlements, _game.world.deposits)
-	return 0.6 + 0.4 * float(muster.overall)
+	return (0.6 + 0.4 * float(muster.overall)) * float(muster.quality)
 
 ## What would meet an attacker at this town.
 func garrison(s: Settlement) -> float:
@@ -243,6 +247,30 @@ func _new(home: Settlement, lord: String, men: int, edge: float, day: float) -> 
 	armies.append(army)
 	return army
 
+## Men marching from a town draw arms and armour from its stores, and fight the
+## better for it. What survives comes back when they disband.
+func _equip(army: Dictionary, home: Settlement) -> void:
+	var kit := {}
+	var share := 0.0
+	for good: String in KIT_DRAWN:
+		var wanted := ceilf(army.men / float(KIT_DRAWN[good]))
+		var got := floorf(minf(home.goods.get(good, 0.0), wanted))
+		if got > 0.0:
+			home.goods[good] -= got
+			kit[good] = got
+		share += got / wanted / KIT_DRAWN.size()
+	army.kit = kit
+	army.kit_men = army.men
+	army.edge *= 0.92 + 0.16 * share
+
+## Hands back the gear of the men who returned, less what wore out.
+func _hand_in(army: Dictionary) -> void:
+	var whole := clampf(army.men / maxf(army.get("kit_men", army.men), 1.0), 0.0, 1.0)
+	var home := town(army.home)
+	for good: String in army.get("kit", {}):
+		home.goods[good] = home.goods.get(good, 0.0) + floorf(army.kit[good] * KIT_KEPT * whole)
+	army.erase("kit")
+
 ## They take bread with them; an army that leaves hungry melts away.
 func _feed(army: Dictionary, home: Settlement, men: int, days: float) -> void:
 	var bread: float = men * 0.002 * days * 2.0
@@ -261,6 +289,8 @@ func march(home: Settlement, lord: String, men: int, target: Settlement, aim: St
 	army.mine = _game.family != null and (lord == HOUSE or home == _game.family.home)
 	if army.mine:
 		army.command = "auto"
+	if lord == CITY:
+		_equip(army, home)
 	_set_objective(army, {"kind": "take" if aim == "subdue" else "raid", "town": _index(target)}, day)
 	_feed(army, home, men, army.march_days)
 	target.government["grudge"] = _index(home)  # it will be remembered
@@ -380,6 +410,7 @@ func relieve(from: Settlement, to: Settlement, day: float) -> Dictionary:
 		armies.erase(army)
 		return {}
 	_game.manager.set_population(from, from.population - men)
+	_equip(army, from)
 	_feed(army, from, men, army.march_days)
 	_say(army, "%s sends %d men to help %s." % [from.title, men, to.title])
 	return army
@@ -660,6 +691,7 @@ func _unload(army: Dictionary) -> void:
 
 ## Ends an army, sending its men back to the places they came from.
 func disband(army: Dictionary) -> void:
+	_hand_in(army)
 	_unload(army)
 	armies.erase(army)
 	for part: Dictionary in army.get("parts", [{"home": army.home, "lord": army.lord, "men": army.men}]):
@@ -783,6 +815,8 @@ func _sorties(day: float) -> void:
 		var at := position_of(foe, day)
 		if int(foe.target) in met or Household._km(at, Vector2(t.pos)) > SORTIE_KM:
 			continue
+		if _game.family == null or t != _game.family.home:  # others call out all they can
+			t.service_law = maxi(t.service_law, Military.ALL_FREE)
 		var edge := edge_of(t) * HOME_GROUND
 		var theirs: float = foe.men * foe.edge
 		var men := mini(int(available(t) * SORTIE_SHARE), ceili(theirs * 1.3 / edge))
@@ -798,6 +832,7 @@ func _sorties(day: float) -> void:
 		met.append(int(foe.target))
 		foe.met = met
 		_game.manager.set_population(t, t.population - men)
+		_equip(army, t)
 		_feed(army, t, men, army.march_days)
 		_say(army, "%s raises %d men to drive off the army of %s." % [t.title, men, town(foe.home).title])
 
@@ -929,6 +964,8 @@ func _answer(summons: Dictionary, day: float) -> void:
 	var army := _new(from, lord, men, edge_of(from), day)
 	army.mine = true
 	army.command = "auto"
+	if lord == CITY:
+		_equip(army, from)
 	_say(host, "%s answers the call with %d men." % [summons.name, men])
 	_set_objective(army, {"kind": "join", "army": int(host.id)}, day)
 	_feed(army, from, men, army.march_days)
@@ -971,6 +1008,8 @@ func raise(plan: Dictionary, day: float) -> Dictionary:
 	if house_men > 0:
 		army.parts.append({"home": _index(home), "lord": HOUSE, "men": house_men})
 	army.mine = true
+	if city_men > 0:
+		_equip(army, home)
 	army.command = plan.command
 	army.leader = plan.leader
 	army.leader_title = plan.title
@@ -1001,6 +1040,10 @@ func _merge(day: float) -> void:
 			host.edge = (host.edge * host.men + army.edge * army.men) / maxf(total, 1.0)
 			host.men = int(total)
 			host.parts.append_array(army.parts)
+			var gear: Dictionary = host.get_or_add("kit", {})
+			for good: String in army.get("kit", {}):
+				gear[good] = gear.get(good, 0.0) + army.kit[good]
+			host.kit_men = host.get("kit_men", 0) + army.get("kit_men", 0)
 			host.fed = host.fed and army.fed
 			for kind: String in army.get("kinds", {}):
 				host.kinds[kind] = host.get("kinds", {}).get(kind, 0) + army.kinds[kind]
