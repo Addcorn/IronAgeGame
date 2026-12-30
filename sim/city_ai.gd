@@ -152,7 +152,7 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 	if army.is_empty():
 		return true
 	aim.tries = int(aim.tries) + 1
-	if game.household != null and target == game.family.home:
+	if game.household != null and target == game.family.home and game.scouting.sees(Vector2(s.pos)):
 		game.household.note("%s is marching on %s with %d men: %s away." % [s.title, target.title, men,
 			Words.days(ceili(army.march_days))], true, "war")
 	return false

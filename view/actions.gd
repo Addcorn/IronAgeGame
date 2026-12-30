@@ -183,7 +183,9 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 				var guess := Battles.expected(war, int(army.men), home, s, deed[1])
 				var entry: Dictionary = give.call("%s (loot about %s dr.)" % [deed[0], Settlement.commas(int(guess.coin))],
 					{"kind": deed[1], "town": town})
-				if why == "":
+				if not game.scouting.knows(s):
+					entry.text = "%s (unscouted)" % deed[0]
+				elif why == "":
 					entry.tip = "If all goes well: %s." % Battles.expected_words(guess)
 				out.append(entry)
 			if home.harbour and s.harbour and home == game.family.home:
@@ -225,6 +227,9 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 	if s in house.building_places():
 		out.append(_act("Build here...", _orders(game, {"kind": "build", "place": s})))
 	if s != home:
+		if not game.scouting.knows(s):
+			out.append(_act("Send scouts (%d drachmae)" % Scouting.COST,
+				func() -> void: game.scouting.send(s), game.scouting.problem(s)))
 		var spare := house.sellers_include(s)
 		out.append(_act("Buy goods from here...", _orders(game, {"kind": "buy", "good": spare, "seller": s}),
 			"" if spare != "" else "They have nothing to spare, or will not trade."))

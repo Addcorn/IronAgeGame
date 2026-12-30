@@ -333,6 +333,10 @@ func _city(city: Settlement) -> void:
 func _soldiers(city: Settlement) -> void:
 	_title.text = "%s, %s" % [city.title, city.type_name().to_lower()]
 	_locate.visible = true
+	if _game.scouting != null and _game.family != null and not _game.scouting.knows(city):
+		_section("Who serves", ["You know little of its soldiers.", "Send scouts to find out",
+			"(right-click the town)."])
+		return
 	var centre := city.overlord if city.overlord != null else city
 	var partners := []
 	for partner: Array in _game.network.partners_of(centre):

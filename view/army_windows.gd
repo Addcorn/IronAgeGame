@@ -150,8 +150,9 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 			if not towns.is_empty():
 				var lines := towns.map(func(s: Settlement) -> Array:
 					var line := _town_line(s, home)
-					line[0] = "%s: %s people, %s defenders" % [line[0], _short(s.population),
-						_short(int(war.available(s) * War.DEFENDERS))]
+					var men := game.scouting.defenders(s)
+					line[0] = "%s: %s people, %s" % [line[0], _short(s.population),
+						"strength unknown" if men < 0 else "%s defenders" % _short(men)]
 					return line)
 				var at := _index_of(lines, state.target)
 				state.target = lines[at][1]
@@ -208,7 +209,9 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 		summary += ", and up to %s more asked for" % Settlement.commas(
 			plan.allies.reduce(func(sum: int, e: Dictionary) -> int: return sum + int(e.men), 0))
 	var wanted: Settlement = state.target
-	if wanted != null and state.aim in ["take", "pillage"]:
+	if wanted != null and state.aim in ["take", "pillage", "raid"] and not game.scouting.knows(wanted):
+		w.text("You know little of %s. Send scouts (right-click the town) to learn its strength." % wanted.title)
+	elif wanted != null and state.aim in ["take", "pillage"]:
 		var guess := Battles.expected(war, total, home, wanted, state.aim)
 		if not guess.is_empty():
 			summary += ".\nLoot to hope for at %s: %s. Coin is shared: a third to your house, the rest to the city" % [

@@ -1291,6 +1291,7 @@ func advance(day: float) -> void:
 	_clashes(day)
 	_intercepts(day)
 	_watch_borders(day)
+	_game.scouting.advance(day)
 
 ## Your city's zone, and those of its vassals.
 func _our_ground(tile: Vector2) -> bool:
@@ -1319,7 +1320,7 @@ func _watch_borders(day: float) -> void:
 ## Armies and calls as plain data for saving.
 func to_data() -> Dictionary:
 	return {"next": _next, "armies": armies, "calls": calls, "forts": forts, "burns": burns,
-		"scores": scores, "truces": truces, "talks": talks, "captives": captives}
+		"scores": scores, "truces": truces, "talks": talks, "captives": captives, "scouting": _game.scouting.to_data()}
 
 ## Restores armies and calls from saved data.
 func from_data(data: Dictionary) -> void:
@@ -1337,3 +1338,4 @@ func from_data(data: Dictionary) -> void:
 	truces = data.get("truces", {})
 	talks = data.get("talks", [])
 	captives = data.get("captives", [])
+	_game.scouting.from_data(data.get("scouting", {}))

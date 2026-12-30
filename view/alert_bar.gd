@@ -59,6 +59,8 @@ func _flag(found: Array, id: String, icon: String, lines: PackedStringArray, go:
 func _threats(found: Array) -> void:
 	var war := _game.war
 	var foes := war.armies.filter(func(a: Dictionary) -> bool:
+		if not _game.scouting.army_seen(a):
+			return false
 		return not war.is_mine(a) and war.town(a.target) == _game.family.home and a.phase != "return")
 	var lines := PackedStringArray(["Coming for your city:"])
 	for army: Dictionary in foes:

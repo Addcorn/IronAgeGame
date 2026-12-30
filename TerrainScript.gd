@@ -61,6 +61,7 @@ var family: Family                ## the one the player leads
 var household: Household           ## their coin, offices and orders
 var war: War                       ## armies on the map
 var opinions: Opinions             ## what characters and cities think of one another
+var scouting: Scouting             ## what you can see of the world
 var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
@@ -263,6 +264,7 @@ func start_household() -> void:
 	chronicle = Chronicle.new(self)
 	opinions = Opinions.new(self)
 	Diplomacy.book = opinions
+	scouting = Scouting.new(self)
 	war = War.new()
 	war.setup(self)
 	war.prepare()

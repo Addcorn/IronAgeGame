@@ -579,7 +579,10 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 	var day := game.clock.day()
 	var hits := _world_army_hits if canvas == _world_marks else _army_hits
 	hits.clear()
+	var watchers := game.scouting.watchers() if game.family != null else []
 	for army: Dictionary in game.war.armies:
+		if game.family != null and not game.scouting.army_seen(army, watchers):
+			continue
 		var here := game.war.position_of(army, day)
 		var p: Vector2 = place.call(here)
 		if game.manager.at(Vector2i(here)) != null:
@@ -661,7 +664,10 @@ func _draw_fleets(canvas: Control, place: Callable) -> void:
 	hits.clear()
 	var day := game.clock.day()
 	var ours: Array = game.fleets.mine()
+	var watchers := game.scouting.watchers() if game.family != null else []
 	for f: Dictionary in game.fleets.list:
+		if f not in ours and game.family != null and not game.scouting.sees(game.fleets.position_of(f, day), watchers):
+			continue
 		var p: Vector2 = place.call(game.fleets.position_of(f, day))
 		if not _near_screen(canvas, p):  # far off points break the drawing of shapes
 			continue

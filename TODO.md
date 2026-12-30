@@ -98,9 +98,8 @@ battle calculation; siege and occupation states; casualties removed from the pop
 - [x] Ending wars: peace with or without tribute, truces, ransom of captured leaders, revenge raids
 - [x] Navies, blockades and piracy
 - [x] Carry armies by ship, and storm a port from the sea (your city only; computer-run cities still cross by any boat)
-- [ ] Scouting and fog of war (held back for now)
 - [x] Conquest, occupation, enslavement and refugees
-- [ ] Fog of war and scouting
+- [x] Fog of war and scouting (switch it off under Orders, Game settings)
 
 ## 4. Politics and diplomacy
 **How it works:** every pair of powers has an opinion built from race, culture, faith, debts and past

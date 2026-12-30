@@ -366,7 +366,16 @@ func _orders() -> void:
 		var entry := Label.new()
 		entry.text = "Year %d, week %d: %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1, e.text]
 		events.add_child(entry)
+	var fog := CheckButton.new()
+	fog.text = "Fog of war"
+	fog.focus_mode = Control.FOCUS_NONE
+	fog.button_pressed = _game.scouting.on
+	fog.toggled.connect(func(on: bool) -> void:
+		_game.scouting.on = on
+		Settings.set_value("fog", on)
+		_game.hud.redraw())
 	var rules := _section("Game settings", ["How hard shortages hit:"])
+	rules.add_child(fog)
 	var hardness := _list(range(Hardship.NAMES.size()).map(func(i: int) -> Array:
 		return [Hardship.NAMES[i], i]), Hardship.severity)
 	hardness.item_selected.connect(func(i: int) -> void:

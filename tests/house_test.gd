@@ -48,6 +48,25 @@ func _service() -> void:
 	game.war._hand_in(army)
 	check(city.goods.Arms == 88.0, "gear not handed back")
 
+## Fog of war: the far-off is unknown until scouted.
+func _fog() -> void:
+	var look := game.scouting
+	var home := game.family.home
+	look.on = true
+	var far: Settlement = game.towns().filter(func(s: Settlement) -> bool:
+		return s.type >= 3 and not look.sees(Vector2(s.pos)) and s.suzerain != home and not Alliances.allied(game, home, s))[-1]
+	look.intel.clear()
+	look.out.clear()
+	check(look.sees(Vector2(home.pos)) and not look.knows(far) and look.defenders(far) == -1, "no fog")
+	game.household.treasury += 10
+	var days := look.send(far)
+	check(days > 0.0 and look.problem(far) != "", "scouts not sent")
+	look.advance(game.clock.day() + days + 0.1)
+	check(look.knows(far) and look.defenders(far) >= 0, "no report")
+	look.on = false
+	check(look.defenders(far) >= 0, "fog cannot be lifted")
+	look.on = true
+
 ## Armies carried by ship, and a port stormed from the sea.
 func _by_sea() -> void:
 	var war := game.war
@@ -1079,6 +1098,7 @@ func run() -> void:
 		print("    ", entry.text)
 	_service()
 	_by_sea()
+	_fog()
 	_conquests()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)

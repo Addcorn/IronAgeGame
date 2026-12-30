@@ -43,7 +43,7 @@ func groups() -> Array:
 	for army: Dictionary in war.armies:
 		if war.is_mine(army):
 			(fleets if _at_sea(army) else mine).append(army)
-		elif war.town(army.target) == _game.family.home and army.phase != "return":
+		elif war.town(army.target) == _game.family.home and army.phase != "return" and _game.scouting.army_seen(army):
 			foes.append(army)
 	var found := [["Armies", mine], ["Navies", fleets]]
 	if not foes.is_empty():

@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3303A - 30 December 2026
+- Fog of war: foreign armies and fleets are seen only near your people, and a distant town's strength is unknown.
+- Send scouts from a town's right-click menu to learn how it is defended. Fog can be switched off under Orders.
+
 ## 0.3302A - 30 December 2026
 - Your armies can go by warship (60 men to a ship) and storm a port from the sea, with no siege.
 - Great ports put guard ships out to meet them, and pirates fall on transports they cross.
