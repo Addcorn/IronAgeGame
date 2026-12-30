@@ -476,3 +476,27 @@ static func summons(game: TerrainGame, host: Dictionary) -> EventWindow:
 				game.toolbar.say("Riders are on their way."))
 	w.choice("Cancel", Callable())
 	return game.hud.popup(w)
+
+## What a merchant is carrying, where from and where to.
+static func merchant(game: TerrainGame, id: int) -> EventWindow:
+	var found := game.caravans.list.filter(func(c: Dictionary) -> bool: return int(c.id) == id)
+	if found.is_empty():
+		return null
+	var c: Dictionary = found[0]
+	var from := game.settlements[int(c.home)]
+	var to := game.settlements[int(c.to)]
+	var w := EventWindow.new("%s of %s" % ["Trader" if c.by == "ship" else "Carts", from.title])
+	w.kind = "merchant"
+	w.key = str(id)
+	var day := game.clock.day()
+	w.text("From %s to %s, %s." % [from.title, to.title,
+		"on the way there" if c.phase == "out" else "on the way home"])
+	w.text("Arrives in %s." % Words.days(maxi(ceili(float(c.until) - day), 0)))
+	for part: Array in [["Cargo", c.load], ["Bought for the way home", c.back], ["Unsold", c.unsold]]:
+		var words := Caravans.words(part[1])
+		if words != "":
+			w.text("%s: %s" % [part[0], words])
+	w.text("Coin carried: %d drachmae. Cargo worth about %d." % [int(c.coin), int(game.caravans.cargo_value(c))])
+	w.choice("Go to %s" % to.title, func() -> void: game.focus_on(to))
+	w.choice("Close", Callable())
+	return game.hud.popup(w)

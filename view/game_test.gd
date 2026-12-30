@@ -40,7 +40,6 @@ func setup(game: TerrainGame) -> void:
 	game.testing = true
 	game.set_process_input(false)
 	game.set_process_unhandled_input(false)
-	game.journey = null
 	game.hud.screens.close()
 	game.hud.panel.hide()
 	GameLog.write("TEST", _title + " started")

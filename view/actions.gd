@@ -146,7 +146,26 @@ static func _army(game: TerrainGame, id: int) -> Array:
 		out.append(_act("Offer terms (about %d%% to be taken)" % roundi(Battles.terms_chance(war, army, day) * 100.0),
 			func() -> void: Battles.offer_terms(war, war.find(id), game.clock.day()),
 			"" if day >= army.get("terms_after", 0.0) else "They refused not long ago."))
+	out.append(_disband(game, id))
 	return out
+
+## Menu entry that stands one of your armies down.
+static func _disband(game: TerrainGame, id: int) -> Dictionary:
+	var army := game.war.find(id)
+	var cannot := "It is in the middle of a battle." if army.phase == "battle" else \
+		("It is already going home to disband." if army.get("stand_down", false) else "")
+	return _act("Disband the army", func() -> void:
+		var force := game.war.find(id)
+		if force.is_empty():
+			return
+		var home_now := game.war.is_home(force, game.clock.day())
+		game.hud.confirm("Disband the army", "Stand down these %d men? %s" % [force.men,
+				"They go back to their fields at once." if home_now
+				else "They march home first and break up there."], "war", "Yes, disband",
+			func() -> void:
+				var still := game.war.find(id)
+				if not still.is_empty():
+					game.war.stand_down(still, game.clock.day())), cannot)
 
 ## Entries for a fort.
 static func _fort(game: TerrainGame, id: int) -> Array:
@@ -203,6 +222,7 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 	out.append(give.call("Return home", {"kind": "return"}))
 	out.append(_act("About this army...", func() -> void: ArmyWindows.army(game, war.find(id))))
 	out.append(_act("Let the army go", func() -> void: game.hud.select_army(-1)))
+	out.append(_disband(game, id))
 	return out
 
 ## Why no marriage can be arranged, or "".

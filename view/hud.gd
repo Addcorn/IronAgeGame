@@ -44,6 +44,7 @@ var alerts := AlertBar.new()
 var _fort_hits: Array = []       ## [area, fort id] on the main view
 ## Where each fleet is drawn, on the map and on the world map: [area, id].
 var _fleet_hits: Array = []
+var _merchant_hits: Array = []  ## [screen rect, merchant id] for each drawn
 var _world_fleet_hits: Array = []  ## the same, on the world map
 var _world_fort_hits: Array = [] ## the same on the world map
 var _info_tab := Button.new()  ## top left: point at it for the world's details
@@ -449,6 +450,9 @@ func _left_on_map(point: Vector2) -> bool:
 	if not there.is_empty() and game.war.is_mine(there) and int(there.id) != selected:
 		select_army(int(there.id))
 		return true
+	if there.is_empty() and mine.is_empty() and merchant_at_screen(point) >= 0:
+		ArmyWindows.merchant(game, merchant_at_screen(point))
+		return true
 	if there.is_empty() and mine.is_empty() and fort_at_screen(point) >= 0:
 		ArmyWindows.fort(game, fort_at_screen(point))
 		return true
@@ -547,7 +551,8 @@ func _draw_minimap() -> void:
 	for s in game.towns():
 		if s.type >= 3:
 			_minimap.draw_circle(game.map_to_local(s.pos) * to_minimap, 2.0, Color(Config.SETTLEMENT_TYPES[s.type][6]))
-	_minimap.draw_circle(game.map_to_local(game.unit.pos) * to_minimap, 3.0, Color.RED)
+	if game.family != null:  # where home is
+		_minimap.draw_circle(game.map_to_local(game.family.home.pos) * to_minimap, 3.0, Color.RED)
 	_minimap.draw_rect(area, UiTheme.INK, false, 6.0)
 	_minimap.draw_rect(area, UiTheme.GOLD, false, 2.0)
 
@@ -696,14 +701,27 @@ func fleet_at_screen(point: Vector2) -> int:
 			return hit[1]
 	return -1
 
+## The id of the merchant drawn at this point on screen, or -1.
+func merchant_at_screen(point: Vector2) -> int:
+	if world_map.visible or game._camera.zoom.x < Caravans.SEEN_ZOOM:
+		return -1  # none are drawn
+	var hits := _merchant_hits
+	for i in range(hits.size() - 1, -1, -1):
+		if hits[i][0].has_point(_on_marks(point)):
+			return hits[i][1]
+	return -1
+
 ## Merchants: a brown cart, or a white sail at sea.
 func _draw_caravans(canvas: Control, place: Callable) -> void:
 	var day := game.clock.day()
 	var screen := Rect2(Vector2.ZERO, canvas.size).grow(20.0)
+	var hits := _merchant_hits
+	hits.clear()
 	for c: Dictionary in game.caravans.list:
 		var p: Vector2 = place.call(game.caravans.position_of(c, day))
 		if not screen.has_point(p):
 			continue
+		hits.append([Rect2(p - Vector2(10, 11), Vector2(20, 20)), int(c.id)])
 		if c.by == "ship":
 			var sail := PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 3), p + Vector2(-6, 3)])
 			canvas.draw_colored_polygon(sail, Color("f2ead8"))
@@ -965,8 +983,12 @@ func _update_info() -> void:
 		var i := (game.hovered.y / Config.DETAIL) * Config.COARSE_SIZE.x + game.hovered.x / Config.DETAIL
 		var terrain := game.terrains[game.map.get_terrain(game.hovered)]
 		var cost := str(terrain.move_cost) if terrain.passable else "blocked"
-		var km := Vector2(game.hovered - game.unit.pos).length() * Config.TILE_METRES / 1000.0
-		lines.append("Tile %d, %d   %.2f km from your unit" % [game.hovered.x, game.hovered.y, km])
+		var from: Settlement = game.family.home if game.family != null else null
+		if from != null:
+			lines.append("Tile %d, %d   %.1f km from %s" % [game.hovered.x, game.hovered.y,
+				Vector2(game.hovered - from.pos).length() * Config.TILE_METRES / 1000.0, from.title])
+		else:
+			lines.append("Tile %d, %d" % [game.hovered.x, game.hovered.y])
 		lines.append(TerrainData.NAMES[game.map.get_terrain(game.hovered)])
 		lines.append("height %.2f  temp %.2f  moisture %.2f  cost %s" % [
 			game.world.elevation[i], game.world.temperature[i], game.world.moisture[i], cost])

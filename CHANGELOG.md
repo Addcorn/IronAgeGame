@@ -17,6 +17,14 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3700A - 30 December 2026 (**major**)
+- Vassals are bound for three years, then break away only if unhappy, unafraid of hostile neighbours and strong enough
+- Liberty factions: unhappy vassals of one lord pool their strength and rise together
+- Peace treaties built from clauses, with the chance of a yes shown; losing enemies offer more
+- Armies can be disbanded from the right-click menu
+- Click a merchant to see its cargo
+- The old test unit is removed
+
 ## 0.3600A - 30 December 2026 (**major**)
 - Food between zones is bought and sold for coin
 - Workshops open, close and improve during play, and building uses timber and stone

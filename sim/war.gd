@@ -94,6 +94,8 @@ var truces: Dictionary = {}
 var talks: Array = []
 ## Prisoners: {name, holder, home, ours, taken_by_us, price, until}.
 var captives: Array = []
+## Yearly payments agreed in treaties: {from, to, coin, left, due}.
+var reparations: Array = []
 ## The day peace offers were last considered.
 var sued_day := -1
 ## Land routes, built when first needed.
@@ -572,6 +574,8 @@ func _receive(army: Dictionary, message: Dictionary, day: float) -> void:
 		return
 	army.queue = []
 	army.erase("then")
+	if message.objective.kind != "return":
+		army.erase("stand_down")  # given new work after all
 	if not _set_objective(army, message.objective, day):
 		_say(army, "The army of %s can find no way to obey." % town(army.home).title)
 
@@ -771,12 +775,27 @@ func _reward(army: Dictionary, won: bool) -> void:
 	house.favour = clampf(house.favour + (6.0 if won else -8.0), 0.0, 100.0)
 	target.government.regard = minf(target.government.get("regard", 0.0), -60.0)
 
+## Whether an army is standing in its own town, and so could break up where it is.
+func is_home(army: Dictionary, day: float) -> bool:
+	return army.phase == "hold" and (at_home(army) \
+		or position_of(army, day).distance_to(Vector2(town(army.home).pos)) <= MEET)
+
+## Stands an army down: at once if it is at home, otherwise it marches back and
+## breaks up there, so its plunder still has to make the journey.
+func stand_down(army: Dictionary, day: float) -> void:
+	if is_home(army, day):
+		disband(army)
+		return
+	if army.phase != "return":
+		order(army, {"kind": "return"}, day)
+	army.stand_down = true
+
 ## An army that has reached home. Yours stays under arms for a while; others go
 ## straight back to their fields.
 func _come_home(army: Dictionary, day: float) -> void:
 	var home := town(army.home)
 	var stays: bool = _game.family != null and army.men > 0 and _mine(army) \
-		and (army.lord == HOUSE or home == _game.family.home)
+		and (army.lord == HOUSE or home == _game.family.home) and not army.get("stand_down", false)
 	_unload(army)
 	_moor(army)
 	army.erase("wronged")  # another outing would be another offence
@@ -1320,7 +1339,8 @@ func _watch_borders(day: float) -> void:
 ## Armies and calls as plain data for saving.
 func to_data() -> Dictionary:
 	return {"next": _next, "armies": armies, "calls": calls, "forts": forts, "burns": burns,
-		"scores": scores, "truces": truces, "talks": talks, "captives": captives, "scouting": _game.scouting.to_data()}
+		"scores": scores, "truces": truces, "talks": talks, "captives": captives,
+		"reparations": reparations, "scouting": _game.scouting.to_data()}
 
 ## Restores armies and calls from saved data.
 func from_data(data: Dictionary) -> void:
@@ -1338,4 +1358,5 @@ func from_data(data: Dictionary) -> void:
 	truces = data.get("truces", {})
 	talks = data.get("talks", [])
 	captives = data.get("captives", [])
+	reparations = data.get("reparations", [])
 	_game.scouting.from_data(data.get("scouting", {}))

@@ -10,7 +10,6 @@ signal cell_changed(pos: Vector2i)
 var size: Vector2i
 ## One terrain id per tile, row by row.
 var tiles := PackedByteArray()
-var occupants: Dictionary = {}  ## Vector2i -> Unit
 
 ## Makes an empty map.
 func _init(p_size: Vector2i) -> void:

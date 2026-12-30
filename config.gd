@@ -193,8 +193,15 @@ const VASSAL_CHANCE := 0.015      ## a month, when the neighbour is twice the si
 const TRIBUTE_AFTER_WEEKS := 26   ## grace before the first payment
 const TRIBUTE_SHARE := 0.1        ## of the food the vassal zone makes
 const TRIBUTE_LUXURY_SHARE := 0.02  ## of its luxury goods, each month
-const REVOLT_BELOW := 35.0        ## loyalty under this risks a break...
-const REVOLT_CHANCE := 0.1        ## ...this often each month (0 = never)
+const REVOLT_BELOW := 35.0        ## loyalty under this makes a vassal want out...
+const REVOLT_CHANCE := 0.25       ## ...and, if it also dares and can, it goes this often each month (0 = never)
+const VASSAL_BOUND_WEEKS := 156   ## no vassal may break away sooner than this
+const FACTION_JOIN := 45.0        ## loyalty under this joins fellow vassals against the lord
+const FACTION_LEAVE := 55.0       ## loyalty over this leaves them again
+const BREAK_STRENGTH := 0.5       ## rebels need this share of their lord's fighting strength
+const FEARED_WITHIN_KM := 30.0    ## a hostile power this close can frighten a vassal into staying
+const FEARED_RATIO := 1.5         ## ...if it has this many times the men
+const FRIENDLY_ENOUGH := 20.0     ## a power that thinks this well of you is not feared
 const REVOLT_PEACE_WEEKS := 104   ## before a freed zone can submit again
 
 ## Zones of influence. How far goods can be hauled before it stops paying, by

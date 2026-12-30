@@ -65,7 +65,7 @@ func _next() -> void:
 	_game.hud.world_map.visible = step[2] == WORLD_MAP
 	_game.set_mode(5 if step[2] == TIME_ZONES else 0)
 	_game._camera.zoom = Vector2(step[1], step[1])
-	var home := _game.family.home.pos if _game.family != null else _game.unit.pos
+	var home := _game._start_tile()
 	_game.focus_camera(home)
 
 ## Moves the camera and times frames.

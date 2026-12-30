@@ -1,8 +1,10 @@
 class_name Diplomacy
 extends RefCounted
 ## Vassal zones. A zone that touches a more populous one may bend the knee to it.
-## It keeps its own centre, later starts paying tribute, and can break away
-## again if its loyalty falls too far.
+## It keeps its own centre and later starts paying tribute. Once the first years
+## are over it breaks away only if it is unhappy, not frightened of some other
+## power near it, and strong enough to stand up to its lord. Unhappy vassals of
+## one lord band together in a liberty faction and rise as one.
 
 const UNFRIENDLY := -10.0  ## combined feelings at or below this end all dealings
 
@@ -11,6 +13,8 @@ static var book: Opinions
 ## Towns with their gates shut against everyone (see Nature).
 static var closed := {}
 
+## Armies and fighting strength; without it, numbers of people stand in.
+var war: War
 ## Every settlement.
 var _list: Array[Settlement]
 ## World seed, for repeatable chance.
@@ -98,19 +102,192 @@ func _pay_tribute(week: int, members: Dictionary) -> void:
 		lord.food += sent * (1.0 - minf(km * per_km, 0.6))
 		lord.luxury_goods += crates
 
-## Moves every vassal's loyalty and lets the discontented revolt.
+## Moves every vassal's loyalty, then sees who will stand for freedom.
 func _update_loyalty(week: int, people: Dictionary,
 		rng: RandomNumberGenerator, news: PackedStringArray) -> void:
+	var lords := {}  # lord -> its vassals
 	for s in _list:
 		var lord := s.suzerain
 		if lord == null or not people.has(s) or not people.has(lord):
+			s.faction = false
 			continue
 		var target := loyalty_target(s, week, float(people[lord]) / maxf(people[s], 1.0))
 		s.loyalty = clampf(move_toward(s.loyalty, target, 2.0) + rng.randf_range(-1.0, 1.0), 0.0, 100.0)
-		if s.loyalty < Config.REVOLT_BELOW and rng.randf() < Config.REVOLT_CHANCE:
-			news.append("%s has broken away from %s." % [s.title, lord.title])
-			s.free_after = week + Config.REVOLT_PEACE_WEEKS
-			_release(s)
+		if not lords.has(lord):
+			lords[lord] = []
+		lords[lord].append(s)
+	for lord: Settlement in lords:
+		_faction(week, lord, lords[lord], rng, news)
+
+## Gathers one lord's discontented vassals, and lets them or a lone rebel go.
+func _faction(week: int, lord: Settlement, vassals: Array, rng: RandomNumberGenerator,
+		news: PackedStringArray) -> void:
+	var before := faction_of(lord).size()
+	for s: Settlement in vassals:
+		if s.loyalty < Config.FACTION_JOIN:
+			s.faction = true
+		elif s.loyalty >= Config.FACTION_LEAVE:
+			s.faction = false
+	var members := faction_of(lord)
+	if members.size() >= 2 and before < 2:
+		_tell("%s are banding together against %s." % [_names(members), lord.title], lord, members, news)
+	# The faction rises with those whose first years are over.
+	var ready: Array[Settlement] = []
+	for s in members:
+		if bound_weeks(s, week) == 0:
+			ready.append(s)
+	if ready.size() >= 2 and ready.any(func(s: Settlement) -> bool: return s.loyalty < Config.REVOLT_BELOW):
+		var force := force_of(ready, lord)
+		if force >= needed_against(lord, ready) and feared_by(ready, lord, force) == null \
+				and rng.randf() < Config.REVOLT_CHANCE:
+			_tell("%s rise together and throw off %s." % [_names(ready), lord.title], lord, ready, news)
+			for s in ready:
+				_break(s, week)
+			if war != null:
+				for i in ready.size():
+					for j in range(i + 1, ready.size()):
+						var game := war._game
+						if Alliances.of(game, ready[i]).size() < Alliances.MOST \
+								and Alliances.of(game, ready[j]).size() < Alliances.MOST:
+							Alliances.join(game, ready[i], ready[j])
+			return
+	for s: Settlement in vassals:
+		if s.suzerain != lord or bound_weeks(s, week) > 0 or s.loyalty >= Config.REVOLT_BELOW \
+				or (s in ready and ready.size() >= 2):  # they go together or not at all
+			continue
+		var alone: Array[Settlement] = [s]
+		var force := force_of(alone, lord)
+		if force >= needed_against(lord, alone) and feared_by(alone, lord, force) == null \
+				and rng.randf() < Config.REVOLT_CHANCE:
+			_tell("%s has broken away from %s." % [s.title, lord.title], lord, alone, news)
+			_break(s, week)
+
+## A vassal goes its own way, and its old lord does not forget it.
+func _break(s: Settlement, week: int) -> void:
+	var lord := s.suzerain
+	s.free_after = week + Config.REVOLT_PEACE_WEEKS
+	_release(s)
+	if not lord.government.is_empty():
+		lord.government["grudge"] = _list.find(s)
+	if book != null:
+		book.change(lord, s, -25.0)
+
+## News of a rising: to the message bar, and to the chronicle and you if it is yours.
+func _tell(text: String, lord: Settlement, rebels: Array[Settlement], news: PackedStringArray) -> void:
+	news.append(text)
+	if war == null:
+		return
+	var game := war._game
+	if game.chronicle != null:
+		game.chronicle.add("diplomacy", text, lord)
+	if game.family != null and (lord == game.family.home or game.family.home in rebels):
+		war.news.emit(text, true)
+
+## "A, B and C".
+static func _names(places: Array[Settlement]) -> String:
+	var titles := places.map(func(s: Settlement) -> String: return s.title)
+	if titles.size() < 2:
+		return "".join(titles)
+	return ", ".join(titles.slice(0, -1)) + " and " + str(titles.back())
+
+## The vassals of a lord who have joined together against it.
+func faction_of(lord: Settlement) -> Array[Settlement]:
+	var found: Array[Settlement] = []
+	for s in _list:
+		if s.suzerain == lord and s.faction:
+			found.append(s)
+	return found
+
+## Weeks before a vassal is free to think of leaving.
+static func bound_weeks(s: Settlement, week: int) -> int:
+	return maxi(s.vassal_since + Config.VASSAL_BOUND_WEEKS - week, 0)
+
+## The fighting men a town can put in the field.
+func strength_of(s: Settlement) -> float:
+	return float(war.available(s)) if war != null else s.population * 0.1
+
+## What a town's friends would send it, leaving out those already counted.
+func _help(s: Settlement, counted: Array) -> float:
+	if war == null:
+		return 0.0
+	var total := 0.0
+	for ally in Alliances.of(war._game, s):
+		if ally not in counted:
+			total += strength_of(ally) * Alliances.CONTINGENT
+	return total
+
+## The men rebels could muster between them, friends included.
+func force_of(rebels: Array[Settlement], lord: Settlement) -> float:
+	var counted: Array = rebels.duplicate()
+	counted.append(lord)
+	var total := 0.0
+	for s in rebels:
+		total += strength_of(s) + _help(s, counted)
+	return total
+
+## The men it takes to stand up to a lord: a share of its own and what it can call on.
+func needed_against(lord: Settlement, rebels: Array[Settlement]) -> float:
+	var counted: Array = rebels.duplicate()
+	counted.append(lord)
+	var total := strength_of(lord) + _help(lord, counted)
+	for s in _list:  # vassals still content send soldiers
+		if s.suzerain == lord and s not in rebels and s.loyalty >= Config.FACTION_JOIN:
+			total += strength_of(s) * Alliances.CONTINGENT
+	return total * Config.BREAK_STRENGTH
+
+## The strongest unfriendly power near the rebels that they would not dare face
+## without their lord's protection, or null.
+func feared_by(rebels: Array[Settlement], lord: Settlement, force: float) -> Settlement:
+	var worst: Settlement = null
+	var most := force * Config.FEARED_RATIO
+	for o in _list:
+		if o.gone or o == lord or o in rebels or o.type < Config.TOWN_TYPE \
+				or o.overlord != null or o.suzerain != null:
+			continue
+		for s in rebels:
+			if Household._km(Vector2(s.pos), Vector2(o.pos)) > Config.FEARED_WITHIN_KM:
+				continue
+			if war != null and (Alliances.allied(war._game, s, o) \
+					or Peace.truce(war, _list.find(s), _list.find(o))):
+				continue
+			if book != null and book.of(o, s) >= Config.FRIENDLY_ENOUGH:
+				continue
+			var theirs := strength_of(o)
+			if theirs > most:
+				most = theirs
+				worst = o
+			break
+	return worst
+
+## Why a vassal is, or is not yet, about to break away, in words.
+func standing(s: Settlement, week: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var lord := s.suzerain
+	if lord == null:
+		return lines
+	var waiting := bound_weeks(s, week)
+	if waiting > 0:
+		lines.append("Bound by its oath for %d more weeks." % waiting)
+	var members := faction_of(lord)
+	var rebels: Array[Settlement] = [s]
+	if s.faction and members.size() >= 2:
+		rebels = members
+		var others: Array[Settlement] = members.duplicate()
+		others.erase(s)
+		lines.append("In a liberty faction with %s." % _names(others))
+	if s.loyalty >= (Config.FACTION_JOIN if rebels.size() > 1 else Config.REVOLT_BELOW):
+		lines.append("Content enough to stay.")
+		return lines
+	var force := force_of(rebels, lord)
+	var needed := needed_against(lord, rebels)
+	var feared := feared_by(rebels, lord, force)
+	if force < needed:
+		lines.append("Wants freedom but is too weak: %d men, and it would take %d." % [roundi(force), ceili(needed)])
+	if feared != null:
+		lines.append("Wants freedom but fears %s." % feared.title)
+	if force >= needed and feared == null:
+		lines.append("Ready to break away once its oath runs out." if waiting > 0 else "Ready to break away.")
+	return lines
 
 ## Where loyalty is heading. "strength" is the leader's people over the vassal's.
 func loyalty_target(s: Settlement, week: int, strength: float) -> float:
@@ -165,6 +342,7 @@ func _release(s: Settlement) -> void:
 	s.suzerain = null
 	s.loyalty = 0.0
 	s.tribute = 0.0
+	s.faction = false
 
 ## A word for a loyalty score.
 static func mood(loyalty: float) -> String:

@@ -201,6 +201,9 @@ func _section(heading: String, lines: Array) -> void:
 		else:
 			var body := Label.new()
 			body.text = line
+			if str(line).length() > 48:
+				body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				body.custom_minimum_size.x = 300.0
 			column.add_child(body)
 	_sections.add_child(box)
 
@@ -370,11 +373,21 @@ func _city(city: Settlement) -> void:
 		ties.append(["In the zone of " + centre.title, centre])
 	if centre.suzerain != null:
 		ties.append(["%s is a vassal of %s" % [centre.title, centre.suzerain.title], centre.suzerain])
+	if centre.suzerain != null:
+		ties.append("Loyalty: %d%% (%s)" % [roundi(centre.loyalty), Diplomacy.mood(centre.loyalty)])
+		_game.diplomacy.war = _game.war
+		for line in _game.diplomacy.standing(centre, _game.clock.week):
+			ties.append(line)
 	for ally in Alliances.of(_game, centre):
 		ties.append(["Allied with %s" % ally.title, ally])
-		ties.append("Loyalty: %d%% (%s)" % [roundi(centre.loyalty), Diplomacy.mood(centre.loyalty)])
 	for vassal in _game.diplomacy.vassals_of(city):
-		ties.append(["Vassal: %s, loyalty %d%%" % [vassal.title, roundi(vassal.loyalty)], vassal])
+		ties.append(["Vassal: %s, loyalty %d%%%s" % [vassal.title, roundi(vassal.loyalty),
+			", in a liberty faction" if vassal.faction else ""], vassal])
+	var faction := _game.diplomacy.faction_of(city)
+	if faction.size() >= 2:
+		_game.diplomacy.war = _game.war
+		ties.append("Their liberty faction can muster %d men; it needs %d to rise." % [
+			roundi(_game.diplomacy.force_of(faction, city)), ceili(_game.diplomacy.needed_against(city, faction))])
 	var members := _game.settlements.filter(func(s: Settlement) -> bool: return s.overlord == city)
 	members.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	for member: Settlement in members.slice(0, 12):

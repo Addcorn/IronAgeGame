@@ -134,13 +134,13 @@ static func save(game: TerrainGame, to := "") -> bool:
 			"granaries": s.granaries, "market_hall": s.market_hall, "improved": s.improved,
 			"shop_record": s.shop_record, "toll": s.toll,
 			"buildings": s.buildings, "warehouses": s.warehouses, "shortfall": s.shortfall, "blighted": s.blighted_until,
-			"vassal_since": s.vassal_since, "free_after": s.free_after,
+			"vassal_since": s.vassal_since, "free_after": s.free_after, "faction": s.faction,
 		}.merged(Growth.save(game, s)))
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
 		"size": Config.COARSE_SIZE.x, "realism": Config.realism,
 		"population": Config.population_scale, "folded": Config.fold_villages,
-		"severity": Hardship.severity, "advice": game.director.advice, "week": game.clock.week, "unit": [game.unit.pos.x, game.unit.pos.y], "settlements": places,
+		"severity": Hardship.severity, "advice": game.director.advice, "week": game.clock.week, "settlements": places,
 	}
 	if game.family != null:
 		data["families"] = game.families.map(func(f: Family) -> Dictionary: return f.to_data(list))
@@ -212,6 +212,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		s.loyalty = d.get("loyalty", 0.0)
 		s.vassal_since = int(d.get("vassal_since", 0))
 		s.free_after = int(d.get("free_after", 0))
+		s.faction = d.get("faction", false)
 		s.pops.clear()
 		for p in d.pops:
 			s.pops.append(Pop.new(int(p[0]) as Pop.SocialClass, p[1], p[2], p[3], int(p[4]), p[5],
@@ -251,7 +252,6 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		game.families.append(Family.from_data(f, list))
 	if not game.families.is_empty():
 		game.family = game.families[int(data.player)]
-		game.unit.speed = Races.named(game.family.race).movement_speed
 		game.start_household()
 		if data.has("household"):
 			game.household.from_data(data.household)
@@ -264,5 +264,4 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		game.fleets.from_data(data.get("fleets", {}))
 		game.caravans.from_data(data.get("caravans", {}))
 		game.chronicle.from_data(data.get("chronicle", []))
-	game.move_unit(Vector2i(int(data.unit[0]), int(data.unit[1])))
 	return true

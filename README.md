@@ -23,7 +23,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 |---|---|
 | W A S D or arrow keys | Move the camera (hold Shift to move faster) |
 | Mouse wheel | Zoom |
-| Left click on the map | Move your unit there (by boat if it has to cross the sea) |
+| Left click on a merchant | See what it carries, from where and to where |
 | Click a settlement or its name | Show its information |
 | M | World map |
 | L | List of settlements |
@@ -31,7 +31,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | 1 to 9, 0 | Map modes (6 is zones of influence, 7 is fertility, 8 is raw materials, 9 is trade routes, 0 is races) |
 | R | Regions and areas map |
 | Click a settlement | Full page with its picture, people, houses, ties and trade |
-| Ctrl + click | Small panel over the map (on its buildings, your unit also walks there) |
+| Ctrl + click | Small panel over the map (its buildings count too) |
 | Space | Pause or resume time |
 | ~ | Testing console |
 | + and - | Faster or slower |
@@ -61,7 +61,7 @@ In the Godot editor, F5 starts the project; once the game window has focus, F5 s
 Raise one from your city's page, your house's Actions box, the Orders screen or by right-clicking a
 town. Command is automatic (an aim), guided (legs: where, when, what) or led in person by one of your
 house. Call allies, vassals and other cities to a muster point. Left-click your army to select it, then
-left-click to send it; right-click for orders. Orders to an army you are not with travel by rider.
+left-click to send it; right-click for orders, including disbanding it (away from home it marches back first). Orders to an army you are not with travel by rider.
 
 Armies of yours that come home stay under arms for twelve weeks before standing down. Once one
 has been raised for more than four weeks a flag appears under the top bar: click it to go there,
@@ -77,7 +77,8 @@ chance; otherwise it stays behind its walls. A report pops up for your own battl
 have selected. Click an army (your own: click it again once selected) for its units, what it is carrying
 and what has happened to it.
 
-Right-click a town you are fighting to make peace: as things stand, demanding tribute or paying it.
+Right-click a town you are fighting to make peace. A treaty is built from clauses: tribute, yearly reparations,
+grain, freeing occupied places or vassals, vassalage either way, freeing prisoners, a five-year truce or an alliance.
 A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
 
 **Records** (bottom bar) graphs your purse, city, food, mood and vassals' loyalty and says why. Pointing
@@ -178,7 +179,7 @@ Run from the editor, the game writes to the `logs/` folder (not kept in Git), ho
 - **Food**: fields yield at harvest (mostly summer), herds all year. Settlements eat from their stores each week.
 - **Trade**: places in the same zone of influence share surplus by cart and barge; zone centres on a coast ship food by sea. Some is lost on the way.
 - **Population** grows where stores are full and falls where people go hungry. Places change size class, and zones are redrawn, to match.
-- **Vassals**: a zone touching a more populous one may submit to it. It takes a shade of its leader's colour, starts paying tribute (food and luxury goods) after half a year, and has a loyalty score. If loyalty falls low it can break away.
+- **Vassals**: a zone touching a more populous one may submit to it. It takes a shade of its leader's colour, starts paying tribute (food and luxury goods) after half a year, and has a loyalty score. A new vassal is bound for three years. After that it breaks away only if it is unhappy, not afraid of a stronger unfriendly power nearby, and able to field half its lord's strength. Unhappy vassals of one lord form a liberty faction, pool their men and rise together.
 - **Families**: you lead one of five households in your home city: a male head, a female head and up to five children of their own. Ages advance with the clock. What a house is known for is only a description so far.
 - **World size** runs from Tiny (79 km across) to Huge (224 km). Tiles are always 50 m, so a bigger world is more land, with more settlements. Map files are always Standard.
 - **Saving** keeps the world as first made and everything that has changed since (see Saving above).

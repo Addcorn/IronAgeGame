@@ -15,7 +15,7 @@
 
 class_name TerrainGame
 extends TileMapLayer
-# Ties the parts together and handles input and unit movement.
+# Ties the parts together and handles input.
 # Settings are in config.gd.
 
 ## One entry per terrain kind, with its name and colour, indexed by terrain id.
@@ -28,9 +28,8 @@ var world: WorldGenerator                   ## keeps the height and climate data
 var settlements: Array[Settlement] = []
 ## Finds walking paths over the full-detail tiles.
 var pathfinder: Pathfinder
-## Plans long journeys between places for the player's unit.
+## Plans long journeys between places, for the unit stress test.
 var router: Router
-var journey: Journey  ## where the unit is going
 ## Makes changes to settlements during play.
 var manager: SettlementManager
 ## The current zones of influence.
@@ -39,8 +38,6 @@ var influence: Influence
 var renderer := MapRenderer.new()
 ## The on-screen interface.
 var hud := Hud.new()
-## The player's figure on the map.
-var unit := Unit.new()
 ## Game time and speed.
 var clock := GameClock.new()
 ## Weekly food, growth and trade.
@@ -89,10 +86,8 @@ var load_seconds := 0.0
 var perf := PerfMonitor.new()
 ## Tile under the mouse, or (-1, -1) if none.
 var hovered := Vector2i(-1, -1)
-## Time counted towards the unit's next step.
-var _timer := 0.0
 var _last_view := []                        ## what was on screen last redraw
-## Layer on which the unit and markers are drawn.
+## Layer on which the hovered tile is marked.
 var _overlay := Node2D.new()
 ## The map camera.
 var _camera := Camera2D.new()
@@ -221,7 +216,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 		else:
 			GameLog.write("GAME", "The save did not match this world")
 			toolbar.say("That save doesn't match this version, so a fresh world was made.")
-		focus_camera(unit.pos)
+		focus_camera(_start_tile())
 	_loading.queue_free()
 	if GenerationTest.active():
 		_set_playing(true)
@@ -239,6 +234,12 @@ func choose_start() -> void:
 	chooser.chosen.connect(start_as)
 	chooser.back_to_menu.connect(open_menu)
 
+## Where the camera first looks: your city, or else the first settlement.
+func _start_tile() -> Vector2i:
+	if family != null:
+		return family.home.pos
+	return settlements[0].pos if not settlements.is_empty() else _find_start()
+
 ## Makes houses[index] the player's family and starts play in their city.
 func start_as(houses: Array[Family], index: int) -> void:
 	families = houses
@@ -252,9 +253,6 @@ func start_as(houses: Array[Family], index: int) -> void:
 		chooser.queue_free()
 		chooser = null
 	_set_playing(true)
-	journey = null
-	unit.speed = Races.named(family.race).movement_speed
-	move_unit(family.home.pos)
 	chronicle.baseline()
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
@@ -424,8 +422,6 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 
 ## Connects the built world to the screen, ready to play.
 func _finish_setup() -> void:
-	unit.pos = settlements[0].pos if not settlements.is_empty() else _find_start()
-	map.occupants[unit.pos] = unit
 	renderer.setup(self, _camera)
 	renderer.influence = influence
 	renderer.settlements = settlements
@@ -436,7 +432,7 @@ func _finish_setup() -> void:
 	_overlay.z_index = 2
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
-	_camera.position = map_to_local(unit.pos)
+	_camera.position = map_to_local(_start_tile())
 	_camera.limit_left = 0
 	_camera.limit_top = 0
 	_camera.limit_right = Config.MAP_SIZE.x * Config.TILE
@@ -488,6 +484,7 @@ func _on_week() -> void:
 	var started := Time.get_ticks_usec()
 	economy.tick(clock.week)
 	var after_economy := Time.get_ticks_usec()
+	diplomacy.war = war
 	var news := diplomacy.tick(clock.week, influence)
 	director.review(clock.week)
 	Walls.week(self, clock.week)
@@ -819,17 +816,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			if hud.world_map.visible:
 				return
 			var target := local_to_map(get_local_mouse_position())
-			# Its buildings count as the settlement too. With Ctrl the unit also walks there.
+			# Its buildings count as the settlement too.
 			var town := manager.at(target)
 			if town != null:
 				if not quick:
 					hud.show_page(town)
 					return
 				hud.show_settlement(town)
-			if map.has_cell(target):
-				journey = router.journey(unit.pos, target)
-				GameLog.write("ACTION", "Unit sent from %s to %s" % [unit.pos, target])
-				_overlay.queue_redraw()
 
 ## Handles Esc: closes whatever is on top, and quits when nothing is.
 func _input(event: InputEvent) -> void:
@@ -926,76 +919,16 @@ func _process(delta: float) -> void:
 	t = perf.lap("Map chunks", t)
 	hud.refresh()
 	t = perf.lap("Screen panels", t)
-	var state := [_camera.position, _camera.zoom, unit.pos, get_viewport_rect().size]
+	var state := [_camera.position, _camera.zoom, get_viewport_rect().size]
 	if state != _last_view:  # only redraw these when something has changed
 		_last_view = state
 		hud.redraw()
 		_overlay.queue_redraw()
 	router.update()
-	_walk(delta)
 	perf.lap("Routes", t)
 
-## Moves the player's unit along its journey.
-func _walk(delta: float) -> void:
-	if journey == null:
-		return
-	router.feed(journey)
-	if journey.failed:
-		GameLog.write("ACTION", "The unit found no way there")
-		toolbar.say("There is no way there.")
-	if journey.failed or journey.done():
-		journey = null
-		_overlay.queue_redraw()
-		return
-	var path := journey.steps
-	if path.is_empty():
-		return  # the way ahead is still being worked out
-	_timer += delta
-	if _timer >= Config.STEP_TIME / unit.speed:
-		_timer = 0.0
-		var next: Vector2i = path.pop_back()
-		# Boats cover more ground with each step.
-		for i in Config.SEA_TILES_PER_STEP - 1:
-			if is_sea(next) and not path.is_empty() and is_sea(path.back()):
-				next = path.pop_back()
-		move_unit(next)
-
-## Puts the player's unit on a tile.
-func move_unit(to: Vector2i) -> void:
-	map.occupants.erase(unit.pos)
-	unit.pos = to
-	map.occupants[to] = unit
-	_overlay.queue_redraw()
-
-## Draws the unit, its path and the hovered tile.
+## Marks the tile under the mouse.
 func _draw_overlay() -> void:
-	# Only dots that are on screen, fewer when zoomed out, drawn as cheap squares.
-	var view := get_viewport_rect().size / _camera.zoom.x
-	var centre := _camera.get_screen_center_position()
-	var screen := Rect2(centre - view / 2.0, view).grow(Config.TILE)
-	var stride := maxi(1, roundi(1.0 / _camera.zoom.x))
-	var dot := Vector2.ONE * Config.TILE * 0.3 * maxf(1.0, stride * 0.6)
-	var path: Array[Vector2i] = []
-	if journey != null:
-		path = journey.steps
-		for stage in journey.stages:  # the places still to pass
-			if screen.has_point(map_to_local(stage.to)):
-				_overlay.draw_rect(Rect2(map_to_local(stage.to) - dot, dot * 2.0), Color(1, 1, 1, 0.7), false)
-	for i in range(0, path.size(), stride):
-		var at := map_to_local(path[i])
-		if screen.has_point(at):
-			_overlay.draw_rect(Rect2(at - dot / 2.0, dot), Color(1, 1, 1, 0.7))
-	var at_unit := map_to_local(unit.pos)
-	if is_sea(unit.pos):  # aboard a boat: a hull and a sail
-		# Drawn at a small size and scaled up: polygons at map coordinates can fail to draw.
-		var u := Config.TILE * maxf(1.0, stride * 0.5)
-		_overlay.draw_set_transform(at_unit, 0.0, Vector2(u, u))
-		_overlay.draw_colored_polygon(PackedVector2Array([Vector2(-0.8, 0.0), Vector2(0.8, 0.0),
-			Vector2(0.45, 0.45), Vector2(-0.45, 0.45)]), Color("8b5a2b"))
-		_overlay.draw_colored_polygon(PackedVector2Array([Vector2(0.0, -0.9), Vector2(0.55, -0.1),
-			Vector2(0.0, -0.1)]), Color.WHITE)
-		_overlay.draw_set_transform(Vector2.ZERO)
-	_overlay.draw_circle(at_unit, Config.TILE * 0.3, Color.RED)
 	if map.has_cell(hovered):
 		var corner := map_to_local(hovered) - Vector2(Config.TILE, Config.TILE) / 2.0
 		_overlay.draw_rect(Rect2(corner, Vector2(Config.TILE, Config.TILE)), Color.WHITE, false, 3.0)

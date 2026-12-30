@@ -199,6 +199,100 @@ func _trade() -> void:
 	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the trade")
 	check(game.family.home.granaries == city.granaries, "granaries lost on loading")
 
+## Vassals' oaths and liberty factions, the wider peace terms and standing armies down.
+func _diplomacy() -> void:
+	var diplomacy := game.diplomacy
+	diplomacy.war = game.war
+	var home: Settlement = game.family.home
+	var others := game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and s.overlord == null and s.holder == null)
+	var lord: Settlement = others[0]
+	var first: Settlement = others[1]
+	var second: Settlement = others[2]
+	var before := {}
+	for s: Settlement in game.settlements:
+		before[s] = [s.suzerain, s.loyalty, s.vassal_since, s.faction, s.government.duplicate(true)]
+		s.suzerain = null
+	var now := game.clock.week
+	for vassal: Settlement in [first, second]:
+		vassal.suzerain = lord
+		vassal.vassal_since = now
+		vassal.loyalty = 10.0
+	check(Diplomacy.bound_weeks(first, now) == Config.VASSAL_BOUND_WEEKS, "no oath")
+	check("Bound" in "\n".join(diplomacy.standing(first, now)), "oath not shown")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var vassals := [first, second]
+	for n in 60:
+		diplomacy._faction(now, lord, vassals, rng, PackedStringArray())
+	check(first.suzerain == lord and second.suzerain == lord, "broke its oath early")
+	check(diplomacy.faction_of(lord).size() == 2, "no liberty faction")
+	now += Config.VASSAL_BOUND_WEEKS
+	var lords_men := diplomacy.strength_of(lord)
+	var rebels: Array[Settlement] = [first, second]
+	check(diplomacy.needed_against(lord, rebels) > 0.0 and lords_men > 0.0, "a lord with no men")
+	var news := PackedStringArray()
+	var strong := diplomacy.force_of(rebels, lord) >= diplomacy.needed_against(lord, rebels) \
+		and diplomacy.feared_by(rebels, lord, diplomacy.force_of(rebels, lord)) == null
+	for n in 80:
+		diplomacy._faction(now, lord, [first, second], rng, news)
+	check((first.suzerain == null) == strong or not strong, "able and unafraid, yet stayed")
+	check(strong or first.suzerain == lord, "rose without the strength or nerve")
+	first.suzerain = lord
+	first.loyalty = 90.0
+	first.faction = true
+	diplomacy._faction(now, lord, [first], rng, news)
+	check(not first.faction and first.suzerain == lord, "a loyal vassal stayed in the faction")
+
+	# Peace with several clauses.
+	for s: Settlement in game.settlements:
+		s.suzerain = null
+	var us := game.settlements.find(home)
+	var them := game.settlements.find(lord)
+	game.war.armies.clear()
+	game.war.truces.clear()
+	Peace.record(game.war, us, them, 6.0)
+	check(Peace.clause_problem(game.war, them, "vassal_them") == "" or home.overlord != null, "can't ask for a vassal")
+	check(Peace.chance(game.war, them, ["we_pay", "reparations_us"]) >= Peace.chance(game.war, them,
+		["they_pay", "vassal_them"]), "greed costs nothing")
+	lord.food = 100.0
+	lord.goods[Goods.MONEY] = 1000.0
+	var window := WarTalk.peace(game, them)
+	window.close()
+	window = WarTalk.sued(game, them, 0)
+	window.close()
+	var terms := ["they_pay", "reparations_they", "grain", "vassal_them", "long_truce"]
+	var done := Peace.settle(game.war, them, terms, 100.0)
+	check(done.size() >= 4 and game.war.reparations.size() == 1, "treaty not carried out")
+	check(home.overlord != null or lord.suzerain == home, "did not become a vassal")
+	check(lord.food < 100.0, "no grain handed over")
+	check(game.war.truces[Peace.key(us, them)] == 100.0 + Peace.LONG_TRUCE_WEEKS * 7.0, "truce not long")
+	Peace._reparations(game.war, 100.0 + 364.0)
+	check(int(game.war.reparations[0].left) == Peace.REPARATION_YEARS - 1, "reparations not paid")
+	check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save the treaty")
+	check(game.war.reparations.size() == 1, "reparations lost on loading")
+	game.war.reparations.clear()
+	game.war.truces.clear()
+	for s: Settlement in before:
+		s.suzerain = before[s][0]
+		s.loyalty = before[s][1]
+		s.vassal_since = before[s][2]
+		s.faction = before[s][3]
+		s.government = before[s][4]
+
+	# An army at home stands down at once; one away marches back first.
+	var band := game.war.march(home, War.CITY, 20, lord, "raid", game.clock.day())
+	check(not band.is_empty(), "no army to disband")
+	if not band.is_empty():
+		game.war.stand_down(band, game.clock.day())
+		check(band not in game.war.armies or band.get("stand_down", false), "not told to disband")
+		var camp := game.war._new(home, War.CITY, 20, 1.0, game.clock.day())
+		game.war.stand_down(camp, game.clock.day())
+		check(game.war.find(int(camp.id)).is_empty(), "an army at home did not stand down")
+	game.war.armies.clear()
+	for c: Node in game.hud._windows.get_children():
+		(c as EventWindow).close()
+
 ## Areas and regions: every town has one, and borders follow the peoples.
 func _lands() -> void:
 	var lands := game.territories
@@ -1279,6 +1373,7 @@ func run() -> void:
 	for entry: Dictionary in house.log.slice(0, 8):
 		print("    ", entry.text)
 	_trade()
+	_diplomacy()
 	await _lands()
 	_world()
 	_service()

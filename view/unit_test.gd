@@ -7,7 +7,7 @@ extends GameTest
 ##   2. 20 units given orders in the same instant.
 ##   3. Crowds of 500 and 2000 units following routes already planned, to see
 ##      what moving and drawing cost on their own.
-## The player's own unit is left alone and time stays paused. Esc stops it.
+## Time stays paused. Esc stops it.
 
 ## Units in each wave.
 const WAVES := [1, 5, 10, 25, 50, 100]

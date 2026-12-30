@@ -84,6 +84,7 @@ var suzerain: Settlement  ## the centre this zone is a vassal of, or null
 var loyalty := 0.0        ## a vassal's goodwill towards it, 0 to 100
 var vassal_since := 0     ## week it submitted
 var free_after := 0       ## week it can next be made a vassal
+var faction := false      ## whether it has joined other vassals against its lord
 var tribute := 0.0        ## tonnes its zone sent last week
 
 ## For example "Colony of Ashford". "show" can change how the other

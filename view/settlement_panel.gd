@@ -53,6 +53,8 @@ func setup(manager: SettlementManager, influence: Influence, diplomacy: Diplomac
 	column.add_child(_subtitle)
 	column.add_child(HSeparator.new())
 	_bond_text.add_theme_font_size_override("font_size", 14)
+	_bond_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bond_text.custom_minimum_size.x = 420.0
 	_bond_bar.custom_minimum_size.y = 8.0
 	_bond_bar.show_percentage = false
 	_bond.add_child(_bond_text)
@@ -163,6 +165,9 @@ func _refresh() -> void:
 			paying = "Tribute last week: " + _tonnes(s.tribute)
 		_bond_text.text = "Loyalty to %s: %d%% (%s)\n%s" % [s.suzerain.title, roundi(s.loyalty),
 			Diplomacy.mood(s.loyalty), paying]
+		var why := _diplomacy.standing(s, _diplomacy_week)
+		if not why.is_empty():
+			_bond_text.text += "\n" + "\n".join(why)
 		_bond_bar.value = s.loyalty
 		_bond_bar.add_theme_stylebox_override("fill", UiTheme.box(
 			Diplomacy.mood_colour(s.loyalty), Diplomacy.mood_colour(s.loyalty), 0, 0.0))
@@ -218,7 +223,8 @@ func _refresh() -> void:
 			weekly.append("")
 			weekly.append(_head("Vassals (loyalty)"))
 			for i in mini(vassals.size(), 6):
-				weekly.append("%s  %d%%" % [_link(vassals[i]), roundi(vassals[i].loyalty)])
+				weekly.append("%s  %d%%%s" % [_link(vassals[i]), roundi(vassals[i].loyalty),
+					"  (faction)" if vassals[i].faction else ""])
 			if vassals.size() > 6:
 				weekly.append("and %d more" % (vassals.size() - 6))
 	_needs.text = "\n".join(weekly)

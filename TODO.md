@@ -111,6 +111,9 @@ relative strength. Broken promises are remembered.
 **Needs:** a stored opinion per pair with its reasons; treaties with terms and end dates; a Diplomacy
 screen where you make and answer offers.
 - [x] Vassal states with loyalty and revolt
+- [x] An oath period, revolt only when unhappy, unafraid and strong enough, liberty factions
+- [x] Peace treaties made of several clauses
+- [ ] Let your city declare independence, or join or refuse a liberty faction, by choice
 - [x] Tribute paid and demanded (partly: you can't set rates yet)
 - [ ] Tax: reach limited by cart speed, rivers and ships
 - [ ] Tax: demand more from outlying settlements, so more arrives but it annoys them

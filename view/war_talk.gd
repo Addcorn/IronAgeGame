@@ -3,10 +3,7 @@ extends RefCounted
 ## The windows for ending wars: offering peace, hearing an enemy's offer, and
 ## what to do about prisoners.
 
-## Words for each kind of terms.
-const TERMS := {"even": "Peace as things stand", "they_pay": "Demand tribute", "we_pay": "Pay them to stop"}
-
-## Offers your choice of terms to a town.
+## Draws up a treaty clause by clause, with the chance of a yes shown as it is built.
 static func peace(game: TerrainGame, to: int) -> EventWindow:
 	var war := game.war
 	var town := war.town(to)
@@ -15,24 +12,55 @@ static func peace(game: TerrainGame, to: int) -> EventWindow:
 	w.kind = "peace"
 	w.key = str(to)
 	var lead := Peace.score(war, here, to)
-	w.text("%s. A truce lasts two years; breaking it is not forgotten." % (
+	w.text("%s. Tick what the treaty should hold; with nothing ticked, each side keeps what it has. A truce lasts two years unless you ask for longer." % (
 		"You have the upper hand" if lead > 0.5 else "They have the upper hand" if lead < -0.5 else "Neither side is clearly ahead"))
-	for terms: String in TERMS:
-		var coin := "" if terms == "even" else " (%d drachmae)" % Peace.tribute(war, to if terms == "they_pay" else here)
-		w.choice("%s%s: %d%% likely" % [TERMS[terms], coin, roundi(Peace.chance(war, to, terms) * 100.0)], func() -> void:
-			var days := Peace.offer(war, to, terms, game.clock.day())
-			game.household.note("Envoys ride to %s; an answer is due in %s." % [town.title, Words.days(ceili(days))], true, "war"))
+	var boxes := {}  # clause -> its tick box
+	var likely := Label.new()
+	var chosen := func() -> Array:
+		return boxes.keys().filter(func(c: String) -> bool: return boxes[c].button_pressed)
+	var show_chance := func() -> void:
+		likely.text = "Chance they accept: %d%%" % roundi(Peace.chance(war, to, chosen.call()) * 100.0)
+	for clause: String in Peace.CLAUSES:
+		var why := Peace.clause_problem(war, to, clause)
+		if why != "" and clause in ["we_withdraw", "they_withdraw", "release", "captives"]:
+			continue  # nothing there to bargain over
+		var box := CheckBox.new()
+		box.text = Peace.clause_words(war, to, clause)
+		box.focus_mode = Control.FOCUS_NONE
+		box.disabled = why != ""
+		box.tooltip_text = why
+		boxes[clause] = box
+		w.add(box)
+	for clause: String in boxes:
+		boxes[clause].toggled.connect(func(on: bool) -> void:
+			if on:  # untick whatever it contradicts
+				for pair: Array in Peace.CLASH:
+					if clause in pair:
+						var other: String = pair[1 - pair.find(clause)]
+						if boxes.has(other):
+							boxes[other].set_pressed_no_signal(false)
+			show_chance.call())
+	w.add(likely)
+	show_chance.call()
+	w.choice("Send envoys", func() -> void:
+		var days := Peace.offer(war, to, chosen.call(), game.clock.day())
+		game.household.note("Envoys ride to %s; an answer is due in %s." % [town.title, Words.days(ceili(days))], true, "war"))
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
 ## An enemy asks for peace.
-static func sued(game: TerrainGame, from: int, coin: int) -> EventWindow:
+static func sued(game: TerrainGame, from: int, _coin: int) -> EventWindow:
 	var war := game.war
 	var w := EventWindow.new("%s asks for peace" % war.town(from).title, "war")
 	w.kind = "sued"
 	w.key = str(from)
-	w.text("Envoys from %s offer %d drachmae to your city's treasury if the fighting stops." % [war.town(from).title, coin])
-	w.choice("Accept", func() -> void: Peace.accept(war, from, coin, game.clock.day()))
+	var terms := Peace.their_offer(war, from)
+	var lines := PackedStringArray()
+	for clause: String in terms:
+		lines.append("- " + Peace.clause_words(war, from, clause))
+	w.text("Envoys from %s offer this if the fighting stops:\n%s" % [war.town(from).title, "\n".join(lines)])
+	w.choice("Accept", func() -> void: Peace.accept(war, from, game.clock.day(), terms))
+	w.choice("Offer terms of your own", func() -> void: peace(game, from))
 	w.choice("Send them away", Callable())
 	return game.hud.popup(w)
 
