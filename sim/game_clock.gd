@@ -65,4 +65,4 @@ func season() -> String:
 
 ## The date as shown to the player.
 func date_text() -> String:
-	return "Year %d, %s, week %d" % [year(), season(), week_of_year() % 13 + 1]
+	return "%s, %s, week %d" % [Scenario.year_words(year()), season(), week_of_year() % 13 + 1]

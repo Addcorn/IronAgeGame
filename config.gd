@@ -72,6 +72,9 @@ const SMOOTHING_PASSES := 2
 const SWAMP_MAX_HEIGHT := 0.40   ## swamps form on low ground...
 const SWAMP_MIN_MOISTURE := 0.7  ## ...that is wet (lower these for fewer/more)
 const TILE_METRES := 50.0         ## one tile is 50 m x 50 m = 1/4 hectare
+## Real km that one map km stands for. Above 1 on scenario maps, which squeeze a
+## whole sea into the world, so journeys still take as long as they should.
+static var km_scale := 1.0
 ## People per square km for each settlement type, which sets how big it is.
 const DENSITY := [1000, 1000, 1200, 1800, 2500, 3500, 5000, 5000]
 const SLOW_WEEK_MS := 50.0   ## a week that takes longer than this is logged

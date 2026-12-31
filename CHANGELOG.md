@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3800A - 30 December 2026 (**major**)
+- Start screen: Sandbox or Scenario, with a debug mode that marks made-up details with a †
+- Scenario: the Peloponnesian War (431 BC), with the Aegean map, 165 listed places, historical houses and rulers, and an opening event
+- Historical (humans only) or Fantasy (other races) peoples
+
 ## 0.3700A - 30 December 2026 (**major**)
 - Vassals are bound for three years, then break away only if unhappy, unafraid of hostile neighbours and strong enough
 - Liberty factions: unhappy vassals of one lord pool their strength and rise together

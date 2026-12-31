@@ -381,7 +381,7 @@ func campaign(lord: String, share: float, target: Settlement, aim: String) -> St
 
 ## Distance between two tile positions in km.
 static func _km(a: Vector2, b: Vector2) -> float:
-	return a.distance_to(b) * Config.TILE_METRES / 1000.0
+	return a.distance_to(b) * Config.TILE_METRES / 1000.0 * Config.km_scale
 
 ## The quickest way for a messenger: by road and track, or by ship.
 ## {days, by, path (tile positions)}; days is -1 if there is no way.

@@ -107,6 +107,25 @@ func _shape(points: Array, colour: Color) -> void:
 func _box(x: float, y: float, w: float, h: float, colour: Color) -> void:
 	draw_rect(Rect2(Vector2(x, y) * size, Vector2(w, h) * size), colour)
 
+## The Aegean on the eve of war: a temple on its rock and two war galleys.
+func _aegean() -> void:
+	_box(0, 0, 1, 1, Color("d98e5f"))
+	draw_circle(Vector2(0.5, 0.56) * size, size.y * 0.2, Color("f4d488"))
+	_box(0, 0.6, 1, 0.4, Color("2d4f6e"))
+	_shape([Vector2(0.02, 0.6), Vector2(0.12, 0.34), Vector2(0.3, 0.32), Vector2(0.42, 0.6)], Color("4a3b32"))
+	_box(0.13, 0.31, 0.16, 0.025, Color("e8dcc0"))
+	for n in 5:
+		_box(0.14 + n * 0.033, 0.19, 0.012, 0.12, Color("e8dcc0"))
+	_shape([Vector2(0.125, 0.19), Vector2(0.21, 0.1), Vector2(0.295, 0.19)], Color("e8dcc0"))
+	for ship: Array in [[0.5, 0.72, Color("9c2f2f")], [0.72, 0.64, Color("2f4f9c")]]:
+		var x: float = ship[0]
+		var y: float = ship[1]
+		_shape([Vector2(x, y), Vector2(x + 0.24, y), Vector2(x + 0.2, y + 0.09), Vector2(x + 0.04, y + 0.09)], Color("2a1c12"))
+		_box(x + 0.115, y - 0.27, 0.008, 0.27, Color("2a1c12"))
+		_shape([Vector2(x + 0.05, y - 0.25), Vector2(x + 0.19, y - 0.25), Vector2(x + 0.17, y - 0.07), Vector2(x + 0.07, y - 0.07)], ship[2])
+		for n in 8:
+			draw_line(Vector2(x + 0.05 + n * 0.02, y + 0.06) * size, Vector2(x + 0.02 + n * 0.02, y + 0.15) * size, Color("c9b48a"), 1.0)
+
 ## Paints a city.
 func _city() -> void:
 	_box(0, 0, 1, 1, Color("8fc1e8"))
@@ -176,6 +195,9 @@ func _crest() -> void:
 ## A stand-in scene for a window: a sky, a hall or a field, and a few marks
 ## that say what kind of thing is happening.
 func _event() -> void:
+	if str(subject) == "aegean":
+		_aegean()
+		return
 	var what := str(subject)
 	if what in ["battle", "field", "raid", "sack", "siege", "sea"]:
 		_fighting(what)

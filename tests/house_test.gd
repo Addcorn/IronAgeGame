@@ -512,7 +512,7 @@ func run() -> void:
 	root.add_child(game)
 	await process_frame
 	for c in game.get_children():
-		if c is MapMenu:
+		if c is TitleMenu:
 			c.queue_free()
 	Config.set_world_side(Config.STANDARD_SIDE)
 	game.start_game(0, 1001)

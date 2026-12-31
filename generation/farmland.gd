@@ -71,7 +71,9 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 						rings[maxi(score, ring)].append(next)
 			if got >= wanted:
 				break
-		s.farmland_hectares = got
+		# A scenario squeezes a real region onto a smaller map, so there is no
+		# room to draw every field: the economy counts the ones that don't fit.
+		s.farmland_hectares = maxi(got, roundi(wanted * Scenario.FIELDS)) if Scenario.active() else got
 		if got > 0:  # harvests depend on the ground the fields actually cover
 			s.fertility = quality * 0.01 / got * Config.FERTILITY_SCALE
 

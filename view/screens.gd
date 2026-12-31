@@ -365,7 +365,7 @@ func _orders() -> void:
 		events.add_child(tick)
 	for e: Dictionary in house.log.slice(0, 25):  # below the switch, so it stays on screen
 		var entry := Label.new()
-		entry.text = "Year %d, week %d: %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1, e.text]
+		entry.text = "%s, week %d: %s" % [Scenario.year_words(int(e.day / 7.0) / 52 + 1), int(e.day / 7.0) % 52 + 1, e.text]
 		events.add_child(entry)
 	var fog := CheckButton.new()
 	fog.text = "Fog of war"
@@ -598,7 +598,7 @@ func _finances() -> void:
 	_section("Expenses each week", goes)
 	var own := house.ledger.slice(0, 15).map(func(e: Dictionary) -> String:
 		var what: String = e.what
-		return "Year %d, week %d: %+d, %s" % [int(e.day / 7.0) / 52 + 1, int(e.day / 7.0) % 52 + 1,
+		return "%s, week %d: %+d, %s" % [Scenario.year_words(int(e.day / 7.0) / 52 + 1), int(e.day / 7.0) % 52 + 1,
 			int(e.amount), what])
 	_section("Your own spending", own if not own.is_empty() else ["Nothing yet."])
 

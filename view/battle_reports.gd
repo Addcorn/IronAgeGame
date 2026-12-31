@@ -11,7 +11,7 @@ const HEADINGS := {"sea": "Battle at sea", "battle": "Battle", "sack": "A town i
 ## A day number written as the calendar shows it.
 static func date_of(day: float) -> String:
 	var week := int(day / 7.0)
-	return "Year %d, %s, week %d" % [week / 52 + 1, GameClock.SEASONS[week % 52 / 13], week % 52 % 13 + 1]
+	return "%s, %s, week %d" % [Scenario.year_words(week / 52 + 1), GameClock.SEASONS[week % 52 / 13], week % 52 % 13 + 1]
 
 ## "12 Hoplites, 3 Levies", or "none".
 static func list_of(amounts: Dictionary) -> String:

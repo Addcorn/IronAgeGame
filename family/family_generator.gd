@@ -56,6 +56,8 @@ static func generate(city: Settlement, city_number: int, world_seed: int) -> Arr
 			child.parents = [family.head.name, family.partner.name]
 			Looks.inherit(child, [family.head, family.partner])
 		families.append(family)
+	if Scenario.active():
+		ScenarioHouses.apply_houses(city, families)
 	return families
 
 ## Picks everyone's age first, then names them.

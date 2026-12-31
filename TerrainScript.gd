@@ -133,6 +133,33 @@ func _ready() -> void:
 		map_file = data.get("map_file", "")
 		begin_loading(int(data.map_type), int(data.seed), data)
 		return
+	_show_title()
+
+## The first screen: sandbox, scenario or a saved game.
+func _show_title() -> void:
+	var title := TitleMenu.new()
+	title.sandbox.connect(func() -> void:
+		title.queue_free()
+		_show_map_menu())
+	title.scenario.connect(func(chosen_seed: int) -> void:
+		title.queue_free()
+		map_file = Scenario.info().map
+		begin_loading(-1, chosen_seed))
+	title.continue_saved.connect(func(file: String) -> void:
+		var data := SaveGame.read(file)
+		if data.is_empty():
+			return
+		var saved_map: String = data.get("map_file", "")
+		if not _can_load(data):
+			return  # the map file has gone or is broken
+		SaveGame.current = file
+		title.queue_free()
+		map_file = saved_map
+		begin_loading(int(data.map_type), int(data.seed), data))
+	add_child(title)
+
+## The sandbox choices: a kind of world or a map file.
+func _show_map_menu() -> void:
 	var menu := MapMenu.new()
 	menu.chosen.connect(func(index: int, chosen_seed: int) -> void:
 		menu.queue_free()
@@ -141,17 +168,9 @@ func _ready() -> void:
 		menu.queue_free()
 		map_file = path_to_map
 		begin_loading(-1, chosen_seed))
-	menu.continue_saved.connect(func(file: String) -> void:
-		var data := SaveGame.read(file)
-		if data.is_empty():
-			return
-		var saved_map: String = data.get("map_file", "")
-		if not _can_load(data):
-			return  # the map file has gone or is broken
-		SaveGame.current = file
+	menu.go_back.connect(func() -> void:
 		menu.queue_free()
-		map_file = saved_map
-		begin_loading(int(data.map_type), int(data.seed), data))
+		_show_title())
 	menu.run_generation_test.connect(func() -> void: GenerationTest.begin(get_tree()))
 	add_child(menu)
 
@@ -179,7 +198,11 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	var side: int = MapMenu.side
 	if not saved.is_empty():
 		side = int(saved.get("size", Config.STANDARD_SIDE))
-	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" else side)
+	if not saved.is_empty():
+		Scenario.id = saved.get("scenario", "")
+		Scenario.fantasy = saved.get("fantasy", false)
+		Scenario.debug = saved.get("debug", false)
+	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" and not Scenario.active() else side)
 	if not saved.is_empty():
 		Config.realism = saved.get("realism", false)
 	elif not GenerationTest.active():
@@ -191,6 +214,8 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 	Config.fold_villages = saved.get("folded", false) if not saved.is_empty() else true
 	Config.population_scale = saved.get("population", 1.0) if not saved.is_empty() \
 		else (1.0 if GenerationTest.active() else float(Settings.get_value("population", 1.0)))
+	if Scenario.active():  # the added villages fill in round the listed cities
+		Config.population_scale = Scenario.FILL
 	Races.reload()  # pick up edited race files without restarting
 	stored = WorldStore.fetch(saved.get("world", ""))
 	var began := Time.get_ticks_msec()
@@ -257,6 +282,8 @@ func start_as(houses: Array[Family], index: int) -> void:
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
 	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
+	if Scenario.active() and clock.week == Config.START_WEEK:
+		Scenario.opening(self)
 
 ## Creates the household, chronicle and war for a new or loaded game.
 func start_household() -> void:
@@ -345,6 +372,7 @@ func _end_stage() -> void:
 func _generate(type: int, chosen_seed: int) -> void:
 	map_type = type
 	world_seed = chosen_seed
+	Config.km_scale = Scenario.km_scale(CustomMap.read(map_file).data, Config.COARSE_SIZE) if map_file != "" else 1.0
 	if map.size != Config.MAP_SIZE:
 		map = GridMap2D.new(Config.MAP_SIZE)
 		overview = GridMap2D.new(Config.COARSE_SIZE)
@@ -361,6 +389,8 @@ func _generate(type: int, chosen_seed: int) -> void:
 		GameLog.write("WARNING", "The kept copy of this world is damaged, so it is being built again")
 	_report("Raising the land...", 0.02)
 	var custom: Dictionary = {} if map_file == "" else CustomMap.read(map_file).data
+	if Scenario.active():
+		Scenario.prepare(custom)
 	world = WorldGenerator.new(Config.COARSE_SIZE, chosen_seed, maxi(type, 0), custom)
 	overview.tiles = world.generate()
 	world.fertility = Fertility.survey(world, overview.tiles)
@@ -371,6 +401,8 @@ func _generate(type: int, chosen_seed: int) -> void:
 	var builder := SettlementBuilder.new(overview, world.rng, world.settings.all_islands)
 	settlements = builder.build(custom)
 	_islands = builder.islands
+	if Scenario.active():
+		Scenario.people(settlements)
 	_report("Laying out towns and fields...", 0.6)
 	Townscape.lay_out(overview, builder, world.elevation, world.river_barrier)
 	if Config.fold_villages:
@@ -396,6 +428,8 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 		var stores := RandomNumberGenerator.new()
 		stores.seed = world.rng.seed
 		manager.fill_starting_values(stores, overview if map_file == "" else null)
+		if Scenario.active():
+			Scenario.cultures(settlements)
 	Growth.baseline(self)
 	if new_world:
 		world_block = WorldStore.capture(self, ground, under)
@@ -414,6 +448,8 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 	Walls.establish(self)  # after the market, which knows who is on the sea
 	for n in settlements.size():
 		Government.found(settlements[n], n, chosen_seed)
+	if Scenario.active():
+		ScenarioHouses.apply_rulers(settlements)
 	pathfinder = Pathfinder.new(map, terrains)
 	router = Router.new(self)
 	_report("Drawing the map...", 0.95)

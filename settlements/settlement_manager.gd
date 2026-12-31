@@ -315,9 +315,9 @@ func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 		if locals > 0:
 			s.pops.append(Pop.new(c, home, s.race, s.religion, locals, feeling))
 		if strangers > 0:
-			var culture: String = Pop.CULTURES[rng.randi() % Pop.CULTURES.size()]
+			var culture: String = Pop.CULTURES[rng.randi() % (Pop.CULTURES.size() - 1)]  # not the last
 			while culture == home:
-				culture = Pop.CULTURES[rng.randi() % Pop.CULTURES.size()]
+				culture = Pop.CULTURES[rng.randi() % (Pop.CULTURES.size() - 1)]
 			# Foreigners keep a faith of their own.
 			var faith: String = cults[rng.randi() % cults.size()]
 			s.pops.append(Pop.new(c, culture, s.race, faith, strangers, feeling - 5.0))

@@ -408,8 +408,10 @@ func _build_roads() -> void:
 			if Vector2(a.pos - from.pos).length_squared() < Vector2(a.pos - nearest[a].pos).length_squared():
 				nearest[a] = from
 
-## An unused place name made from two halves.
+## An unused place name made from two halves; in a scenario, a Greek one.
 func _make_name() -> String:
+	if Scenario.active():
+		return _scenario_name()
 	var first := ["Ash", "Oak", "Elm", "Stone", "Red", "North", "South", "Wolf",
 		"Raven", "Iron", "Silver", "Green", "Black", "White", "Fern", "Mill",
 		"Salt", "Copper", "Thorn", "Amber", "High", "Frost", "Otter", "Heron",
@@ -426,3 +428,35 @@ func _make_name() -> String:
 			title = ["Upper ", "Lower ", "Little ", "Old ", "New "][rng.randi() % 5] + title
 	_names[title] = true
 	return title
+
+## Small places of the Greek world, handed out to the villages a scenario adds.
+## Where each one is put is made up.
+const SCENARIO_NAMES := ["Alopeke", "Anagyrous", "Aphidna", "Araphen", "Halai", "Kephale", "Kolonai",
+	"Lamptrai", "Myrrhinous", "Paiania", "Pallene", "Phlya", "Prasiai", "Rhamnous", "Sounion",
+	"Sphettos", "Steiria", "Thria", "Trikorynthos", "Oinoe", "Phegaia", "Hekale", "Erchia", "Kydathen",
+	"Krommyon", "Sidous", "Peiraion", "Tenea", "Kleonai", "Nemea", "Orneai", "Hysiai", "Thyrea",
+	"Anthene", "Zarax", "Kyphanta", "Akriai", "Las", "Teuthrone", "Kardamyle", "Leuktron", "Aulon",
+	"Phigaleia", "Alipheira", "Kaphyai", "Pheneos", "Kleitor", "Psophis", "Kynaitha", "Bura", "Helike",
+	"Olenos", "Pharai", "Tritaia", "Askra", "Leuktra", "Kreusis", "Siphai", "Anthedon", "Hyria",
+	"Aulis", "Delion", "Akraiphia", "Kopai", "Chaironeia", "Lebadeia", "Panopeus", "Daulis",
+	"Lilaia", "Kytinion", "Boion", "Kalydon", "Pleuron", "Chalkis", "Molykreion", "Oiniadai",
+	"Astakos", "Alyzia", "Palairos", "Sollion", "Amphilochion", "Gomphoi", "Kierion", "Atrax",
+	"Gonnoi", "Krannon", "Skotoussa", "Meliboia", "Kasthanaia", "Antron", "Pteleon", "Halos",
+	"Apollonis", "Galepsos", "Oisyme", "Stryme", "Doriskos", "Serrhion", "Zone", "Tyrodiza",
+	"Elaious", "Madytos", "Alopekonnesos", "Paktye", "Neandria", "Larisa", "Kolonae", "Gargara",
+	"Atarneus", "Pitane", "Gryneion", "Myrina", "Temnos", "Lebedos", "Notion", "Pygela", "Myous",
+	"Teichioussa", "Iasos", "Bargylia", "Keramos", "Loryma", "Telmessos", "Patara", "Myra",
+	"Itanos", "Olous", "Lato", "Dreros", "Axos", "Eleutherna", "Lappa", "Aptera", "Polyrrhenia",
+	"Phalasarna", "Lissos", "Matala", "Lebena", "Hierapytna"]
+
+## A small place's name from the list, marked as placed by the game.
+func _scenario_name() -> String:
+	var at := rng.randi() % SCENARIO_NAMES.size()
+	for n in SCENARIO_NAMES.size():
+		var title := Scenario.made_up(SCENARIO_NAMES[(at + n) % SCENARIO_NAMES.size()])
+		if not _names.has(title):
+			_names[title] = true
+			return title
+	var extra := Scenario.made_up("%s %d" % [SCENARIO_NAMES[at], _names.size()])
+	_names[extra] = true
+	return extra
