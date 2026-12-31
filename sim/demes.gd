@@ -20,7 +20,7 @@ const SCENARIO := {
 ## kinds of helot apart.
 const LACONIA := ["Sparta", "Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera"]
 ## Listed towns on the Messenian side, west of the mountain.
-const MESSENIA := ["Messene", "Thuria", "Mothone", "Cyparissia"]
+const MESSENIA := ["Messene", "Thuria", "Mothone", "Cyparissia", "Pylos"]
 ## How far off, in kilometres of this map, a town can be taken as a deme.
 const REACH_KM := 12.0
 ## Weeks a contented vassal must have served before a computer city takes it in.

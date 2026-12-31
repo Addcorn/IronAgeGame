@@ -58,6 +58,11 @@ static func check(data: Variant) -> PackedStringArray:
 			bad.append('"bounds" needs numbers west < east and south < north')
 			return bad
 		box = [b.west, b.south, b.east, b.north]
+	if data.has("frame"):
+		var f: Variant = data.frame
+		if not (f is Dictionary and f.get("centre") is Array and f.centre.size() == 2
+				and ["width", "height", "like"].all(func(k: String) -> bool: return _number(f.get(k)) and f[k] > 0)):
+			bad.append('"frame" needs "centre" [longitude, latitude], "width", "height" and "like"')
 	for key in ["land", "highlands", "ridges", "peaks", "rivers", "lakes", "regions", "cultures", "settlements", "deposits", "no_random"]:
 		if not data.get(key, []) is Array:
 			bad.append('"%s" must be a list' % key)
@@ -173,6 +178,8 @@ static func settings(data: Dictionary) -> Dictionary:
 static func to_cell(data: Dictionary, p: Array, size: Vector2i) -> Vector2:
 	if not data.has("bounds"):
 		return Vector2(p[0], p[1]) / 100.0 * Vector2(size)
+	if data.has("frame"):
+		return _framed(data.frame, p, size)
 	var b: Dictionary = data.bounds
 	var shrink := cos(deg_to_rad((b.north + b.south) / 2.0))
 	var across: float = (b.east - b.west) * shrink
@@ -181,10 +188,20 @@ static func to_cell(data: Dictionary, p: Array, size: Vector2i) -> Vector2:
 	var spare := (Vector2(size) - Vector2(across, down) * scale) / 2.0
 	return spare + Vector2((p[0] - b.west) * shrink, b.north - p[1]) * scale
 
+## The same for a map with a "frame": a rectangle of "width" by "height"
+## degrees of latitude round "centre", the land turned "turn" degrees
+## anticlockwise within it.
+static func _framed(frame: Dictionary, p: Array, size: Vector2i) -> Vector2:
+	var at := Vector2((p[0] - frame.centre[0]) * cos(deg_to_rad(frame.centre[1])), p[1] - frame.centre[1])
+	at = at.rotated(deg_to_rad(frame.get("turn", 0.0)))
+	return Vector2(at.x + frame.width / 2.0, frame.height / 2.0 - at.y) * (size.x / float(frame.width))
+
 ## How many cells make one kilometre of the real place.
 static func cells_per_km(data: Dictionary, size: Vector2i) -> float:
 	if not data.has("bounds"):
 		return 1000.0 / (Config.TILE_METRES * Config.DETAIL)
+	if data.has("frame"):
+		return size.x / float(data.frame.width) / 111.32
 	var a := to_cell(data, [data.bounds.west, data.bounds.south], size)
 	var b := to_cell(data, [data.bounds.west, data.bounds.north], size)
 	return a.distance_to(b) / ((data.bounds.north - data.bounds.south) * 111.32)

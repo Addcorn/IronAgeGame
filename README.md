@@ -19,6 +19,10 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 - **Leagues and pacts** are on the Diplomacy screen. A league has a head, a treasury and rules (wars of attack, who may change the rules, ties among allies, dues, where the treasury is kept).
 - **Declarations of war** ride from city to capital faster than armies march. Allied towns on the road hear of them. Calls to allies ride the same way. Raids need no declaration.
 - **Maps:** the Leagues and War modes are under the Map modes button, which also sets the number keys. Click a city on either to see it from that city's side.
+- **Map** is a choice for the scenario. **Greece** is Greece, the Aegean and western Asia Minor. **Full** is a wide rectangle that adds Sicily and southern Italy at the same scale.
+- **The war's own events**: Athens can fortify Pylos (425 BC) and Sparta Decelea (413 BC). A fort at Pylos stirs the helots and leads to the Spartans being cut off on Sphacteria; one at Decelea drains Athens of slaves and herds. Computer sides build them in the historical year; you are asked, or can do it from the place's actions while at war.
+- **Helots** may rise, far more so with an enemy fort near. Sparta can free them to serve as hoplites (neodamodeis), and a few young men join the Spartiates each year as mothakes.
+- The full map is made from the Greek one by `tools/make_full_war.py`.
 - The scenario's data is in `maps/scenarios/`, made by `tools/make_peloponnesian_war.py`; its houses and rulers are in `sim/scenario_houses.gd`.
 
 ## Running it

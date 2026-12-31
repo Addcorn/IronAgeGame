@@ -37,6 +37,12 @@ Leave about 10 km of sea around islands. Land that reaches the edge of the
 bounds simply ends there with a coast; a map cannot yet run off its edge
 unless the bounds are square and the outline follows them.
 
+A map can also be a **turned rectangle**: keep `bounds` (every point must be
+inside it) and add `"frame": {"centre": [lon, lat], "width": w, "height": h,
+"turn": degrees anticlockwise, "like": n}`. Width and height are in degrees of
+latitude, and `like` is how many degrees a square world of the chosen size
+spans. See `maps/scenarios/peloponnesian_war_full.json`.
+
 For an invented place, leave `bounds` out and use `[x, y]` percentages of the
 map: `[0, 0]` is the top left, `[100, 100]` the bottom right. Lengths in km are
 then map km.

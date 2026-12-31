@@ -83,6 +83,8 @@ static func rows(s: Settlement) -> Array:
 
 ## Who of this class (and order) fights as what.
 static func troops(s: Settlement, social_class: int, order: String) -> Dictionary:
+	if order == WarStory.NEODAMODEIS:
+		return {"Heavy infantry": 1.0}
 	if order == PERIOIKOI and s.class_system == SPARTAN:
 		return PERIOIKOI_TROOPS
 	return TROOPS.get(s.class_system, {}).get(social_class, Config.CLASS_TROOPS[social_class])

@@ -180,6 +180,12 @@ Celaenae 30.170 38.070 8000 N Persian
 Colossae 29.260 37.790 5000 N Persian
 Alabanda 27.985 37.590 4000 N Persian*
 Xanthus 29.320 36.355 5000 N Persian
+Pylos 21.7 36.95 600 P colony=Sparta
+Decelea 23.775 38.15 2000 D colony=Athens
+Oeniadae 21.2 38.41 5000 N
+Pale 20.43 38.21 4000 A
+Same 20.65 38.25 4000 A
+Pronni 20.73 38.12 2500 A
 """
 
 FANTASY = {  # race by rough region, fantasy mode only: west, south, east, north
@@ -215,6 +221,8 @@ def land():
     # Delos is too small to show at this scale, so it is drawn larger than life.
     out.append([[round(25.268 + 0.045 * math.cos(k / 10 * math.tau), 4),
                  round(37.397 + 0.04 * math.sin(k / 10 * math.tau), 4)] for k in range(10)])
+    # Sphacteria too, off Pylos.
+    out.append([[21.648, 36.962], [21.668, 36.958], [21.672, 36.93], [21.668, 36.9], [21.652, 36.895], [21.644, 36.93]])
     return out
 
 def ridge(height, width, *pts):

@@ -126,9 +126,8 @@ func _make_city_page() -> void:
 
 ## Where a settlement falls on the map picture.
 func _on_map(s: Settlement) -> Vector2:
-	var side := minf(_marks.size.x, _marks.size.y)
-	var corner := (_marks.size - Vector2(side, side)) / 2.0
-	return corner + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * side
+	var fit := Hud.map_rect(_marks.size)
+	return fit.position + Vector2(s.pos) / Vector2(Config.MAP_SIZE) * fit.size
 
 ## Draws the cities on the map.
 func _draw_marks() -> void:

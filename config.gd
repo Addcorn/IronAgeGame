@@ -28,15 +28,24 @@ static var realism := false
 static func style_name() -> String:
 	return "realism" if realism else "gameplay"
 
-## Sets the size of the world to be built.
-static func set_world_side(side: int) -> void:
+## The world size chosen: cells each way of a square world, and for a map with
+## a rectangular frame the size of the square map it keeps the scale of.
+static var world_side := STANDARD_SIDE
+
+## Sets the size of the world to be built. A map file's "frame" makes it a
+## rectangle at the same scale as a square map "like" degrees across.
+static func set_world_side(side: int, frame := {}) -> void:
+	world_side = side
 	COARSE_SIZE = Vector2i(side, side)
+	if not frame.is_empty():
+		var per_degree: float = side / float(frame.like)
+		COARSE_SIZE = Vector2i(roundi(frame.width * per_degree), roundi(frame.height * per_degree))
 	MAP_SIZE = COARSE_SIZE * DETAIL
 
 ## This world's area compared with a Standard one. Numbers of settlements,
 ## people and mountain ranges are multiplied by it.
 static func area_share() -> float:
-	return pow(float(COARSE_SIZE.x) / STANDARD_SIDE, 2)
+	return float(COARSE_SIZE.x) * COARSE_SIZE.y / (STANDARD_SIDE * STANDARD_SIDE)
 
 ## A count for a Standard world, adjusted to this world's size.
 static func scaled(count: int) -> int:

@@ -34,6 +34,9 @@ const TREE := {
 	"Acarnanian": ["Hellenes", "Northwestern Greeks", "Acarnanian", "Westerners and famous slingers, friendly to Athens."],
 	"Macedonian": ["Hellenes", "Northern Greeks", "Macedonian", "A kingdom the southern cities only half count as Greek; it changes sides readily."],
 	"Epirote": ["Hellenes", "Northern Greeks", "Epirote", "Tribes and kings of the north-west, keepers of the oracle at Dodona."],
+	"Tarentine": ["Hellenes", "Dorians", "Laconic", "The people of Taras, Sparta's one great colony, and her neighbours."],
+	"Sicel": ["Sicels", "Sicels", "Sicel", "The native people of inland Sicily."],
+	"Italic": ["Italics", "Oscans", "Italic", "The hill peoples of southern Italy, who speak Oscan and its kin."],
 	"Carian": ["Anatolians", "Luwic peoples", "Carian", "South-western Asia, much mixed with the Greek cities; widely hired as soldiers."],
 	"Lycian": ["Anatolians", "Luwic peoples", "Lycian", "A mountain land with its own script and tombs cut in the rock."],
 	"Lydian": ["Anatolians", "Lydians", "Lydian", "The old kingdom of Croesus, first to strike coins, now ruled from Persia."],
@@ -68,6 +71,9 @@ const NOTES := {
 ## "unsure" ones are marked in debug mode and listed in TODO.md. Made-up worlds
 ## are to be given histories of their own later.
 const HISTORY := {
+	"Tarentine": ["Founded from Sparta about 706. A crushing defeat by her Italian neighbours in 473 brought in a democracy.", false],
+	"Sicel": ["Pushed inland by Greek settlers. Their leader Ducetius tried to unite them and failed about 450.", false],
+	"Italic": ["Samnites and their kin, coming down from the hills; they took Capua in the 420s.", true],
 	"Athenian": ["Led the Greeks against Persia at sea, then turned the alliance that followed into an empire. Under Perikles the city is at its height.", false],
 	"Euboean": ["Chalcis and Eretria sent out some of the first western colonies. The island revolted from Athens in 446 and was brought back by force.", false],
 	"Cycladic": ["Islanders drawn into the Delian League, whose treasury sat on Delos until it was moved to Athens in 454.", false],

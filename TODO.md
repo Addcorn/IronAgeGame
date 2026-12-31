@@ -20,11 +20,24 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] Germanic and Nuragic peoples may not belong by name or date in 431 BC
 
 **Earlier choices**
-- [ ] The mix of outsiders in Greek cities: Athens is about a fifth Persian, and Persians and Illyrians are
-      very numerous overall. This comes from the game's own rule for far-off peoples
 - [ ] Shares of each class in Spartan, perioikic and helot towns are estimates
 - [ ] Which towns are demes, and which send their head from the city
 - [ ] The added villages, extra houses and people marked † in the scenario
+
+**The wider war (0.5000A)**
+- [ ] The shares of each people among slaves and free foreigners, by part of the world (`SLAVE_MIX`, `SETTLER_MIX`)
+- [ ] Populations of the western towns, and of Pylos, Decelea, Oeniadae, Pale, Same and Pronni
+- [ ] Which side each western town is on: only Rhegium and Leontini start as allies of Athens
+- [ ] Western cultures taken from mother cities; Tarentine, Sicel and Italic histories
+- [ ] The Italian mountains on the full map are drawn from general knowledge
+- [ ] Sphacteria and Delos are drawn larger than life
+- [ ] Forts: cost, what drives them out (800 men at the site), slaves deserting from Attica (0.4% a week)
+- [ ] Helot risings: chances, reach and losses. Sphacteria: 300 taken, eight weeks after Pylos
+- [ ] Neodamodeis (700 at a time) and mothakes (30 a year): sizes, and how they fight
+
+**Follow-ups**
+- [ ] Sicilian expedition of 415 BC: nothing yet draws Athens west
+- [ ] Watch how the full map performs on the PC
 
 ## Next up
 1. Play a few years on the PC and note what is confusing, too harsh or too rare.

@@ -9,6 +9,7 @@ extends RefCounted
 ## The scenarios on offer.
 const LIST := [{"id": "peloponnesian_war", "name": "The Peloponnesian War", "year": 431,
 	"map": "res://maps/scenarios/peloponnesian_war.json",
+	"full_map": "res://maps/scenarios/peloponnesian_war_full.json",
 	"about": "431 BC. Athens and the Delian League against Sparta and the Peloponnesian League."}]
 ## The mark put after made-up names when debugging.
 const MADE_UP := " †"
@@ -19,6 +20,7 @@ const FIELDS := 1.1
 
 static var id := ""           ## the scenario being played, or ""
 static var fantasy := false   ## other races live in their own lands
+static var full := false      ## the wide map with the west, not Greece alone
 static var debug := false     ## made-up things are marked
 
 ## Whether a scenario is being played.
@@ -29,7 +31,11 @@ static func active() -> bool:
 static func info() -> Dictionary:
 	for entry: Dictionary in LIST:
 		if entry.id == id:
-			return entry
+			if not full:
+				return entry
+			var wide := entry.duplicate()
+			wide.map = entry.full_map
+			return wide
 	return {}
 
 ## A name, marked if it was invented and the game is being debugged.
@@ -60,14 +66,12 @@ static func people(settlements: Array[Settlement]) -> void:
 				nearest = o
 		s.set_race = nearest.set_race if nearest != null else "Human"
 
-## Peoples met around the Aegean, as slaves, hired hands and settlers.
-const NEIGHBOURS := ["Thracian", "Illyrian", "Persian"]
-
 ## The culture of each listed place; unlisted places take the nearest one's.
 const CULTURE_OF := {
-	"Athenian": ["Athens", "Piraeus", "Eleusis", "Acharnae", "Marathon", "Thorikos", "Salamis",
+	"Athenian": ["Athens", "Piraeus", "Eleusis", "Decelea", "Acharnae", "Marathon", "Thorikos", "Salamis",
 		"Hephaestia", "Myrina", "Imbros", "Scyros"],
-	"Euboean": ["Oropus", "Chalcis", "Eretria", "Histiaea", "Carystus", "Torone", "Mende", "Scione",
+	"Euboean": ["Himera", "Catana", "Leontini", "Messana", "Naxos in Sicily", "Rhegium", "Neapolis", "Cumae", "Elea",
+		"Oropus", "Chalcis", "Eretria", "Histiaea", "Carystus", "Torone", "Mende", "Scione",
 		"Methone", "Olynthus"],
 	"Cycladic": ["Andros", "Tenos", "Delos", "Ceos", "Siphnos", "Paros", "Naxos", "Ios", "Amorgos",
 		"Thasos", "Eion", "Stagira", "Acanthus", "Amphipolis"],
@@ -76,22 +80,30 @@ const CULTURE_OF := {
 		"Sigeum", "Perinthus", "Maronea", "Abdera", "Cardia", "Samothrace", "Phaselis"],
 	"Spartan": ["Sparta", "Amyclae", "Gytheion", "Sellasia", "Epidaurus Limera", "Cythera", "Thuria",
 		"Mothone", "Cyparissia"],
-	"Achaean Helot": ["Helos"], "Messenian": ["Messene", "Naupactus"],
+	"Achaean Helot": ["Helos"], "Messenian": ["Messene", "Naupactus", "Pylos"],
 	"Argive": ["Argos", "Epidaurus", "Troezen", "Hermione", "Phlius"],
-	"Corinthian": ["Corinth", "Sicyon", "Corcyra", "Ambracia", "Leucas", "Anactorium", "Potidaea",
+	"Corinthian": ["Syracuse", "Acrae", "Casmenae", "Camarina",
+		"Corinth", "Sicyon", "Corcyra", "Ambracia", "Leucas", "Anactorium", "Potidaea",
 		"Apollonia", "Epidamnus", "Aegina"],
-	"Megarian": ["Megara", "Chalcedon", "Byzantium", "Selymbria"],
+	"Megarian": ["Selinus", "Megara Hyblaea", "Minoa",
+		"Megara", "Chalcedon", "Byzantium", "Selymbria"],
 	"Cretan": ["Cnossus", "Gortyn", "Lyctus", "Cydonia", "Phaestus", "Praesus"],
-	"Rhodian": ["Cos", "Ialysus", "Camirus", "Lindus", "Carpathos", "Cnidus"],
+	"Rhodian": ["Gela", "Akragas", "Lipara",
+		"Cos", "Ialysus", "Camirus", "Lindus", "Carpathos", "Cnidus"],
 	"Island Dorian": ["Melos", "Thera", "Astypalaea"],
 	"Boeotian": ["Thebes", "Tanagra", "Thespiae", "Orchomenus", "Haliartus", "Coronea", "Plataea"],
 	"Thessalian": ["Larissa", "Pharsalus", "Pherae", "Tricca", "Pagasae", "Trachis"],
 	"Lesbian": ["Mytilene", "Methymna", "Cyme", "Assos", "Antandros", "Sestos", "Aenus"],
 	"Arcadian": ["Tegea", "Mantinea", "Orchomenus in Arcadia", "Heraea"],
-	"Achaean": ["Patrae", "Aegium", "Dyme", "Pellene", "Zacynthus", "Cranii"],
+	"Achaean": ["Croton", "Metapontum", "Poseidonia", "Thurii",
+		"Patrae", "Aegium", "Dyme", "Pellene", "Zacynthus", "Cranii", "Pale",
+		"Same", "Pronni"],
 	"Elean": ["Elis", "Olympia", "Lepreum"],
-	"Phocian": ["Delphi", "Elateia"], "Locrian": ["Opus", "Amphissa"], "Aetolian": ["Thermum"],
-	"Acarnanian": ["Stratus"],
+	"Phocian": ["Delphi", "Elateia"], "Locrian": ["Locri",
+		"Opus", "Amphissa"], "Aetolian": ["Thermum"],
+	"Acarnanian": ["Stratus", "Oeniadae"],
+	"Tarentine": ["Taras", "Heraclea in Italy"], "Sicel": ["Henna", "Morgantina"], "Italic": ["Capua"],
+	"Roman": ["Rome"], "Phoenician": ["Motya", "Panormus", "Solus", "Eryx"],
 	"Macedonian": ["Aegae", "Pella", "Pydna", "Dium", "Beroea", "Therme"],
 	"Epirote": ["Dodona", "Phoenice"], "Illyrian": ["Lychnidos"],
 	"Thracian": ["Heraclea", "Uscudama", "Cypsela"],
@@ -135,7 +147,8 @@ static func subcultures(settlements: Array[Settlement], seed_number: int) -> voi
 	for s: Settlement in chosen:
 		var foreign: bool = Cultures.TREE[chosen[s]][0] != "Hellenes"
 		for pop in s.pops:
-			if pop.origin == "" and (pop.culture == "Hellenic" or (foreign and s.listed)):
+			if pop.origin == "" and (pop.culture == "Hellenic" or (foreign and s.listed
+					and pop.social_class != Pop.SocialClass.SLAVE)):
 				pop.culture = chosen[s]
 			if s.listed and s.title in PERSIAN_RULED and pop.social_class == Pop.SocialClass.HIGH:
 				pop.culture = "Persian"
@@ -147,12 +160,75 @@ static func subcultures(settlements: Array[Settlement], seed_number: int) -> voi
 			if pop.culture == "Hellenic" and by_title.has(pop.origin):
 				pop.culture = by_title[pop.origin]
 
-## Swaps the peoples of far-off lands for those who really lived nearby.
-static func cultures(settlements: Array[Settlement]) -> void:
-	for n in settlements.size():
-		for pop in settlements[n].pops:
-			if pop.culture != "Hellenic" and not pop.culture in NEIGHBOURS:
-				pop.culture = NEIGHBOURS[absi(hash(pop.culture) + n) % NEIGHBOURS.size()]
+## The share of each people among slaves bought in from abroad, by the part of
+## the world a town is in. These are estimates: see TODO.md.
+const SLAVE_MIX := {
+	"aegean": {"Thracian": 50, "Carian": 20, "Phrygian": 12, "Lydian": 10, "Illyrian": 8},
+	"north_west": {"Illyrian": 60, "Thracian": 30, "Phrygian": 10},
+	"north": {"Thracian": 70, "Illyrian": 20, "Phrygian": 10},
+	"asia": {"Carian": 35, "Phrygian": 30, "Lydian": 20, "Thracian": 15},
+	"west": {"Sicel": 45, "Italic": 35, "Thracian": 20},
+}
+## The same for free foreigners living in a town.
+const SETTLER_MIX := {
+	"greek": {"Ionian": 30, "Corinthian": 25, "Cycladic": 20, "Phoenician": 15, "Egyptian": 10},
+	"west": {"Corinthian": 30, "Euboean": 30, "Phoenician": 20, "Italic": 20},
+}
+
+## Which of SLAVE_MIX a place falls in.
+static func _part_of_world(at: Array) -> String:
+	if at[0] < 19.0:
+		return "west"
+	if at[0] > 26.3:
+		return "asia"
+	if at[1] > 40.0:
+		return "north"
+	if at[0] < 21.5 and at[1] > 38.5:
+		return "north_west"
+	return "aegean"
+
+## Splits a group into one group for each people in the mix, by their shares.
+static func _split_among(pop: Pop, mix: Dictionary) -> Array[Pop]:
+	var total := 0
+	for culture: String in mix:
+		total += mix[culture]
+	var made: Array[Pop] = []
+	var left := pop.number
+	var names := mix.keys()
+	for n in names.size():
+		var number: int = left if n == names.size() - 1 else mini(roundi(pop.number * mix[names[n]] / float(total)), left)
+		left -= number
+		if number > 0:
+			made.append(Pop.new(pop.social_class, names[n], pop.race, pop.religion, number, pop.satisfaction))
+	return made
+
+## A world is first peopled with foreigners from anywhere. This replaces them
+## with a mix of the peoples really met where each town stands: slaves mostly
+## Thracians and Anatolians, free settlers mostly other Greeks.
+static func cultures(settlements: Array[Settlement], data: Dictionary) -> void:
+	var places := {}
+	for place: Dictionary in data.get("settlements", []):
+		places[place.name] = place.at
+	var listed := settlements.filter(func(s: Settlement) -> bool: return s.listed and places.has(s.title))
+	for s in settlements:
+		var nearest: Settlement = null
+		for o: Settlement in listed:
+			if nearest == null or s.pos.distance_squared_to(o.pos) < s.pos.distance_squared_to(nearest.pos):
+				nearest = o
+		if nearest == null:
+			continue
+		var part := _part_of_world(places[nearest.title])
+		var home := s.main_culture()
+		var kept: Array[Pop] = []
+		for pop in s.pops:
+			if pop.culture == "Hellenic" or pop.culture == home:
+				kept.append(pop)
+				continue
+			var bound := pop.social_class == Pop.SocialClass.SLAVE or pop.social_class == Pop.SocialClass.REFUGEE
+			var mix: Dictionary = SLAVE_MIX[part] if bound else SETTLER_MIX["west" if part == "west" else "greek"]
+			kept.append_array(_split_among(pop, mix))
+		s.pops = kept
+		s.recount()
 
 ## The year as written on screen, counting down towards nought.
 static func year_words(year: int) -> String:
@@ -169,9 +245,9 @@ static func side_of(title: String) -> String:
 ## The places that really were part of another city's state. Every other
 ## listed place runs itself, however close its greater neighbour lies.
 const SUBJECTS := {
-	"Athens": ["Piraeus", "Eleusis", "Acharnae", "Marathon", "Thorikos", "Salamis", "Oropus"],
+	"Athens": ["Piraeus", "Eleusis", "Acharnae", "Marathon", "Thorikos", "Salamis", "Oropus", "Decelea"],
 	"Sparta": ["Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera", "Messene", "Thuria", "Mothone",
-		"Cythera", "Cyparissia"],
+		"Cythera", "Cyparissia", "Pylos"],
 	"Mytilene": ["Assos", "Antandros"],
 	"Elis": ["Olympia"],
 }

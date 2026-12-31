@@ -263,6 +263,23 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 					Demes.make(game, home, s, false)
 					game._zones_dirty = true),
 			no_deme if no_deme != "" else only))
+	if WarStory.SITES.has(s.title) and Scenario.active():
+		var story := game.war_story
+		var held := story.holder(s)
+		if held == null:
+			var no_fort := story.fortify_problem(s, home)
+			if no_fort == "" and house.treasury < WarStory.FORT_COST:
+				no_fort = "It costs %d drachmae." % WarStory.FORT_COST
+			out.append(_act("Fortify it against the enemy (%d drachmae)" % WarStory.FORT_COST, func() -> void:
+				if story.fortify(s, home):
+					house._spend(-WarStory.FORT_COST, "fortifying " + s.title),
+				no_fort if no_fort != "" else only))
+		elif held == game.leagues.nation(home):
+			out.append(_act("Give up the fort", func() -> void: story.abandon(s.title, "has been given up"), only))
+	if s == home and home.class_system == ClassSystems.SPARTAN:
+		var no_free := game.war_story.free_problem(home)
+		out.append(_act("Free %d helots to serve as hoplites" % WarStory.FREED,
+			func() -> void: game.war_story.free_helots(home), no_free if no_free != "" else only))
 	if ClassSystems.has_helots(s) and (s == home or s.overlord == home):
 		var master: Settlement = s.overlord if s.overlord != null else s
 		if master == home:

@@ -63,6 +63,7 @@ var dispatches: Dispatches  ## heralds of war on the road
 var scouting: Scouting             ## what you can see of the world
 var nature: Nature                 ## weather, floods and sickness
 var works: Works                   ## roads and colonies built during play
+var war_story: WarStory  ## forts in enemy country, helot risings and the like
 var territories: Territories       ## the land's areas and regions
 var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
@@ -204,7 +205,9 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 		Scenario.id = saved.get("scenario", "")
 		Scenario.fantasy = saved.get("fantasy", false)
 		Scenario.debug = saved.get("debug", false)
-	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" and not Scenario.active() else side)
+		Scenario.full = Scenario.LIST.any(func(entry: Dictionary) -> bool: return entry.full_map == map_file)
+	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" and not Scenario.active() else side,
+		CustomMap.read(map_file).data.get("frame", {}) if map_file != "" else {})
 	if not saved.is_empty():
 		Config.realism = saved.get("realism", false)
 	elif not GenerationTest.active():
@@ -310,6 +313,7 @@ func start_household() -> void:
 	scouting = Scouting.new(self)
 	nature = Nature.new(self)
 	works = Works.new(self)
+	war_story = WarStory.new(self)
 	economy.nature = nature
 	territories = Territories.new(self, territories)
 	territories.redraw()
@@ -447,7 +451,7 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 		stores.seed = world.rng.seed
 		manager.fill_starting_values(stores, overview if map_file == "" else null)
 		if Scenario.active():
-			Scenario.cultures(settlements)
+			Scenario.cultures(settlements, CustomMap.read(map_file).data)
 		Scenario.subcultures(settlements, chosen_seed)
 	Growth.baseline(self)
 	if new_world:
@@ -548,6 +552,7 @@ func _on_week() -> void:
 	var part := Time.get_ticks_usec()
 	if household != null:
 		leagues.week(clock.week)
+		war_story.week(clock.week)
 	Walls.week(self, clock.week)
 	part = Profiler.lap("  leagues and walls", part)
 	if household != null:
@@ -816,7 +821,7 @@ func island_at(tile: Vector2i) -> int:
 ## The land tile nearest the middle of the map.
 func _find_start() -> Vector2i:
 	var centre := Config.MAP_SIZE / 2
-	for r in Config.MAP_SIZE.x / 2:
+	for r in maxi(Config.MAP_SIZE.x, Config.MAP_SIZE.y) / 2:
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var p := centre + Vector2i(dx, dy)

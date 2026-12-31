@@ -411,9 +411,8 @@ func army_at_screen(point: Vector2) -> Dictionary:
 ## The map tile under a screen position.
 func tile_at_screen(point: Vector2) -> Vector2i:
 	if world_map.visible:
-		var side := minf(_world_marks.size.x, _world_marks.size.y)
-		var corner := _world_marks.global_position + (_world_marks.size - Vector2(side, side)) / 2.0
-		return Vector2i((point - corner) / side * Vector2(Config.MAP_SIZE))
+		var fit := map_rect(_world_marks.size)
+		return Vector2i((point - _world_marks.global_position - fit.position) / fit.size * Vector2(Config.MAP_SIZE))
 	var world := game.get_viewport().get_canvas_transform().affine_inverse() * point
 	return game.local_to_map(game.to_local(world))
 
@@ -582,10 +581,14 @@ func redraw() -> void:
 func _make_minimap() -> void:
 	add_child(_minimap)
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_minimap.offset_left = -Config.MINIMAP_SIZE - 10.0
+	# A wide world gets a wider, shallower minimap.
+	var aspect := float(Config.MAP_SIZE.x) / Config.MAP_SIZE.y
+	var shown := Vector2(Config.MINIMAP_SIZE, Config.MINIMAP_SIZE) if aspect <= 1.0 else \
+		Vector2(Config.MINIMAP_SIZE * 1.6, Config.MINIMAP_SIZE * 1.6 / aspect)
+	_minimap.offset_left = -shown.x - 10.0
 	_minimap.offset_top = TopBar.HEIGHT + 10.0
 	_minimap.offset_right = -10.0
-	_minimap.offset_bottom = TopBar.HEIGHT + Config.MINIMAP_SIZE + 10.0
+	_minimap.offset_bottom = TopBar.HEIGHT + shown.y + 10.0
 	_minimap.draw.connect(_draw_minimap)
 	_minimap.gui_input.connect(_on_minimap_input)
 	for sheet: Control in [_minimap_view, _minimap_marks]:
@@ -886,6 +889,9 @@ func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, h
 	if labelled:  # the name sits on the middle of the place
 		var font := UiTheme.font()
 		var written := Ours.mark(s.label(), s)
+		var held := game.war_story.holder(s) if game.war_story != null else null
+		if held != null:
+			written += " - fort of " + held.title
 		var text_size := font.get_string_size(written, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 		var where := at + Vector2(-text_size.x / 2.0, 5.0)
 		canvas.draw_string_outline(font, where, written, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, UiTheme.INK)
@@ -944,24 +950,30 @@ func _click_land_name(point: Vector2) -> bool:
 			return true
 	return false
 
+## Where the picture of the whole world sits inside a space this big: as large
+## as it will go without stretching, in the middle.
+static func map_rect(area: Vector2) -> Rect2:
+	var fit := minf(area.x / Config.MAP_SIZE.x, area.y / Config.MAP_SIZE.y)
+	var size := Vector2(Config.MAP_SIZE) * fit
+	return Rect2((area - size) / 2.0, size)
+
 ## Draws the settlements on the world map.
 func _draw_world_marks() -> void:
 	var _p := Profiler.fn("Hud._draw_world_marks")
 	_world_hits.clear()
 	_world_land_hits.clear()
-	var side := minf(_world_marks.size.x, _world_marks.size.y)
-	var corner := (_world_marks.size - Vector2(side, side)) / 2.0
+	var fit := map_rect(_world_marks.size)
 	for s in game.towns():
-		var at := corner + Vector2(middle_of(s)) / Vector2(Config.MAP_SIZE) * side
+		var at := fit.position + Vector2(middle_of(s)) / Vector2(Config.MAP_SIZE) * fit.size
 		# The zone map also names every vassal, however small.
 		if game.renderer.mode >= 7 and s.type < (5 if game.renderer.mode == 10 else 3):
 			continue  # small places would hide the materials and routes
 		var named: bool = s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
 	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
-		return corner + tile / Vector2(Config.MAP_SIZE) * side)
+		return fit.position + tile / Vector2(Config.MAP_SIZE) * fit.size)
 	_draw_land_names(_world_marks, func(tile: Vector2) -> Vector2:
-		return corner + tile / Vector2(Config.MAP_SIZE) * side, false, _world_land_hits)
+		return fit.position + tile / Vector2(Config.MAP_SIZE) * fit.size, false, _world_land_hits)
 
 ## Top left, out of the way until pointed at. Clicking pins it open.
 func _make_hover() -> void:

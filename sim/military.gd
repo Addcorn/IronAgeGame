@@ -25,6 +25,8 @@ static func is_citizen(city: Settlement, p: Pop, culture: String) -> bool:
 
 ## Whether a group's men are called up under the city's law.
 static func serves(city: Settlement, p: Pop, culture: String) -> bool:
+	if p.order == WarStory.NEODAMODEIS:
+		return true  # freed for this very purpose
 	match city.service_law:
 		1: return is_citizen(city, p, culture) and p.social_class != Pop.SocialClass.LOW
 		ALL_FREE: return p.race == city.race and p.social_class != Pop.SocialClass.SLAVE

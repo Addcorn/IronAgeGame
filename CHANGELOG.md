@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.5000A - 31 December 2026 (**major**)
+- Scenario map choice: Greece, or Full, a wide rectangle with Sicily and southern Italy at the same scale. Worlds can now be rectangles.
+- Athens can fortify Pylos and Sparta Decelea; Spartans are cut off on Sphacteria; new places Pylos, Decelea, Oeniadae, Pale, Same and Pronni.
+- Helots can rise, far more with an enemy fort near. Sparta frees neodamodeis and raises mothakes.
+- Slaves and foreigners are a realistic mix of peoples: no more towns of Persian slaves.
+
 ## 0.4002A - 31 December 2026
 - Helots are no longer counted as Dorians: Achaean helots in Laconia and Messenian helots in Messenia, both under Laconic. Dorian helots exist as a category, unused.
 - City pages and quick views show the rulers' culture and the people's culture.

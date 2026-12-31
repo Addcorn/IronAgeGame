@@ -139,7 +139,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 		}.merged(Growth.save(game, s)))
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
-		"size": Config.COARSE_SIZE.x, "realism": Config.realism, "sprawl": Config.sprawl,
+		"size": Config.world_side, "realism": Config.realism, "sprawl": Config.sprawl,
 		"scenario": Scenario.id, "fantasy": Scenario.fantasy, "debug": Scenario.debug,
 		"population": Config.population_scale, "folded": Config.fold_villages,
 		"severity": Hardship.severity, "advice": game.director.advice, "week": game.clock.week, "settlements": places,
@@ -155,6 +155,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 			data["opinions"] = game.opinions.held
 			data["nature"] = game.nature.to_data()
 			data["works"] = game.works.to_data()
+			data["war_story"] = game.war_story.to_data()
 			data["territories"] = game.territories.to_data()
 			data["fleets"] = game.fleets.to_data()
 			data["caravans"] = game.caravans.to_data()
@@ -281,6 +282,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		game.opinions.forget()
 		game.nature.from_data(data.get("nature", {}))
 		game.works.from_data(data.get("works", {}))
+		game.war_story.from_data(data.get("war_story", {}))
 		game.territories.from_data(data.get("territories", {}))
 		game.fleets.from_data(data.get("fleets", {}))
 		game.caravans.from_data(data.get("caravans", {}))

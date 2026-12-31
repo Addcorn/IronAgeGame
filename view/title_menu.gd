@@ -104,8 +104,11 @@ func show_scenarios() -> void:
 	var sizes := []
 	for entry: Array in SCENARIO_SIZES:
 		var cells: int = Config.WORLD_SIZES[entry[0]][1]
-		sizes.append("%s - %d km across, %s" % [Config.WORLD_SIZES[entry[0]][0],
+		sizes.append("%s - Greece %d km across, %s" % [Config.WORLD_SIZES[entry[0]][0],
 			roundi(cells * Config.DETAIL * Config.TILE_METRES / 1000.0), entry[1]])
+	_choose("Map", ["Greece - Greece, the Aegean and western Asia Minor",
+		"Full - Sicily and southern Italy too (about a quarter more map, slower)"],
+		1 if Scenario.full else 0, func(i: int) -> void: Scenario.full = i == 1)
 	_choose("World size", sizes, _size, func(i: int) -> void: _size = i)
 	var sprawl := CheckBox.new()
 	sprawl.text = "Sprawled cities (off: compact, as they were)"
