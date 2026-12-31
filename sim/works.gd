@@ -178,6 +178,7 @@ func _found(from: Settlement, site: Settlement) -> void:
 
 ## Finishes what is due. Call each frame the clock moves.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("Works.advance")
 	for work: Dictionary in pending.duplicate():
 		if day < work.due:
 			continue
@@ -208,6 +209,7 @@ func _others_settle(week_number: int) -> void:
 
 ## Call once a week.
 func week(week_number: int) -> void:
+	var _p := Profiler.fn("Works.week")
 	_others_build(week_number)
 	_others_settle(week_number)
 

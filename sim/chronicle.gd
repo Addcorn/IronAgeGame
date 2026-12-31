@@ -51,6 +51,7 @@ func shown(hidden: Array, whole_world: bool) -> Array:
 
 ## The things about a settlement that are watched for changes.
 func _snapshot(s: Settlement) -> Array:
+	var _p := Profiler.fn("Chronicle._snapshot")
 	return [s.overlord, s.suzerain, s.holder, s.buildings.duplicate(), s.warehouses,
 		s.granaries, s.market_hall]
 
@@ -77,6 +78,7 @@ func _friends() -> Dictionary:
 
 ## Reports what has changed since last time.
 func watch() -> void:
+	var _p := Profiler.fn("Chronicle.watch")
 	if _places.size() != _game.settlements.size():
 		baseline()
 		return

@@ -218,6 +218,7 @@ static func resume(war: War, army: Dictionary, day: float) -> void:
 
 ## An army has reached the town it means to attack.
 static func assault(war: War, army: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("Battles.assault")
 	var target := war.town(army.target)
 	engage(war, army, day, ASSAULT_DAYS, "assault")
 	_resent(war, army, target, army.get("objective", {}).get("kind", "take" if army.aim == "subdue" else "raid"))
@@ -500,6 +501,7 @@ static func _move_on(war: War, army: Dictionary, day: float) -> void:
 
 ## Called when a raiding army's march or plundering is done.
 static func raid_step(war: War, army: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("Battles.raid_step")
 	if not army.has("stops") or int(army.stop) >= army.stops.size():
 		_end_raid(war, army, day)
 		return
@@ -691,6 +693,7 @@ static func engines_ready(army: Dictionary, day: float) -> bool:
 
 ## Each week of a siege the captain of a computer-run army weighs his choices.
 static func siege_council(war: War, army: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("Battles.siege_council")
 	if war.commandable(army) and army.command != "auto":
 		return  # waiting for your word
 	var target := war.town(army.target)

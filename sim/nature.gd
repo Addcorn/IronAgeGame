@@ -226,6 +226,7 @@ func _tell(s: Settlement, text: String) -> void:
 
 ## Call once a week.
 func week(week_number: int) -> void:
+	var _p := Profiler.fn("Nature.week")
 	var year := week_number / 52
 	var of_year := week_number % 52
 	if of_year == 10 and _game.family != null:

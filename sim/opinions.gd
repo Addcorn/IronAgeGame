@@ -170,6 +170,7 @@ func ill_will(a: Settlement, b: Settlement) -> float:
 ## Time heals: stored feelings weaken, and allies who have come to dislike each
 ## other part. Call once a week.
 func week(week_number: int) -> void:
+	var _p := Profiler.fn("Opinions.week")
 	if week_number % 4 != 0:
 		return
 	for holder: String in held.keys():
@@ -282,6 +283,7 @@ static func party(page: Variant) -> Variant:
 
 ## [name, opinion] for all that "holder" is not neutral about.
 func thinks(holder: Variant) -> Array:
+	var _p := Profiler.fn("Opinions.thinks")
 	var subjects := {}
 	for name: String in held.get(key(holder), {}):
 		subjects[name] = page_of(name)

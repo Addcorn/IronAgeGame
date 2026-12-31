@@ -33,6 +33,7 @@ func _friend(s: Settlement) -> bool:
 ## Where your own town and your friends' stand. Looking through every place for
 ## friends is slow, so the answer is kept for up to half a second.
 func _friendly_points() -> Array[Vector2]:
+	var _p := Profiler.fn("Scouting._friendly_points")
 	var home := _game.family.home
 	var stamp := [home, int(_game.clock.day()), int(Time.get_ticks_msec() / 500.0)]
 	if stamp != _friend_stamp:
@@ -45,6 +46,7 @@ func _friendly_points() -> Array[Vector2]:
 
 ## Every point you can see from, in tiles.
 func watchers() -> Array[Vector2]:
+	var _p := Profiler.fn("Scouting.watchers")
 	var found: Array[Vector2] = []
 	found.append_array(_friendly_points())
 	var day := _game.clock.day()
@@ -72,6 +74,7 @@ func sees(tile: Vector2, from: Array[Vector2] = []) -> bool:
 
 ## Whether you can see an army.
 func army_seen(army: Dictionary, from: Array[Vector2] = []) -> bool:
+	var _p := Profiler.fn("Scouting.army_seen")
 	return _game.war.is_mine(army) or sees(_game.war.position_of(army, _game.clock.day()), from)
 
 ## Whether a town's strength is known to you.
@@ -115,6 +118,7 @@ func send(s: Settlement) -> float:
 
 ## Brings back the reports of scouts who are due.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("Scouting.advance")
 	for scout: Dictionary in out.duplicate():
 		if day < scout.due:
 			continue

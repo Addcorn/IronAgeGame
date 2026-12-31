@@ -94,6 +94,7 @@ static func title_of(s: Settlement, person: Person) -> String:
 ## Once a year for each place: the old die and terms run out.
 static func tick(week: int, s: Settlement, rng: RandomNumberGenerator, news: PackedStringArray,
 		keep: Array = []) -> void:
+	var _p := Profiler.fn("Government.tick")
 	var rule: Array = FORMS[s.government.form]
 	var term_over: bool = rule[2] > 0 and week - s.government.since >= rule[2] * 52
 	var overthrown: bool = s.government.form == "Despotism" and rng.randf() < 0.04

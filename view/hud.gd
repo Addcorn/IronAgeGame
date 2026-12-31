@@ -529,6 +529,7 @@ func _subject_at(point: Vector2, over: Control, on_map: bool) -> Variant:
 
 ## Called every frame.
 func refresh() -> void:
+	var _p := Profiler.fn("Hud.refresh")
 	if selected >= 0 and game.war.find(selected).is_empty():
 		selected = -1
 	if not picking():
@@ -576,6 +577,7 @@ func _make_minimap() -> void:
 
 ## Draws the minimap.
 func _draw_minimap() -> void:
+	var _p := Profiler.fn("Hud._draw_minimap")
 	var area := Rect2(Vector2.ZERO, _minimap.size)
 	_minimap.draw_texture_rect(world_map.texture, area, false)
 	var to_minimap := _minimap.size / Vector2(Config.MAP_SIZE * Config.TILE)
@@ -622,6 +624,7 @@ func _make_settlement_ui() -> void:
 ## Armies: a square with the number of men, blue for yours, red for the rest.
 ## The chosen one is ringed, with the road still ahead of it.
 func _draw_armies(canvas: Control, place: Callable) -> void:
+	var _p := Profiler.fn("Hud._draw_armies")
 	var day := game.clock.day()
 	var hits := _world_army_hits if canvas == _world_marks else _army_hits
 	hits.clear()
@@ -668,6 +671,7 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 
 ## Your riders and ships: a pale diamond at where each one has got to.
 func _draw_messengers(canvas: Control, place: Callable) -> void:
+	var _p := Profiler.fn("Hud._draw_messengers")
 	if game.household == null:
 		return
 	if canvas != _world_marks and game._camera.zoom.x >= Caravans.SEEN_ZOOM:
@@ -698,6 +702,7 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 
 ## Flames over the fields and streets looted in the last few weeks.
 func _draw_burns(canvas: Control, place: Callable) -> void:
+	var _p := Profiler.fn("Hud._draw_burns")
 	var day := game.clock.day()
 	var screen := Rect2(Vector2.ZERO, canvas.size).grow(20.0)
 	for burn: Dictionary in game.war.burns:
@@ -714,6 +719,7 @@ func _near_screen(canvas: Control, p: Vector2) -> bool:
 
 ## Fleets: a hull and square sail, blue for yours, black for pirates.
 func _draw_fleets(canvas: Control, place: Callable) -> void:
+	var _p := Profiler.fn("Hud._draw_fleets")
 	var hits := _world_fleet_hits if canvas == _world_marks else _fleet_hits
 	hits.clear()
 	var day := game.clock.day()
@@ -755,6 +761,7 @@ func merchant_at_screen(point: Vector2) -> int:
 
 ## Merchants: a brown cart, or a white sail at sea.
 func _draw_caravans(canvas: Control, place: Callable) -> void:
+	var _p := Profiler.fn("Hud._draw_caravans")
 	var day := game.clock.day()
 	var screen := Rect2(Vector2.ZERO, canvas.size).grow(20.0)
 	var hits := _merchant_hits
@@ -863,6 +870,7 @@ func _draw_marker(canvas: Control, at: Vector2, s: Settlement, labelled: bool, h
 
 ## Zoom in to see the names of smaller places.
 func _draw_markers() -> void:
+	var _p := Profiler.fn("Hud._draw_markers")
 	_hits.clear()
 	_land_hits.clear()
 	var zoom := game._camera.zoom.x
@@ -880,6 +888,7 @@ func _draw_markers() -> void:
 
 ## Names of regions (or, zoomed in, areas) on the territory map.
 func _draw_land_names(canvas: Control, place: Callable, close: bool, hits: Array) -> void:
+	var _p := Profiler.fn("Hud._draw_land_names")
 	var lands := game.territories
 	if game.renderer.mode != 10 or lands == null:
 		return
@@ -908,6 +917,7 @@ func _click_land_name(point: Vector2) -> bool:
 
 ## Draws the settlements on the world map.
 func _draw_world_marks() -> void:
+	var _p := Profiler.fn("Hud._draw_world_marks")
 	_world_hits.clear()
 	_world_land_hits.clear()
 	var side := minf(_world_marks.size.x, _world_marks.size.y)
@@ -940,6 +950,7 @@ func _make_hover() -> void:
 
 ## Bottom left, above the toolbar, while the raw materials map is showing.
 func _make_legend() -> void:
+	var _p := Profiler.fn("Hud._make_legend")
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14)
@@ -1038,6 +1049,7 @@ func _route_lines(point: Vector2) -> Array:
 
 ## Totals go in the top bar; the world, map mode and mouse go under the minimap.
 func _update_info() -> void:
+	var _p := Profiler.fn("Hud._update_info")
 	if game.family != null:
 		top_bar.house.text = "%s of %s" % [game.family.title(), game.family.home.title]
 	var purse := ""

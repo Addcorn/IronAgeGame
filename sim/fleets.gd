@@ -71,6 +71,7 @@ func harbour_of(s: Settlement) -> Vector2:
 
 ## Where a fleet is now, in tiles.
 func position_of(f: Dictionary, day: float) -> Vector2:
+	var _p := Profiler.fn("Fleets.position_of")
 	var path: Array = f.path
 	if path.size() < 2:
 		return Vector2(f.at[0], f.at[1])
@@ -176,6 +177,7 @@ func order(f: Dictionary, what: String, day: float, target := -1) -> bool:
 
 ## Whether an enemy fleet lies off this town.
 func blockaded(s: Settlement, day: float) -> bool:
+	var _p := Profiler.fn("Fleets.blockaded")
 	var index := _game.settlements.find(s)
 	return list.any(func(f: Dictionary) -> bool:
 		return f.order == "blockade" and int(f.target) == index and day >= f.until)
@@ -190,6 +192,7 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 
 ## One fight between two fleets.
 func battle(a: Dictionary, b: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("Fleets.battle")
 	var out: Dictionary = _game.war._battle(a.ships, b.ships)
 	var won := a if out.won else b
 	var lost := b if out.won else a
@@ -212,6 +215,7 @@ func battle(a: Dictionary, b: Dictionary, day: float) -> void:
 
 ## Moves every fleet on, lets pirates and raiders work, and fights their fights.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("Fleets.advance")
 	if day >= _pirates_due:
 		_pirates_due = day + PIRATE_EVERY
 		_spawn_pirates(day)
@@ -245,6 +249,7 @@ func advance(day: float) -> void:
 
 ## A great port that is not yours sends out ships against a blockade.
 func _guards(day: float) -> void:
+	var _p := Profiler.fn("Fleets._guards")
 	for f: Dictionary in list.duplicate():
 		var index := int(f.target)
 		if f.order != "blockade" or day < f.until or day < _guarded.get(index, 0.0):
@@ -258,6 +263,7 @@ func _guards(day: float) -> void:
 
 ## Pirates put out from some lonely stretch of coast.
 func _spawn_pirates(day: float) -> void:
+	var _p := Profiler.fn("Fleets._spawn_pirates")
 	if list.filter(func(f: Dictionary) -> bool: return int(f.home) < 0).size() >= PIRATES or _game.caravans == null:
 		return
 	var ships: Array = _game.caravans.list.filter(func(c: Dictionary) -> bool: return c.by == "ship")
@@ -268,6 +274,7 @@ func _spawn_pirates(day: float) -> void:
 
 ## A hunter or pirate with nothing to do makes for its next prey.
 func _prowl(f: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("Fleets._prowl")
 	var here := position_of(f, day)
 	var goals: Array = []
 	if int(f.home) < 0:

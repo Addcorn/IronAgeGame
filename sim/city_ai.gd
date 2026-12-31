@@ -33,6 +33,7 @@ static func describe(game: TerrainGame, s: Settlement) -> String:
 
 ## How ready a ruler is to fight, around 1.
 static func boldness(s: Settlement) -> float:
+	var _p := Profiler.fn("CityAI.boldness")
 	var ruler := Person.from_data(s.government.rulers[0])
 	var bold := 1.0
 	for pair: Array in [["Ambitious", 0.8], ["Greedy", 0.5], ["Brave", 0.4], ["Kind", -0.5], ["Cautious", -0.5], ["Lazy", -0.4]]:
@@ -55,6 +56,7 @@ static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 
 ## The neighbour it would be surest of beating, or -1.
 static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
+	var _p := Profiler.fn("CityAI._prey")
 	var strength := game.war.available(s) * 0.5 * game.war.edge_of(s)
 	var best := -1
 	var liking := -INF
@@ -86,6 +88,7 @@ static func _foe(game: TerrainGame, s: Settlement, week_number: int) -> int:
 
 ## Picks a new aim for a town.
 static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: RandomNumberGenerator) -> Dictionary:
+	var _p := Profiler.fn("CityAI._choose")
 	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
 	var foes := game.leagues.enemies(s)
 	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS or not foes.is_empty()
@@ -123,6 +126,7 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 
 ## Works a step towards the aim. True once it is done or hopeless.
 static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_number: int) -> bool:
+	var _p := Profiler.fn("CityAI._pursue")
 	var coin: float = s.goods.get(Goods.MONEY, 0.0)
 	var fund: float = s.government.get("fund", 0.0)
 	match aim.kind:
@@ -181,6 +185,7 @@ static func _pay(s: Settlement, cost: float) -> void:
 
 ## Gives a share of the towns their turn to think.
 static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
+	var _p := Profiler.fn("CityAI.week")
 	for n in game.settlements.size():
 		if (week_number + n) % THINK_EVERY != 0:
 			continue

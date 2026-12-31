@@ -20,6 +20,7 @@ func setup(game: TerrainGame) -> void:
 
 ## Walls or harbours have changed: work them out again.
 func refresh() -> void:
+	var _p := Profiler.fn("WallLayer.refresh")
 	_made.clear()
 	_inside = {}
 	queue_redraw()
@@ -66,6 +67,7 @@ func _piers(s: Settlement) -> PackedVector2Array:
 
 ## Draws piers, then walls with a dark edge so they read as solid stone.
 func _draw() -> void:
+	var _p := Profiler.fn("WallLayer._draw")
 	if _game == null or _game.manager == null:
 		return
 	var width := maxf(Config.TILE * 0.55, 3.0 / maxf(_zoom, 0.001))

@@ -198,6 +198,7 @@ func treasury_site(entry: Dictionary) -> String:
 
 ## Once a year the members pay their dues.
 func week(week_number: int) -> void:
+	var _p := Profiler.fn("Leagues.week")
 	if week_number % 52 != 0:
 		return
 	for entry: Dictionary in list:

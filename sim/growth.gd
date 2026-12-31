@@ -27,6 +27,7 @@ static func wanted(s: Settlement) -> int:
 
 ## Spreads every place that has outgrown its streets. Returns those swallowed.
 static func spread(game: TerrainGame) -> Array:
+	var _p := Profiler.fn("Growth.spread")
 	var due: Array = game.settlements.filter(func(s: Settlement) -> bool:
 		return not s.gone and s.type >= MIN_TYPE and wanted(s) >= s.cells.size() + LEAST)
 	if due.is_empty():
@@ -58,6 +59,7 @@ static func spread(game: TerrainGame) -> Array:
 ## Pulls in the edges of every place that has lost too many people to fill its
 ## streets: the outermost fall into ruin and go back to fields.
 static func shrink(game: TerrainGame) -> void:
+	var _p := Profiler.fn("Growth.shrink")
 	var razed := PackedInt32Array()
 	for s: Settlement in game.settlements:
 		if s.gone or s.type < MIN_TYPE:

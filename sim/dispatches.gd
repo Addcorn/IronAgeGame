@@ -118,6 +118,7 @@ static func _point(pair: Array) -> Vector2:
 
 ## Where a messenger is on a given day, in tiles.
 static func position_of(entry: Dictionary, day: float) -> Vector2:
+	var _p := Profiler.fn("Dispatches.position_of")
 	var path: Array = entry.path
 	var total := 0.0
 	for i in path.size() - 1:
@@ -193,6 +194,7 @@ func call_allies(town: Settlement, enemy: Settlement, day: float) -> int:
 
 ## Delivers whatever has arrived.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("Dispatches.advance")
 	for entry: Dictionary in list.duplicate():
 		if entry.kind == "declare":
 			_passing(entry, day)

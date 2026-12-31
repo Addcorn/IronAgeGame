@@ -235,6 +235,7 @@ static func _pop(heap: Array[Vector2]) -> Vector2:
 
 ## Draws every border afresh, all at once. Used when starting and loading.
 func redraw() -> void:
+	var _p := Profiler.fn("Territories.redraw")
 	_drop_job()
 	var began := Time.get_ticks_usec()
 	var job := _prepare()
@@ -295,6 +296,7 @@ func _report(how: String, usec: int) -> void:
 ## Puts in place borders spread in the background, once they are ready.
 ## Call every frame. Returns true on the frame the borders change.
 func poll() -> bool:
+	var _p := Profiler.fn("Territories.poll")
 	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
 		return false
 	settle()
@@ -390,6 +392,7 @@ func _describe_areas(measures: Array) -> void:
 
 ## Counts who lives where now. Borders are left alone.
 func recount() -> void:
+	var _p := Profiler.fn("Territories.recount")
 	for entry: Dictionary in areas + regions:
 		entry.towns = []
 		entry.people = 0
@@ -537,6 +540,7 @@ func _found_region(area: int, owner: Dictionary) -> void:
 ## Call once a week: now and then the borders follow the peoples. The new
 ## borders are spread in the background; poll() puts them in place.
 func week(week_number: int) -> void:
+	var _p := Profiler.fn("Territories.week")
 	if week_number % CHECK_EVERY != 0:
 		return
 	settle()  # in case nothing has polled since the last time
@@ -558,6 +562,7 @@ func from_data(data: Dictionary) -> void:
 
 ## The map of regions and areas over a dim picture of the land.
 func paint(land: Image) -> Image:
+	var _p := Profiler.fn("Territories.paint")
 	var size := Config.COARSE_SIZE
 	var half := size / PIXEL
 	var side := CELL * Influence.CELL

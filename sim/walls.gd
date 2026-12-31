@@ -44,6 +44,7 @@ const LONG_GAP := 24
 ## Closes the gap between walled towns that all but touch, so that their walls
 ## run together as one circuit. The joining ground goes to the first of each pair.
 static func link(game: TerrainGame) -> void:
+	var _p := Profiler.fn("Walls.link")
 	var w := Config.COARSE_SIZE.x
 	var towns: Array = game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and not s.walled.is_empty())
 	var holder := {}  # cell -> the walled town holding it
@@ -107,6 +108,7 @@ static func all_walled(game: TerrainGame) -> Dictionary:
 
 ## The cells a wall built now would enclose: the streets and some room beyond.
 static func enclose(game: TerrainGame, s: Settlement) -> PackedInt32Array:
+	var _p := Profiler.fn("Walls.enclose")
 	var w := Config.COARSE_SIZE.x
 	var inside := {}
 	for i in s.cells:
@@ -209,6 +211,7 @@ static func _can_enclose(game: TerrainGame, s: Settlement, p: Vector2i) -> bool:
 ## The lines of a town's wall, as pairs of points in tiles. Cell edges between
 ## walled and open ground, leaving gaps where water or a road passes.
 static func lines(game: TerrainGame, s: Settlement, others := {}) -> PackedVector2Array:
+	var _p := Profiler.fn("Walls.lines")
 	var w := Config.COARSE_SIZE.x
 	var inside := {}
 	for i in s.walled:
@@ -280,6 +283,7 @@ static func finish(game: TerrainGame, s: Settlement, kind: String) -> void:
 
 ## Finishes whatever is due this week.
 static func week(game: TerrainGame, week_number: int) -> void:
+	var _p := Profiler.fn("Walls.week")
 	for s: Settlement in game.settlements:
 		var works: Dictionary = s.government.get("works", {})
 		for kind: String in works.keys():

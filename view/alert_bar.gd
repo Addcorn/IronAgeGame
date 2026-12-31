@@ -57,6 +57,7 @@ func _flag(found: Array, id: String, icon: String, lines: PackedStringArray, go:
 
 ## Armies coming for your city.
 func _threats(found: Array) -> void:
+	var _p := Profiler.fn("AlertBar._threats")
 	var war := _game.war
 	var foes := war.armies.filter(func(a: Dictionary) -> bool:
 		# the sighting check is the slow one, so it comes last
@@ -100,6 +101,7 @@ func _house(found: Array) -> void:
 
 ## Called every frame.
 func refresh() -> void:
+	var _p := Profiler.fn("AlertBar.refresh")
 	var now := current().filter(func(a: Dictionary) -> bool: return _hidden.get(a.id, "") != a.mark)
 	var changed := str(now.map(func(a: Dictionary) -> Array: return [a.id, a.mark])) \
 		!= str(_alerts.map(func(a: Dictionary) -> Array: return [a.id, a.mark]))
@@ -138,6 +140,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Draws each flag as a hanging pennant with its sign.
 func _draw() -> void:
+	var _p := Profiler.fn("AlertBar._draw")
 	for i in _alerts.size():
 		var at := Vector2(i * (FLAG.x + GAP), 0)
 		var cloth := PackedVector2Array([at + Vector2(2, 3), at + Vector2(32, 3), at + Vector2(32, 38),

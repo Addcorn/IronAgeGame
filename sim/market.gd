@@ -185,9 +185,12 @@ static func _per_m3(info: Dictionary) -> float:
 ## What a unit of a resource fetches here: dearer the shorter the town is of it,
 ## from a quarter to four times its usual worth.
 static func price(s: Settlement, name: String) -> float:
-	var value: float = Goods.info(name).value
-	var wanted := need(s, name) * Config.RESERVE_WEEKS
-	var stock: float = s.goods.get(name, 0.0)
+	return price_at(Goods.info(name).value, need(s, name), s.goods.get(name, 0.0))
+
+## The price of a good of this usual value, where this much is needed a week and
+## this much is in store.
+static func price_at(value: float, weekly: float, stock: float) -> float:
+	var wanted := weekly * Config.RESERVE_WEEKS
 	if wanted < 1.0:
 		return value * (0.6 if stock >= 1.0 else 1.0)
 	return value * clampf(sqrt(wanted / maxf(stock, 1.0)), 0.25, 4.0)

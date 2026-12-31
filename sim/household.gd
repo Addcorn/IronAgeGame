@@ -111,6 +111,7 @@ func _spend(amount: int, what: String) -> void:
 
 ## Runs everything about your house and the city for one week.
 func week_passed(week: int) -> void:
+	var _p := Profiler.fn("Household.week_passed")
 	var part := Time.get_ticks_usec()
 	Records.week(_game)
 	part = Profiler.lap("    records", part)
@@ -401,23 +402,29 @@ static func _km(a: Vector2, b: Vector2) -> float:
 ## The quickest way for a messenger: by road and track, or by ship.
 ## {days, by, path (tile positions)}; days is -1 if there is no way.
 func travel(from: Settlement, to: Settlement) -> Dictionary:
+	var _p := Profiler.fn("Household.travel")
 	if from == to:
 		return {"days": 0.0, "by": "on foot", "path": [from.pos, to.pos]}
+	return between(_game.sea_lanes, from.pos, from.island, from.coastal, to.pos, to.island, to.coastal)
+
+## The same from plain facts about the two ends, so it can also be worked out
+## away from the main thread (see RouteFinder).
+static func between(lanes: SeaLanes, from_pos: Vector2i, from_island: int, from_coastal: bool,
+		to_pos: Vector2i, to_island: int, to_coastal: bool) -> Dictionary:
 	var best := {"days": -1.0, "by": "", "path": []}
-	if from.island == to.island:
-		best = {"days": _km(from.pos, to.pos) * Config.ROAD_DETOUR / Config.RIDER_KM_PER_DAY,
-			"by": "rider", "path": [from.pos, to.pos]}
-	if from.coastal and to.coastal or from.island != to.island:
-		var lanes: SeaLanes = _game.sea_lanes
-		var a := lanes.nearest_water(from.pos)
-		var b := lanes.nearest_water(to.pos)
+	if from_island == to_island:
+		best = {"days": _km(from_pos, to_pos) * Config.ROAD_DETOUR / Config.RIDER_KM_PER_DAY,
+			"by": "rider", "path": [from_pos, to_pos]}
+	if from_coastal and to_coastal or from_island != to_island:
+		var a := lanes.nearest_water(from_pos)
+		var b := lanes.nearest_water(to_pos)
 		if a.x >= 0 and b.x >= 0:
 			var cells := lanes.route(a, b)
 			if not cells.is_empty():
-				var path := [from.pos]
+				var path := [from_pos]
 				for cell in cells:
 					path.append(lanes.tile_of(cell))
-				path.append(to.pos)
+				path.append(to_pos)
 				var sea := 0.0
 				var shore := 0.0
 				for i in path.size() - 1:
@@ -536,6 +543,7 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 
 ## Pays for an order and sends it on its way.
 func send(kind: String, order: Dictionary) -> bool:
+	var _p := Profiler.fn("Household.send")
 	var q := quote(kind, order)
 	if not q.ok:
 		return false
@@ -581,6 +589,7 @@ func describe(kind: String, order: Dictionary) -> String:
 
 ## Moves every order on as far as the day allows.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("Household.advance")
 	for bid: Dictionary in campaigns.duplicate():
 		if day >= bid.day:
 			campaigns.erase(bid)
@@ -604,6 +613,7 @@ func advance(day: float) -> void:
 
 ## What happens when an order reaches its destination.
 func _arrive(order: Dictionary) -> void:
+	var _p := Profiler.fn("Household._arrive")
 	var to: Settlement = _game.settlements[int(order.to)]
 	match order.kind:
 		"gift":

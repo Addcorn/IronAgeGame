@@ -865,6 +865,7 @@ func run() -> void:
 	var seller: Settlement = victim
 	seller.goods["Timber"] = 100000.0
 	var cheap := Market.price(seller, "Timber")
+	game.caravans.background = false  # advanced in a loop here, with no frames between
 	game.caravans.list.clear()
 	var went := false
 	for attempt in 40:
@@ -883,6 +884,7 @@ func run() -> void:
 		game.caravans.advance(c.until)
 		check(c.phase == "back" and buyer.goods.get(first, 0.0) > there, "nothing sold")
 		check(SaveGame.save(game) and SaveGame.apply(game, SaveGame.read()), "save merchants")
+		game.caravans.background = false  # loading may begin the merchants afresh
 		check(not game.caravans.list.is_empty(), "merchants not saved")
 		game.caravans.advance(game.caravans.list[0].until + 0.01)
 		check(seller.goods.get(Goods.MONEY, 0.0) > coins or game.caravans.list.size() > 0, "no takings")
@@ -892,6 +894,7 @@ func run() -> void:
 		game.caravans.advance(game.clock.day() + d * 0.25)
 	print("  merchants on the way: %d" % game.caravans.list.size())
 	check(game.caravans.list.size() > 2, "few merchants")  # no harvests here to restock
+	_route_thread()
 	# Walls: a town fills the room inside them before building beyond.
 	var walled_cities := game.settlements.filter(func(s: Settlement) -> bool: return not s.walled.is_empty())
 	check(not walled_cities.is_empty() and walled_cities.all(func(s: Settlement) -> bool: return s.type >= Walls.FOUNDED_TYPE), "founded walls")
@@ -1419,3 +1422,33 @@ func run() -> void:
 	_conquests()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
+
+## Routes searched for on the other thread match those found here, and come back
+## from a save as they were.
+func _route_thread() -> void:
+	var caravans := game.caravans
+	caravans.from_data({})  # forget every route
+	caravans.background = true
+	var from: Settlement = game.settlements.filter(func(s: Settlement) -> bool:
+		return not s.gone and s.type >= Config.TOWN_TYPE)[0]
+	var others := caravans._markets(from, game.clock.day()).slice(0, 5)
+	for other: Settlement in others:
+		caravans._ask(from, other)
+	for attempt in 3000:
+		caravans._collect(game.clock.day())
+		if caravans._asked.is_empty():
+			break
+		OS.delay_msec(10)
+	check(caravans._asked.is_empty() and caravans._waiting.is_empty(), "routes never came back")
+	var found := caravans._ways.duplicate(true)
+	check(found.size() >= others.size(), "routes not kept")
+	caravans.from_data(JSON.parse_string(JSON.stringify(caravans.to_data())))
+	var kept := caravans._ways.size() >= others.size()
+	caravans._ways.clear()
+	for other: Settlement in others:
+		var direct := caravans.way(from, other)
+		var key := "%d:%d" % [game.settlements.find(from), game.settlements.find(other)]
+		check(var_to_str(direct) == var_to_str(found[key]), "a route differs from the thread's")
+	check(kept, "routes lost in the save")
+	caravans.stop()
+	caravans.background = false

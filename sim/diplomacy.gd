@@ -22,6 +22,7 @@ var _seed: int
 
 ## Only friendly or neutral places deal. There is no war yet, so this goes by race.
 static func will_trade(a: Settlement, b: Settlement) -> bool:
+	var _p := Profiler.fn("Diplomacy.will_trade")
 	var feeling: float = Races.named(a.race).relations.get(b.race, 0.0) \
 		+ Races.named(b.race).relations.get(a.race, 0.0)
 	return not closed.has(a) and not closed.has(b) and feeling > UNFRIENDLY and (book == null or book.ill_will(a, b) > Opinions.FEUD)
@@ -33,6 +34,7 @@ func _init(manager: SettlementManager, world_seed: int) -> void:
 
 ## Call once a week, after the food has been gathered in. Returns news to show.
 func tick(week: int, zones: Influence) -> PackedStringArray:
+	var _p := Profiler.fn("Diplomacy.tick")
 	var news := PackedStringArray()
 	var members := _members()
 	_pay_tribute(week, members)
@@ -105,6 +107,7 @@ func _pay_tribute(week: int, members: Dictionary) -> void:
 ## Moves every vassal's loyalty, then sees who will stand for freedom.
 func _update_loyalty(week: int, people: Dictionary,
 		rng: RandomNumberGenerator, news: PackedStringArray) -> void:
+	var _p := Profiler.fn("Diplomacy._update_loyalty")
 	var lords := {}  # lord -> its vassals
 	for s in _list:
 		var lord := s.suzerain
@@ -204,6 +207,7 @@ static func bound_weeks(s: Settlement, week: int) -> int:
 
 ## The fighting men a town can put in the field.
 func strength_of(s: Settlement) -> float:
+	var _p := Profiler.fn("Diplomacy.strength_of")
 	return float(war.available(s)) if war != null else s.population * 0.1
 
 ## What a town's friends would send it, leaving out those already counted.
@@ -218,6 +222,7 @@ func _help(s: Settlement, counted: Array) -> float:
 
 ## The men rebels could muster between them, friends included.
 func force_of(rebels: Array[Settlement], lord: Settlement) -> float:
+	var _p := Profiler.fn("Diplomacy.force_of")
 	var counted: Array = rebels.duplicate()
 	counted.append(lord)
 	var total := 0.0
@@ -227,6 +232,7 @@ func force_of(rebels: Array[Settlement], lord: Settlement) -> float:
 
 ## The men it takes to stand up to a lord: a share of its own and what it can call on.
 func needed_against(lord: Settlement, rebels: Array[Settlement]) -> float:
+	var _p := Profiler.fn("Diplomacy.needed_against")
 	var counted: Array = rebels.duplicate()
 	counted.append(lord)
 	var total := strength_of(lord) + _help(lord, counted)
@@ -261,6 +267,7 @@ func feared_by(rebels: Array[Settlement], lord: Settlement, force: float) -> Set
 
 ## Why a vassal is, or is not yet, about to break away, in words.
 func standing(s: Settlement, week: int) -> PackedStringArray:
+	var _p := Profiler.fn("Diplomacy.standing")
 	var lines := PackedStringArray()
 	var lord := s.suzerain
 	if lord == null:

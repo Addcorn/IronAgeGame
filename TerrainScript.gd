@@ -331,6 +331,8 @@ func start_household() -> void:
 			BattleReports.open(self, found))
 	fleets = Fleets.new()
 	fleets.setup(self)
+	if caravans != null:
+		caravans.stop()
 	caravans = Caravans.new()
 	caravans.setup(self)
 	Cheats.yes_man = false
@@ -724,6 +726,8 @@ func _use_zones(zones: Influence) -> void:
 ## Waits for background threads before the scene is closed.
 func _exit_tree() -> void:
 	renderer.finish_drawing()
+	if caravans != null:
+		caravans.stop()
 	if router != null:
 		router.finish()
 	for thread in [_load_thread, _zone_thread]:

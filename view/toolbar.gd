@@ -74,6 +74,7 @@ func say(text: String) -> void:
 
 ## Updates the date, speed buttons and message.
 func refresh(delta: float) -> void:
+	var _p := Profiler.fn("Toolbar.refresh")
 	_date.text = _game.clock.date_text()
 	for i in _speeds.size():
 		_speeds[i].set_pressed_no_signal(i == _game.clock.speed)

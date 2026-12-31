@@ -163,10 +163,12 @@ var _walled: Array = []
 
 ## Walls have been built or lost: armies must look again.
 func walls_changed() -> void:
+	var _p := Profiler.fn("War.walls_changed")
 	_walls = null
 
 ## Which walls stand where.
 func wall_cells() -> Dictionary:
+	var _p := Profiler.fn("War.wall_cells")
 	if _walls == null:
 		_walls = WallWays.cells_of(_game.settlements)
 		var seen := {}
@@ -192,12 +194,37 @@ func prepare() -> void:
 ## in. The town they mean to attack, "shut", is closed to them whatever it was.
 func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = null,
 		shut: Settlement = null) -> Dictionary:
+	var _p := Profiler.fn("War.route")
 	prepare()
-	var found := _land.path(a, b)
+	var course := way_over(_land, _game.sea_lanes, a, b)
+	if course.is_empty():
+		return {}
+	var found: Array = course.path
+	var km: float = course.km
+	var days: float = course.days
+	if home != null:
+		var open := [_index(home)]
+		wall_cells()
+		for t: int in _walled:
+			if town(t) != shut and welcome(home, town(t)):
+				open.append(t)
+		if enter != null:
+			open.append(_index(enter))
+		found = WallWays.keep_out(_game.overview, wall_cells(), found, open)
+		var walked := 0.0
+		for i in found.size() - 1:
+			walked += Household._km(found[i], found[i + 1])
+		days += maxf(walked - km, 0.0) / KM_PER_DAY
+	return {"days": maxf(days, 0.05), "path": found.map(func(p: Vector2) -> Array: return [p.x, p.y])}
+
+## The way over land, or failing that by sea, with no thought for walls:
+## {days, km, path (points)}, or {}. Static, so merchants' routes can be worked
+## out away from the main thread (see RouteFinder).
+static func way_over(land: LandLanes, lanes: SeaLanes, a: Vector2, b: Vector2) -> Dictionary:
+	var found := land.path(a, b)
 	var extra := 0.0
 	var sea_km := 0.0
 	if found.is_empty():  # over water
-		var lanes: SeaLanes = _game.sea_lanes
 		var from := lanes.nearest_water(Vector2i(a))
 		var to := lanes.nearest_water(Vector2i(b))
 		if from.x < 0 or to.x < 0:
@@ -216,23 +243,11 @@ func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = 
 	for i in found.size() - 1:
 		km += Household._km(found[i], found[i + 1])
 	var days := (km - sea_km) / KM_PER_DAY + sea_km / Config.BOAT_KM_PER_DAY + extra
-	if home != null:
-		var open := [_index(home)]
-		wall_cells()
-		for t: int in _walled:
-			if town(t) != shut and welcome(home, town(t)):
-				open.append(t)
-		if enter != null:
-			open.append(_index(enter))
-		found = WallWays.keep_out(_game.overview, wall_cells(), found, open)
-		var walked := 0.0
-		for i in found.size() - 1:
-			walked += Household._km(found[i], found[i + 1])
-		days += maxf(walked - km, 0.0) / KM_PER_DAY
-	return {"days": maxf(days, 0.05), "path": found.map(func(p: Vector2) -> Array: return [p.x, p.y])}
+	return {"days": days, "km": km, "path": found}
 
 ## The way by ship between two points (in tiles): {days, path}, or {}.
 func sea_route(a: Vector2, b: Vector2) -> Dictionary:
+	var _p := Profiler.fn("War.sea_route")
 	var lanes: SeaLanes = _game.sea_lanes
 	var from := lanes.nearest_water(Vector2i(a), 60)
 	var to := lanes.nearest_water(Vector2i(b), 60)
@@ -301,6 +316,7 @@ func _moor(army: Dictionary) -> void:
 
 ## Whether an army is aboard ship and on the water.
 func afloat(army: Dictionary, day: float) -> bool:
+	var _p := Profiler.fn("War.afloat")
 	if int(army.get("ships", 0)) <= 0:
 		return false
 	var tile := Vector2i(position_of(army, day))
@@ -308,6 +324,7 @@ func afloat(army: Dictionary, day: float) -> bool:
 
 ## Pirates and enemy warships fall upon transports they cross.
 func _intercepts(day: float) -> void:
+	var _p := Profiler.fn("War._intercepts")
 	for army: Dictionary in armies:
 		if army.get("avoid", 0.0) > day or not afloat(army, day):
 			continue
@@ -392,6 +409,7 @@ func _feed(army: Dictionary, home: Settlement, men: int, days: float) -> void:
 ## Puts an army on the road. The caller has already decided they may.
 func march(home: Settlement, lord: String, men: int, target: Settlement, aim: String, day: float,
 		edge := -1.0) -> Dictionary:
+	var _p := Profiler.fn("War.march")
 	if men < 1 or home == target or march_problem(home, target):
 		return {}
 	var strength := edge if edge > 0.0 else edge_of(home)
@@ -626,6 +644,7 @@ func _go_home(army: Dictionary, day: float) -> void:
 
 ## Where an army is, in tiles, at a moment.
 func position_of(army: Dictionary, day: float) -> Vector2:
+	var _p := Profiler.fn("War.position_of")
 	var path: Array = army.path
 	if path.size() < 2:
 		if army.has("at"):
@@ -679,6 +698,7 @@ func _say(army: Dictionary, text: String) -> void:
 
 ## Both sides lose men; returns true if the attacker wins.
 func _battle(attack: float, defence: float) -> Dictionary:
+	var _p := Profiler.fn("War._battle")
 	Profiler.count("Fights resolved")
 	var a := attack * _rng.randf_range(0.7, 1.3)
 	var d := defence * _rng.randf_range(0.7, 1.3)
@@ -710,6 +730,7 @@ func _bury(army: Dictionary, share: float) -> Dictionary:
 
 ## What an army does on reaching the end of its march.
 func _arrive(army: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("War._arrive")
 	var told: Dictionary = army.get("objective", {"kind": "take" if army.aim == "subdue" else "raid"})
 	if told.kind not in ["take", "raid", "pillage"]:
 		_halt(army, day)
@@ -942,6 +963,7 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 
 ## Armies that meet in the open and mean harm join battle.
 func _clashes(day: float) -> void:
+	var _p := Profiler.fn("War._clashes")
 	for a: Dictionary in armies:
 		for b: Dictionary in armies:
 			if a == b or a.get("avoid", 0.0) > day or b.get("avoid", 0.0) > day or not _hostile(a, b) \
@@ -957,6 +979,7 @@ func _clashes(day: float) -> void:
 ## enemy, if they have any hope of beating them. Your own city does so too when
 ## its army is not yours to command.
 func _sorties(day: float) -> void:
+	var _p := Profiler.fn("War._sorties")
 	for foe: Dictionary in armies.duplicate():
 		if foe.phase not in ["march", "raid", "siege"] or foe.has("relief") or foe.has("sortie") \
 				or foe.get("objective", {}).get("kind", "") not in ["take", "raid", "pillage"]:
@@ -1089,6 +1112,7 @@ func summon(host: Dictionary, entries: Array, day: float) -> void:
 
 ## How many summoned forces are still on the way to a host.
 func expected(host: Dictionary) -> int:
+	var _p := Profiler.fn("War.expected")
 	var count := 0
 	for summons: Dictionary in calls:
 		if int(summons.join) == int(host.id):
@@ -1100,6 +1124,7 @@ func expected(host: Dictionary) -> int:
 
 ## What a summoned force does when the call reaches it.
 func _answer(summons: Dictionary, day: float) -> void:
+	var _p := Profiler.fn("War._answer")
 	var host := find(int(summons.join))
 	if host.is_empty() or host.phase == "return":
 		return
@@ -1129,6 +1154,7 @@ func _answer(summons: Dictionary, day: float) -> void:
 ## traits, city_men, house_men, muster: {at, town}, objective, allies}.
 ## Returns why not, or "".
 func raise_problem(plan: Dictionary) -> String:
+	var _p := Profiler.fn("War.raise_problem")
 	var house := _game.household
 	var home := _game.family.home
 	if plan.city_men + plan.house_men < 10:
@@ -1154,6 +1180,7 @@ func raise_problem(plan: Dictionary) -> String:
 
 ## Raises an army from a plan.
 func raise(plan: Dictionary, day: float) -> Dictionary:
+	var _p := Profiler.fn("War.raise")
 	Profiler.count("Armies raised")
 	if raise_problem(plan) != "":
 		return {}
@@ -1264,6 +1291,7 @@ func _wait(army: Dictionary, day: float) -> void:
 
 ## Moves all calls and armies forward to this moment.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("War.advance")
 	for summons: Dictionary in calls.duplicate():
 		if day >= summons.arrives:
 			calls.erase(summons)
@@ -1322,12 +1350,14 @@ func advance(day: float) -> void:
 
 ## Your city's zone, and those of its vassals.
 func _our_ground(tile: Vector2) -> bool:
+	var _p := Profiler.fn("War._our_ground")
 	var centre := _game.influence.centre_at(Vector2i(tile), _game.settlements)
 	var home := _game.family.home
 	return centre != null and (centre == home or centre.suzerain == home or centre == home.overlord)
 
 ## Reports each foreign army once, as it crosses the border.
 func _watch_borders(day: float) -> void:
+	var _p := Profiler.fn("War._watch_borders")
 	if _game.family == null:
 		return
 	var home := _game.family.home

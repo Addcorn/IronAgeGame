@@ -47,6 +47,7 @@ const MOTIONS := {
 
 ## The motion a town's government is weighing, or empty.
 static func motion(s: Settlement) -> Dictionary:
+	var _p := Profiler.fn("Politics.motion")
 	return s.government.get("motion", {})
 
 ## Name of the body that decides.
@@ -64,6 +65,7 @@ static func price(s: Settlement, kind: String) -> float:
 
 ## Whether there is anything for a motion of this kind to do here.
 static func possible(s: Settlement, kind: String) -> bool:
+	var _p := Profiler.fn("Politics.possible")
 	match kind:
 		"walls": return Walls.wants_walls(s)
 		"harbour": return Walls.can_harbour(s)
@@ -189,6 +191,7 @@ static func add_workshop(s: Settlement) -> void:
 
 ## Carries or rejects a town's motion.
 static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household, week_number: int) -> void:
+	var _p := Profiler.fn("Politics.decide")
 	var m := motion(s)
 	var home := house != null and s == house.home()
 	var passed := rng.randf() < chance(s, m, house)
@@ -213,6 +216,7 @@ static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household, 
 
 ## Moves every government's business on by a week.
 static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
+	var _p := Profiler.fn("Politics.week")
 	var house := game.household
 	for n in game.settlements.size():
 		var s: Settlement = game.settlements[n]

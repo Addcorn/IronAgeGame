@@ -108,7 +108,21 @@ func _gather(complete: bool) -> Dictionary:
 		"worst_ms": sorted[-1] if not sorted.is_empty() else 0.0,
 		"times": Profiler.times.duplicate(true), "counts": Profiler.counts.duplicate(),
 		"modes": _by_mode.duplicate(), "week_ms": Array(_week_ms),
+		"functions": Profiler.funcs.duplicate(true),
 	}
+
+## The functions that took longest and were called most. "Own" leaves out time
+## spent in other functions listed here, so it shows where the work is done.
+func write_functions(file: FileAccess, functions: Dictionary) -> void:
+	for table: Array in [["Functions by their own time", func(f: Array) -> float: return f[3]],
+			["Functions called most often", func(f: Array) -> float: return f[0]]]:
+		file.store_line(table[0])
+		file.store_line("%-38s %9s %10s %10s %9s %9s" % ["Function", "calls", "own ms", "total ms", "mean ms", "worst ms"])
+		for row: Array in Profiler.top(functions, 40, table[1]):
+			var f: Array = functions[row[0]]
+			file.store_line("%-38s %9d %10.0f %10.0f %9.3f %9.1f" % [
+				row[0], f[0], f[3] / 1000.0, f[1] / 1000.0, f[1] / 1000.0 / maxi(f[0], 1), f[2] / 1000.0])
+		file.store_line("")
 
 ## Writes the report a person can read, and a copy of the raw figures.
 func write_report(file: FileAccess) -> void:
@@ -122,6 +136,7 @@ func write_report(file: FileAccess) -> void:
 		var t: Array = r.times[row[0]]
 		file.store_line("%-34s %9d %10.0f %9.2f %9.1f" % [row[0], t[0], t[1], t[1] / maxi(t[0], 1), t[2]])
 	file.store_line("")
+	write_functions(file, r.functions)
 	file.store_line("What happened most")
 	for row: Array in Profiler.top(r.counts, 40, func(c: int) -> int: return c):
 		file.store_line("%-44s %8d" % [row[0], row[1]])
@@ -156,6 +171,10 @@ static func show_results(game: TerrainGame, r: Dictionary) -> EventWindow:
 	column.add_child(BarChart.of(Profiler.top(parts, 14, func(t: Array) -> float: return t[1]), "%.0f ms"))
 	head.call("Longest single run, ms (what causes stutters)")
 	column.add_child(BarChart.of(Profiler.top(parts, 10, func(t: Array) -> float: return t[2]), "%.0f ms"))
+	head.call("Functions by their own time, total ms")
+	column.add_child(BarChart.of(Profiler.top(r.functions, 14, func(f: Array) -> float: return f[3] / 1000.0), "%.0f ms"))
+	head.call("Functions called most often")
+	column.add_child(BarChart.of(Profiler.top(r.functions, 12, func(f: Array) -> float: return float(f[0])), "%.0f"))
 	head.call("What happened most")
 	column.add_child(BarChart.of(Profiler.top(r.counts, 16, func(c: int) -> float: return float(c)), "%.0f"))
 	head.call("Cost of each weekly update, ms")

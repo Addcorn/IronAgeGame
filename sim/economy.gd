@@ -53,6 +53,7 @@ func _blight(week: int) -> void:
 
 ## Runs one week of harvest, trade, eating and growth.
 func tick(week: int) -> void:
+	var _p := Profiler.fn("Economy.tick")
 	news.clear()
 	_blight(week)
 	var produced := _harvest_share(week % 52)
@@ -130,6 +131,7 @@ func _spare(s: Settlement) -> float:
 
 ## Surplus moves by ox cart, barge and road. Some is eaten on the way.
 func _trade_over_land() -> void:
+	var _p := Profiler.fn("Economy._trade_over_land")
 	var groups := trade_groups()
 	for centre: Settlement in groups:
 		var members: Array = groups[centre]
@@ -156,6 +158,7 @@ func _trade_over_land() -> void:
 
 ## A zone that is still short buys from a neighbouring town's zone by road.
 func _trade_between_towns() -> void:
+	var _p := Profiler.fn("Economy._trade_between_towns")
 	if network == null:
 		return
 	var groups := trade_groups()
@@ -191,6 +194,7 @@ func _trade_between_towns() -> void:
 
 ## Coastal zones that are still short buy from other coasts, islands included.
 func _trade_by_sea() -> void:
+	var _p := Profiler.fn("Economy._trade_by_sea")
 	if sea_lanes == null:
 		return
 	var groups := trade_groups()
@@ -250,6 +254,7 @@ static func food_price(wanted: float, spare: float) -> float:
 ## paid for, less when the buyers are short of coin, since not every seller
 ## will give credit.
 func _sell_food(buyers: Dictionary, sellers: Dictionary, tonnes: float, price: float) -> float:
+	var _p := Profiler.fn("Economy._sell_food")
 	var wanted := 0.0
 	var spare := 0.0
 	for s: Settlement in buyers:
@@ -291,6 +296,7 @@ func _sell_food(buyers: Dictionary, sellers: Dictionary, tonnes: float, price: f
 
 ## Feeds everyone, then grows or shrinks each population.
 func _eat_and_grow() -> void:
+	var _p := Profiler.fn("Economy._eat_and_grow")
 	short_count = 0
 	riots.clear()
 	var fleeing: Array = []  # [town, people] leaving hunger behind
@@ -350,6 +356,7 @@ func _shelter(fleeing: Array) -> void:
 
 ## Moves settlements up or down a size as they grow or shrink. True if any did.
 func reclassify() -> bool:
+	var _p := Profiler.fn("Economy.reclassify")
 	var any := false
 	for s in _list:
 		if s.type == 0 or s.gone:

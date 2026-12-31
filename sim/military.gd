@@ -34,6 +34,7 @@ static func serves(city: Settlement, p: Pop, culture: String) -> bool:
 ## Everything about a city's soldiers. "partners" are the places it trades with.
 static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 		partners: Array = []) -> Dictionary:
+	var _p := Profiler.fn("Military.muster")
 	var race := Races.named(city.race)
 	var males := 0.5
 	if race.sexes.size() == 1:

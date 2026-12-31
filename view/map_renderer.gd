@@ -133,6 +133,7 @@ func finish_drawing() -> void:
 
 ## Vassals have changed: recolour the zone picture, if it has been made.
 func recolour_zones() -> void:
+	var _p := Profiler.fn("MapRenderer.recolour_zones")
 	if _mode_textures.has(5) and influence.repaint(settlements):
 		_mode_textures[5].update(influence.image)
 
@@ -152,10 +153,12 @@ func built(cells: PackedInt32Array) -> void:
 
 ## The zoomed-out land picture.
 func land_picture() -> Image:
+	var _p := Profiler.fn("MapRenderer.land_picture")
 	return _overview_image
 
 ## Zones have changed, so that picture must be drawn again.
 func refresh_zones(zones: Influence) -> void:
+	var _p := Profiler.fn("MapRenderer.refresh_zones")
 	influence = zones
 	_mode_textures.erase(5)
 	_mode_textures.erase(8)
@@ -164,6 +167,7 @@ func refresh_zones(zones: Influence) -> void:
 
 ## Switches map mode and returns its picture.
 func set_mode(new_mode: int) -> Texture2D:
+	var _p := Profiler.fn("MapRenderer.set_mode")
 	mode = new_mode
 	if mode in PREDRAWN and not _mode_textures.has(mode):
 		_guard.lock()
@@ -280,6 +284,7 @@ func _mode_value(which: int, i: int) -> float:
 
 ## The zones of influence picture, or the trade routes.
 func _build_mode_texture(which: int) -> ImageTexture:
+	var _p := Profiler.fn("MapRenderer._build_mode_texture")
 	if which == 8:
 		return ImageTexture.create_from_image(network.paint(_overview_image))
 	if which == 9:
@@ -294,6 +299,7 @@ func _build_mode_texture(which: int) -> ImageTexture:
 
 ## Draws the picture for a map mode.
 func _build_mode_image(which: int) -> Image:
+	var _p := Profiler.fn("MapRenderer._build_mode_image")
 	if which == 7:
 		return _build_resources()
 	var ramp: Array = RAMPS[which]
@@ -363,6 +369,7 @@ func _plain_ground(i: int) -> Color:
 
 ## The country round each settlement in the colour of its people.
 func _build_races() -> Image:
+	var _p := Profiler.fn("MapRenderer._build_races")
 	var colours := {}
 	for race: Race in Races.all():
 		colours[race.name] = race.colour
@@ -374,6 +381,7 @@ func _build_races() -> Image:
 ## Takes a new set of colours for the leagues, war or cultures map. The picture is
 ## only drawn again if they differ from those it was drawn with.
 func recolour_country(colours: PackedColorArray) -> Texture2D:
+	var _p := Profiler.fn("MapRenderer.recolour_country")
 	country = colours
 	if _country_used.get(mode) != colours:
 		_mode_textures.erase(mode)
@@ -381,6 +389,7 @@ func recolour_country(colours: PackedColorArray) -> Texture2D:
 
 ## A colour for the land round each settlement.
 func _build_country(each: PackedColorArray) -> Image:
+	var _p := Profiler.fn("MapRenderer._build_country")
 	var places := settlements.map(func(s: Settlement) -> Array: return [s.pos, s.type]).hash()
 	if places != _places:
 		_places = places
@@ -403,6 +412,7 @@ func _build_country(each: PackedColorArray) -> Image:
 ## Works out which cells take after which settlement: the nearest within reach.
 ## Only needed again when places appear or change size.
 func _share_out_country() -> void:
+	var _p := Profiler.fn("MapRenderer._share_out_country")
 	var width := Config.COARSE_SIZE.x
 	if _ground_picture.is_empty():
 		_ground_picture.resize(_overview.tiles.size() * 3)
@@ -455,6 +465,7 @@ func _shade_at(p: Vector2) -> int:
 
 ## Draws only the chunks near the camera, a few per frame.
 func update_chunks() -> void:
+	var _p := Profiler.fn("MapRenderer.update_chunks")
 	if _camera.zoom.x < Config.TILE_ZOOM:
 		if not _chunks.is_empty():
 			_layer.clear()
@@ -484,6 +495,7 @@ func update_chunks() -> void:
 
 ## Draws one block of tiles.
 func _draw_chunk(chunk: Vector2i, show_tiles: bool) -> void:
+	var _p := Profiler.fn("MapRenderer._draw_chunk")
 	for y in range(chunk.y * Config.CHUNK, mini((chunk.y + 1) * Config.CHUNK, Config.MAP_SIZE.y)):
 		for x in range(chunk.x * Config.CHUNK, mini((chunk.x + 1) * Config.CHUNK, Config.MAP_SIZE.x)):
 			if show_tiles:

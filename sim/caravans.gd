@@ -5,8 +5,11 @@ extends RefCounted
 ## for the other town's coin, and part of the takings buys a load for the way
 ## home. Prices are judged again on arrival, so a journey can turn out badly.
 ## Each is {id, home, to, load, unsold, back, coin, phase ("out" or "back"),
-## from, until, by ("cart" or "ship"), km, len, path}. "load", "unsold" and
+## from, until, by ("cart" or "ship"), km, path}. "load", "unsold" and
 ## "back" are {good: units}: merchants travel together and carry several goods.
+## Routes not yet known are searched for on another processor core (RouteFinder),
+## and the merchant sets out when the answer comes back. Routes are kept, and
+## saved with the game.
 
 ## Zoomed further out than this, merchants are not drawn.
 const SEEN_ZOOM := 0.05
@@ -49,6 +52,17 @@ var _game: TerrainGame
 var _rng := RandomNumberGenerator.new()
 ## Ways already worked out, by "from:to".
 var _ways := {}
+## Whether new routes are searched for away from the main thread. Off, "start"
+## works them out there and then, as tests that call "advance" in a loop need.
+var background := true
+## The thread searching for routes, once one has been wanted.
+var _finder: RouteFinder
+## Merchants waiting for their route: [from number, to number].
+var _waiting: Array = []
+## Routes asked for and not yet back, by "from:to".
+var _asked := {}
+## Caravan number -> [its path, the points, the distance to each point].
+var _courses := {}
 ## Town number -> [day listed, the markets within reach of it].
 var _near := {}
 ## The day the next one may set out.
@@ -77,41 +91,83 @@ func _loss(c: Dictionary, a: Settlement, b: Settlement) -> float:
 	return minf(c.km * Config.CART_LOSS_PER_KM * 0.25, 0.4)  # merchants guard their goods
 
 ## The road or sea lane between two towns: {by, km, days, path}, or {}. Found
-## once and used in both directions.
+## once and used in both directions. Works it out at once if need be.
 func way(a: Settlement, b: Settlement) -> Dictionary:
+	var _p := Profiler.fn("Caravans.way")
 	var from := _game.settlements.find(a)
 	var to := _game.settlements.find(b)
 	var key := "%d:%d" % [from, to]
+	if not _known(from, to):
+		_game.war.prepare()
+		_ways[key] = RouteFinder.work_out(_game.sea_lanes, _game.war._land, _ends(a, b))
+	return _ways[key]
+
+## Whether the way between two towns (by number) has been worked out, in either
+## direction. If so, it is filed under "from:to".
+func _known(from: int, to: int) -> bool:
+	var key := "%d:%d" % [from, to]
 	if _ways.has(key):
-		return _ways[key]
+		return true
 	var back := "%d:%d" % [to, from]
-	if _ways.has(back):
-		var found_back: Dictionary = _ways[back].duplicate()
-		if not found_back.is_empty():
-			var reversed: Array = found_back.path.duplicate()
-			reversed.reverse()
-			found_back.path = reversed
-		_ways[key] = found_back
-		return found_back
-	var found := {}
-	var travel := _game.household.travel(a, b)
-	if travel.days >= 0.0:
-		var by := "ship" if travel.by == "ship" else "cart"
-		var path: Array = travel.path.map(func(p: Variant) -> Array: return [p.x, p.y])
-		if by == "cart":
-			var road := _game.war.route(Vector2(a.pos), Vector2(b.pos))
-			path = [] if road.is_empty() else road.path.map(func(p: Variant) -> Array: return [float(p[0]), float(p[1])])
-		if path.size() > 1:
-			var km := 0.0
-			for i in path.size() - 1:
-				km += Household._km(Vector2(path[i][0], path[i][1]), Vector2(path[i + 1][0], path[i + 1][1]))
-			var days: float = km / Config.BOAT_KM_PER_DAY + Config.HARBOUR_DAYS if by == "ship" else km / Config.CART_KM_PER_DAY
-			found = {"by": by, "km": km, "days": maxf(days, 0.25), "path": path}
+	if not _ways.has(back):
+		return false
+	var found: Dictionary = _ways[back].duplicate()
+	if not found.is_empty():
+		var reversed: Array = found.path.duplicate()
+		reversed.reverse()
+		found.path = reversed
 	_ways[key] = found
-	return found
+	return true
+
+## What a route search needs to know about its two ends.
+static func _ends(a: Settlement, b: Settlement) -> Array:
+	return [a.pos, a.island, a.coastal, b.pos, b.island, b.coastal]
+
+## Has the other thread search for the way, and remembers who is waiting on it.
+func _ask(home: Settlement, to: Settlement) -> void:
+	var from := _game.settlements.find(home)
+	var there := _game.settlements.find(to)
+	_waiting.append([from, there])
+	var key := "%d:%d" % [from, there]
+	if _asked.has(key) or _asked.has("%d:%d" % [there, from]):
+		return
+	if _finder == null:
+		_finder = RouteFinder.new()
+		_finder.start(_game.overview, _game.terrains)
+	_asked[key] = true
+	_finder.ask(key, _ends(home, to))
+
+## Files the routes that have come back and sends off those waiting on them.
+func _collect(day: float) -> void:
+	if _finder == null:
+		return
+	var found := _finder.take()
+	if found.is_empty():
+		return
+	var _p := Profiler.fn("Caravans._collect")
+	for answer: Array in found:
+		_ways[answer[0]] = answer[1]
+		_asked.erase(answer[0])
+	for pair: Array in _waiting.duplicate():
+		if not _known(pair[0], pair[1]):
+			continue
+		_waiting.erase(pair)
+		var home: Settlement = _game.settlements[pair[0]]
+		var to: Settlement = _game.settlements[pair[1]]
+		if list.size() < MOST and not home.gone and not to.gone and Diplomacy.will_trade(home, to):
+			_send(home, to, _ways["%d:%d" % pair], _offers(home), day)
+
+## Stops the route thread. Call before the game or this world is left.
+func stop() -> void:
+	if _finder != null:
+		_finder.stop()
+		_finder = null
+	_waiting.clear()
+	_asked.clear()
 
 ## The markets a town's merchants might make for.
 func _markets(home: Settlement, day: float) -> Array:
+	var _p := Profiler.fn("Caravans._markets")
 	var kept: Array = _near.get(home, [])
 	if kept.is_empty() or day - kept[0] > MARKETS_KEPT:
 		kept = [day, _game.settlements.filter(func(o: Settlement) -> bool:
@@ -125,32 +181,53 @@ static func toll_rate(there: Settlement, home: Settlement) -> float:
 		return 0.0
 	return TOLLS[there.toll]
 
+## What a town has to spare: [good, price at home, units spare, kg a unit,
+## weekly need a thousand people, usual value]. Gathered once however many
+## markets are then weighed against it.
+func _offers(home: Settlement) -> Array:
+	var offers := []
+	for good in Goods.traded():
+		var spare := Market.surplus(home, good)
+		if spare >= 1.0:
+			var info := Goods.info(good)
+			offers.append([good, Market.price(home, good), spare, info.kg_per_unit, info.get("need_per_1000", 0.0), info.value])
+	return offers
+
 ## The cargo worth taking from one town to another: {load, gain}. Takes the most
 ## profitable goods first, within the room and the buyers' coin.
-func _cargo(home: Settlement, other: Settlement, offers: Array[String], room: float) -> Dictionary:
+func _cargo(home: Settlement, other: Settlement, offers: Array, room: float) -> Dictionary:
+	var _p := Profiler.fn("Caravans._cargo")
 	var coin: float = other.goods.get(Goods.MONEY, 0.0)
 	var rough := Household._km(Vector2(home.pos), Vector2(other.pos))
+	var share := 1.0 - toll_rate(other, home)
+	var people := other.population / 1000.0
 	var choices := []
-	for good in offers:
-		var here := Market.price(home, good)
-		var there := Market.price(other, good)
-		var kept := there * (1.0 - toll_rate(other, home))
-		if kept <= here * 1.2 or Market.need(other, good) <= 0.0:
+	for offer: Array in offers:
+		var good: String = offer[0]
+		var need: float = people * offer[4] + other.industry_use.get(good, 0.0)
+		if need <= 0.0:
 			continue
-		var units := floorf(minf(Market.surplus(home, good), room / Goods.info(good).kg_per_unit))
-		units = minf(units, ceilf(Market.need(other, good) * Config.RESERVE_WEEKS))
+		var there := Market.price_at(offer[5], need, other.goods.get(good, 0.0))
+		var kept := there * share
+		if kept <= offer[1] * 1.2:
+			continue
+		var units := floorf(minf(offer[2], room / offer[3]))
+		units = minf(units, ceilf(need * Config.RESERVE_WEEKS))
 		units = minf(units, floorf(coin / there))
-		var profit := units * (kept - here) - units * rough * Config.CART_LOSS_PER_KM * 0.1
+		var profit: float = units * (kept - offer[1]) - units * rough * Config.CART_LOSS_PER_KM * 0.1
 		if profit > 0.0:
-			choices.append([profit, good, units, there])
-	choices.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			choices.append([profit, good, units, there, offer[3]])
 	var cargo := {}
 	var gain := 0.0
+	if choices.is_empty():
+		return {"load": cargo, "gain": gain}
+	choices.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	var left := room
+	var kinds := KINDS + (1 if home.market_hall else 0)
 	for choice: Array in choices:
-		if cargo.size() >= KINDS + (1 if home.market_hall else 0):
+		if cargo.size() >= kinds:
 			break
-		var kg: float = Goods.info(choice[1]).kg_per_unit
+		var kg: float = choice[4]
 		var units := floorf(minf(minf(choice[2], left / kg), coin / choice[3]))
 		if units < 1.0:
 			continue
@@ -160,12 +237,11 @@ func _cargo(home: Settlement, other: Settlement, offers: Array[String], room: fl
 		coin -= units * choice[3]
 	return {"load": cargo, "gain": gain}
 
-## Sends a merchant out from a town if there is money to be made. True if one went.
+## Sends a merchant out from a town if there is money to be made. True if one
+## went at once; false too when it must wait for its route to be found.
 func start(home: Settlement, day: float) -> bool:
-	var offers: Array[String] = []
-	for good in Goods.traded():
-		if Market.surplus(home, good) >= 1.0:
-			offers.append(good)
+	var _p := Profiler.fn("Caravans.start")
+	var offers := _offers(home)
 	if offers.is_empty():
 		return false
 	var others := _markets(home, day)
@@ -182,7 +258,13 @@ func start(home: Settlement, day: float) -> bool:
 			to = other
 	if to == null:
 		return false
-	var route := way(home, to)
+	if background and not _known(_game.settlements.find(home), _game.settlements.find(to)):
+		_ask(home, to)
+		return false
+	return _send(home, to, way(home, to), offers, day)
+
+## Loads up and sets out along a route already found. True if one went.
+func _send(home: Settlement, to: Settlement, route: Dictionary, offers: Array, day: float) -> bool:
 	if route.is_empty():
 		return false
 	var room := (SHIP_KG if route.by == "ship" else CART_KG) * (1.5 if home.market_hall else 1.0)
@@ -200,6 +282,7 @@ func start(home: Settlement, day: float) -> bool:
 
 ## Sells at the far end, and buys something for the way home.
 func _sell(c: Dictionary) -> void:
+	var _p := Profiler.fn("Caravans._sell")
 	var home := _town(c.home)
 	var there := _town(c.to)
 	var kept := 1.0 - _loss(c, home, there)
@@ -260,6 +343,7 @@ func _levy(there: Settlement, home: Settlement, takings: float) -> float:
 
 ## Armies out to raid or conquer take any cart train of their enemy they pass.
 func _seize(day: float) -> void:
+	var _p := Profiler.fn("Caravans._seize")
 	var war := _game.war
 	if war == null or war.armies.is_empty():
 		return
@@ -285,6 +369,7 @@ func _seize(day: float) -> void:
 
 ## Unloads at home.
 func _return(c: Dictionary) -> void:
+	var _p := Profiler.fn("Caravans._return")
 	var home := _town(c.home)
 	var kept := 1.0 - _loss(c, home, _town(c.to))
 	home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) + c.coin
@@ -315,6 +400,10 @@ static func words(cargo: Dictionary) -> String:
 
 ## Moves merchants on to this moment, and now and then fits out another.
 func advance(day: float) -> void:
+	var _p := Profiler.fn("Caravans.advance")
+	_collect(day)
+	if _courses.size() > MOST * 4:
+		_courses.clear()  # mostly merchants who have long since come home
 	for c: Dictionary in list.duplicate():
 		if day < c.until:
 			continue
@@ -335,7 +424,7 @@ func advance(day: float) -> void:
 	while day >= _next and tries < 4 and Time.get_ticks_usec() - began < BUDGET:
 		_next += EVERY
 		tries += 1
-		if list.size() >= MOST:
+		if list.size() + _waiting.size() >= MOST:
 			continue
 		var towns := _game.settlements.filter(func(s: Settlement) -> bool:
 			return not s.gone and s.type >= Config.TOWN_TYPE)
@@ -344,25 +433,36 @@ func advance(day: float) -> void:
 
 ## Where a merchant is, in tiles.
 func position_of(c: Dictionary, day: float) -> Vector2:
-	var path: Array = c.path
+	var _p := Profiler.fn("Caravans.position_of")
 	var share := clampf((day - c.from) / maxf(c.until - c.from, 0.01), 0.0, 1.0)
 	if c.phase == "back":
 		share = 1.0 - share
-	if not c.has("len"):  # measured once: many things ask where merchants are
-		var measured := 0.0
-		for i in path.size() - 1:
-			measured += Vector2(path[i][0], path[i][1]).distance_to(Vector2(path[i + 1][0], path[i + 1][1]))
-		c["len"] = measured
-	var total: float = c["len"]
-	var left := total * share
-	for i in path.size() - 1:
-		var a := Vector2(path[i][0], path[i][1])
-		var b := Vector2(path[i + 1][0], path[i + 1][1])
-		var leg := a.distance_to(b)
-		if left <= leg and leg > 0.0:
-			return a.lerp(b, left / leg)
-		left -= leg
-	return Vector2(path[-1][0], path[-1][1])
+	var course: Array = _courses.get(c.id, [])
+	if course.is_empty() or not is_same(course[0], c.path):
+		course = _measure(c.path)  # once a journey: many things ask where merchants are
+		_courses[c.id] = course
+	var points: PackedVector2Array = course[1]
+	var reached: PackedFloat64Array = course[2]
+	var gone := reached[-1] * share
+	var i := maxi(reached.bsearch(gone), 1)
+	while i < points.size() and reached[i] <= reached[i - 1]:
+		i += 1
+	if i >= points.size():
+		return points[-1]
+	return points[i - 1].lerp(points[i], (gone - reached[i - 1]) / (reached[i] - reached[i - 1]))
+
+## [the path, its points, the distance travelled by each point].
+static func _measure(path: Array) -> Array:
+	var points := PackedVector2Array()
+	var reached := PackedFloat64Array()
+	var so_far := 0.0
+	for p: Array in path:
+		var point := Vector2(p[0], p[1])
+		if not points.is_empty():
+			so_far += points[-1].distance_to(point)
+		points.append(point)
+		reached.append(so_far)
+	return [path, points, reached]
 
 ## Lines about the merchants going to or from a town: [text, other town].
 func about(s: Settlement) -> Array:
@@ -382,10 +482,55 @@ func about(s: Settlement) -> Array:
 
 ## For the save file.
 func to_data() -> Dictionary:
-	return {"list": list, "next": _next, "id": _id}
+	var packed := {"list": list, "next": _next, "id": _id}
+	packed.merge(_pack_ways())
+	return packed
+
+## The routes found so far, squeezed small. A way and its return are one.
+func _pack_ways() -> Dictionary:
+	var kept := {}
+	for key: String in _ways:
+		var ends := key.split(":")
+		if kept.has("%s:%s" % [ends[1], ends[0]]):
+			continue
+		var way_found: Dictionary = _ways[key]
+		if way_found.is_empty():
+			kept[key] = []
+			continue
+		var points := PackedVector2Array()
+		for p: Array in way_found.path:
+			points.append(Vector2(p[0], p[1]))
+		kept[key] = [way_found.by, way_found.km, way_found.days, points]
+	var raw := var_to_bytes(kept)
+	return {"ways": Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_ZSTD)), "ways_size": raw.size()}
+
+## Reads back what "_pack_ways" made. Saves from before routes were kept, or with
+## anything amiss, just leave them to be found again.
+func _unpack_ways(data: Dictionary) -> void:
+	_ways.clear()
+	var size := int(data.get("ways_size", 0))
+	if size <= 0:
+		return
+	var raw := Marshalls.base64_to_raw(data.get("ways", "")).decompress(size, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != size:
+		return
+	var kept: Variant = bytes_to_var(raw)
+	if not kept is Dictionary:
+		return
+	for key: String in kept:
+		var entry: Array = kept[key]
+		if entry.is_empty():
+			_ways[key] = {}
+			continue
+		var path: Array = Array(entry[3]).map(func(p: Vector2) -> Array: return [p.x, p.y])
+		_ways[key] = {"by": entry[0], "km": entry[1], "days": entry[2], "path": path}
 
 ## From the save file.
 func from_data(data: Dictionary) -> void:
+	stop()  # anything still being searched for belongs to the game left behind
+	_courses.clear()
+	_near.clear()
+	_unpack_ways(data)
 	list.assign(data.get("list", []))
 	for c: Dictionary in list:
 		if c.has("good"):  # saves from before merchants carried several goods

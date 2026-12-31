@@ -17,6 +17,7 @@ const BETRAYAL := 30.0
 
 ## The towns allied with this one.
 static func of(game: TerrainGame, s: Settlement) -> Array[Settlement]:
+	var _p := Profiler.fn("Alliances.of")
 	var found: Array[Settlement] = []
 	for i: Variant in s.government.get("allies", []):
 		var other: Settlement = game.settlements[int(i)]
@@ -26,6 +27,7 @@ static func of(game: TerrainGame, s: Settlement) -> Array[Settlement]:
 
 ## Whether two towns are allies.
 static func allied(game: TerrainGame, a: Settlement, b: Settlement) -> bool:
+	var _p := Profiler.fn("Alliances.allied")
 	return b in of(game, a) or (game.leagues != null and game.leagues.bound(a, b))
 
 ## Writes a town's list of allies.
@@ -100,6 +102,7 @@ static func chance(game: TerrainGame, to: Settlement) -> float:
 
 ## Sends an envoy; the answer takes the ride there and back.
 static func offer(game: TerrainGame, to: Settlement, day: float) -> float:
+	var _p := Profiler.fn("Alliances.offer")
 	if problem(game, to) != "":
 		return -1.0
 	var home := game.family.home
@@ -131,6 +134,7 @@ static func envoys_due(game: TerrainGame, day: float) -> void:
 
 ## Calls a town's friends to its defence when an army sets out against it.
 static func rally(game: TerrainGame, target: Settlement, attacker: Settlement, day: float) -> void:
+	var _p := Profiler.fn("Alliances.rally")
 	var friends := {}  # settlement -> [chance it comes, how it is tied]
 	for s in of(game, target):
 		friends[s] = [0.8, "ally"]
@@ -149,6 +153,7 @@ static func rally(game: TerrainGame, target: Settlement, attacker: Settlement, d
 ## A plea for help arrives: "friend" decides whether to march to "target".
 static func answer(game: TerrainGame, friend: Settlement, target: Settlement, attacker: Settlement,
 		tie: String, day: float) -> void:
+	var _p := Profiler.fn("Alliances.answer")
 	if not game.war.threatened(game.settlements.find(target)):
 		return  # the danger has passed
 	if game.family != null and friend == game.family.home:  # your men march only on your word

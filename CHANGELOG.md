@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.4001A - 31 December 2026
+- Merchants are much cheaper to run: cargo is worked out about 12 times faster and positions about 6 times faster, with the same results.
+- Merchants' routes are searched for on a spare processor core, so a long search no longer holds up a frame. A merchant whose route is new sets out a moment later.
+- Routes are saved with the game. Older saves load as before.
+- The Observe report now breaks time down by function: which take the longest and which are called most.
+
 ## 0.4000A - 30 December 2026 (**major**)
 - Demes: towns such as Piraeus, Acharnae, Amyclae and Helos are now part of their city. Shared assembly, no tribute, no revolt; the head is local or sent by the city. Any city can make one of a town that shares its culture.
 - Cultures split into peoples, groups and branches, with culture pages, a list of all peoples and a Cultures map mode.
