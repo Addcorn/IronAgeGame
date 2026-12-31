@@ -49,6 +49,7 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Load... (F9 quick)", func() -> void: SaveWindows.load_list(_game))
 	_button(row, "Main menu (F10)", _game.open_menu)
 	row.add_child(VSeparator.new())
+	_button(row, "Map modes", func() -> void: MapModes.open(_game))
 	_button(row, "Records", func() -> void: RecordsWindow.open(_game))
 	_button(row, "Advisor (I)", _game.toggle_advisor)
 	_button(row, "Log (F3)", LogConsole.toggle)

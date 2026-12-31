@@ -58,6 +58,8 @@ var family: Family                ## the one the player leads
 var household: Household           ## their coin, offices and orders
 var war: War                       ## armies on the map
 var opinions: Opinions             ## what characters and cities think of one another
+var leagues: Leagues  ## leagues, pacts and the wars being fought
+var dispatches: Dispatches  ## heralds of war on the road
 var scouting: Scouting             ## what you can see of the world
 var nature: Nature                 ## weather, floods and sickness
 var works: Works                   ## roads and colonies built during play
@@ -282,6 +284,9 @@ func start_as(houses: Array[Family], index: int) -> void:
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
 	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
+	if Scenario.active() and clock.week == Config.START_WEEK and leagues.list.is_empty():
+		Scenario.found_leagues(self)
+		household.start_in_power()
 	if Scenario.active() and clock.week == Config.START_WEEK:
 		Scenario.opening(self)
 
@@ -292,6 +297,10 @@ func start_household() -> void:
 	chronicle = Chronicle.new(self)
 	opinions = Opinions.new(self)
 	Diplomacy.book = opinions
+	leagues = Leagues.new(self)
+	dispatches = Dispatches.new(self)
+	dispatches.warned.connect(func(entry: Dictionary) -> void: WarTalk.warned(self, entry))
+	dispatches.called.connect(func(entry: Dictionary) -> void: WarTalk.called(self, entry))
 	scouting = Scouting.new(self)
 	nature = Nature.new(self)
 	works = Works.new(self)
@@ -417,6 +426,7 @@ func _generate(type: int, chosen_seed: int) -> void:
 func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 	_report("Working out zones of influence...", 0.84)
 	var ground := overview.tiles.duplicate()  # before the towns are painted on
+	Influence.ties = Scenario.ties(settlements) if Scenario.active() else {}
 	influence = Influence.new(overview, under, world, settlements)
 	for s in settlements:  # show the town shapes in the zoomed-out picture
 		for i in s.cells:
@@ -523,6 +533,8 @@ func _on_week() -> void:
 	diplomacy.war = war
 	var news := diplomacy.tick(clock.week, influence)
 	director.review(clock.week)
+	if household != null:
+		leagues.week(clock.week)
 	Walls.week(self, clock.week)
 	if household != null:
 		household.week_passed(clock.week)
@@ -559,6 +571,7 @@ func _on_week() -> void:
 			_zones_dirty = true
 		Growth.spread(self)
 		Growth.shrink(self)
+	paint_blocs()
 	hud.panel.refresh_if_open(clock.week)
 	hud.screens.refresh()
 	if hud.page.visible:
@@ -788,11 +801,41 @@ func toggle_advisor() -> void:
 	hud.panel.hide()
 	advisor.toggle()
 
+## Whose view the leagues and war maps take; null is the whole world on the
+## leagues map and your own city on the war map.
+var viewpoint: Settlement
+var _painted := ""  ## what the leagues or war map was last drawn for
+
+## Redraws the leagues or war map if it is showing and anything has changed.
+func paint_blocs(force := false) -> void:
+	if leagues == null or family == null or renderer.mode not in [MapRenderer.LEAGUES, MapRenderer.WAR]:
+		return
+	if viewpoint != null and viewpoint.gone:
+		viewpoint = null
+	var seen := viewpoint
+	if renderer.mode == MapRenderer.WAR and seen == null:
+		seen = family.home
+	var wanted := "%d %d %d %d" % [renderer.mode, leagues.version, clock.week / 4,
+		-1 if seen == null else settlements.find(seen)]
+	if wanted == _painted and not force:
+		return
+	_painted = wanted
+	var colours := leagues.war_colours(seen) if renderer.mode == MapRenderer.WAR \
+		else leagues.alliance_colours(seen)
+	hud.world_map.texture = renderer.recolour_country(colours)
+
+## Takes a place's point of view on the leagues or war map (null: back to all).
+func look_from(place: Settlement) -> void:
+	viewpoint = place
+	paint_blocs()
+
 ## Changes the map mode.
 func set_mode(new_mode: int) -> void:
 	if new_mode != renderer.mode and not testing:
 		GameLog.write("ACTION", "Map mode: " + MapRenderer.MODE_NAMES[new_mode])
 	hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
+	viewpoint = null
+	paint_blocs(true)
 
 ## Keyboard shortcuts, map zoom and clicks that no window has taken.
 func _unhandled_input(event: InputEvent) -> void:
@@ -802,10 +845,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.toggle_list()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
 		hud.toggle_screen(Screens.FAMILY)
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
-		set_mode(event.physical_keycode - KEY_1)
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_0:
-		set_mode(9)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_0 and event.physical_keycode <= KEY_9:
+		# The keys run 1 to 9, then 0.
+		var mode: int = MapModes.bound()[posmod(event.physical_keycode - KEY_1, 10)]
+		if mode >= 0:
+			set_mode(mode)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		set_mode(10)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:

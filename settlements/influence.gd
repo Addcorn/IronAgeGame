@@ -21,6 +21,10 @@ const GROUND := {
 ## What a zone cell is to a traveller.
 enum { SEA, LAND, BRIDGE, WATER }
 
+## Who belongs to whom by history, not by reach: settlement number -> its
+## city's number, or -1 for its own master. Empty outside a scenario.
+static var ties := {}
+
 ## Width of the zone grid.
 var width: int
 ## Height of the zone grid.
@@ -274,6 +278,7 @@ func _spread(settlements: Array[Settlement]) -> void:
 	for n in count:
 		if not settlements[n].gone and parent[n] < 0 and settlements[n].type < Config.ZONE_MIN_TYPE and owner[home[n]] >= 0:
 			roots[n] = roots[owner[home[n]]]
+	_hold_to_history(settlements)
 	var cell_area := cell_km * cell_km
 	for i in size:
 		if owner[i] >= 0:
@@ -286,6 +291,18 @@ func _spread(settlements: Array[Settlement]) -> void:
 					var q := roots[owner[j]]
 					if q != r:
 						borders[Vector2i(mini(r, q), maxi(r, q))] = true
+
+## In a scenario the listed places answer to whom they really did, and the
+## villages round a subject town go with it.
+func _hold_to_history(settlements: Array[Settlement]) -> void:
+	if ties.is_empty():
+		return
+	for n: int in ties:
+		var lord: int = ties[n]
+		roots[n] = lord if lord >= 0 and not settlements[lord].gone else n
+	for n in settlements.size():
+		if not ties.has(n) and ties.has(roots[n]):
+			roots[n] = roots[roots[n]]
 
 ## Ground that no one reaches, but that is walled in by a single power (a
 ## centre, its vassals and its overlord count as one) is taken to be theirs.

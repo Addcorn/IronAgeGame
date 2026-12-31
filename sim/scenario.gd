@@ -82,6 +82,72 @@ static func side_of(title: String) -> String:
 			return place.side
 	return "N"
 
+## The places that really were part of another city's state. Every other
+## listed place runs itself, however close its greater neighbour lies.
+const SUBJECTS := {
+	"Athens": ["Piraeus", "Eleusis", "Acharnae", "Marathon", "Thorikos", "Salamis", "Oropus"],
+	"Sparta": ["Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera", "Messene", "Thuria", "Mothone"],
+	"Mytilene": ["Assos", "Antandros"],
+	"Elis": ["Olympia"],
+}
+
+## Settlement number -> the number of the city it belongs to (-1: its own), for
+## every listed place. Zones of influence only decide this for the others.
+static func ties(settlements: Array[Settlement]) -> Dictionary:
+	var number := {}
+	for n in settlements.size():
+		if settlements[n].listed:
+			number[settlements[n].title] = n
+	var found := {}
+	for title: String in number:
+		found[number[title]] = -1
+	for city: String in SUBJECTS:
+		for title: String in SUBJECTS[city]:
+			if number.has(title) and number.has(city):
+				found[number[title]] = number[city]
+	return found
+
+## The two leagues, Athens's separate pacts, and the war they begin with.
+static func found_leagues(game: TerrainGame) -> void:
+	var sides := {"D": [], "P": [], "A": [], "N": []}
+	var named := {}
+	for place: Dictionary in CustomMap.read(info().map).data.settlements:
+		named[place.name] = place.side
+	for s: Settlement in game.settlements:
+		if not s.gone and s.listed and named.has(s.title) and s.overlord == null:
+			sides[named[s.title]].append(s)
+	var head := func(members: Array, title: String) -> void:
+		for s: Settlement in members:
+			if s.title == title:
+				members.erase(s)
+				members.push_front(s)
+				return
+	head.call(sides.D, "Athens")
+	head.call(sides.P, "Sparta")
+	var leagues := game.leagues
+	var delian := leagues.found_one("Delian League", "league", sides.D, "3f7fd0",
+		{"wars": "bound", "changes": "leader", "ties": "leader", "dues": "light", "treasury": "delos"})
+	delian.coin = 6000.0
+	delian["guessed"] = true
+	leagues.found_one("Peloponnesian League", "league", sides.P, "c0453a",
+		{"wars": "vote", "changes": "council", "ties": "free", "dues": "none", "treasury": "leader"})
+	var athens: Settlement = sides.D[0]
+	for s: Settlement in sides.A:  # Athens's friends outside the tribute
+		var kind := "defensive" if s.title == "Corcyra" else "full"
+		leagues.found_one("%s of Athens and %s" % [Leagues.KINDS[kind][0], s.title], kind, [athens, s], "5fa8b8")
+	var athenians: Array = sides.D.duplicate()
+	athenians.append_array(sides.A)
+	leagues.open_war(sides.P, athenians, game.clock.day())
+	for a: Settlement in sides.P:
+		for b: Settlement in athenians:
+			game.opinions.change(a, b, -40.0)
+			game.opinions.change(b, a, -40.0)
+	for members: Array in [sides.D, sides.P]:
+		for s: Settlement in members:
+			if s != members[0]:
+				game.opinions.change(s, members[0], 10.0)
+				game.opinions.change(members[0], s, 15.0)
+
 ## The event that sets the scene, told from the player's side.
 static func opening(game: TerrainGame) -> EventWindow:
 	var home := game.family.home

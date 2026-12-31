@@ -325,7 +325,8 @@ func _seek_vassals(week: int, zones: Influence, people: Dictionary,
 			leading[s.suzerain] = true
 	for small: Settlement in strongest:
 		var big: Settlement = strongest[small]
-		if leading.has(small) or big.suzerain != null:
+		if leading.has(small) or big.suzerain != null \
+				or (war != null and not war._game.leagues.entries_of(small).is_empty()):  # sworn to a league
 			continue
 		var ratio := float(people[big]) / maxf(people[small], 1.0)
 		if rng.randf() >= Config.VASSAL_CHANCE * clampf(ratio - 1.0, 0.1, 3.0):

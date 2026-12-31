@@ -296,6 +296,14 @@ func _take(office: String, person: Person) -> void:
 		data[5] = [_game.family.name]
 		city.government.rulers[seat] = data
 
+## A house that already rules when the story opens holds its city's head office.
+func start_in_power() -> void:
+	var rulers: Array = home().government.get("rulers", [])
+	if rulers.is_empty() or rulers[0][5].is_empty():
+		return
+	if str(rulers[0][5][0]).trim_suffix(Scenario.MADE_UP) == _game.family.name and rulers[0][0] == _game.family.head.name:
+		_take(Offices.HEAD, _game.family.head)
+
 ## Which place among the rulers an office fills, or -1.
 func _seat_of(office: String) -> int:
 	var council: bool = home().government.form in ["Council of elders", "Aristocratic council"]

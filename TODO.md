@@ -1,6 +1,6 @@
 # TODO
 
-Last tidied 30 December 2026. Ticked items are in the game; "partly" says what is still missing.
+Last tidied 31 December 2026. Ticked items are in the game; "partly" says what is still missing.
 
 ## My list
 <!-- Add your own items here. -->
@@ -11,6 +11,12 @@ Last tidied 30 December 2026. Ticked items are in the game; "partly" says what i
 3. Migration, and faith and culture spreading during play.
 4. Balance the new economy after playing it: workshop closures, food prices, tolls.
 5. Politics, when ready (section 4).
+
+## Scenario and leagues: what is still to come
+- [ ] Use the league treasury: spending from it, seizing it, moving it (a major point later)
+- [ ] A warlike computer: in a three-year test of the scenario no city changed hands
+- [ ] Peace between whole leagues, not only city by city
+- [ ] More scenarios
 
 ## Decide first
 - [ ] Your role: head of a ruling family (what is built), or also trader or general

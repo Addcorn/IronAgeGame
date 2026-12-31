@@ -87,7 +87,17 @@ static func _foe(game: TerrainGame, s: Settlement, week_number: int) -> int:
 ## Picks a new aim for a town.
 static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: RandomNumberGenerator) -> Dictionary:
 	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
-	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS
+	var foes := game.leagues.enemies(s)
+	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS or not foes.is_empty()
+	# A city at war looks first to the enemies it can reach.
+	if not foes.is_empty() and s.type >= 4 and rng.randf() < 0.35 * boldness(s):
+		var reach := _neighbours(game, s).filter(func(o: Settlement) -> bool:
+			return o in foes and not (game.family != null and o == game.family.home \
+				and week_number - Config.START_WEEK < HOME_GRACE / 4))
+		if not reach.is_empty():
+			aim.kind = "raid" if rng.randf() < 0.6 else "conquer"
+			aim.target = game.settlements.find(reach[rng.randi() % reach.size()])
+			return aim
 	var grudge := int(s.government.get("grudge", -1))
 	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) \
 			and not Alliances.allied(game, s, game.settlements[grudge]) \
@@ -145,6 +155,11 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 		return true
 	if busy >= MAX_ARMIES or (game.family != null and s == game.family.home):
 		return false  # your own city marches only on your word
+	# A town is not taken without a declaration: the herald goes first.
+	if aim.kind != "raid" and not game.leagues.hostile(s, target):
+		if game.dispatches.declare_problem(s, target) == "":
+			game.dispatches.declare(s, target, game.clock.day())
+		return false
 	var men := int(game.war.available(s) * 0.5)
 	if men < 50 or War.odds(men * game.war.edge_of(s), game.war.garrison(target)) < SURE_ENOUGH - 0.1:
 		return false

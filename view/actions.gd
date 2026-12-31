@@ -273,7 +273,7 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		out.append(_act("Send a gift to the ruler...", _orders(game, {"kind": "gift",
 			"gift_to": {"to": s, "house": -1}}), ruled))
 		out.append(_act("Seek a marriage here...", _marry(game, null, s), ruled if ruled != "" else _nobody_free(game)))
-		if Alliances.allied(game, home, s):
+		if s in Alliances.of(game, home):
 			out.append(_act("Break the alliance", func() -> void:
 				game.hud.confirm("Break the alliance", "End your city's alliance with %s?" % s.title, "war",
 					"Yes, end it", func() -> void:
@@ -295,6 +295,15 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 				game.fleets.order(ships[0], "blockade", game.clock.day(), there),
 				"" if not ships.is_empty() else "You have no warships."))
 		var here := game.settlements.find(home)
+		if s.type >= Config.TOWN_TYPE and not Peace.at_war(game.war, here, there):
+			var wrong := game.dispatches.declare_problem(home, s)
+			if wrong == "" and not house.commands_city():
+				wrong = "Only the city's leader or general can."
+			out.append(_act("Declare war...", func() -> void:
+				var capital := game.leagues.nation(s)
+				game.hud.confirm("Declare war", "Send a herald to %s to declare war? Its friends will be called on." \
+					% capital.title, "war", "Send the herald",
+					func() -> void: game.dispatches.declare(home, s, game.clock.day())), wrong))
 		if Peace.at_war(game.war, here, there) and s.type >= Config.TOWN_TYPE:
 			out.append(_act("Make peace...", func() -> void: WarTalk.peace(game, there),
 				"" if house.commands_city() else "Only the city's leader or general can."))

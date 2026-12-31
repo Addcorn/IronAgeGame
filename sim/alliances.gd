@@ -26,7 +26,7 @@ static func of(game: TerrainGame, s: Settlement) -> Array[Settlement]:
 
 ## Whether two towns are allies.
 static func allied(game: TerrainGame, a: Settlement, b: Settlement) -> bool:
-	return b in of(game, a)
+	return b in of(game, a) or (game.leagues != null and game.leagues.bound(a, b))
 
 ## Writes a town's list of allies.
 static func _store(game: TerrainGame, s: Settlement, list: Array[Settlement]) -> void:
@@ -45,7 +45,7 @@ static func join(game: TerrainGame, a: Settlement, b: Settlement) -> void:
 
 ## Ends an alliance.
 static func leave(game: TerrainGame, a: Settlement, b: Settlement) -> void:
-	if not allied(game, a, b):
+	if b not in of(game, a):  # a league is left by its own rules
 		return
 	for pair: Array in [[a, b], [b, a]]:
 		var list := of(game, pair[0])
@@ -72,6 +72,9 @@ static func problem(game: TerrainGame, to: Settlement) -> String:
 		return "You are already bound together."
 	if allied(game, home, to):
 		return "You are already allies."
+	var forbidden := game.leagues.tie_problem(home, to)
+	if forbidden != "":
+		return forbidden
 	if of(game, home).size() >= MOST:
 		return "Your city has as many allies as it can keep."
 	if home.government.get("envoys", {}).has(str(game.settlements.find(to))):
@@ -83,7 +86,7 @@ static func chance(game: TerrainGame, to: Settlement) -> float:
 	if Cheats.yes_man:
 		return 1.0
 	var home := game.family.home
-	if not Diplomacy.will_trade(home, to) or of(game, to).size() >= MOST:
+	if not Diplomacy.will_trade(home, to) or of(game, to).size() >= MOST or game.leagues.tie_problem(home, to) != "":
 		return 0.0
 	var odds: float = 0.2 + float(to.government.get("regard", 0.0)) / 80.0 + game.household.favour / 300.0 \
 		+ game.opinions.of(to, home) / 200.0
@@ -132,23 +135,43 @@ static func rally(game: TerrainGame, target: Settlement, attacker: Settlement, d
 			friends[s] = [clampf(s.loyalty / 100.0 + 0.3, 0.1, 0.95), "vassal"]
 	if target.suzerain != null:
 		friends[target.suzerain] = [0.8, "lord"]
-	var home: Settlement = game.family.home if game.family != null else null
+	_league_friends(game, target, friends)
 	for friend: Settlement in friends:
 		if friend == attacker or friend == target or friend.gone or friend.suzerain == attacker \
 				or attacker.suzerain == friend or allied(game, friend, attacker):
 			continue
-		if friend == home:  # your own men march only on your word
-			game.war.news.emit("%s is marching on %s, your %s. Raise an army if you mean to help." % [
-				attacker.title, target.title, {"ally": "ally", "vassal": "lord", "lord": "vassal"}[friends[friend][1]]], true)
-			continue
-		if game.war._rng.randf() >= friends[friend][0] + game.opinions.of(friend, target) / 200.0 and not (Cheats.yes_man and target == home):
-			if friends[friend][1] == "ally":
-				if target == home:
-					game.war.news.emit("%s will not come to your aid." % friend.title, true)
-				if game.war._rng.randf() < 0.5:
-					leave(game, target, friend)
-			continue
-		game.war.relieve(friend, target, day)
+		game.dispatches.send("help", target, friend, attacker, day, {"tie": friends[friend][1]})
+
+## A plea for help arrives: "friend" decides whether to march to "target".
+static func answer(game: TerrainGame, friend: Settlement, target: Settlement, attacker: Settlement,
+		tie: String, day: float) -> void:
+	if not game.war.threatened(game.settlements.find(target)):
+		return  # the danger has passed
+	if game.family != null and friend == game.family.home:  # your men march only on your word
+		game.war.news.emit("%s is marching on %s, your %s. Raise an army if you mean to help." % [
+			attacker.title, target.title, {"ally": "ally", "vassal": "lord", "lord": "vassal"}[tie]], true)
+		return
+	var odds: float = 0.8 if tie != "vassal" else clampf(friend.loyalty / 100.0 + 0.3, 0.1, 0.95)
+	if game.war._rng.randf() >= odds + game.opinions.of(friend, target) / 200.0 \
+			and not (Cheats.yes_man and game.family != null and target == game.family.home):
+		if tie == "ally":
+			if game.family != null and target == game.family.home:
+				game.war.news.emit("%s will not come to your aid." % friend.title, true)
+			if game.war._rng.randf() < 0.5:
+				leave(game, target, friend)
+		return
+	game.war.relieve(friend, target, day)
+
+## Adds the nearest few members of a town's leagues and pacts to those called.
+static func _league_friends(game: TerrainGame, target: Settlement, friends: Dictionary) -> void:
+	for entry: Dictionary in game.leagues.entries_of(target):
+		var near := game.leagues.members(entry).filter(func(s: Settlement) -> bool:
+			return s != target and not friends.has(s) \
+				and Household._km(Vector2(s.pos), Vector2(target.pos)) <= Leagues.HELP_KM)
+		near.sort_custom(func(a: Settlement, b: Settlement) -> bool:
+			return a.pos.distance_squared_to(target.pos) < b.pos.distance_squared_to(target.pos))
+		for s: Settlement in near.slice(0, Leagues.MOST_HELPERS):
+			friends[s] = [0.8 if entry.kind != "league" else 0.6, "ally"]
 
 ## Occasionally an AI town seeks a friend among its neighbours.
 static func seek(game: TerrainGame, s: Settlement, neighbours: Array, rng: RandomNumberGenerator) -> void:
@@ -156,7 +179,7 @@ static func seek(game: TerrainGame, s: Settlement, neighbours: Array, rng: Rando
 		return
 	var home: Settlement = game.family.home if game.family != null else null
 	var willing := neighbours.filter(func(o: Settlement) -> bool:
-		return o != home and CityAI.thinks(o) and Diplomacy.will_trade(s, o) and of(game, o).size() < MOST - 1 \
+		return o != home and CityAI.thinks(o) and Diplomacy.will_trade(s, o) and game.leagues.tie_problem(s, o) == "" and of(game, o).size() < MOST - 1 \
 			and int(s.government.get("grudge", -1)) != game.settlements.find(o) \
 			and game.opinions.of(s, o) > -15.0 and game.opinions.of(o, s) > -15.0)
 	if willing.is_empty():

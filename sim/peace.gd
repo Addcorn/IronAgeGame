@@ -67,13 +67,14 @@ static func truce(war: War, a: int, b: int) -> bool:
 static func at_war(war: War, a: int, b: int) -> bool:
 	if truce(war, a, b):
 		return false
-	return war.scores.has(key(a, b)) or war.armies.any(func(army: Dictionary) -> bool:
+	return war._game.leagues.hostile(war.town(a), war.town(b)) or war.scores.has(key(a, b)) or war.armies.any(func(army: Dictionary) -> bool:
 		return (int(army.home) == a and int(army.target) == b) or (int(army.home) == b and int(army.target) == a))
 
 ## Ends the fighting between two towns for a while.
 static func make(war: War, a: int, b: int, day: float, weeks := TRUCE_WEEKS) -> void:
 	war.truces[key(a, b)] = day + weeks * 7.0
 	war.scores.erase(key(a, b))
+	war._game.leagues.end_between(war.town(a), war.town(b))
 	for pair: Array in [[a, b], [b, a]]:
 		var town := war.town(pair[0])
 		if int(town.government.get("grudge", -1)) == pair[1]:

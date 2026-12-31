@@ -423,7 +423,8 @@ func _input(event: InputEvent) -> void:
 	var on_map := over == null and not covered()
 	var handled := false
 	if event.button_index == MOUSE_BUTTON_LEFT and on_map:
-		handled = _click_land_name(event.position) or _left_on_map(event.position)
+		handled = _click_land_name(event.position) or _click_viewpoint(event.position) \
+			or _left_on_map(event.position)
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		if picking():
 			cancel_pick()
@@ -432,6 +433,34 @@ func _input(event: InputEvent) -> void:
 			handled = open_menu_for(_subject_at(event.position, over, on_map), event.position)
 	if handled:
 		get_viewport().set_input_as_handled()
+
+## On the leagues and war maps a click takes a city's point of view (Ctrl
+## still opens its quick view); a click on open country goes back.
+func _click_viewpoint(point: Vector2) -> bool:
+	if game.renderer.mode not in [MapRenderer.LEAGUES, MapRenderer.WAR] or picking() or selected >= 0 \
+			or _ctrl_held() or not army_at_screen(point).is_empty():
+		return false
+	var town := _town_under(point)
+	game.look_from(town)
+	return town != null
+
+## Names whose view is shown under the minimap.
+func _bloc_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	if game.leagues == null or game.family == null:
+		return lines
+	if game.renderer.mode == MapRenderer.WAR:
+		var me := game.leagues.nation(game.viewpoint if game.viewpoint != null else game.family.home)
+		var foes := game.leagues.enemies(me)
+		lines.append("As %s sees it" % me.title)
+		if foes.is_empty():
+			lines.append("At peace")
+		else:
+			lines.append("At war with %d, beside %d" % [foes.size(), game.leagues.comrades(me).size()])
+	elif game.viewpoint != null:
+		var shown := game.leagues.bloc(game.viewpoint)
+		lines.append("%s: %s" % [game.viewpoint.title, "stands alone" if shown.is_empty() else shown[0]])
+	return lines
 
 ## Picking a point, choosing an army, or ordering the chosen one.
 func _left_on_map(point: Vector2) -> bool:
@@ -642,6 +671,14 @@ func _draw_messengers(canvas: Control, place: Callable) -> void:
 	_draw_burns(canvas, place)
 	_draw_fleets(canvas, place)
 	_draw_armies(canvas, place)
+	for herald: Dictionary in game.dispatches.list:
+		var spot: Vector2 = place.call(Dispatches.position_of(herald, game.clock.day()))
+		if _near_screen(canvas, spot):
+			var flag := Color("ff5a4a") if herald.kind == "declare" else Color("c79bff")
+			var outline := PackedVector2Array([spot + Vector2(0, -8), spot + Vector2(8, 0), spot + Vector2(0, 8),
+				spot + Vector2(-8, 0), spot + Vector2(0, -8)])
+			canvas.draw_colored_polygon(outline.slice(0, 4), flag)
+			canvas.draw_polyline(outline, Color.BLACK, 1.5)
 	for order: Dictionary in game.household.orders:
 		var at := game.household.position_of(order)
 		if at.x < 0.0:
@@ -979,6 +1016,8 @@ func _update_info() -> void:
 		"Map %d: %s" % [game.renderer.mode + 1, MapRenderer.MODE_NAMES[game.renderer.mode]]])
 	if game.renderer.mode != 0:
 		lines.append(MapRenderer.MODE_KEYS[game.renderer.mode])
+	if game.renderer.mode in [MapRenderer.LEAGUES, MapRenderer.WAR]:
+		lines.append_array(_bloc_lines())
 	if game.map.has_cell(game.hovered) and not world_map.visible:
 		var i := (game.hovered.y / Config.DETAIL) * Config.COARSE_SIZE.x + game.hovered.x / Config.DETAIL
 		var terrain := game.terrains[game.map.get_terrain(game.hovered)]

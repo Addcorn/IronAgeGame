@@ -450,6 +450,41 @@ func _guests_pass_walls() -> void:
 		home.walled = PackedInt32Array()
 		game.walls_changed()
 
+## Leagues, their rules, declarations of war and calls to allies.
+func _leagues(a: Settlement, b: Settlement, c: Settlement) -> void:
+	var leagues := game.leagues
+	var before := [leagues.list.duplicate(true), leagues.wars.duplicate(true)]
+	leagues.list.clear()
+	leagues.wars.clear()
+	game.dispatches.list.clear()
+	var home := game.family.home
+	var entry := leagues.found_one("Test League", "league", [a, b], "3f7fd0", {"ties": "leader"})
+	check(leagues.bound(a, b) and Alliances.allied(game, a, b), "league members are not bound")
+	check(leagues.tie_problem(b, c) == "", "an outsider counts as an ally")
+	leagues.open_war([c], [home], game.clock.day())
+	check(leagues.hostile(home, c) and Peace.at_war(game.war, game.settlements.find(home), game.settlements.find(c)),
+		"war not seen")
+	leagues.end_between(home, c)
+	check(not leagues.hostile(home, c), "peace did not end the war")
+	Cheats.yes_man = true
+	game.war.truces.clear()
+	var days := game.dispatches.declare(c, a, game.clock.day())
+	check(days > 0.0 and not leagues.hostile(c, a), "a declaration should take time")
+	game.dispatches.advance(game.clock.day() + days + 0.1)
+	check(leagues.hostile(c, a), "declaration did not arrive")
+	check(game.dispatches.list.any(func(e: Dictionary) -> bool: return e.kind == "join"), "no call to allies")
+	game.dispatches.advance(game.clock.day() + 800.0)
+	check(leagues.hostile(c, b), "the ally did not join")
+	leagues.from_data(JSON.parse_string(JSON.stringify(leagues.to_data())))
+	check(leagues.hostile(c, b) and leagues.entries_of(a).size() == 1, "leagues lost in saving")
+	leagues.depart(leagues.list[0], b)
+	check(leagues.list.is_empty() and entry != null, "a league of one remains")
+	Cheats.yes_man = false
+	game.war.armies.clear()
+	game.dispatches.list.clear()
+	leagues.list = before[0]
+	leagues.wars = before[1]
+
 ## Raids are resented by the town and its rulers, and opinions are saved.
 func _opinions() -> void:
 	var book := game.opinions
@@ -594,6 +629,7 @@ func run() -> void:
 		Alliances.join(game, victim, friend)
 		game.war.armies.clear()
 		check(not game.war.march(raider, War.CITY, 100, victim, "raid", game.clock.day()).is_empty(), "attack")
+		game.dispatches.advance(game.clock.day() + 400.0)  # the plea for help has to ride there
 		if game.war.armies.any(func(a: Dictionary) -> bool: return a.has("relief") and game.war.town(a.home) == friend):
 			helped = true
 			break
@@ -824,6 +860,7 @@ func run() -> void:
 	_zone_thrift()
 	_guests_pass_walls()
 	_opinions()
+	_leagues(victim, friend, raider)
 	# Merchants carry goods from cheap markets to dear ones.
 	var seller: Settlement = victim
 	seller.goods["Timber"] = 100000.0

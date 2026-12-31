@@ -8,6 +8,13 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 - Raise a retinue or lead the city's army to raid or subdue towns.
 - Independent towns pursue their own aims, including war, from the second year.
 
+## Scenarios, leagues and war
+- **Sandbox or Scenario** is the first screen. The one scenario so far is the Peloponnesian War (431 BC): choose the world size (Large is recommended), Historical (humans only) or Fantasy peoples, then your city and house. A debug tick box marks made-up details with a †.
+- **Leagues and pacts** are on the Diplomacy screen. A league has a head, a treasury and rules (wars of attack, who may change the rules, ties among allies, dues, where the treasury is kept).
+- **Declarations of war** ride from city to capital faster than armies march. Allied towns on the road hear of them. Calls to allies ride the same way. Raids need no declaration.
+- **Maps:** the Leagues and War modes are under the Map modes button, which also sets the number keys. Click a city on either to see it from that city's side.
+- The scenario's data is in `maps/scenarios/`, made by `tools/make_peloponnesian_war.py`; its houses and rulers are in `sim/scenario_houses.gd`.
+
 ## Running it
 
 1. Install [Godot 4.8](https://godotengine.org/download).
@@ -28,7 +35,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 | M | World map |
 | L | List of settlements |
 | F | Your family's screen |
-| 1 to 9, 0 | Map modes (6 is zones of influence, 7 is fertility, 8 is raw materials, 9 is trade routes, 0 is races) |
+| 1 to 9, 0 | Map modes (change which under the Map modes button) |
 | R | Regions and areas map |
 | Click a settlement | Full page with its picture, people, houses, ties and trade |
 | Ctrl + click | Small panel over the map (its buildings count too) |

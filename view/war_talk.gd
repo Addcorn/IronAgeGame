@@ -99,3 +99,50 @@ static func conquered(game: TerrainGame, army: Dictionary) -> void:
 	for fate: String in Conquest.FATES:
 		window.choice(Conquest.FATES[fate], func() -> void: Conquest.apply(war, army, target, fate))
 	game.hud.popup(window)
+
+## A declaration of war has reached your city: time to arm and call your friends.
+static func warned(game: TerrainGame, entry: Dictionary) -> EventWindow:
+	game.clock.set_speed(0)
+	var from := game.war.town(entry.from)
+	var w := EventWindow.new("War is declared", "war")
+	w.kind = "warned"
+	w.key = str(entry.from)
+	w.text("A herald of %s stands before the council. He declares war upon %s, and rides away without waiting for an answer." % [
+		from.title, game.family.home.title])
+	var friends := game.dispatches.friends_of(game.leagues.nation(game.family.home))
+	w.text("Time is paused. You may call on %d friends; each call rides at the speed of a messenger." % friends.size() \
+		if not friends.is_empty() else "Time is paused. Your city has no friends to call on.")
+	var commands := "" if game.household.commands_city() else "Only the city's leader or general can."
+	w.choice("Raise an army...", func() -> void: ArmyWindows.raise(game, {"aim": "defend",
+		"target": game.family.home}), "", true)
+	var call_button: Array = []
+	call_button.append(w.choice("Call on your allies", func() -> void:
+		var sent := game.dispatches.call_allies(game.family.home, from, game.clock.day())
+		game.household.note("Riders leave for %d allied towns." % sent, true, "war")
+		call_button[0].disabled = true,
+		"You have none to call." if friends.is_empty() else commands, true))
+	if commands != "":  # the city's leaders call for help without you
+		game.dispatches.call_allies(game.family.home, from, game.clock.day())
+	w.choice("Close", Callable())
+	return game.hud.popup(w)
+
+## A friend asks your city to join its war.
+static func called(game: TerrainGame, entry: Dictionary) -> EventWindow:
+	var from := game.war.town(entry.from)
+	var foe := game.war.town(entry.about)
+	if not game.household.commands_city():  # the choice isn't yours
+		game.dispatches.join(entry, game.clock.day())
+		return null
+	game.clock.set_speed(0)
+	var w := EventWindow.new("A call to arms", "war")
+	w.kind = "called"
+	w.key = "%d %d" % [entry.from, entry.about]
+	w.text("An envoy of %s asks %s to join the war against %s." % [from.title, game.family.home.title, foe.title])
+	w.choice("Join the war", func() -> void:
+		game.dispatches.join(entry, game.clock.day())
+		ArmyWindows.raise(game, {"aim": "defend" if entry.side == "defenders" else "take",
+			"target": from if entry.side == "defenders" else foe}))
+	w.choice("Refuse", func() -> void:
+		game.opinions.change(from, game.family.home, -20.0)
+		Alliances.leave(game, game.family.home, from))
+	return game.hud.popup(w)

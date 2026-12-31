@@ -511,6 +511,8 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 		if _mine(army):
 			_game.household.favour = maxf(_game.household.favour - 8.0, 0.0)
 		_say(army, "%s breaks its truce with %s." % [town(army.home).title, wronged.title])
+	if objective.kind == "take" and _game.dispatches != null:  # taking a town means war
+		_game.dispatches.declare(town(army.home), town(army.target), day)
 	if objective.kind in ["take", "raid", "pillage"] and int(army.get("rallied", -1)) != int(army.target):
 		army.rallied = int(army.target)
 		var from := town(army.home)
@@ -931,6 +933,8 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 		return true
 	if int(a.target) == int(b.home) and attacking:
 		return true
+	if attacking and _game.leagues.hostile(town(a.home), town(b.home)):
+		return true
 	# Your armies bar the way of anyone coming for your city.
 	return _game.family != null and not _mine(a) and _mine(b) and town(a.target) == _game.family.home
 
@@ -1304,6 +1308,7 @@ func advance(day: float) -> void:
 			"siege": _besiege(army, day)
 			"return": _come_home(army, day)
 	Alliances.envoys_due(_game, day)
+	_game.dispatches.advance(day)
 	Peace.advance(self, day)
 	_sorties(day)
 	_merge(day)
