@@ -25,7 +25,7 @@ const SHARED_TILES := 8.0    ## armies this close together share a way
 
 const WAYS_KEPT := 26         ## weeks a way found is remembered
 
-static var _ways_game := 0
+static var _ways_game := 0   ## the game the remembered ways belong to
 static var _week := -1       ## the week the lists below were made
 static var _game_id := 0     ## and the game they were made for
 static var _friends := {}    ## home town -> the towns that would feed its men
