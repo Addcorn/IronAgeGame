@@ -77,6 +77,21 @@ const TILE_METRES := 50.0         ## one tile is 50 m x 50 m = 1/4 hectare
 static var km_scale := 1.0
 ## People per square km for each settlement type, which sets how big it is.
 const DENSITY := [1000, 1000, 1200, 1800, 2500, 3500, 5000, 5000]
+## How towns are drawn in this world: "wide" (sprawled), "compact" (historical:
+## only the built-up core) or "full" (as saves from before the choice were made).
+static var sprawl := "wide"
+## What was ticked on the start screen for the next scenario.
+static var scenario_sprawl := false
+const WIDE_SPRAWL := 0.85        ## sprawled towns: this share of the full width
+const URBAN_SHARE := 0.3         ## compact towns: share of the people living in the core...
+const URBAN_DENSITY := 12000.0   ## ...and how many of them to a square km
+
+## The radius in tiles of a town of so many people and this type.
+static func town_radius(population: int, type: int) -> int:
+	var km2: float = population * URBAN_SHARE / URBAN_DENSITY if sprawl == "compact" \
+		else population / float(DENSITY[type])
+	var metres := sqrt(km2 / PI) * 1000.0 * (WIDE_SPRAWL if sprawl == "wide" else 1.0)
+	return maxi(roundi(metres / TILE_METRES), SETTLEMENT_TYPES[type][4])
 const SLOW_WEEK_MS := 50.0   ## a week that takes longer than this is logged
 const TILE := 32                  ## pixels
 ## Seconds the player's unit takes per step.

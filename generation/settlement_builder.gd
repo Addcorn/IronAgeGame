@@ -87,9 +87,7 @@ func build(custom := {}) -> Array[Settlement]:
 			var population := rng.randi_range(info[2], info[3])
 			if total + population >= cap:
 				continue
-			var square_km: float = float(population) / Config.DENSITY[type]
-			var metres := sqrt(square_km / PI) * 1000.0
-			var radius := maxi(roundi(metres / Config.TILE_METRES), Config.SETTLEMENT_TYPES[type][4])
+			var radius := Config.town_radius(population, type)
 			var sites := foothills
 			if type > 0:
 				sites = riverside if rng.randf() < Config.RIVER_SHARE else coast
@@ -151,8 +149,7 @@ func _settle_islands(land: PackedInt32Array, room: int) -> int:
 			var population := rng.randi_range(info[2], info[3])
 			if population > room:
 				continue
-			var metres := sqrt(float(population) / Config.DENSITY[type] / PI) * 1000.0
-			var radius := maxi(roundi(metres / Config.TILE_METRES), info[4])
+			var radius := Config.town_radius(population, type)
 			var spot := _pick(sites, type, radius)
 			if spot.x < 0:
 				continue
@@ -208,8 +205,7 @@ func _place_listed(custom: Dictionary, wanted: Dictionary) -> void:
 	s.type = 1
 	while s.type < Config.PROMOTE_AT.size() - 1 and s.population >= Config.PROMOTE_AT[s.type + 1]:
 		s.type += 1
-	var metres := sqrt(float(s.population) / Config.DENSITY[s.type] / PI) * 1000.0
-	s.radius = maxi(roundi(metres / Config.TILE_METRES), Config.SETTLEMENT_TYPES[s.type][4])
+	s.radius = Config.town_radius(s.population, s.type)
 	s.pos = spot
 	s.title = wanted.name
 	s.set_culture = wanted.get("culture", "")

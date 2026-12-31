@@ -113,6 +113,13 @@ func _ready() -> void:
 		Settings.set_value("severity", i))
 	hard_row.add_child(hardness)
 
+	var sprawl := CheckBox.new()
+	sprawl.text = "Sprawled cities (off: compact towns, as in antiquity)"
+	sprawl.button_pressed = Settings.get_value("sprawl", true)
+	sprawl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sprawl.toggled.connect(func(on: bool) -> void: Settings.set_value("sprawl", on))
+	column.add_child(sprawl)
+
 	_buttons.columns = 2
 	_buttons.add_theme_constant_override("h_separation", 12)
 	_buttons.add_theme_constant_override("v_separation", 10)

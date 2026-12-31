@@ -9,6 +9,7 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 - Independent towns pursue their own aims, including war, from the second year.
 
 ## Scenarios, leagues and war
+- **City sprawl** is a choice on both start screens. Sprawled towns spread across the map (15% narrower than before); compact towns show only the built-up core, at the size real cities were for their surroundings. Populations are the same either way. Sandbox starts sprawled; a Historical scenario starts compact and a Fantasy one sprawled, and you can change either.
 - **Sandbox or Scenario** is the first screen. The one scenario so far is the Peloponnesian War (431 BC): choose the world size (Large is recommended), Historical (humans only) or Fantasy peoples, then your city and house. A debug tick box marks made-up details with a †.
 - **Leagues and pacts** are on the Diplomacy screen. A league has a head, a treasury and rules (wars of attack, who may change the rules, ties among allies, dues, where the treasury is kept).
 - **Declarations of war** ride from city to capital faster than armies march. Allied towns on the road hear of them. Calls to allies ride the same way. Raids need no declaration.

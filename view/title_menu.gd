@@ -107,9 +107,18 @@ func show_scenarios() -> void:
 		sizes.append("%s - %d km across, %s" % [Config.WORLD_SIZES[entry[0]][0],
 			roundi(cells * Config.DETAIL * Config.TILE_METRES / 1000.0), entry[1]])
 	_choose("World size", sizes, _size, func(i: int) -> void: _size = i)
+	var sprawl := CheckBox.new()
+	sprawl.text = "Sprawled cities (off: compact, as they were)"
+	sprawl.button_pressed = Scenario.fantasy
+	var touched := [false]  # until ticked by hand, it follows the peoples chosen
+	sprawl.toggled.connect(func(_on: bool) -> void: touched[0] = true)
 	_choose("Peoples", ["Historical - everyone is human",
 		"Fantasy - centaurs, minotaurs, tritons and goblins hold their own lands"],
-		1 if Scenario.fantasy else 0, func(i: int) -> void: Scenario.fantasy = i == 1)
+		1 if Scenario.fantasy else 0, func(i: int) -> void:
+			Scenario.fantasy = i == 1
+			if not touched[0]:
+				sprawl.set_pressed_no_signal(Scenario.fantasy))
+	_row("City sprawl", sprawl)
 	_choose("World style", ["Gameplay - plenty of good land", "Realism - more hills, scarcer metals"],
 		1 if Settings.get_value("realism", false) else 0,
 		func(i: int) -> void: Settings.set_value("realism", i == 1))
@@ -122,6 +131,7 @@ func show_scenarios() -> void:
 		Settings.set_value("severity", i))
 	_button("Begin", func() -> void:
 		Scenario.id = Scenario.LIST[0].id
+		Config.scenario_sprawl = sprawl.button_pressed
 		MapMenu.side = Config.WORLD_SIZES[SCENARIO_SIZES[_size][0]][1]
 		scenario.emit(randi_range(1, 999999)))
 	_button("Back", show_start)

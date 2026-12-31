@@ -218,6 +218,12 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 		else (1.0 if GenerationTest.active() else float(Settings.get_value("population", 1.0)))
 	if Scenario.active():  # the added villages fill in round the listed cities
 		Config.population_scale = Scenario.FILL
+	if not saved.is_empty():
+		Config.sprawl = saved.get("sprawl", "full")
+	else:
+		var wide: bool = Config.scenario_sprawl if Scenario.active() \
+			else (GenerationTest.active() or Settings.get_value("sprawl", true))
+		Config.sprawl = "wide" if wide else "compact"
 	Races.reload()  # pick up edited race files without restarting
 	stored = WorldStore.fetch(saved.get("world", ""))
 	var began := Time.get_ticks_msec()

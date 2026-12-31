@@ -138,7 +138,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 		}.merged(Growth.save(game, s)))
 	var data := {
 		"version": VERSION, "map_type": game.map_type, "map_file": game.map_file, "seed": game.world_seed,
-		"size": Config.COARSE_SIZE.x, "realism": Config.realism,
+		"size": Config.COARSE_SIZE.x, "realism": Config.realism, "sprawl": Config.sprawl,
 		"scenario": Scenario.id, "fantasy": Scenario.fantasy, "debug": Scenario.debug,
 		"population": Config.population_scale, "folded": Config.fold_villages,
 		"severity": Hardship.severity, "advice": game.director.advice, "week": game.clock.week, "settlements": places,

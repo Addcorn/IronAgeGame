@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.3901A - 30 December 2026
+- City sprawl option on the sandbox and scenario screens: compact (historical scenarios' default) or sprawled (sandbox default).
+- Sprawled towns are about 15% narrower than before. Older saves keep their original town sizes.
+
 ## 0.3900A - 30 December 2026 (**major**)
 - Leagues and pacts: league, defensive pact and full alliance, with a rules window for leagues and the Delian treasury on Delos
 - Declarations of war and calls to allies travel by messenger, with a warning event and a call to arms
