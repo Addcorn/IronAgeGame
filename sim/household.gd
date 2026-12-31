@@ -111,16 +111,23 @@ func _spend(amount: int, what: String) -> void:
 
 ## Runs everything about your house and the city for one week.
 func week_passed(week: int) -> void:
+	var part := Time.get_ticks_usec()
 	Records.week(_game)
+	part = Profiler.lap("    records", part)
 	Events.week(_game, week, _rng)
+	part = Profiler.lap("    feasts and events", part)
+	Demes.week(_game, week)
 	Politics.week(_game, week, _rng)
+	part = Profiler.lap("    senates and demes", part)
 	CityAI.week(_game, week, _rng)
+	part = Profiler.lap("    computer cities", part)
 	_check_posts(week)
 	last_change = balance()
 	treasury = maxf(treasury + last_change, 0.0)
 	if week % 4 == 0:
 		_rivalry()
 	Intrigue.week(_game, _rng)
+	part = Profiler.lap("    your house and intrigue", part)
 	for i in _game.families.size():
 		var house: Family = _game.families[i]
 		var mine := house == _game.family

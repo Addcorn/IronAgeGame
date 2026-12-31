@@ -293,7 +293,7 @@ func standing(s: Settlement, week: int) -> PackedStringArray:
 func loyalty_target(s: Settlement, week: int, strength: float) -> float:
 	var lord := s.suzerain
 	var target := 50.0
-	target += 15.0 if s.main_culture() == lord.main_culture() else -12.0
+	target += [-12.0, 0.0, 6.0, 15.0][Cultures.kinship(s.main_culture(), lord.main_culture())]
 	target += 5.0 if Religion.path_of(s.religion)[0] == Religion.path_of(lord.religion)[0] else -3.0
 	target += (s.satisfaction() - 45.0) * 0.5
 	target += clampf((strength - 1.0) * 6.0, -30.0, 18.0)  # fear of a mighty neighbour
@@ -333,9 +333,10 @@ func _seek_vassals(week: int, zones: Influence, people: Dictionary,
 			continue
 		small.suzerain = big
 		small.vassal_since = week
-		small.loyalty = clampf((60.0 if small.main_culture() == big.main_culture() else 45.0)
+		small.loyalty = clampf((45.0 + Cultures.kinship(small.main_culture(), big.main_culture()) * 5.0)
 			+ rng.randf_range(-8.0, 8.0), 0.0, 100.0)
 		leading[big] = true
+		Profiler.count("New vassal")
 		news.append("%s is now a vassal of %s." % [small.title, big.title])
 
 ## Ends a vassal tie.

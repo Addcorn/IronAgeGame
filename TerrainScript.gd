@@ -446,6 +446,7 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 		manager.fill_starting_values(stores, overview if map_file == "" else null)
 		if Scenario.active():
 			Scenario.cultures(settlements)
+		Scenario.subcultures(settlements, chosen_seed)
 	Growth.baseline(self)
 	if new_world:
 		world_block = WorldStore.capture(self, ground, under)
@@ -466,6 +467,8 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 		Government.found(settlements[n], n, chosen_seed)
 	if Scenario.active():
 		ScenarioHouses.apply_rulers(settlements)
+		if new_world:
+			Demes.establish(self)
 	pathfinder = Pathfinder.new(map, terrains)
 	router = Router.new(self)
 	_report("Drawing the map...", 0.95)
@@ -536,14 +539,18 @@ func _on_week() -> void:
 	var started := Time.get_ticks_usec()
 	economy.tick(clock.week)
 	var after_economy := Time.get_ticks_usec()
+	Profiler.count("Weeks passed")
 	diplomacy.war = war
 	var news := diplomacy.tick(clock.week, influence)
 	director.review(clock.week)
+	var part := Time.get_ticks_usec()
 	if household != null:
 		leagues.week(clock.week)
 	Walls.week(self, clock.week)
+	part = Profiler.lap("  leagues and walls", part)
 	if household != null:
 		household.week_passed(clock.week)
+		part = Profiler.lap("  households, rulers, AI", part)
 		for item in economy.news:
 			household.note(item, family.home in economy.blighted, "city")
 		for item: Array in economy.shop_news:
@@ -558,6 +565,7 @@ func _on_week() -> void:
 	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
 	if chronicle != null and household != null:
 		chronicle.watch()
+	part = Profiler.lap("  news and records", part)
 	for item in news:
 		GameLog.write("NEWS", "week %d: %s" % [clock.week, item])
 	if not news.is_empty():
@@ -565,23 +573,30 @@ func _on_week() -> void:
 		toolbar.say(news[0] + more)
 		_vassals_changed()
 		_zones_dirty = true  # gaps between allies may open or close
+	part = Time.get_ticks_usec()
 	if opinions != null:
 		opinions.week(clock.week)
+		part = Profiler.lap("  opinions", part)
 	if nature != null:
 		nature.week(clock.week)
+		part = Profiler.lap("  plague and weather", part)
 		works.week(clock.week)
+		part = Profiler.lap("  roads and colonies", part)
 		territories.week(clock.week)
+		part = Profiler.lap("  regions", part)
 	# Once a month, see whether any place has changed size.
 	if clock.week % 4 == 0:
 		if economy.reclassify():
 			_zones_dirty = true
 		Growth.spread(self)
 		Growth.shrink(self)
+		part = Profiler.lap("  town growth", part)
 	paint_blocs()
 	hud.panel.refresh_if_open(clock.week)
 	hud.screens.refresh()
 	if hud.page.visible:
 		hud.page.refresh()
+	Profiler.lap("  screen updates", part)
 	_last_view = []  # names and numbers on the map may have changed
 	var ms := (Time.get_ticks_usec() - started) / 1000.0
 	perf.add_time("Whole weekly update", ms)
@@ -769,6 +784,12 @@ func run_performance_test() -> void:
 func run_unit_test() -> void:
 	_run_test(UnitTest.new())
 
+## Watches the world run for this many weeks, measuring as it goes.
+func run_observer(weeks: int) -> void:
+	var test := ObserverTest.new()
+	test.weeks = weeks
+	_run_test(test)
+
 ## Adds a test and lets it run, unless one is already running.
 func _run_test(test: GameTest) -> void:
 	if testing or not is_processing():
@@ -814,6 +835,15 @@ var _painted := ""  ## what the leagues or war map was last drawn for
 
 ## Redraws the leagues or war map if it is showing and anything has changed.
 func paint_blocs(force := false) -> void:
+	if renderer.mode == MapRenderer.CULTURES:
+		var stamp := "cultures %d" % (clock.week / 13)
+		if stamp != _painted or force:
+			_painted = stamp
+			var peoples := PackedColorArray()
+			for s: Settlement in settlements:
+				peoples.append(Cultures.colour(s.main_culture()))
+			hud.world_map.texture = renderer.recolour_country(peoples)
+		return
 	if leagues == null or family == null or renderer.mode not in [MapRenderer.LEAGUES, MapRenderer.WAR]:
 		return
 	if viewpoint != null and viewpoint.gone:
@@ -839,9 +869,14 @@ func look_from(place: Settlement) -> void:
 func set_mode(new_mode: int) -> void:
 	if new_mode != renderer.mode and not testing:
 		GameLog.write("ACTION", "Map mode: " + MapRenderer.MODE_NAMES[new_mode])
-	hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
 	viewpoint = null
-	paint_blocs(true)
+	var blocs := new_mode in [MapRenderer.LEAGUES, MapRenderer.WAR, MapRenderer.CULTURES]
+	if blocs and leagues != null and family != null:
+		renderer.mode = new_mode  # drawn once, with its own colours
+		paint_blocs(true)
+	else:
+		hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
+		paint_blocs(true)
 
 ## Keyboard shortcuts, map zoom and clicks that no window has taken.
 func _unhandled_input(event: InputEvent) -> void:

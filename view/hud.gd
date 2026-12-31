@@ -26,6 +26,7 @@ var _list := PanelContainer.new()
 var _legend := PanelContainer.new()  ## the raw materials key
 ## Colour key for the races map.
 var _race_key := PanelContainer.new()
+var _culture_key := PanelContainer.new()  ## the colours of the culture map
 ## Side panel about a settlement.
 var panel := SettlementPanel.new()
 var quick := QuickCard.new()  ## Ctrl+click on a name
@@ -85,6 +86,7 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	_make_hover()
 	_make_legend()
 	_make_race_key()
+	_make_culture_key()
 	_make_settlement_ui()
 	add_child(panel)
 	panel.setup(game.manager, game.influence, game.diplomacy, game.world.deposits)
@@ -551,6 +553,9 @@ func refresh() -> void:
 	_race_key.visible = game.renderer.mode == 9 and not covered() \
 		and not panel.visible and not _list.visible \
 		and not game.advisor.visible
+	_culture_key.visible = game.renderer.mode == MapRenderer.CULTURES and not covered() \
+		and not panel.visible and not _list.visible \
+		and not game.advisor.visible
 	_update_info()
 
 ## Called when the camera or unit has moved.
@@ -983,6 +988,39 @@ func _make_race_key() -> void:
 	_race_key.offset_top = -80.0
 	_race_key.offset_bottom = -80.0
 
+## The key to the culture map: a colour for each group, and a way to the pages.
+func _make_culture_key() -> void:
+	var column := VBoxContainer.new()
+	var groups := {}  # group -> one of its cultures, for the colour
+	for culture: String in Cultures.TREE:
+		var group := Cultures.group(culture)
+		if Cultures.HUES.has(group) or Cultures.HUES.has(Cultures.TREE[culture][0]):
+			groups.get_or_add(group if Cultures.TREE[culture][0] == "Hellenes" else Cultures.TREE[culture][0], culture)
+	for group: String in groups:
+		var row := HBoxContainer.new()
+		var swatch := ColorRect.new()
+		swatch.color = Color.from_hsv(Cultures.HUES.get(group, 0.7), 0.7, 0.85)
+		swatch.custom_minimum_size = Vector2(12, 12)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(swatch)
+		var label := Label.new()
+		label.text = group
+		label.add_theme_font_size_override("font_size", 13)
+		row.add_child(label)
+		column.add_child(row)
+	var all := Button.new()
+	all.text = "All peoples..."
+	all.focus_mode = Control.FOCUS_NONE
+	all.pressed.connect(func() -> void: show_page({"peoples": true}))
+	column.add_child(all)
+	_culture_key.add_child(column)
+	add_child(_culture_key)
+	_culture_key.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_culture_key.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_culture_key.offset_left = 10.0
+	_culture_key.offset_top = -80.0
+	_culture_key.offset_bottom = -80.0
+
 ## What moves along the trade route under the pointer, if there is one.
 func _route_lines(point: Vector2) -> Array:
 	for links: Array in [game.network.land, game.network.sea]:
@@ -1044,6 +1082,10 @@ func _update_info() -> void:
 		if area >= 0:
 			lines.append("%s, %s" % [game.territories.areas[area].name,
 				game.territories.regions[game.territories.areas[area].region].name])
+		if game.renderer.mode == MapRenderer.CULTURES:
+			var lived := game.manager.at(game.hovered)
+			if lived != null:
+				lines.append(" > ".join(PackedStringArray(Cultures.line(lived.main_culture()))))
 		if game.renderer.mode == 8:
 			lines.append_array(_route_lines(Vector2(game.hovered) / Config.DETAIL))
 		if game.renderer.mode == 5:

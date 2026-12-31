@@ -17,6 +17,15 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.4000A - 30 December 2026 (**major**)
+- Demes: towns such as Piraeus, Acharnae, Amyclae and Helos are now part of their city. Shared assembly, no tribute, no revolt; the head is local or sent by the city. Any city can make one of a town that shares its culture.
+- Cultures split into peoples, groups and branches, with culture pages, a list of all peoples and a Cultures map mode.
+- Spartan society: kings and nobles, Spartiates, perioikoi, hypomeiones and helots. Perioikic demes, helot towns and helot levies; helot light infantry can be voted in.
+- Walls of touching walled towns join, and Athens has its long walls to Piraeus.
+- Observe: watch the computer play at 4x through every map mode, with graphs and a report of where the time goes.
+- Faster: the warning flags no longer cost about 100 ms at a time, and the Leagues, War and Cultures maps no longer take seconds to draw.
+- Needs a new game: older saves have no demes or Spartan classes.
+
 ## 0.3901A - 30 December 2026
 - City sprawl option on the sandbox and scenario screens: compact (historical scenarios' default) or sprawled (sandbox default).
 - Sprawled towns are about 15% narrower than before. Older saves keep their original town sizes.

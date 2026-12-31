@@ -191,6 +191,7 @@ func start(home: Settlement, day: float) -> bool:
 		return false
 	for good: String in goods:
 		home.goods[good] = home.goods.get(good, 0.0) - goods[good]
+	Profiler.count("Merchants set out")
 	list.append({"id": _id, "home": _game.settlements.find(home), "to": _game.settlements.find(to),
 		"load": goods, "unsold": {}, "back": {}, "coin": 0.0,
 		"phase": "out", "from": day, "until": day + route.days, "by": route.by, "km": route.km, "path": route.path})

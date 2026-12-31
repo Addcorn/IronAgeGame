@@ -17,6 +17,7 @@ var social_class: SocialClass
 var culture: String       ## one of CULTURES
 var race: String          ## a race name (see races/)
 var origin := ""          ## the city they came from, or empty if born here
+var order := ""           ## a named group within the class (see ClassSystems)
 var religion: String      ## a cult name from Religion.TREE
 var number: int           ## people in this group
 var satisfaction: float   ## 0 (ready to revolt) to 100 (content)
@@ -39,4 +40,4 @@ func class_title() -> String:
 ## True if the two groups differ only in size and mood, so can be merged.
 func same_kind(other: Pop) -> bool:
 	return social_class == other.social_class and culture == other.culture \
-		and race == other.race and religion == other.religion and origin == other.origin
+		and race == other.race and religion == other.religion and origin == other.origin and order == other.order

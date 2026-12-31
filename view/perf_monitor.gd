@@ -31,6 +31,7 @@ func add_time(what: String, ms: float) -> void:
 	var t: Array = _times.get(what, [0, 0.0, 0.0])
 	_times[what] = [t[0] + 1, t[1] + ms, maxf(t[2], ms)]
 	_parts[what] = _parts.get(what, 0.0) + ms
+	Profiler.add(what, ms)
 
 ## Times a piece of work that began at "started" and returns the time now.
 func lap(what: String, started: int) -> int:

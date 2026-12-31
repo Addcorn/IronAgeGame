@@ -5,6 +5,8 @@ extends CanvasLayer
 ## command, what follows it, what it does
 const COMMANDS := [
 	["help", "", "List all commands"],
+	["classes", "town usual|spartan|perioikic|serf|helot_land", "Change how a town's people are divided"],
+	["observe", "[weeks]", "Watch the computer play and measure where time goes"],
 	["money", "X", "Add X drachmae to your treasury (a minus takes it away)"],
 	["yesman", "[on|off]", "The computer always says yes to your requests"],
 	["add_population", "[X town]", "Add people to a town's largest group (no arguments opens a window)"],
@@ -146,6 +148,11 @@ func run(text: String) -> void:
 
 ## Carries out a game command and says what happened.
 func _do(command: String, number: Variant, rest: Array) -> String:
+	if command == "classes":
+		return _classes(rest)
+	if command == "observe":
+		_game.run_observer(maxi(int(number) if number != null else 52, 4))
+		return "Watching."
 	var house := _game.household
 	var war := _game.war
 	var home := house.home()
@@ -342,3 +349,15 @@ static func add_population_window(game: TerrainGame, chosen: Settlement) -> Even
 		game.hud.screens.refresh(), "", true)
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
+
+## "classes <town> <usual | spartan | perioikic | serf | helot_land>"
+func _classes(rest: Array) -> String:
+	var systems := {"usual": "", "spartan": "spartan", "perioikic": "perioikic", "serf": "serf", "helot_land": "helot_land"}
+	if rest.size() < 2 or not systems.has(str(rest[-1]).to_lower()):
+		return "Use: classes <town> <usual|spartan|perioikic|serf|helot_land>"
+	var town := _town(rest.slice(0, -1))
+	if town == null:
+		return "No such town."
+	ClassSystems.set_system(town, systems[str(rest[-1]).to_lower()])
+	_game.manager.changed.emit(town)
+	return "%s now has the %s ordering." % [town.title, ClassSystems.SYSTEMS[town.class_system].name]

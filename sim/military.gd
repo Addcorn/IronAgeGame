@@ -40,7 +40,7 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 		males = 1.0 if race.sexes[0] == "male" else 0.0
 	var service_age := maxi(Config.MILITARY_AGE, race.adult_age)
 	var young := minf(service_age * race.births_per_1000 / 1000.0 * 0.7, 0.5)
-	var culture := city.main_culture()
+	var culture := city.citizen_culture()
 
 	var units := {}
 	for troop: String in Config.TROOPS:
@@ -53,11 +53,11 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 		if serves(city, p, culture):
 			# Slaves and refugees under arms fight as the poorest do.
 			var rank: int = p.social_class if p.social_class in Config.CLASS_TROOPS else Pop.SocialClass.LOW
-			by_class[rank] = by_class.get(rank, 0) + p.number
+			by_class[[rank, p.order]] = by_class.get([rank, p.order], 0) + p.number
 		else:
 			out.outsiders += p.number
-	for social_class in by_class:
-		var people: int = by_class[social_class]
+	for kind: Array in by_class:
+		var people: int = by_class[kind]
 		var men := roundi(people * males)
 		var boys := roundi(men * young)
 		var elders := roundi(men * Config.PAST_SERVICE_SHARE)
@@ -81,7 +81,7 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 			women = 0
 		out.women += women
 		out.fighting += fighting
-		var shares: Dictionary = Config.CLASS_TROOPS[social_class]
+		var shares := ClassSystems.troops(city, kind[0], kind[1])
 		var left := fighting
 		var names := shares.keys()
 		for n in names.size():
@@ -89,11 +89,29 @@ static func muster(city: Settlement, all: Array[Settlement], deposits: Deposits,
 			left -= number
 			units[_mounted_as(names[n], race)] += number
 
+	_call_helots(out, city, males, race)
+
 	# What they are worth in a fight, counted in men.
 	out["strength"] = out.fighting - out.women_fighting * race.military_dimorphism / 100.0
 	out["quality"] = LAW_QUALITY[city.service_law]
 	_equip(out, city, race, all, deposits, partners)
 	return out
+
+## Adds the helots called to follow their masters, under the law of the city
+## that holds them. Slaves already armed by the service law aren't counted twice.
+static func _call_helots(out: Dictionary, city: Settlement, males: float, race: Race) -> void:
+	out["helots"] = 0
+	if not ClassSystems.has_helots(city) or city.service_law == 3:
+		return
+	var master: Settlement = city.overlord if city.overlord != null else city
+	if master.helot_arms <= 0:
+		return
+	var men := roundi(city.class_total(Pop.SocialClass.SLAVE) * males * ClassSystems.HELOT_SHARE)
+	var light := men / 2 if master.helot_arms >= 2 else 0
+	out.units[_mounted_as("Skirmishers", race)] += men - light
+	out.units[_mounted_as("Light infantry", race)] += light
+	out.fighting += men
+	out["helots"] = men
 
 ## Peoples who are their own mounts serve as cavalry, and those too heavy to
 ## ride serve on foot.

@@ -15,6 +15,7 @@ const FORMS := {
 	"Monarchy": ["King", 1, 0, "One family rules, and the crown passes to the heir."],
 	"Aristocratic council": ["Councillor", 6, 0, "The great families rule among themselves."],
 	"Democracy": ["Archon", 3, 1, "The citizens' assembly decides; its officers serve for a year."],
+	"Deme": ["Demarch", 1, 1, "A district of a greater city. Its people sit in that city's assembly; its head sees to local business."],
 	"Despotism": ["Despot", 1, 0, "One who seized power and holds it by force and favour."],
 }
 ## Family names given to rulers.

@@ -561,6 +561,7 @@ func order_delay(army: Dictionary, day: float) -> float:
 ## Gives your army an order. leg adds it to a guided army's list instead of
 ## replacing what it is doing; wait is days it rests before setting off.
 func order(army: Dictionary, objective: Dictionary, day: float, leg := false, wait := 0.0) -> float:
+	Profiler.count("Army orders")
 	var delay := order_delay(army, day)
 	var message := {"arrives": day + delay, "objective": objective, "leg": leg, "wait": wait}
 	if delay <= 0.0:
@@ -678,6 +679,7 @@ func _say(army: Dictionary, text: String) -> void:
 
 ## Both sides lose men; returns true if the attacker wins.
 func _battle(attack: float, defence: float) -> Dictionary:
+	Profiler.count("Fights resolved")
 	var a := attack * _rng.randf_range(0.7, 1.3)
 	var d := defence * _rng.randf_range(0.7, 1.3)
 	var won := a > d
@@ -1152,6 +1154,7 @@ func raise_problem(plan: Dictionary) -> String:
 
 ## Raises an army from a plan.
 func raise(plan: Dictionary, day: float) -> Dictionary:
+	Profiler.count("Armies raised")
 	if raise_problem(plan) != "":
 		return {}
 	var home := _game.family.home

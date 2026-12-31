@@ -31,6 +31,7 @@ func _index(s: Settlement) -> int:
 
 ## Sends a messenger. Returns the entry, or {} if one like it is already riding.
 func send(kind: String, from: Settlement, to: Settlement, about: Settlement, day: float, more := {}) -> Dictionary:
+	Profiler.count("Messenger: " + kind)
 	if from == to or list.any(func(e: Dictionary) -> bool:
 			return e.kind == kind and e.from == _index(from) and e.to == _index(to) and e.about == _index(about)):
 		return {}
@@ -58,6 +59,10 @@ func pending(a: Settlement, b: Settlement) -> bool:
 func declare_problem(attacker: Settlement, target: Settlement) -> String:
 	var from := _game.leagues.nation(attacker)
 	var to := _game.leagues.nation(target)
+	if attacker.deme_of != null:
+		return "%s is a deme: only %s can declare war." % [attacker.title, attacker.deme_of.title]
+	if target.deme_of != null:
+		return "It is a deme of %s: declare war there." % target.deme_of.title
 	if from == to:
 		return "They answer to the same city as you."
 	if _game.leagues.hostile(from, to):

@@ -26,6 +26,7 @@ func add(kind: String, text: String, place: Settlement = null) -> void:
 	entries.push_front({"day": _game.clock.day(), "kind": kind, "text": text,
 		"place": -1 if place == null else _game.settlements.find(place)})
 	changes += 1
+	Profiler.count("Event: " + kind)
 	var same := 0
 	for i in entries.size():
 		if entries[i].kind == kind:

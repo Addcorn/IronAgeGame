@@ -197,6 +197,7 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 		if aim.is_empty() or week_number - int(aim.since) > PATIENCE:
 			aim = _choose(game, s, week_number, rng)
 			s.government["aim"] = aim
+			Profiler.count("City aim: " + aim.kind)
 		if _pursue(game, s, aim, week_number):
 			if int(s.government.get("grudge", -1)) == int(aim.target) and aim.kind == "avenge":
 				s.government.erase("grudge")

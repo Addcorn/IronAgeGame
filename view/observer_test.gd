@@ -1,0 +1,165 @@
+class_name ObserverTest
+extends GameTest
+## Watches the world run at 4x for a chosen length of time without pausing,
+## going through the map modes, and reports where the processing time went and
+## what happened most. Esc stops it. The world really does move on.
+
+var weeks := 52            ## how long to watch
+var _start_week := 0       ## the week it began
+var _start_day := 0.0      ## the same, in days
+var _mode := 0             ## the mode showing
+var _last := 0             ## time of the previous frame, microseconds
+var _frames := PackedFloat32Array()   ## every frame's length, ms
+var _by_mode := {}         ## mode name -> [frames, total ms, worst ms]
+var _week_ms := PackedFloat32Array()  ## cost of each weekly update
+var _seen_week_total := 0.0  ## weekly update time already counted
+var _began := 0            ## when it began, milliseconds
+var _results := {}         ## what goes in the report
+
+## Asks how long to watch, then starts.
+static func ask(game: TerrainGame) -> void:
+	if game.testing or game.household == null:
+		return
+	var w := EventWindow.new("Observer run")
+	w.kind = "observer"
+	w.text("The game runs at 4x without pausing and goes through every map mode while performance is measured. The world really does move on, so save first if you want to come back to today. Esc stops it early.")
+	for choice: Array in [["3 months", 13], ["1 year", 52], ["2 years", 104], ["5 years", 260]]:
+		w.choice("%s (about %d minutes or more)" % [choice[0], ceili(choice[1] * Config.SECONDS_PER_WEEK / 4.0 / 60.0)],
+			func() -> void: game.run_observer(choice[1]))
+	w.choice("Not now", Callable())
+	game.hud.popup(w)
+
+## Takes over the screen and starts gathering.
+func setup(game: TerrainGame) -> void:
+	_title = "Observer run"
+	super.setup(game)
+	_start_week = game.clock.week
+	_start_day = game.clock.day()
+	_began = Time.get_ticks_msec()
+	_clear_windows()
+	Profiler.start()
+	game.set_mode(0)
+
+## Closes anything that has popped up, so nothing waits on the player.
+func _clear_windows() -> void:
+	for c in _game.hud._windows.get_children():
+		c.close()
+	_game.hud.page.close()
+	_game.hud.screens.close()
+
+## Keeps time running, changes map modes and records each frame.
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	if _last > 0:
+		var ms := (now - _last) / 1000.0
+		_frames.append(ms)
+		var shown: String = MapRenderer.MODE_NAMES[_mode]
+		var seen: Array = _by_mode.get(shown, [0, 0.0, 0.0])
+		_by_mode[shown] = [seen[0] + 1, seen[1] + ms, maxf(seen[2], ms)]
+		var total: float = Profiler.times.get("Whole weekly update", [0, 0.0, 0.0])[1]
+		if total > _seen_week_total:
+			_week_ms.append(total - _seen_week_total)
+			_seen_week_total = total
+	_last = now
+	_clear_windows()
+	if _game.clock.speed != GameClock.SPEEDS.size() - 1:
+		_game.clock.set_speed(GameClock.SPEEDS.size() - 1)
+	# every mode gets an equal share of the run, going round once a year watched
+	var modes := MapRenderer.MODE_NAMES.size()
+	var rounds := maxi(1, roundi(weeks / 52.0))
+	var share := (_game.clock.day() - _start_day) / (weeks * 7.0)
+	var wanted := int(share * rounds * modes) % modes
+	if wanted != _mode:
+		_mode = wanted
+		var started := Time.get_ticks_usec()
+		_game.set_mode(_mode)
+		Profiler.lap("Switching map mode", started)
+	var done := _game.clock.week - _start_week
+	say("week %d of %d, %s" % [done, weeks, MapRenderer.MODE_NAMES[_mode]])
+	if done >= weeks:
+		finish(true)
+
+## Stops gathering, writes the report and shows the graphs.
+func finish(complete: bool) -> void:
+	Profiler.on = false
+	_results = _gather(complete)
+	var game := _game
+	super.finish(complete)
+	game.clock.set_speed(0)
+	ObserverTest.show_results(game, _results)
+
+## Start of the report's file name.
+func report_name() -> String:
+	return "observer_"
+
+## Everything measured, as plain data.
+func _gather(complete: bool) -> Dictionary:
+	var sorted := _frames.duplicate()
+	sorted.sort()
+	var n := maxi(sorted.size(), 1)
+	var total := 0.0
+	for ms in _frames:
+		total += ms
+	return {
+		"complete": complete, "weeks": _game.clock.week - _start_week,
+		"seconds": (Time.get_ticks_msec() - _began) / 1000.0,
+		"frames": _frames.size(), "average_ms": total / n,
+		"slow_ms": sorted[mini(int(n * 0.99), n - 1)] if not sorted.is_empty() else 0.0,
+		"worst_ms": sorted[-1] if not sorted.is_empty() else 0.0,
+		"times": Profiler.times.duplicate(true), "counts": Profiler.counts.duplicate(),
+		"modes": _by_mode.duplicate(), "week_ms": Array(_week_ms),
+	}
+
+## Writes the report a person can read, and a copy of the raw figures.
+func write_report(file: FileAccess) -> void:
+	var r := _results
+	file.store_line("%d weeks watched in %.0f s. %d frames, average %.1f ms, slowest 1%% %.1f ms, worst %.0f ms." % [
+		r.weeks, r.seconds, r.frames, r.average_ms, r.slow_ms, r.worst_ms])
+	file.store_line("")
+	file.store_line("Where the time went (parts can contain other parts)")
+	file.store_line("%-34s %9s %10s %9s %9s" % ["Part", "runs", "total ms", "mean ms", "worst ms"])
+	for row: Array in Profiler.top(r.times, 60, func(t: Array) -> float: return t[1]):
+		var t: Array = r.times[row[0]]
+		file.store_line("%-34s %9d %10.0f %9.2f %9.1f" % [row[0], t[0], t[1], t[1] / maxi(t[0], 1), t[2]])
+	file.store_line("")
+	file.store_line("What happened most")
+	for row: Array in Profiler.top(r.counts, 40, func(c: int) -> int: return c):
+		file.store_line("%-44s %8d" % [row[0], row[1]])
+	file.store_line("")
+	file.store_line("Frames in each map mode")
+	for shown: String in r.modes:
+		var m: Array = r.modes[shown]
+		file.store_line("%-28s %7d frames  mean %6.1f ms  worst %7.0f ms" % [shown, m[0], m[1] / maxi(m[0], 1), m[2]])
+	var raw := FileAccess.open(GameLog.new_file("observer_data_"), FileAccess.WRITE)
+	if raw != null:
+		raw.store_string(JSON.stringify(r, "\t"))
+
+## The graphs, in a window.
+static func show_results(game: TerrainGame, r: Dictionary) -> EventWindow:
+	var w := EventWindow.new("Observer run: results")
+	w.kind = "observer_results"
+	w.text("%d weeks in %.0f s. Frames: average %.1f ms, slowest 1%% %.1f ms, worst %.0f ms. The full report is in the logs folder." % [
+		r.weeks, r.seconds, r.average_ms, r.slow_ms, r.worst_ms])
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(660, 460)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(column)
+	var head := func(text: String) -> void:
+		var label := Label.new()
+		label.text = text
+		UiTheme.heading(label, 18)
+		column.add_child(label)
+	head.call("Where the time went, total ms")
+	var parts: Dictionary = r.times.duplicate()
+	parts.erase("Whole weekly update")
+	column.add_child(BarChart.of(Profiler.top(parts, 14, func(t: Array) -> float: return t[1]), "%.0f ms"))
+	head.call("Longest single run, ms (what causes stutters)")
+	column.add_child(BarChart.of(Profiler.top(parts, 10, func(t: Array) -> float: return t[2]), "%.0f ms"))
+	head.call("What happened most")
+	column.add_child(BarChart.of(Profiler.top(r.counts, 16, func(c: int) -> float: return float(c)), "%.0f"))
+	head.call("Cost of each weekly update, ms")
+	column.add_child(Graph.of(PackedFloat32Array(r.week_ms)))
+	w.add(scroll)
+	w.choice("Close", Callable())
+	return game.hud.popup(w)

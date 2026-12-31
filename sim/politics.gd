@@ -41,6 +41,8 @@ const MOTIONS := {
 		"lean": {"Landowners": 0.0, "Merchants": -0.25, "Priesthoods": 0.05, "The commons": -0.35}},
 	"contribution": {"name": "Call on the great houses for money", "cost": 0.0,
 		"lean": {"Landowners": -0.2, "Merchants": 0.0, "Priesthoods": 0.1, "The commons": 0.35}},
+	"helot_arms": {"name": "Arm helots as light infantry", "cost": 6.0,
+		"lean": {"Landowners": -0.3, "Merchants": 0.05, "Priesthoods": -0.1, "The commons": 0.1}},
 }
 
 ## The motion a town's government is weighing, or empty.
@@ -69,6 +71,7 @@ static func possible(s: Settlement, kind: String) -> bool:
 		"market": return s.type >= 2 and not s.market_hall
 		"tolls_up": return s.type >= Config.TOWN_TYPE and s.toll < Caravans.TOLLS.size() - 1
 		"tolls_down": return s.type >= Config.TOWN_TYPE and s.toll > 0
+		"helot_arms": return s.class_system == ClassSystems.SPARTAN and s.helot_arms < 2
 	return true
 
 ## What the government would think of putting forward now.
@@ -166,6 +169,8 @@ static func _carry(s: Settlement, m: Dictionary, house: Household, week_number: 
 		"tax":
 			coin += ceilf(s.population / 1000.0 * 15.0)
 			Events._cheer(s, -5.0)
+		"helot_arms":
+			s.helot_arms = 2
 		"contribution":
 			if house != null and s == house.home() and not house.posts.has(Offices.HEAD):
 				var share := roundi(house.treasury * 0.1)
@@ -187,6 +192,7 @@ static func decide(s: Settlement, rng: RandomNumberGenerator, house: Household, 
 	var m := motion(s)
 	var home := house != null and s == house.home()
 	var passed := rng.randf() < chance(s, m, house)
+	Profiler.count("Motion " + ("carried" if passed else "thrown out"))
 	if passed:
 		_carry(s, m, house, week_number)
 	var text := "%s %s a motion to %s." % [body(s).capitalize() if s.government.senate.is_empty() else "The " + body(s),
@@ -210,7 +216,7 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 	var house := game.household
 	for n in game.settlements.size():
 		var s: Settlement = game.settlements[n]
-		if s.gone or s.type == 0 or s.government.is_empty():
+		if s.gone or s.type == 0 or s.government.is_empty() or s.deme_of != null:  # a deme's business is its city's
 			continue
 		var m := motion(s)
 		if not m.is_empty():
@@ -241,6 +247,8 @@ static func sway(house: Household, for_it: bool) -> bool:
 
 ## Why you can't put a motion now, or "".
 static func why_not_propose(house: Household) -> String:
+	if house.home().deme_of != null:
+		return "Motions are put in the assembly of %s." % house.home().deme_of.title
 	if not motion(house.home()).is_empty():
 		return "Another motion is being weighed."
 	if house.favour < PROPOSE_FAVOUR:

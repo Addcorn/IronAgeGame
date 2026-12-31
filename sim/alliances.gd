@@ -68,6 +68,10 @@ static func problem(game: TerrainGame, to: Settlement) -> String:
 		return "Only the city's leader or general can offer an alliance."
 	if to.type < Config.TOWN_TYPE or to.government.is_empty():
 		return "Only towns and cities make alliances."
+	if to.deme_of != null:
+		return "A deme has no dealings of its own: speak to %s." % to.deme_of.title
+	if home.deme_of != null:
+		return "Your city is a deme of %s, which makes its alliances." % home.deme_of.title
 	if to.suzerain == home or to.overlord == home or home.suzerain == to:
 		return "You are already bound together."
 	if allied(game, home, to):

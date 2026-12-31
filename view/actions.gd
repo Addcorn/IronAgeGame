@@ -250,6 +250,27 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 			game.works.colony_problem(home, s) if house.commands_city() and house.treasury >= Works.COLONY_PRICE
 				else ("It costs %d drachmae." % Works.COLONY_PRICE if house.commands_city()
 				else "Only the city's leader or general may order it.")))
+	var mine := house.commands_city()
+	var only := "" if mine else "Only the city's leader or general may order it."
+	if s.deme_of == home:
+		out.append(_act("Let them choose their own head" if s.deme_appointed else "Appoint its head from " + home.title,
+			func() -> void: Demes.set_appointed(game, s, not s.deme_appointed), only))
+	elif s != home and (s.overlord == home or s.suzerain == home) and s.type >= 2:
+		var no_deme := Demes.problem(game, home, s)
+		out.append(_act("Make it a deme of " + home.title, func() -> void:
+			game.hud.confirm("A new deme", "Take %s into %s? It will share your assembly, send no tribute and never be able to break away." % [
+				s.title, home.title], "council", "Make it so", func() -> void:
+					Demes.make(game, home, s, false)
+					game._zones_dirty = true),
+			no_deme if no_deme != "" else only))
+	if ClassSystems.has_helots(s) and (s == home or s.overlord == home):
+		var master: Settlement = s.overlord if s.overlord != null else s
+		if master == home:
+			out.append(_act("Stop calling up helots" if home.helot_arms > 0 else "Call up helots to war",
+				func() -> void: home.helot_arms = 0 if home.helot_arms > 0 else 1, only))
+			if home.helot_arms < 2 and home.class_system == ClassSystems.SPARTAN:
+				out.append(_act("Propose arming helots as light infantry",
+					func() -> void: Politics.propose(house, "helot_arms"), Politics.why_not_propose(house)))
 	if s == home:
 		out.append(_event(game, "feast", "Hold a public feast"))
 		out.append(_event(game, "festival", "Sponsor a festival"))

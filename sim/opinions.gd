@@ -123,7 +123,7 @@ func _between(a: Settlement, b: Settlement) -> float:
 	var tied := a.suzerain == b or b.suzerain == a or a.overlord == b or b.overlord == a
 	if not allied and not tied and a.pos.distance_to(b.pos) * Config.TILE_METRES > KNOWN_KM * 1000.0:
 		return 0.0  # no more than names to each other
-	var view := 10.0 if a.main_culture() == b.main_culture() else -5.0
+	var view: float = [-5.0, 2.0, 6.0, 10.0][Cultures.kinship(a.main_culture(), b.main_culture())]
 	view += 5.0 if Religion.path_of(a.religion)[0] == Religion.path_of(b.religion)[0] else -3.0
 	view += clampf(Races.named(a.race).relations.get(b.race, 0.0), -20.0, 20.0)
 	if allied:

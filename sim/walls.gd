@@ -32,6 +32,78 @@ static func establish(game: TerrainGame) -> void:
 			continue
 		s.walled = enclose(game, s)
 		s.harbour = s.coastal
+	link(game)
+
+## Walled towns this close, in cells, have their walls joined into one.
+const JOIN_GAP := 4
+## Pairs joined by walls even further apart (Athens's Long Walls to Piraeus).
+const LONG_WALLS := [["Athens", "Piraeus"]]
+## The furthest apart, in cells, that long walls will run.
+const LONG_GAP := 24
+
+## Closes the gap between walled towns that all but touch, so that their walls
+## run together as one circuit. The joining ground goes to the first of each pair.
+static func link(game: TerrainGame) -> void:
+	var w := Config.COARSE_SIZE.x
+	var towns: Array = game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and not s.walled.is_empty())
+	var holder := {}  # cell -> the walled town holding it
+	for s: Settlement in towns:
+		for i in s.walled:
+			holder[i] = s
+	for a: Settlement in towns:
+		var reach := JOIN_GAP
+		var partner := ""
+		for pair: Array in LONG_WALLS:
+			if a.title == pair[0]:
+				partner = pair[1]
+				reach = LONG_GAP
+		var from := {}
+		var edge: Array = Array(a.walled)
+		for i: int in edge:
+			from[i] = -1
+		var joined := {}
+		var added := {}
+		for step in reach:
+			var next := []
+			for i: int in edge:
+				for side in _SIDES:
+					var p := Vector2i(i % w, i / w) + side
+					var n := p.y * w + p.x
+					if from.has(n) or not game.overview.has_cell(p) or game.overview.tiles[n] in _OPEN_WATER:
+						continue
+					from[n] = i
+					var other: Settlement = holder.get(n)
+					if other == null:
+						next.append(n)
+					elif other != a and not joined.has(other) and (step < JOIN_GAP or other.title == partner):
+						joined[other] = true
+						if step == 0:
+							continue  # already touching
+						var back: int = i
+						while back >= 0 and holder.get(back) != a:
+							for wide: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1)]:
+								var q := Vector2i(back % w, back / w) + wide
+								var m := q.y * w + q.x
+								if game.overview.has_cell(q) and not holder.has(m) and not game.overview.tiles[m] in _OPEN_WATER:
+									added[m] = true
+							back = from[back]
+			edge = next
+		if added.is_empty():
+			continue
+		var all := Array(a.walled) + added.keys()
+		all.sort()
+		a.walled = PackedInt32Array(all)
+		for n: int in added:
+			holder[n] = a
+
+## Every cell inside any town's wall.
+static func all_walled(game: TerrainGame) -> Dictionary:
+	var found := {}
+	for s: Settlement in game.settlements:
+		if not s.gone:
+			for i in s.walled:
+				found[i] = true
+	return found
 
 ## The cells a wall built now would enclose: the streets and some room beyond.
 static func enclose(game: TerrainGame, s: Settlement) -> PackedInt32Array:
@@ -136,7 +208,7 @@ static func _can_enclose(game: TerrainGame, s: Settlement, p: Vector2i) -> bool:
 
 ## The lines of a town's wall, as pairs of points in tiles. Cell edges between
 ## walled and open ground, leaving gaps where water or a road passes.
-static func lines(game: TerrainGame, s: Settlement) -> PackedVector2Array:
+static func lines(game: TerrainGame, s: Settlement, others := {}) -> PackedVector2Array:
 	var w := Config.COARSE_SIZE.x
 	var inside := {}
 	for i in s.walled:
@@ -147,8 +219,8 @@ static func lines(game: TerrainGame, s: Settlement) -> PackedVector2Array:
 		var here := Vector2i(i % w, i / w)
 		for k in 4:
 			var p := here + _SIDES[k]
-			if not game.overview.has_cell(p) or inside.has(p.y * w + p.x):
-				continue
+			if not game.overview.has_cell(p) or inside.has(p.y * w + p.x) or others.has(p.y * w + p.x):
+				continue  # no wall between two walled towns
 			var ground: int = game.overview.tiles[p.y * w + p.x]
 			if ground in _WATER or ground == TerrainData.ROAD or ground == TerrainData.BRIDGE:
 				continue  # open water, or a gate where the road runs through
@@ -195,6 +267,7 @@ static func begin(s: Settlement, kind: String, now: int) -> void:
 static func finish(game: TerrainGame, s: Settlement, kind: String) -> void:
 	if kind == "walls":
 		s.walled = enclose(game, s)
+		link(game)
 	else:
 		s.harbour = true
 	var works: Dictionary = s.government.get("works", {})

@@ -141,7 +141,9 @@ func use_zones(zones: Influence) -> void:
 ## Reports a clicked name.
 func _on_name_clicked(meta: Variant) -> void:
 	var text := str(meta)
-	if text.begins_with("faith:"):
+	if text.begins_with("culture:"):
+		name_clicked.emit({"culture": text.trim_prefix("culture:")})
+	elif text.begins_with("faith:"):
 		name_clicked.emit({"faith": text.trim_prefix("faith:")})
 	else:
 		name_clicked.emit(_manager.list[int(text)])
@@ -202,7 +204,14 @@ func _refresh() -> void:
 	for item in needs:
 		weekly.append("%s: %s %s" % [item, Settlement.commas(needs[item]), Races.unit(item)])
 	weekly.append("")
-	if s.overlord != null:
+	var folk := s.main_culture()
+	weekly.append("Culture: [url=culture:%s][color=#8ecbff]%s[/color][/url]" % [folk, folk])
+	if s.class_system != "":
+		weekly.append("Society: " + ClassSystems.SYSTEMS[s.class_system].name)
+	if s.deme_of != null:
+		weekly.append("Deme of " + _link(s.deme_of))
+		weekly.append("Head %s" % ("sent by the city" if s.deme_appointed else "chosen locally"))
+	elif s.overlord != null:
 		weekly.append("In the zone of " + _link(s.overlord))
 	elif s.type < Config.ZONE_MIN_TYPE:
 		weekly.append("No zone of control")
@@ -234,11 +243,8 @@ func _refresh() -> void:
 ## Classes with their mood, then the mix of cultures, races and faiths.
 func _describe_people(s: Settlement) -> String:
 	var lines := PackedStringArray(["Satisfaction: %d%%" % roundi(s.satisfaction()), "", "Classes:"])
-	for c in Pop.SocialClass.values():
-		var number := s.class_total(c)
-		if number > 0:
-			lines.append("    %s: %s (%d%%)" % [Pop.CLASS_NAMES[c], Settlement.commas(number),
-				roundi(s.satisfaction(c))])
+	for row: Array in ClassSystems.rows(s):
+		lines.append("    %s: %s (%d%%)" % [row[0], Settlement.commas(row[1]), roundi(row[2])])
 	for group in [["Cultures:", "culture"], ["Races:", "race"], ["Faiths:", "religion"]]:
 		lines.append(group[0])
 		var totals := s.breakdown(group[1])

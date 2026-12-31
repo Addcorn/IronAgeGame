@@ -17,6 +17,9 @@ var intel := {}
 ## Scouts on the road: {town, due}.
 var out: Array = []
 
+var _friend_points: Array[Vector2] = []  ## kept by _friendly_points
+var _friend_stamp := []                  ## when they were worked out
+
 ## Remembers the game.
 func _init(game: TerrainGame) -> void:
 	_game = game
@@ -27,14 +30,23 @@ func _friend(s: Settlement) -> bool:
 	return s == home or s.suzerain == home or s.overlord == home or home.suzerain == s \
 		or Alliances.allied(_game, home, s)
 
+## Where your own town and your friends' stand. Looking through every place for
+## friends is slow, so the answer is kept for up to half a second.
+func _friendly_points() -> Array[Vector2]:
+	var home := _game.family.home
+	var stamp := [home, int(_game.clock.day()), int(Time.get_ticks_msec() / 500.0)]
+	if stamp != _friend_stamp:
+		_friend_stamp = stamp
+		_friend_points = [Vector2(home.pos)]
+		for s: Settlement in _game.settlements:
+			if not s.gone and s != home and _friend(s):
+				_friend_points.append(Vector2(s.pos))
+	return _friend_points
+
 ## Every point you can see from, in tiles.
 func watchers() -> Array[Vector2]:
 	var found: Array[Vector2] = []
-	var home := _game.family.home
-	found.append(Vector2(home.pos))
-	for s: Settlement in _game.settlements:
-		if not s.gone and s != home and _friend(s):
-			found.append(Vector2(s.pos))
+	found.append_array(_friendly_points())
 	var day := _game.clock.day()
 	for army: Dictionary in _game.war.armies:
 		if _game.war.is_mine(army):

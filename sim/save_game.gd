@@ -122,7 +122,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 	for s in list:
 		var pops := []
 		for p in s.pops:
-			pops.append([p.social_class, p.culture, p.race, p.religion, p.number, p.satisfaction, p.origin])
+			pops.append([p.social_class, p.culture, p.race, p.religion, p.number, p.satisfaction, p.origin, p.order])
 		places.append({
 			"title": s.title, "type": s.type, "religion": s.religion, "status": s.status,
 			"parent": list.find(s.parent), "holder": list.find(s.holder),
@@ -130,6 +130,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 			"animals": s.farm_animals, "growth": s.growth, "hunger": s.hunger, "pops": pops,
 			"suzerain": list.find(s.suzerain), "loyalty": s.loyalty, "race": s.race, "goods": s.goods, "women_fight": s.women_fight,
 			"service_law": s.service_law,
+			"deme": list.find(s.deme_of), "appointed": s.deme_appointed, "classes": s.class_system, "helot_arms": s.helot_arms,
 			"government": s.government,
 			"granaries": s.granaries, "market_hall": s.market_hall, "improved": s.improved,
 			"shop_record": s.shop_record, "toll": s.toll,
@@ -220,6 +221,15 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		for p in d.pops:
 			s.pops.append(Pop.new(int(p[0]) as Pop.SocialClass, p[1], p[2], p[3], int(p[4]), p[5],
 				p[6] if p.size() > 6 else ""))
+			s.pops[-1].order = p[7] if p.size() > 7 else ""
+		var city := int(d.get("deme", -1))  # older saves have no demes
+		s.deme_of = null if city < 0 else list[city]
+		s.deme_appointed = d.get("appointed", false)
+		s.class_system = d.get("classes", "")
+		s.helot_arms = int(d.get("helot_arms", 1))
+		if city >= 0:
+			s.overlord = list[city]
+			Influence.ties[n] = city
 		s.warehouses = int(d.get("warehouses", s.warehouses))
 		s.shortfall = d.get("shortfall", 0.0)
 		s.granaries = int(d.get("granaries", s.granaries))

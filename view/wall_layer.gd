@@ -9,6 +9,7 @@ const HIDE_ZOOM := 0.025
 var _game: TerrainGame
 ## Settlement -> {lines, box, piers}, in map pixels; rebuilt when walls change.
 var _made := {}
+var _inside := {}  ## every walled cell, so joined towns share one circuit
 ## The camera zoom last drawn at, which sets the line width.
 var _zoom := 0.0
 
@@ -20,6 +21,7 @@ func setup(game: TerrainGame) -> void:
 ## Walls or harbours have changed: work them out again.
 func refresh() -> void:
 	_made.clear()
+	_inside = {}
 	queue_redraw()
 
 ## Redraws when the zoom changes enough to matter.
@@ -37,7 +39,7 @@ func _pixel(tile: Vector2) -> Vector2:
 ## Works out one town's wall lines and piers.
 func _make(s: Settlement) -> Dictionary:
 	var lines := PackedVector2Array()
-	for p in Walls.lines(_game, s):
+	for p in Walls.lines(_game, s, _inside):
 		lines.append(_pixel(p))
 	var piers := PackedVector2Array()
 	if s.harbour:
@@ -67,6 +69,8 @@ func _draw() -> void:
 	if _game == null or _game.manager == null:
 		return
 	var width := maxf(Config.TILE * 0.55, 3.0 / maxf(_zoom, 0.001))
+	if _inside.is_empty():
+		_inside = Walls.all_walled(_game)
 	for s: Settlement in _game.settlements:
 		if s.gone or (s.walled.is_empty() and not s.harbour):
 			continue

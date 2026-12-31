@@ -152,6 +152,10 @@ func refresh() -> void:
 		_house(subject)
 	elif subject is Race:
 		_race(subject)
+	elif subject is Dictionary and subject.has("culture"):
+		_culture(subject.culture)
+	elif subject is Dictionary and subject.has("peoples"):
+		_all_peoples()
 	elif subject is Dictionary and subject.has("faith"):
 		_faith(subject.faith)
 	elif subject is Dictionary and subject.has("temple"):
@@ -289,7 +293,7 @@ func _city(city: Settlement) -> void:
 	var overview := [city.status_text(),
 		"Population: " + Settlement.commas(city.population),
 		"Satisfaction: %d%%" % roundi(city.satisfaction()),
-		"Main culture: " + city.main_culture(),
+		["Culture: " + city.main_culture(), {"culture": city.main_culture()}],
 		["Worships %s (%s)" % [faith[2], faith[0]], {"faith": city.religion}]]
 	var map_of := _game.territories
 	if map_of != null and map_of.area_of(city) >= 0:
@@ -297,6 +301,11 @@ func _city(city: Settlement) -> void:
 		var r := map_of.region_of(city)
 		overview.append([map_of.areas[a].name, {"area": a}])
 		overview.append([map_of.regions[r].name, {"region": r}])
+	if city.deme_of != null:
+		overview.append(["Deme of " + city.deme_of.title, city.deme_of])
+		overview.append("Head " + ("sent by the city" if city.deme_appointed else "chosen by its own people"))
+	if city.class_system != "":
+		overview.append("Society: " + ClassSystems.SYSTEMS[city.class_system].name)
 	if city.parent != null:
 		overview.append(["Parent city: " + city.parent.title, city.parent])
 	if city.holder != null:
@@ -309,12 +318,12 @@ func _city(city: Settlement) -> void:
 	_section("Notable houses", houses)
 
 	var classes := []
-	for c in Pop.SocialClass.values():
-		var number := city.class_total(c)
-		if number > 0:
-			classes.append("%s: %s (%d%% satisfied)" % [Pop.CLASS_NAMES[c],
-				Settlement.commas(number), roundi(city.satisfaction(c))])
+	for row: Array in ClassSystems.rows(city):
+		classes.append("%s: %s (%d%% satisfied)" % [row[0], Settlement.commas(row[1]), roundi(row[2])])
 	_section("Classes", classes)
+	var demes := Demes.of(_game, city)
+	_section("Demes", demes.map(func(d: Settlement) -> Array:
+		return ["%s, %s" % [d.title, Settlement.commas(d.population)], d]))
 	for group: Array in [["Cultures", "culture"], ["Races", "race"], ["Faiths", "religion"]]:
 		var totals := city.breakdown(group[1])
 		var names := totals.keys()
@@ -323,7 +332,9 @@ func _city(city: Settlement) -> void:
 			var line := "%s: %s" % [n, Settlement.commas(totals[n])]
 			if group[1] == "religion":
 				return [line, {"faith": n}]
-			return [line, Races.named(n)] if group[1] == "race" else line))
+			if group[1] == "culture":
+				return [line, {"culture": n}]
+			return [line, Races.named(n)]))
 	_section("Who they are", _peoples(city))
 
 	var stores := ["Food: %s tonnes (%d weeks)" % [Settlement.commas(roundi(city.food)),
@@ -676,6 +687,8 @@ func brief(subject: Variant) -> Array:
 	if subject is Settlement:
 		lines = PackedStringArray([subject.type_name(), subject.status_text(),
 			"Population: " + Settlement.commas(subject.population),
+			"Culture: " + subject.main_culture(),
+			"Deme of " + subject.deme_of.title if subject.deme_of != null else "Own master" if subject.overlord == null else "In the land of " + subject.overlord.title,
 			"Satisfaction: %d%%" % roundi(subject.satisfaction()),
 			"Worships " + subject.religion])
 		return [subject.title, _with_approval(lines, subject)]
@@ -686,6 +699,10 @@ func brief(subject: Variant) -> Array:
 	if subject is Race:
 		lines = PackedStringArray(_wrapped(subject.description, 46))
 		return [subject.plural, lines]
+	if subject is Dictionary and subject.has("culture"):
+		return [subject.culture, PackedStringArray([" > ".join(PackedStringArray(Cultures.line(subject.culture)))])]
+	if subject is Dictionary and subject.has("peoples"):
+		return ["Peoples of the world", PackedStringArray()]
 	if subject is Dictionary and subject.has("person"):
 		lines = PackedStringArray(_wrapped(subject.person.description(_game.clock.week), 46))
 		return ["%s %s" % [subject.role, subject.person.name], _with_approval(lines, subject.person)]
@@ -733,12 +750,60 @@ func _peoples(city: Settlement) -> Array:
 	var lines := []
 	for p: Pop in groups.slice(0, 12):
 		var kind := "slaves" if p.social_class == Pop.SocialClass.SLAVE else \
-			("refugees" if p.social_class == Pop.SocialClass.REFUGEE else p.class_title().to_lower() + " class")
+			("refugees" if p.social_class == Pop.SocialClass.REFUGEE else ClassSystems.title_of(city, p))
 		var line := "%s %s %s, %s, %s" % [Settlement.commas(p.number), p.culture, Races.named(p.race).plural,
 			kind, "from " + p.origin if p.origin != "" else "born here"]
 		var home := _game.settlements.filter(func(s: Settlement) -> bool: return s.title == p.origin)
 		lines.append(line if home.is_empty() else [line, home[0]])
 	return lines
+
+# ---------- Peoples ----------
+
+## Page about a culture: where it sits among the peoples, and who holds to it.
+func _culture(culture: String) -> void:
+	_title.text = culture
+	_locate.visible = false
+	var line := Cultures.line(culture)
+	var about := [" > ".join(PackedStringArray(line)), ""]
+	if Cultures.TREE.has(culture):
+		about.append_array(_wrapped(Cultures.TREE[culture][3], 46))
+	_section("Who they are", about)
+	for step: String in line:
+		if Cultures.ABOUT.has(step) and step != culture:
+			_section(step, _wrapped(Cultures.ABOUT[step], 46))
+	var homes: Array = _game.settlements.filter(func(s: Settlement) -> bool:
+		return not s.gone and s.main_culture() == culture)
+	homes.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
+	var people := 0
+	for s: Settlement in _game.settlements:
+		if not s.gone:
+			people += s.breakdown("culture").get(culture, 0)
+	var rows: Array = ["%s people in all" % Settlement.commas(people), "%d places mostly %s" % [homes.size(), culture], ""]
+	for s: Settlement in homes.slice(0, 14):
+		rows.append(["%s, %s" % [s.title, Settlement.commas(s.population)], s])
+	_section("Where they live", rows)
+	var kin: Array = Cultures.TREE.keys().filter(func(c: String) -> bool:
+		return c != culture and Cultures.kinship(c, culture) == 2 and c != "Hellenic")
+	_section("Closest kin", kin.map(func(c: String) -> Array: return [c, {"culture": c}]))
+	_section("More", [["All the peoples of the world", {"peoples": true}]])
+
+## Every culture present, gathered by group.
+func _all_peoples() -> void:
+	_title.text = "Peoples of the world"
+	_locate.visible = false
+	var count := {}
+	for s: Settlement in _game.settlements:
+		if not s.gone:
+			for culture: String in s.breakdown("culture"):
+				count[culture] = count.get(culture, 0) + s.breakdown("culture")[culture]
+	var groups := {}
+	for culture: String in count:
+		groups.get_or_add(Cultures.group(culture), []).append(culture)
+	for group: String in groups:
+		var names: Array = groups[group]
+		names.sort_custom(func(a: String, b: String) -> bool: return count[a] > count[b])
+		_section(group, names.map(func(c: String) -> Array:
+			return ["%s: %s" % [c, Settlement.commas(count[c])], {"culture": c}]))
 
 # ---------- A race ----------
 

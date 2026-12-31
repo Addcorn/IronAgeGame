@@ -3,7 +3,7 @@ extends RefCounted
 ## Draws the tiles near the camera, the hill shading and the map modes.
 
 ## Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races", "Regions and areas", "Leagues and alliances", "War"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races", "Regions and areas", "Leagues and alliances", "War", "Cultures"]
 ## What the colours of each map mode mean.
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
@@ -14,10 +14,12 @@ const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"each settlement's land in its people's colour",
 	"one colour per region, shades are areas; click a name for its page",
 	"one colour per league or alliance; click a city to see only it and its enemies",
-	"gold = whose view, green = fighting beside them, red = at war with them; click a city for its view"]
+	"gold = whose view, green = fighting beside them, red = at war with them; click a city for its view",
+	"hue = group (red Dorians, blue Ionians ...), shade = culture; click a city, then its culture"]
 ## The two modes that colour the country by who stands with whom.
 const LEAGUES := 11
 const WAR := 12  ## who is fighting whom, from one city's point of view
+const CULTURES := 13  ## who lives where
 ## Colour ramp for each map mode that uses one.
 const RAMPS := [
 	[],
@@ -72,6 +74,11 @@ var _stop := false
 
 ## Height, temperature, moisture, movement cost and raw materials.
 const PREDRAWN := [1, 2, 3, 4, 7]
+var _places := 0                          ## marks the places _owned was worked out for
+var _owned: Array[PackedInt32Array] = []  ## the cells that take after each settlement
+var _ground_picture := PackedByteArray()  ## the plain land, three bytes a cell
+var _ground_kind := PackedByteArray()     ## which of GROUNDS each cell is
+var _country_used := {}                   ## map mode -> the colours its picture shows
 
 ## The zoomed-out picture. Needs no nodes, so it can be made on another thread.
 func prepare(map: GridMap2D, overview: GridMap2D, world: WorldGenerator,
@@ -171,9 +178,11 @@ func set_mode(new_mode: int) -> Texture2D:
 		elif _territory_drawing != territories.drawings:
 			_territory_drawing = territories.drawings
 			_mode_textures[10] = ImageTexture.create_from_image(territories.paint(_overview_image))
-	if (mode == LEAGUES or mode == WAR) and country.is_empty():
+	if (mode in [LEAGUES, WAR, CULTURES]) and country.is_empty():
 		country.resize(settlements.size())  # no game yet: all plain
 	if not _mode_textures.has(mode):
+		if mode in [LEAGUES, WAR, CULTURES]:
+			_country_used[mode] = country.duplicate()
 		_mode_textures[mode] = _build_mode_texture(mode)
 	mode_layer.texture = _mode_textures[mode]
 	# Zone pictures are coarser, so they're stretched further.
@@ -275,7 +284,7 @@ func _build_mode_texture(which: int) -> ImageTexture:
 		return ImageTexture.create_from_image(network.paint(_overview_image))
 	if which == 9:
 		return ImageTexture.create_from_image(_build_races())
-	if which == LEAGUES or which == WAR:
+	if which in [LEAGUES, WAR, CULTURES]:
 		return ImageTexture.create_from_image(_build_country(country))
 	if influence.image == null:
 		influence.paint(settlements, _overview_image)
@@ -339,6 +348,9 @@ func _build_resources() -> Image:
 		data[i * 3 + 2] = c.b8
 	return Image.create_from_data(width, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
 
+## The colours _plain_ground can give.
+const GROUNDS: Array[Color] = [Color("14233b"), Color("5a564e"), Color("7c7c80"), Color("3b3d40")]
+
 ## The dim grey picture of the land that coloured things are drawn over.
 func _plain_ground(i: int) -> Color:
 	var tile := _overview.tiles[i]
@@ -359,17 +371,48 @@ func _build_races() -> Image:
 		each.append(colours.get(s.race, Color.WHITE))
 	return _build_country(each)
 
-## Takes a new set of colours for the leagues or war map and redraws it.
+## Takes a new set of colours for the leagues, war or cultures map. The picture is
+## only drawn again if they differ from those it was drawn with.
 func recolour_country(colours: PackedColorArray) -> Texture2D:
 	country = colours
-	_mode_textures.erase(LEAGUES)
-	_mode_textures.erase(WAR)
+	if _country_used.get(mode) != colours:
+		_mode_textures.erase(mode)
 	return set_mode(mode)
 
-## A colour for the land round each settlement: every cell takes after the
-## nearest settlement within reach.
+## A colour for the land round each settlement.
 func _build_country(each: PackedColorArray) -> Image:
+	var places := settlements.map(func(s: Settlement) -> Array: return [s.pos, s.type]).hash()
+	if places != _places:
+		_places = places
+		_share_out_country()
+	var data := _ground_picture.duplicate()
+	var mixed := PackedColorArray()  # a place's colour over each kind of ground
+	mixed.resize(GROUNDS.size())
+	for n in mini(each.size(), _owned.size()):
+		if each[n].a <= 0.0:
+			continue
+		for kind in GROUNDS.size():
+			mixed[kind] = GROUNDS[kind].lerp(Color(each[n], 1.0), 0.85)
+		for i: int in _owned[n]:
+			var c := mixed[_ground_kind[i]]
+			data[i * 3] = c.r8
+			data[i * 3 + 1] = c.g8
+			data[i * 3 + 2] = c.b8
+	return Image.create_from_data(Config.COARSE_SIZE.x, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
+
+## Works out which cells take after which settlement: the nearest within reach.
+## Only needed again when places appear or change size.
+func _share_out_country() -> void:
 	var width := Config.COARSE_SIZE.x
+	if _ground_picture.is_empty():
+		_ground_picture.resize(_overview.tiles.size() * 3)
+		_ground_kind.resize(_overview.tiles.size())
+		for i in _overview.tiles.size():
+			var c := _plain_ground(i)
+			_ground_kind[i] = maxi(GROUNDS.find(c), 0)
+			_ground_picture[i * 3] = c.r8
+			_ground_picture[i * 3 + 1] = c.g8
+			_ground_picture[i * 3 + 2] = c.b8
 	var owner := PackedInt32Array()
 	var far := PackedFloat32Array()
 	owner.resize(_overview.tiles.size())
@@ -387,16 +430,13 @@ func _build_country(each: PackedColorArray) -> Image:
 				if gap <= 1.0 and gap < far[i] and _overview.tiles[i] > TerrainData.SHALLOW_WATER:
 					far[i] = gap
 					owner[i] = n
-	var data := PackedByteArray()
-	data.resize(_overview.tiles.size() * 3)
-	for i in _overview.tiles.size():
-		var c := _plain_ground(i)
-		if owner[i] >= 0 and each[owner[i]].a > 0.0:
-			c = c.lerp(Color(each[owner[i]], 1.0), 0.85)
-		data[i * 3] = c.r8
-		data[i * 3 + 1] = c.g8
-		data[i * 3 + 2] = c.b8
-	return Image.create_from_data(width, Config.COARSE_SIZE.y, false, Image.FORMAT_RGB8, data)
+	_owned.clear()
+	for n in settlements.size():
+		_owned.append(PackedInt32Array())
+	for i in owner.size():
+		if owner[i] >= 0:
+			_owned[owner[i]].append(i)
+	_country_used.clear()
 
 ## Height at any point, blended between the coarse cells around it.
 func _height_at(p: Vector2) -> float:

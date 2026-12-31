@@ -41,6 +41,10 @@ var _growth := 1.0     ## how fast they multiply, next to humans
 var set_mother := ""   ## the city a map file says this is a colony of
 var area_culture := "" ## who a map file says lives in this part of the world
 var listed := false    ## named by a map file
+var deme_of: Settlement     ## the city whose district this is (see sim/demes.gd)
+var deme_appointed := false ## whether that city sends its head
+var class_system := ""      ## how its society is ordered (see ClassSystems)
+var helot_arms := 1         ## helots called to war: 0 none, 1 skirmishers, 2 light infantry too
 var born := 0          ## hectares it covered when the world was made
 var born_people := 0   ## and the people it had then
 var slack := 0.0       ## hectares it holds beyond what its people need
@@ -180,9 +184,24 @@ func breakdown(key: String) -> Dictionary:
 func food_need() -> float:
 	return _food_kg / 1000.0
 
-## The culture most of its people share.
+## The culture that gives the place its character: that of most of its free
+## people, or of everyone in helot country, where the bound folk are the people
+## of the land.
 func main_culture() -> String:
-	var totals := breakdown("culture")
+	if class_system in [ClassSystems.SERF, ClassSystems.HELOT_LAND]:
+		return _largest(breakdown("culture"))
+	return citizen_culture()
+
+## The culture of most of its free people, who are the ones counted citizens.
+func citizen_culture() -> String:
+	var totals := {}
+	for p in pops:
+		if p.social_class != Pop.SocialClass.SLAVE:
+			totals[p.culture] = totals.get(p.culture, 0) + p.number
+	return _largest(totals if not totals.is_empty() else breakdown("culture"))
+
+## The commonest key of a tally.
+func _largest(totals: Dictionary) -> String:
 	var best := ""
 	for culture: String in totals:
 		if best == "" or totals[culture] > totals[best]:

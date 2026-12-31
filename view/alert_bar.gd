@@ -59,9 +59,9 @@ func _flag(found: Array, id: String, icon: String, lines: PackedStringArray, go:
 func _threats(found: Array) -> void:
 	var war := _game.war
 	var foes := war.armies.filter(func(a: Dictionary) -> bool:
-		if not _game.scouting.army_seen(a):
-			return false
-		return not war.is_mine(a) and war.town(a.target) == _game.family.home and a.phase != "return")
+		# the sighting check is the slow one, so it comes last
+		return not war.is_mine(a) and war.town(a.target) == _game.family.home and a.phase != "return" \
+			and _game.scouting.army_seen(a))
 	var lines := PackedStringArray(["Coming for your city:"])
 	for army: Dictionary in foes:
 		lines.append("%s men of %s" % [Settlement.commas(int(army.men)), war.town(army.home).title])

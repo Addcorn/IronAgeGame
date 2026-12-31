@@ -56,6 +56,7 @@ func setup(game: TerrainGame) -> void:
 	row.add_child(VSeparator.new())
 	_button(row, "Test FPS (P)", _game.run_performance_test)
 	_button(row, "Test units (U)", _game.run_unit_test)
+	_button(row, "Observe...", func() -> void: ObserverTest.ask(_game))
 
 ## Adds a button.
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:

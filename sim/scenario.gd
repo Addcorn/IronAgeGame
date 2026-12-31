@@ -63,6 +63,90 @@ static func people(settlements: Array[Settlement]) -> void:
 ## Peoples met around the Aegean, as slaves, hired hands and settlers.
 const NEIGHBOURS := ["Thracian", "Illyrian", "Persian"]
 
+## The culture of each listed place; unlisted places take the nearest one's.
+const CULTURE_OF := {
+	"Athenian": ["Athens", "Piraeus", "Eleusis", "Acharnae", "Marathon", "Thorikos", "Salamis",
+		"Hephaestia", "Myrina", "Imbros", "Scyros"],
+	"Euboean": ["Oropus", "Chalcis", "Eretria", "Histiaea", "Carystus", "Torone", "Mende", "Scione",
+		"Methone", "Olynthus"],
+	"Cycladic": ["Andros", "Tenos", "Delos", "Ceos", "Siphnos", "Paros", "Naxos", "Ios", "Amorgos",
+		"Thasos", "Eion", "Stagira", "Acanthus", "Amphipolis"],
+	"Ionian": ["Chios", "Samos", "Phocaea", "Clazomenae", "Erythrae", "Teos", "Colophon", "Ephesus",
+		"Priene", "Miletus", "Halicarnassus", "Smyrna", "Magnesia", "Cyzicus", "Lampsacus", "Abydos",
+		"Sigeum", "Perinthus", "Maronea", "Abdera", "Cardia", "Samothrace", "Phaselis"],
+	"Spartan": ["Sparta", "Amyclae", "Gytheion", "Sellasia", "Epidaurus Limera", "Cythera", "Thuria",
+		"Mothone", "Cyparissia"],
+	"Laconian": ["Helos"], "Messenian": ["Messene", "Naupactus"],
+	"Argive": ["Argos", "Epidaurus", "Troezen", "Hermione", "Phlius"],
+	"Corinthian": ["Corinth", "Sicyon", "Corcyra", "Ambracia", "Leucas", "Anactorium", "Potidaea",
+		"Apollonia", "Epidamnus", "Aegina"],
+	"Megarian": ["Megara", "Chalcedon", "Byzantium", "Selymbria"],
+	"Cretan": ["Cnossus", "Gortyn", "Lyctus", "Cydonia", "Phaestus", "Praesus"],
+	"Rhodian": ["Cos", "Ialysus", "Camirus", "Lindus", "Carpathos", "Cnidus"],
+	"Island Dorian": ["Melos", "Thera", "Astypalaea"],
+	"Boeotian": ["Thebes", "Tanagra", "Thespiae", "Orchomenus", "Haliartus", "Coronea", "Plataea"],
+	"Thessalian": ["Larissa", "Pharsalus", "Pherae", "Tricca", "Pagasae", "Trachis"],
+	"Lesbian": ["Mytilene", "Methymna", "Cyme", "Assos", "Antandros", "Sestos", "Aenus"],
+	"Arcadian": ["Tegea", "Mantinea", "Orchomenus in Arcadia", "Heraea"],
+	"Achaean": ["Patrae", "Aegium", "Dyme", "Pellene", "Zacynthus", "Cranii"],
+	"Elean": ["Elis", "Olympia", "Lepreum"],
+	"Phocian": ["Delphi", "Elateia"], "Locrian": ["Opus", "Amphissa"], "Aetolian": ["Thermum"],
+	"Acarnanian": ["Stratus"],
+	"Macedonian": ["Aegae", "Pella", "Pydna", "Dium", "Beroea", "Therme"],
+	"Epirote": ["Dodona", "Phoenice"], "Illyrian": ["Lychnidos"],
+	"Thracian": ["Heraclea", "Uscudama", "Cypsela"],
+	"Carian": ["Alabanda", "Caunus"], "Lycian": ["Xanthus"], "Lydian": ["Sardis"],
+	"Mysian": ["Pergamum", "Adramyttium", "Dascylium"], "Phrygian": ["Gordium", "Celaenae", "Colossae"],
+}
+## Places run from Persia, whose great landowners are Persians.
+const PERSIAN_RULED := ["Sardis", "Dascylium", "Celaenae", "Gordium", "Colossae", "Pergamum", "Adramyttium"]
+
+## Gives everyone born in a Greek or Anatolian place its own culture in place
+## of a broad one. A made-up world gives each city state a Greek culture that
+## its zone and colonies share.
+static func subcultures(settlements: Array[Settlement], seed_number: int) -> void:
+	var named := {}
+	for culture: String in CULTURE_OF:
+		for title: String in CULTURE_OF[culture]:
+			named[title] = culture
+	var listed := settlements.filter(func(s: Settlement) -> bool: return s.listed and named.has(s.title))
+	var chosen := {}
+	for n in settlements.size():
+		var s := settlements[n]
+		var culture := ""
+		if s.listed and named.has(s.title):
+			culture = named[s.title]
+		elif active():
+			var nearest: Settlement = null
+			for o: Settlement in listed:
+				if nearest == null or s.pos.distance_squared_to(o.pos) < s.pos.distance_squared_to(nearest.pos):
+					nearest = o
+			culture = named[nearest.title] if nearest != null else ""
+		elif s.main_culture() == "Hellenic":
+			var root := s
+			for hop in 4:
+				var up: Settlement = root.overlord if root.overlord != null else root.parent
+				if up == null or up == root:
+					break
+				root = up
+			culture = Cultures.SANDBOX[absi(hash([seed_number, root.title])) % Cultures.SANDBOX.size()]
+		if culture != "":
+			chosen[s] = culture
+	for s: Settlement in chosen:
+		var foreign: bool = Cultures.TREE[chosen[s]][0] != "Hellenes"
+		for pop in s.pops:
+			if pop.origin == "" and (pop.culture == "Hellenic" or (foreign and s.listed)):
+				pop.culture = chosen[s]
+			if s.listed and s.title in PERSIAN_RULED and pop.social_class == Pop.SocialClass.HIGH:
+				pop.culture = "Persian"
+	var by_title := {}
+	for s: Settlement in chosen:
+		by_title[s.title] = chosen[s]
+	for s in settlements:  # incomers bring the culture of where they came from
+		for pop in s.pops:
+			if pop.culture == "Hellenic" and by_title.has(pop.origin):
+				pop.culture = by_title[pop.origin]
+
 ## Swaps the peoples of far-off lands for those who really lived nearby.
 static func cultures(settlements: Array[Settlement]) -> void:
 	for n in settlements.size():
@@ -86,7 +170,8 @@ static func side_of(title: String) -> String:
 ## listed place runs itself, however close its greater neighbour lies.
 const SUBJECTS := {
 	"Athens": ["Piraeus", "Eleusis", "Acharnae", "Marathon", "Thorikos", "Salamis", "Oropus"],
-	"Sparta": ["Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera", "Messene", "Thuria", "Mothone"],
+	"Sparta": ["Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera", "Messene", "Thuria", "Mothone",
+		"Cythera", "Cyparissia"],
 	"Mytilene": ["Assos", "Antandros"],
 	"Elis": ["Olympia"],
 }
