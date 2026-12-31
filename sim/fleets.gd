@@ -42,6 +42,8 @@ var _pirates_due := 28.0
 var _guarded := {}
 ## How much stronger a fleet is in the waters of its own harbour.
 const HOME_WATERS := 1.5
+## How many times stronger a fleet must be to lose nothing.
+const NO_CONTEST := 4.0
 ## Days before two cities' fleets will meet again after a fight.
 const REFIT_DAYS := 40.0
 ## Ships Athens builds again each year, and when she next does.
@@ -245,6 +247,10 @@ func battle(a: Dictionary, b: Dictionary, day: float) -> void:
 	var lost := b if out.won else a
 	var sunk_a := mini(ceili(a.ships * out.attacker_lost * 1.5), int(a.ships))
 	var sunk_b := mini(ceili(b.ships * out.defender_lost * 1.5), int(b.ships))
+	if strong_a >= strong_b * NO_CONTEST:
+		sunk_a = 0  # a few raiders sink nothing of a fleet
+	elif strong_b >= strong_a * NO_CONTEST:
+		sunk_b = 0
 	var report := {"kind": "sea", "title": "Battle at sea", "day": day, "ids": [-1],
 		"mine": int(a.home) >= 0 and a in mine() or int(b.home) >= 0 and b in mine(), "sides": [], "names": [],
 		"lines": ["The ships of %s have the better of it." % owner_of(won)], "loot": {"coin": 0.0, "food": 0.0, "goods": {}}}

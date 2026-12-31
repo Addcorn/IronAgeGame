@@ -40,6 +40,8 @@ const RETINUE_PRICE := 2      ## drachmae a man to raise
 const RETINUE_UPKEEP := 0.1   ## drachmae a man a week
 const WALLS := 1.6            ## how much walls help those behind them
 const LONG_WALL_HELP := 3.0   ## and walls that run down to a port
+const SPARTA_AT_HOME := 1.6      ## how much harder Spartans fight on their own ground
+const SPARTA_SAFE_UNTIL := 425   ## no computer army goes for Sparta itself before this year BC
 const SEA_FED_DAYS := 42.0    ## how long an army sits before a town it can't starve
 const HARBOUR_HOLD := 1.6     ## how much longer a walled port can be fed by sea
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
@@ -138,7 +140,17 @@ func garrison(s: Settlement) -> float:
 		total += army.men * army.edge
 	if _game.household != null and _game.family != null and s == _game.family.home:
 		total += _game.household.retinue_free()  # your people stand with the city
-	return total * wall_factor(s) + 1.0
+	return total * wall_factor(s) * (SPARTA_AT_HOME if homeland(s) else 1.0) + 1.0
+
+## Whether this is Sparta in the historical game: no walls, and the best army
+## of the age living in it.
+func homeland(s: Settlement) -> bool:
+	return Scenario.active() and not Scenario.fantasy and s.title.trim_suffix(Scenario.MADE_UP) == "Sparta"
+
+## Whether computer armies leave this town alone for now. Athens raided the
+## coasts of Laconia but did not march on Sparta.
+func sheltered(s: Settlement) -> bool:
+	return homeland(s) and int(Scenario.info().year) - _game.clock.year() + 1 > SPARTA_SAFE_UNTIL
 
 ## What a town's walls are worth to its defenders.
 func wall_factor(s: Settlement) -> float:

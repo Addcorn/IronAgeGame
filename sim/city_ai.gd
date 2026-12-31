@@ -161,7 +161,8 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 			busy += 0 if army.has("relief") else 1
 			if int(army.home) == index:
 				return false  # wait for it to come back
-	if Alliances.allied(game, s, target) or Peace.truce(game.war, index, int(aim.target)):
+	if Alliances.allied(game, s, target) or Peace.truce(game.war, index, int(aim.target)) \
+			or game.war.sheltered(target):
 		return true
 	if int(aim.tries) > 0 and (_related(s, target) or int(aim.tries) >= 2 or aim.kind == "raid"):
 		return true

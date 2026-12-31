@@ -14,9 +14,10 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] Athens opens with 60 ships (scaled from 300 triremes, Thucydides 2.13), rebuilds 10 a year and sends 10 to Sybota
 - [ ] Fleets fight at 1.5 strength in home waters and refit 40 days between battles
 - [ ] A city with no harbour builds ships at its own largest port (Sparta at Thyrea; history says Gytheion)
+- [ ] A fleet four times stronger than its enemy loses no ships
+- [ ] In the historical game Spartans defend their own town at 1.6 strength, and no computer army goes for Sparta before 425 BC
 
 **Found playing Sparta, not yet fixed**
-- [ ] Athens marches on Sparta in 431 and makes her a vassal in most runs, which never happened
 - [ ] "See 425 BC with 2,000 drachmae" is hard to meet: ships and war drain the house
 
 **Helots and culture (0.4002A)**

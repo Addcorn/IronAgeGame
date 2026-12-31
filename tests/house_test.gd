@@ -372,6 +372,7 @@ func _by_sea() -> void:
 
 ## Captives, refugees and mercy.
 func _conquests() -> void:
+	check(not game.war.homeland(game.family.home) or game.war.sheltered(game.family.home), "Sparta left open")
 	var pair := game.towns().filter(func(s: Settlement) -> bool: return s != game.family.home and s.type >= 4)
 	var weak: Settlement = pair[0]
 	var strong: Settlement = pair[1]
