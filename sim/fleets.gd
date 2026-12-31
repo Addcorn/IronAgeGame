@@ -46,7 +46,7 @@ const HOME_WATERS := 1.5
 const REFIT_DAYS := 40.0
 ## Ships Athens builds again each year, and when she next does.
 const ATHENS_REBUILD := 10
-var _rebuild_due := 364.0
+var _rebuild_due := 364.0  ## the day of her next rebuilding
 
 ## Remembers the game.
 func setup(game: TerrainGame) -> void:
