@@ -17,6 +17,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9002C - 31 December 2026
+- Fixed: the clock stopped every time an ally answered a call to arms
+
 ## 0.9002B - 31 December 2026
 - Fixed: every sea fight in the world opened a window and stopped the clock
 - Fixed: Athens' fleet goals were ticked before the game began

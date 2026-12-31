@@ -17,6 +17,13 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] A fleet four times stronger than its enemy loses no ships
 - [ ] In the historical game Spartans defend their own town at 1.6 strength, and no computer army goes for Sparta before 425 BC
 
+**Found playing Athens and Corinth on the PC (0.9002C)**
+- [ ] Events such as riots stop the clock with only a brief message; give them a window or a lasting note
+- [ ] The first week of the war takes about a third of a second (diplomacy)
+- [ ] "Stand for an office" and "Hold an office" pay out at once for families that already hold one
+- [ ] The editor lists about 200 script warnings, mostly integer division
+- [ ] After a Pull that adds new script files, Godot needs Project > Reload Current Project
+
 **Found playing Sparta, not yet fixed**
 - [ ] "See 425 BC with 2,000 drachmae" is hard to meet: ships and war drain the house
 

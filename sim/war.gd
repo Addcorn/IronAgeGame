@@ -706,14 +706,14 @@ func _concerns_me(army: Dictionary) -> bool:
 	return _mine(army) or (_game.family != null and town(army.target) == _game.family.home)
 
 ## Records and announces news about an army.
-func _say(army: Dictionary, text: String) -> void:
+func _say(army: Dictionary, text: String, halt := true) -> void:
 	var history: Array = army.get("history", [])
 	history.append({"day": _game.clock.day(), "text": text})
 	if history.size() > 40:
 		history.pop_front()
 	army.history = history
 	_game.chronicle.add("war", text, town(army.target))
-	news.emit(text, _concerns_me(army))
+	news.emit(text, halt and _concerns_me(army))  # only halting news stops the clock
 
 ## Both sides lose men; returns true if the attacker wins.
 func _battle(attack: float, defence: float) -> Dictionary:
@@ -1192,7 +1192,7 @@ func _answer(summons: Dictionary, day: float) -> void:
 	army.command = "auto"
 	if lord == CITY:
 		_equip(army, from)
-	_say(host, "%s answers the call with %d men." % [summons.name, men])
+	_say(host, "%s answers the call with %d men." % [summons.name, men], false)
 	_set_objective(army, {"kind": "join", "army": int(host.id)}, day)
 	_feed(army, from, men, army.march_days)
 
