@@ -1,7 +1,7 @@
 class_name ObjectivesPanel
 extends VBoxContainer
 ## The "Objectives" drop-down on the main map: your city's goals and your
-## house's. Click the button to open or close it.
+## house's, with their steps. Click the button to open or close it.
 
 ## The running game.
 var _game: TerrainGame
@@ -9,6 +9,8 @@ var _game: TerrainGame
 var _tab := Button.new()
 ## The open list.
 var _sheet := PanelContainer.new()
+## Scrolls a long list.
+var _scroll := ScrollContainer.new()
 ## Its headings and goals.
 var _list := VBoxContainer.new()
 
@@ -21,8 +23,11 @@ func setup(game: TerrainGame) -> void:
 	_tab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_tab.pressed.connect(toggle)
 	add_child(_tab)
-	_sheet.custom_minimum_size.x = 380.0
-	_sheet.add_child(_list)
+	_sheet.custom_minimum_size.x = 420.0
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_list)
+	_sheet.add_child(_scroll)
 	_sheet.visible = false
 	add_child(_sheet)
 
@@ -44,22 +49,40 @@ func refresh() -> void:
 		_list.remove_child(old)
 		old.queue_free()
 	var home := _game.family.home
+	var title := home.title
 	if Scenario.active():
 		var nation := Histories.nation(home)
-		_section("%s (%s)" % [home.title, nation.name] if nation.name != home.title else home.title, nation.goals)
-	else:
-		_section(home.title, ["Feed your people", "Grow the city", "Keep your neighbours at bay"])
-	_section(_game.family.title(), Histories.family_goals(_game.family))
+		if nation.name != home.title:
+			title = "%s (%s)" % [home.title, nation.name]
+	_line("Each step pays a little; a whole goal pays more.", 12, Color(1, 1, 1, 0.6))
+	_section(title, _game.objectives.city_goals())
+	_section(_game.family.title(), _game.objectives.house_goals())
+	_scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y,
+		_game.get_viewport_rect().size.y - TopBar.HEIGHT - 150.0)
 
-## One heading and its dot points.
+## One heading, its goals and their steps.
 func _section(title: String, goals: Array) -> void:
 	var head := Label.new()
 	head.text = title
 	UiTheme.heading(head, 18)
 	_list.add_child(head)
-	var body := Label.new()
-	body.text = Histories.dots(goals)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x = 360.0
-	body.add_theme_font_size_override("font_size", 14)
-	_list.add_child(body)
+	for goal: Dictionary in goals:
+		var met: bool = _game.objectives.done.has(goal.key)
+		var tally := "" if goal.steps.is_empty() else "  (%d of %d)" % [_game.objectives.count(goal), goal.steps.size()]
+		_line(("✔  " if met else "•  ") + goal.title + tally, 14, Color("9fdc8f") if met else Color.WHITE)
+		if met:
+			continue
+		for n in goal.steps.size():
+			var so: bool = _game.objectives.done.has(Objectives.step_key(goal, n))
+			_line("       %s %s" % ["✔" if so else "–", goal.steps[n].text], 13,
+				Color("9fdc8f") if so else Color(1, 1, 1, 0.7))
+
+## A line of the list.
+func _line(words: String, points: int, colour: Color) -> void:
+	var label := Label.new()
+	label.text = words
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 400.0
+	label.add_theme_font_size_override("font_size", points)
+	label.modulate = colour
+	_list.add_child(label)

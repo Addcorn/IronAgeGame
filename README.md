@@ -326,3 +326,16 @@ in the same form as `war_events.json`, with two more effects: `ally` and `war`.
 `data/history` holds the city, house and nation writing. Cities without their own
 entry are described from `data/religion/places.json`. The Objectives drop-down
 shows your city's and house's goals. See `OBJECTIVES_PLAN.md` for what comes next.
+
+Each goal is broken into steps the game can check (`data/history/steps.json`,
+`sim/objectives.gd`). A step pays the city 300 drachmae and lifts its spirits, a
+whole goal more; your house's goals pay the house. Nothing is won or lost by
+them yet.
+
+## Corinth and Corcyra
+
+With the early start the two are already at war, with fleets (`sim/sea_war.gd`).
+Corinth builds ships, Athens sends a squadron, and in 433 BC they meet at
+Sybota. A house of Corinth, Corcyra or Athens fights the battle in three
+decisions; otherwise it is settled and reported.
+

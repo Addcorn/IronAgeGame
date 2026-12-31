@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## An event's "effects" are each one of: "mood" (who, amount), "plague" (who,
 ## share of the people lost), "regard" (who, amount), "opinion" (a, b, amount),
-## "ally" (a, b) and "war". An "everyone" event is shown to any player. "who" is a town, which includes its demes and subjects, or "all".
+## "ally" (a, b), "war", "fleet" (who, ships, at), "sail" (who, to) and "sybota". An "everyone" event is shown to any player. "who" is a town, which includes its demes and subjects, or "all".
 
 const EVENTS := "res://data/religion/war_events.json"  ## the list of events
 ## The events leading up to the war, for an early start.
@@ -76,6 +76,7 @@ func _reach(who: String) -> Array:
 func _happen(event: Dictionary) -> void:
 	var home: Settlement = _game.family.home if _game.family != null else null
 	var ours := false
+	var fought := false  ## the player has a window of their own for it
 	for effect: Dictionary in event.effects:
 		if effect.do == "opinion":
 			var a := _named(effect.a)
@@ -95,6 +96,17 @@ func _happen(event: Dictionary) -> void:
 				_game.leagues.found_one("%s of %s and %s" % [Leagues.KINDS["defensive"][0], first.title, second.title],
 					"defensive", [first, second], "5fa8b8")
 			continue
+		match effect.do:
+			"fleet":
+				SeaWar.add_ships(_game, effect.who, int(effect.ships), effect.get("at", ""))
+				continue
+			"sail":
+				SeaWar.send(_game, effect.who, effect.to)
+				continue
+			"sybota":
+				fought = SeaWar.player_side(_game) != ""
+				SeaWar.sybota(_game)
+				continue
 		var reached := _reach(effect.who)
 		ours = ours or (effect.who != "all" and home in reached)
 		for s: Settlement in reached:
@@ -116,7 +128,7 @@ func _happen(event: Dictionary) -> void:
 		return
 	ours = ours or event.get("everyone", false) or (home != null and event.at == home.title)
 	_game.household.note("%s: %s" % [title, event.text], ours, "city")
-	if ours:
+	if ours and not fought:
 		var w := EventWindow.new(title, "temple")
 		w.text(event.text)
 		w.choice("So be it", Callable())

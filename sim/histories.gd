@@ -3,8 +3,8 @@ extends RefCounted
 ## The written history of the scenario: what the city and family screens say,
 ## each nation's opening words and goals, and the goals shown for your city and
 ## house. The writing is in data/history; other towns are described from the
-## record in data/religion/places.json. The goals are words only so far: nothing
-## yet checks them off (see OBJECTIVES_PLAN.md).
+## record in data/religion/places.json. Objectives breaks the goals
+## into steps and checks them off.
 
 const CITIES := "res://data/history/cities.json"   ## city -> account
 const HOUSES := "res://data/history/houses.json"   ## house -> [account, unsure]
@@ -27,6 +27,10 @@ static func _read(path: String) -> Dictionary:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		_files[path] = parsed if parsed is Dictionary else {}
 	return _files[path]
+
+## Every nation with words of its own.
+static func nations() -> Dictionary:
+	return _read(NATIONS)
 
 ## A dagger for the unsure, when debugging.
 static func _mark(text: String, unsure: bool) -> String:
@@ -64,11 +68,11 @@ static func house(name: String) -> String:
 ## towns share their city's; others without words of their own go by their side.
 static func nation(town: Settlement) -> Dictionary:
 	var centre := town.overlord if town.overlord != null else town
-	var nations := _read(NATIONS)
+	var all := nations()
 	for place: Settlement in [town, centre]:
-		for name: String in nations:
-			if place.title.trim_suffix(" †") in nations[name].towns:
-				return {"name": name, "text": nations[name].text, "goals": nations[name].goals}
+		for name: String in all:
+			if place.title.trim_suffix(" †") in all[name].towns:
+				return {"name": name, "text": all[name].text, "goals": all[name].goals}
 	match Scenario.side_of(centre.title):
 		"D":
 			return {"name": centre.title, "text": "You pay your tribute to Athens and live under her protection, willing or not.",

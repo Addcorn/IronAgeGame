@@ -310,6 +310,7 @@ static func found_leagues(game: TerrainGame) -> void:
 		leagues.found_one("%s of Athens and %s" % [Leagues.KINDS[kind][0], s.title], kind, [athens, s], "5fa8b8")
 	if not early:
 		begin_war(game)
+	SeaWar.open(game)
 	for members: Array in [sides.D, sides.P]:
 		for s: Settlement in members:
 			if s != members[0]:

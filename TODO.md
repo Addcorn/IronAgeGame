@@ -55,7 +55,8 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 ## Decide first
 - [ ] Your role: head of a ruling family (what is built), or also trader or general
 - [x] Winning and losing, or an open sandbox: a sandbox for now; objectives come later
-- [ ] Objectives to aim for
+- [x] Objectives to aim for (steps and rewards, 0.9000A)
+- [ ] Winning and losing: conditions to decide later
 - [ ] Real time with pause (what there is now), or turns
 - [ ] A name for the game (still "New Game Project")
 
@@ -255,6 +256,13 @@ change can say why on hover.
 - [ ] Faster loading, and faster zone updates on Huge worlds
 - [ ] Zone recalculation works from a copy of the data
 - [ ] Scale population with usable land in the realism style
+
+**Objectives and the war with Corcyra (0.9000A)**
+- [ ] The steps for each goal, their thresholds and the rewards are the game's own.
+- [ ] Sybota's ship numbers (scaled down), choices and results are the game's own.
+- [ ] A computer's city builds ships for a goal and leans to taking a town a goal names; other steps it does not yet work at.
+- [ ] City coin runs down to nothing over a few years in testing, for most cities. Worth looking at in the economy.
+- [ ] Allied revolts (Mytilene, Chios); a small-towns switch on the start screen.
 
 **Histories and goals (0.8000A)**
 - The histories are written from general knowledge and the gods sheet, not checked against sources one by one. Entries marked † are unsure.

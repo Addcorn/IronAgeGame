@@ -42,7 +42,7 @@ func _link_land(groups: Dictionary) -> void:
 	for city: Settlement in cities:
 		var near := cities.filter(func(o: Settlement) -> bool:
 			return o != city and o.island == city.island and _km(city, o) <= Config.LAND_TRADE_KM)
-		near.sort_custom(func(a: Settlement, b: Settlement) -> bool: return _km(city, a) < _km(city, b))
+		near = nearest_first(city, near)
 		var linked := 0
 		for other: Settlement in near:
 			if linked >= Config.LAND_TRADE_PARTNERS:
@@ -56,6 +56,21 @@ func _link_land(groups: Dictionary) -> void:
 			done[[city, other]] = true
 			land.append([city, other, _length(points), points])
 			linked += 1
+
+## The places in order of distance from one. Sorting packed numbers is many
+## times faster than sorting with a comparison of our own, which made the game
+## stall each time the borders moved.
+static func nearest_first(from: Settlement, places: Array) -> Array:
+	var keys := PackedInt64Array()
+	keys.resize(places.size())
+	for i in places.size():
+		keys[i] = (places[i].pos - from.pos).length_squared() * 8192 + i
+	keys.sort()
+	var out := []
+	out.resize(keys.size())
+	for i in keys.size():
+		out[i] = places[keys[i] % 8192]
+	return out
 
 ## Links port towns by sea.
 func _link_sea(groups: Dictionary, lanes: SeaLanes) -> void:

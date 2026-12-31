@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9000A - 31 December 2026 (**major**)
+- Objectives: each goal is broken into steps the game checks, with drachmae, contentment and standing as rewards.
+- Corinth and Corcyra start at war with real fleets; the battle of Sybota is fought in three decisions if your city is in it.
+- Computer cities build ships and lean towards towns their goals name; before 431 BC only places already at war go to war.
+- Fleets of places at war now fight when they meet; a city may keep 60 ships.
+- Fixed: a stall of up to a third of a second when borders moved and trade routes were redrawn.
+
 ## 0.8000A - 31 December 2026 (**major**)
 - Historical accounts on the city selection screen, and for the real families.
 - Each nation has its own opening words and goals; an Objectives drop-down shows your city's and house's.

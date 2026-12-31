@@ -78,8 +78,7 @@ func partners(centre: Settlement, ports: Dictionary) -> Array:
 	if not _partners.has(centre):
 		var others := ports.keys()
 		others.erase(centre)
-		others.sort_custom(func(a: Settlement, b: Settlement) -> bool:
-			return Vector2(a.pos - centre.pos).length_squared() < Vector2(b.pos - centre.pos).length_squared())
+		others = TradeNetwork.nearest_first(centre, others)
 		var found := []
 		var abroad := 0
 		var home := 0

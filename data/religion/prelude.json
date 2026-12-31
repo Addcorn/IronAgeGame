@@ -16,6 +16,11 @@
     "a": "Corinth",
     "b": "Corcyra",
     "amount": -20
+   },
+   {
+    "do": "fleet",
+    "who": "Corinth",
+    "ships": 15
    }
   ],
   "certain": "Solid"
@@ -57,10 +62,31 @@
     "do": "mood",
     "who": "Corcyra",
     "amount": 6
+   },
+   {
+    "do": "fleet",
+    "who": "Athens",
+    "ships": 10,
+    "at": "Corcyra"
    }
   ],
   "certain": "Solid",
   "everyone": true
+ },
+ {
+  "year": 433,
+  "week": 20,
+  "at": "Corinth",
+  "title": "Corinth puts to sea",
+  "text": "A great fleet leaves the gulf and turns north for Corcyra.",
+  "effects": [
+   {
+    "do": "sail",
+    "who": "Corinth",
+    "to": "Corcyra"
+   }
+  ],
+  "certain": "Solid"
  },
  {
   "year": 433,
@@ -79,6 +105,9 @@
     "a": "Athens",
     "b": "Corinth",
     "amount": -25
+   },
+   {
+    "do": "sybota"
    }
   ],
   "certain": "Solid",

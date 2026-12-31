@@ -1,7 +1,10 @@
 # Plan: an objective system for the player, the AI and the LLM guide
 
-Status: proposal. Today the goals are words only (`data/history`), and the guide
-system can read them but not change or complete them.
+Status: partly built (0.9000A). Goals have checkable steps and rewards
+(`sim/objectives.gd`, `data/history/steps.json`), show in the drop-down with
+ticks, are saved, and the guide is told which steps are met. Not built: the LLM
+`goals` list, objectives given by events, deadlines and penalties, side
+swapping, and winning or losing.
 
 ## One objective, one shape
 
@@ -92,7 +95,7 @@ the last few events.
 
 ## For you to decide
 
-- Do objectives win the game, or only reward?
+- Objectives only reward for now; winning conditions come later.
 - Should the LLM be asked by button only (as now), or also once a game year? Each
   call is billed to your API key.
 - May an LLM goal for your house be forced on you by an event, or always offered?

@@ -39,6 +39,9 @@ The report's `setting` tells you what story the city is in.
 
 - `standing_goals` are the city's long aims. Choose the objectives that move it
   towards them, and say in `reason` which goal an objective serves.
+- `goal_progress`, when present, breaks each goal into steps and marks the ones
+  `met`. The game checks them and pays for them itself. Spend your objectives on
+  the steps not yet met, and name the step in `reason`.
 - `player_house_goals`, when present, belong to the player's family. Do not work
   against them without saying why in `assessment`.
 - `at_war_with` lists enemies now. In wartime put safety and food before trade

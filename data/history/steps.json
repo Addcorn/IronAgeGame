@@ -1,0 +1,1090 @@
+{
+ "Athens": [
+  [
+   {
+    "text": "Lay in a year and a half of grain",
+    "check": "food:78"
+   },
+   {
+    "text": "Hold Athens' walls and keep its people in good heart",
+    "check": "content:60"
+   },
+   {
+    "text": "Keep Piraeus through two years of the war",
+    "check": "hold:Piraeus:429"
+   }
+  ],
+  [
+   {
+    "text": "Keep a hundred cities in the league until 430 BC",
+    "check": "league:100:430"
+   },
+   {
+    "text": "Keep Chios content in the league",
+    "check": "friend:Chios:20"
+   },
+   {
+    "text": "Keep Mytilene from turning against you",
+    "check": "friend:Mytilene:20"
+   }
+  ],
+  [
+   {
+    "text": "Make a defensive pact with Corcyra",
+    "check": "ally:Corcyra"
+   },
+   {
+    "text": "Keep a fleet of thirty ships",
+    "check": "ships:30"
+   },
+   {
+    "text": "Raise the fleet to forty",
+    "check": "ships:40"
+   }
+  ],
+  [
+   {
+    "text": "Bar Megara from your markets",
+    "check": "opinion_below:Megara:-30"
+   },
+   {
+    "text": "Fortify Nisaia or bring war to Megara",
+    "check": "war:Megara"
+   },
+   {
+    "text": "Take Megara",
+    "check": "take:Megara"
+   }
+  ],
+  [
+   {
+    "text": "Win friends in the west: stand well with Leontini",
+    "check": "friend:Leontini:30"
+   },
+   {
+    "text": "Keep a fleet of forty ships",
+    "check": "ships:40"
+   },
+   {
+    "text": "Take Syracuse",
+    "check": "take:Syracuse"
+   }
+  ]
+ ],
+ "Sparta": [
+  [
+   {
+    "text": "Win the league's quarrel: go to war with Athens",
+    "check": "war:Athens"
+   },
+   {
+    "text": "Plant a fort at Decelea",
+    "check": "fort:Decelea"
+   },
+   {
+    "text": "Take Athens",
+    "check": "take:Athens"
+   }
+  ],
+  [
+   {
+    "text": "Keep the helots' masters content",
+    "check": "content:55"
+   },
+   {
+    "text": "Hold Messene until 425 BC",
+    "check": "hold:Messene:425"
+   },
+   {
+    "text": "Keep Pylos in your hands until 425 BC",
+    "check": "hold:Pylos:425"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Corinth",
+    "check": "friend:Corinth:20"
+   },
+   {
+    "text": "Stand well with Thebes",
+    "check": "friend:Thebes:20"
+   },
+   {
+    "text": "Keep forty cities in the league until 430 BC",
+    "check": "league:40:430"
+   }
+  ],
+  [
+   {
+    "text": "Lay in a year and a half of grain",
+    "check": "food:78"
+   },
+   {
+    "text": "Keep the city content",
+    "check": "content:65"
+   },
+   {
+    "text": "Still hold Sparta in 425 BC",
+    "check": "hold:Sparta:425"
+   }
+  ]
+ ],
+ "Corinth": [
+  [
+   {
+    "text": "Build the fleet to forty ships",
+    "check": "ships:40"
+   },
+   {
+    "text": "Beat Corcyra at Sybota",
+    "check": "sybota:Corinth"
+   },
+   {
+    "text": "Bring Corcyra under your rule",
+    "check": "take:Corcyra"
+   }
+  ],
+  [
+   {
+    "text": "Win Potidaea's goodwill",
+    "check": "friend:Potidaea:30"
+   },
+   {
+    "text": "Ally with Potidaea",
+    "check": "ally:Potidaea"
+   },
+   {
+    "text": "See Potidaea still free of Athens in 429 BC",
+    "check": "free:Potidaea:Athens:429"
+   }
+  ],
+  [
+   {
+    "text": "Keep forty ships at sea",
+    "check": "ships:40"
+   },
+   {
+    "text": "Go to war with Athens",
+    "check": "war:Athens"
+   },
+   {
+    "text": "Raise the fleet to fifty",
+    "check": "ships:50"
+   }
+  ],
+  [
+   {
+    "text": "Win Sparta's friendship",
+    "check": "friend:Sparta:30"
+   },
+   {
+    "text": "Stand well with Megara",
+    "check": "friend:Megara:30"
+   },
+   {
+    "text": "See Sparta at war with Athens",
+    "check": "others_war:Sparta:Athens"
+   }
+  ]
+ ],
+ "Thebes": [
+  [
+   {
+    "text": "Lay in grain for the siege",
+    "check": "food:65"
+   },
+   {
+    "text": "Go to war with Plataea",
+    "check": "war:Plataea"
+   },
+   {
+    "text": "Take Plataea",
+    "check": "take:Plataea"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Tanagra",
+    "check": "friend:Tanagra:25"
+   },
+   {
+    "text": "Stand well with Thespiae",
+    "check": "friend:Thespiae:25"
+   },
+   {
+    "text": "Stand well with Orchomenus",
+    "check": "friend:Orchomenus:25"
+   }
+  ],
+  [
+   {
+    "text": "Go to war with Athens",
+    "check": "war:Athens"
+   },
+   {
+    "text": "Stand well with Sparta",
+    "check": "friend:Sparta:30"
+   },
+   {
+    "text": "Still hold Thebes in 425 BC",
+    "check": "hold:Thebes:425"
+   }
+  ],
+  [
+   {
+    "text": "Win the goodwill of Oropus",
+    "check": "friend:Oropus:25"
+   },
+   {
+    "text": "Take Oropus",
+    "check": "take:Oropus"
+   }
+  ]
+ ],
+ "Argos": [
+  [
+   {
+    "text": "Still at peace with Sparta in 429 BC",
+    "check": "peace:Sparta:429"
+   },
+   {
+    "text": "Still at peace with Athens in 429 BC",
+    "check": "peace:Athens:429"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:1500"
+   },
+   {
+    "text": "Take Kynouria's ground: fill the barns for a campaign",
+    "check": "food:70"
+   }
+  ],
+  [
+   {
+    "text": "Win Mantinea as a friend",
+    "check": "friend:Mantinea:30"
+   },
+   {
+    "text": "Ally with Mantinea",
+    "check": "ally:Mantinea"
+   },
+   {
+    "text": "Ally with Elis",
+    "check": "ally:Elis"
+   }
+  ],
+  [
+   {
+    "text": "Grow the city's stores",
+    "check": "stores:10"
+   },
+   {
+    "text": "Gather a great treasury",
+    "check": "coin:4000"
+   },
+   {
+    "text": "Keep the people content",
+    "check": "content:65"
+   }
+  ]
+ ],
+ "Syracuse": [
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Bring two places under you",
+    "check": "vassals:2"
+   },
+   {
+    "text": "Bring five places under you",
+    "check": "vassals:5"
+   }
+  ],
+  [
+   {
+    "text": "Go to war with Leontini",
+    "check": "war:Leontini"
+   },
+   {
+    "text": "Take Leontini",
+    "check": "take:Leontini"
+   }
+  ],
+  [
+   {
+    "text": "Build twenty ships",
+    "check": "ships:20"
+   },
+   {
+    "text": "Build forty ships",
+    "check": "ships:40"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Corinth",
+    "check": "friend:Corinth:30"
+   },
+   {
+    "text": "Gather a war chest",
+    "check": "coin:3000"
+   },
+   {
+    "text": "Still hold Syracuse in 413 BC",
+    "check": "hold:Syracuse:413"
+   }
+  ]
+ ],
+ "Corcyra": [
+  [
+   {
+    "text": "Keep thirty ships ready",
+    "check": "ships:30"
+   },
+   {
+    "text": "Win the battle of Sybota",
+    "check": "sybota:Corcyra"
+   },
+   {
+    "text": "Raise the fleet to fifty",
+    "check": "ships:50"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Epidamnus",
+    "check": "friend:Epidamnus:30"
+   },
+   {
+    "text": "Still tied to Epidamnus in 430 BC",
+    "check": "hold:Epidamnus:430"
+   }
+  ],
+  [
+   {
+    "text": "Send envoys: stand well with Athens",
+    "check": "friend:Athens:25"
+   },
+   {
+    "text": "Make a pact with Athens",
+    "check": "ally:Athens"
+   }
+  ],
+  [
+   {
+    "text": "Lay in a year and a half of grain",
+    "check": "food:78"
+   },
+   {
+    "text": "Keep the people content",
+    "check": "content:62"
+   },
+   {
+    "text": "Keep them content and the city yours until 427 BC",
+    "check": "content_until:55:427"
+   }
+  ]
+ ],
+ "Chios": [
+  [
+   {
+    "text": "Keep twenty ships",
+    "check": "ships:20"
+   },
+   {
+    "text": "Still hold Chios in 420 BC",
+    "check": "hold:Chios:420"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:1500"
+   },
+   {
+    "text": "Keep the people content",
+    "check": "content:60"
+   }
+  ],
+  [
+   {
+    "text": "Keep a full year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Win a friend in Sparta",
+    "check": "friend:Sparta:25"
+   }
+  ]
+ ],
+ "Mytilene": [
+  [
+   {
+    "text": "Win Methymna's goodwill",
+    "check": "friend:Methymna:30"
+   },
+   {
+    "text": "Bring Methymna under you",
+    "check": "take:Methymna"
+   }
+  ],
+  [
+   {
+    "text": "Keep twenty ships",
+    "check": "ships:20"
+   },
+   {
+    "text": "Keep thirty ships",
+    "check": "ships:30"
+   }
+  ],
+  [
+   {
+    "text": "Stay well thought of in Athens",
+    "check": "friend:Athens:20"
+   },
+   {
+    "text": "Lay in grain against a siege",
+    "check": "food:70"
+   }
+  ]
+ ],
+ "Samos": [
+  [
+   {
+    "text": "Keep the people content",
+    "check": "content:60"
+   }
+  ],
+  [
+   {
+    "text": "Win Athens' goodwill",
+    "check": "friend:Athens:30"
+   },
+   {
+    "text": "Keep faith until 425 BC",
+    "check": "hold:Samos:425"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:1500"
+   },
+   {
+    "text": "Build ten ships",
+    "check": "ships:10"
+   }
+  ]
+ ],
+ "Plataea": [
+  [
+   {
+    "text": "Lay in grain",
+    "check": "food:70"
+   },
+   {
+    "text": "Still stand in 427 BC",
+    "check": "hold:Plataea:427"
+   }
+  ],
+  [
+   {
+    "text": "Keep Thebes at arm's length until 429 BC",
+    "check": "free:Plataea:Thebes:429"
+   }
+  ],
+  [
+   {
+    "text": "Make a pact with Athens",
+    "check": "ally:Athens"
+   },
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:40"
+   }
+  ]
+ ],
+ "Naupactus": [
+  [
+   {
+    "text": "Still hold the gulf in 425 BC",
+    "check": "hold:Naupactus:425"
+   },
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:30"
+   }
+  ],
+  [
+   {
+    "text": "Fortify Pylos",
+    "check": "fort:Pylos"
+   },
+   {
+    "text": "Bring Messene out of Sparta's hands",
+    "check": "free:Messene:Sparta:0"
+   }
+  ],
+  [
+   {
+    "text": "See war come to Sparta",
+    "check": "others_war:Athens:Sparta"
+   },
+   {
+    "text": "Fortify Pylos",
+    "check": "fort:Pylos"
+   }
+  ]
+ ],
+ "Acarnania": [
+  [
+   {
+    "text": "Go to war with Ambracia",
+    "check": "war:Ambracia"
+   },
+   {
+    "text": "Take Ambracia",
+    "check": "take:Ambracia"
+   }
+  ],
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Keep the people content",
+    "check": "content:60"
+   }
+  ],
+  [
+   {
+    "text": "Win Oeniadae's goodwill",
+    "check": "friend:Oeniadae:30"
+   },
+   {
+    "text": "Ally with Oeniadae",
+    "check": "ally:Oeniadae"
+   }
+  ]
+ ],
+ "Thessaly": [
+  [
+   {
+    "text": "Keep the people content",
+    "check": "content:55"
+   }
+  ],
+  [
+   {
+    "text": "Fill the barns",
+    "check": "food:65"
+   }
+  ],
+  [
+   {
+    "text": "Still your own master in 425 BC",
+    "check": "hold:SELF:425"
+   }
+  ]
+ ],
+ "Kephallenia": [
+  [
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:25"
+   },
+   {
+    "text": "Still your own master in 429 BC",
+    "check": "hold:SELF:429"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:2000"
+   }
+  ]
+ ],
+ "Zacynthus": [
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Still your own master in 429 BC",
+    "check": "hold:Zacynthus:429"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:30"
+   },
+   {
+    "text": "Build five ships",
+    "check": "ships:5"
+   }
+  ]
+ ],
+ "Megara": [
+  [
+   {
+    "text": "Stand well with Sparta",
+    "check": "friend:Sparta:30"
+   },
+   {
+    "text": "See Sparta at war with Athens",
+    "check": "others_war:Sparta:Athens"
+   }
+  ],
+  [
+   {
+    "text": "Lay in grain against the ban",
+    "check": "food:70"
+   },
+   {
+    "text": "Still hold Megara in 424 BC",
+    "check": "hold:Megara:424"
+   }
+  ],
+  [
+   {
+    "text": "Keep the people content",
+    "check": "content:55"
+   }
+  ]
+ ],
+ "Ambracia": [
+  [
+   {
+    "text": "Go to war with Argos Amphilochicum",
+    "check": "war:Argos Amphilochicum"
+   },
+   {
+    "text": "Take it",
+    "check": "take:Argos Amphilochicum"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Corinth",
+    "check": "friend:Corinth:30"
+   },
+   {
+    "text": "Ally with Corinth",
+    "check": "ally:Corinth"
+   }
+  ],
+  [
+   {
+    "text": "Build ten ships",
+    "check": "ships:10"
+   },
+   {
+    "text": "Ally with Leucas",
+    "check": "ally:Leucas"
+   }
+  ]
+ ],
+ "Elis": [
+  [
+   {
+    "text": "Hold Lepreum",
+    "check": "hold:Lepreum:421"
+   }
+  ],
+  [
+   {
+    "text": "Hold Olympia",
+    "check": "hold:Olympia:421"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:3000"
+   },
+   {
+    "text": "Keep Sparta's respect",
+    "check": "friend:Sparta:20"
+   }
+  ]
+ ],
+ "Mantinea": [
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Win a friend in Argos",
+    "check": "friend:Argos:30"
+   }
+  ],
+  [
+   {
+    "text": "Go to war with Tegea",
+    "check": "war:Tegea"
+   },
+   {
+    "text": "Take Tegea",
+    "check": "take:Tegea"
+   }
+  ],
+  [
+   {
+    "text": "Keep the people content",
+    "check": "content:60"
+   }
+  ]
+ ],
+ "Tegea": [
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Still your own master in 423 BC",
+    "check": "hold:Tegea:423"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Sparta",
+    "check": "friend:Sparta:30"
+   }
+  ]
+ ],
+ "Peloponnesian allies": [
+  [
+   {
+    "text": "Keep the people content",
+    "check": "content:55"
+   }
+  ],
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Raise more storehouses",
+    "check": "stores:6"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Sparta",
+    "check": "friend:Sparta:20"
+   },
+   {
+    "text": "Stand by her in war",
+    "check": "others_war:Sparta:Athens"
+   }
+  ]
+ ],
+ "Leucas": [
+  [
+   {
+    "text": "Stand well with Corinth",
+    "check": "friend:Corinth:30"
+   },
+   {
+    "text": "Build ten ships",
+    "check": "ships:10"
+   }
+  ],
+  [
+   {
+    "text": "Still your own master in 429 BC",
+    "check": "hold:SELF:429"
+   }
+  ]
+ ],
+ "Persia": [
+  [
+   {
+    "text": "Win back Ephesus",
+    "check": "take:Ephesus"
+   },
+   {
+    "text": "Win back Miletus",
+    "check": "take:Miletus"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:4000"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Sparta",
+    "check": "friend:Sparta:20"
+   },
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:20"
+   }
+  ]
+ ],
+ "Macedon": [
+  [
+   {
+    "text": "Still your own master in 429 BC",
+    "check": "hold:SELF:429"
+   }
+  ],
+  [
+   {
+    "text": "Win the goodwill of Olynthus",
+    "check": "friend:Olynthus:30"
+   },
+   {
+    "text": "Ally with Olynthus",
+    "check": "ally:Olynthus"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:2000"
+   }
+  ]
+ ],
+ "Chalcidians": [
+  [
+   {
+    "text": "Get out from under Athens",
+    "check": "free:SELF:Athens:0"
+   },
+   {
+    "text": "Win Corinth's goodwill",
+    "check": "friend:Corinth:30"
+   }
+  ],
+  [
+   {
+    "text": "Ally with Olynthus or Potidaea",
+    "check": "friends:2"
+   }
+  ],
+  [
+   {
+    "text": "Lay in grain for a siege",
+    "check": "food:70"
+   },
+   {
+    "text": "Hold Potidaea until 429 BC",
+    "check": "free:Potidaea:Athens:429"
+   }
+  ]
+ ],
+ "Melos": [
+  [
+   {
+    "text": "Still at peace with Athens in 425 BC",
+    "check": "peace:Athens:425"
+   },
+   {
+    "text": "Still at peace with Sparta in 425 BC",
+    "check": "peace:Sparta:425"
+   }
+  ],
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Still your own master in 416 BC",
+    "check": "hold:Melos:416"
+   }
+  ]
+ ],
+ "Sicilian allies of Athens": [
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Still your own master in 425 BC",
+    "check": "hold:SELF:425"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:30"
+   },
+   {
+    "text": "Ally with Athens",
+    "check": "ally:Athens"
+   }
+  ]
+ ],
+ "Sicilian Dorians": [
+  [
+   {
+    "text": "Stand well with Syracuse",
+    "check": "friend:Syracuse:25"
+   }
+  ],
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Still your own master in 420 BC",
+    "check": "hold:SELF:420"
+   }
+  ]
+ ],
+ "Akragas": [
+  [
+   {
+    "text": "Still your own master in 420 BC",
+    "check": "hold:Akragas:420"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:3000"
+   }
+  ]
+ ],
+ "Watchful Sicily": [
+  [
+   {
+    "text": "Still your own master in 420 BC",
+    "check": "hold:SELF:420"
+   }
+  ],
+  [
+   {
+    "text": "Win a friend",
+    "check": "friends:1"
+   }
+  ]
+ ],
+ "Segesta": [
+  [
+   {
+    "text": "Go to war with Selinus",
+    "check": "war:Selinus"
+   },
+   {
+    "text": "Take Selinus",
+    "check": "take:Selinus"
+   }
+  ],
+  [
+   {
+    "text": "Stand well with Athens",
+    "check": "friend:Athens:30"
+   },
+   {
+    "text": "Ally with Athens",
+    "check": "ally:Athens"
+   }
+  ]
+ ],
+ "Italiot Dorians": [
+  [
+   {
+    "text": "Keep Athens at a distance: still your own master in 415 BC",
+    "check": "hold:SELF:415"
+   }
+  ],
+  [
+   {
+    "text": "Bring a neighbour under you",
+    "check": "vassals:1"
+   }
+  ]
+ ],
+ "Italian Greeks": [
+  [
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:65"
+   },
+   {
+    "text": "Still your own master in 420 BC",
+    "check": "hold:SELF:420"
+   }
+  ],
+  [
+   {
+    "text": "Fill the treasury",
+    "check": "coin:4000"
+   }
+  ]
+ ],
+ "Rome": [
+  [
+   {
+    "text": "Bring a neighbour under you",
+    "check": "vassals:1"
+   }
+  ],
+  [
+   {
+    "text": "Fill the barns",
+    "check": "food:70"
+   }
+  ],
+  [
+   {
+    "text": "Raise more storehouses",
+    "check": "stores:8"
+   }
+  ]
+ ],
+ "SANDBOX": [
+  [
+   {
+    "text": "Lay in half a year of grain",
+    "check": "food:30"
+   },
+   {
+    "text": "Lay in a year of grain",
+    "check": "food:60"
+   }
+  ],
+  [
+   {
+    "text": "Raise more storehouses",
+    "check": "stores:6"
+   },
+   {
+    "text": "Keep the people content",
+    "check": "content:60"
+   }
+  ],
+  [
+   {
+    "text": "Win a friend",
+    "check": "friends:1"
+   },
+   {
+    "text": "Bring a neighbour under you",
+    "check": "vassals:1"
+   }
+  ]
+ ]
+}

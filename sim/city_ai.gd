@@ -91,9 +91,9 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 	var _p := Profiler.fn("CityAI._choose")
 	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
 	var foes := game.leagues.enemies(s)
-	var war_allowed := (week_number - Config.START_WEEK >= PEACE_WEEKS
-		and not (Scenario.active() and Scenario.early and int(Scenario.info().year) - game.clock.year() + 1 > 431)) \
-		or not foes.is_empty()
+	# Before the great war, only places already fighting go to war.
+	var before_war: bool = Scenario.active() and Scenario.early and int(Scenario.info().year) - game.clock.year() + 1 > 431
+	var war_allowed := not before_war and (week_number - Config.START_WEEK >= PEACE_WEEKS or not foes.is_empty())
 	# A city at war looks first to the enemies it can reach.
 	if not foes.is_empty() and s.type >= 4 and rng.randf() < 0.35 * boldness(s):
 		var reach := _neighbours(game, s).filter(func(o: Settlement) -> bool:
@@ -103,6 +103,12 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 			aim.kind = "raid" if rng.randf() < 0.6 else "conquer"
 			aim.target = game.settlements.find(reach[rng.randi() % reach.size()])
 			return aim
+	# A goal that asks for a town within reach pulls a bold ruler towards it.
+	var wanted: Settlement = game.objectives.wanted_town(s) if war_allowed and s.type >= 4 and game.objectives != null else null
+	if wanted != null and wanted in _neighbours(game, s) and rng.randf() < 0.2 * boldness(s):
+		aim.kind = "conquer"
+		aim.target = game.settlements.find(wanted)
+		return aim
 	var grudge := int(s.government.get("grudge", -1))
 	if war_allowed and grudge >= 0 and not _related(s, game.settlements[grudge]) \
 			and not Alliances.allied(game, s, game.settlements[grudge]) \

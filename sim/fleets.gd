@@ -12,7 +12,7 @@ const SHIP_UPKEEP := 0.5
 ## Ships built at a time, and the most your city may keep.
 const BATCH := 5
 ## The most ships your city may keep.
-const MOST := 40
+const MOST := 60
 ## Kilometres a day under sail and oar.
 const KM_PER_DAY := 50.0
 ## Fleets and merchants this near, in tiles (2 km), can be attacked.
@@ -188,6 +188,8 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 		return false
 	if int(a.home) < 0 or int(b.home) < 0:
 		return true
+	if _game.leagues.hostile(_game.settlements[int(a.home)], _game.settlements[int(b.home)]):
+		return true
 	return (a.order == "blockade" and int(a.target) == int(b.home)) or (b.order == "blockade" and int(b.target) == int(a.home))
 
 ## One fight between two fleets.
@@ -309,7 +311,7 @@ func _rob(f: Dictionary, day: float) -> void:
 func upkeep() -> int:
 	var total := 0
 	for f: Dictionary in mine():
-		total += ceili(f.ships * SHIP_UPKEEP)
+		total += ceili(maxi(int(f.ships) - int(f.get("free", 0)), 0) * SHIP_UPKEEP)
 	return total
 
 ## Fleets as plain data for saving.

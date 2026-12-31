@@ -64,6 +64,7 @@ var scouting: Scouting             ## what you can see of the world
 var nature: Nature                 ## weather, floods and sickness
 var works: Works                   ## roads and colonies built during play
 var war_story: WarStory  ## forts in enemy country, helot risings and the like
+var objectives: Objectives  ## the goals of nations and your house
 var territories: Territories       ## the land's areas and regions
 var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
@@ -297,6 +298,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 	if Scenario.active() and clock.week == Config.START_WEEK and leagues.list.is_empty():
 		Scenario.found_leagues(self)
 		household.start_in_power()
+	objectives.baseline()
 	if Scenario.active() and clock.week == Config.START_WEEK:
 		Scenario.opening(self)
 
@@ -315,6 +317,7 @@ func start_household() -> void:
 	nature = Nature.new(self)
 	works = Works.new(self)
 	war_story = WarStory.new(self)
+	objectives = Objectives.new(self)
 	economy.nature = nature
 	territories = Territories.new(self, territories)
 	territories.redraw()
@@ -555,6 +558,7 @@ func _on_week() -> void:
 	if household != null:
 		leagues.week(clock.week)
 		war_story.week(clock.week)
+		objectives.week(clock.week)
 	Walls.week(self, clock.week)
 	part = Profiler.lap("  leagues and walls", part)
 	if household != null:

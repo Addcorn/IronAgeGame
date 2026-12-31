@@ -51,6 +51,7 @@ var sphacteria_done := false  ## the surrender has been offered
 var quiet_until := 0       ## no rising before this week
 var done := {}             ## dated events already offered
 var sacred: Sacred         ## the religious events of the war
+var sybota := ""           ## who had the better of Sybota, or ""
 var _rng := RandomNumberGenerator.new()  ## decides risings
 
 ## Ties the story to a game.
@@ -345,7 +346,7 @@ func _ranks() -> void:
 ## For saving.
 func to_data() -> Dictionary:
 	return {"forts": forts, "sphacteria": sphacteria_done, "quiet": quiet_until, "done": done,
-		"sacred": sacred.done}
+		"sacred": sacred.done, "sybota": sybota}
 
 ## For loading. Older saves have none of it.
 func from_data(data: Dictionary) -> void:
@@ -354,3 +355,4 @@ func from_data(data: Dictionary) -> void:
 	quiet_until = int(data.get("quiet", 0))
 	done = data.get("done", {})
 	sacred.done = data.get("sacred", {})
+	sybota = data.get("sybota", "")

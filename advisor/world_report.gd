@@ -86,8 +86,11 @@ static func _setting(game: TerrainGame, centre: Settlement) -> Dictionary:
 		out["standing_goals"] = nation.goals
 		out["year_bc"] = int(Scenario.info().year) - game.clock.year() + 1
 		out["history_may_differ"] = true
+		for name: String in Histories.nations():
+			if name == nation.name and centre.overlord == null:
+				out["goal_progress"] = game.objectives.report(game.objectives._goals(name, nation.goals, centre))
 	if game.family != null and game.family.home == centre:
-		out["player_house_goals"] = Histories.family_goals(game.family)
+		out["player_house_goals"] = game.objectives.report(game.objectives.house_goals())
 	return out
 
 ## Material -> richness within a day's work of a place, with the salts as one.
