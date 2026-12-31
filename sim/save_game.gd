@@ -226,6 +226,12 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		s.deme_of = null if city < 0 else list[city]
 		s.deme_appointed = d.get("appointed", false)
 		s.class_system = d.get("classes", "")
+		for p in s.pops:  # helots as saves before 0.4002A named them
+			var bound := p.social_class == Pop.SocialClass.SLAVE
+			if p.culture == "Laconian":
+				p.culture = "Achaean Helot" if bound else "Spartan"
+			elif p.culture == "Messenian" and bound and ClassSystems.has_helots(s):
+				p.culture = "Messenian Helot"
 		s.helot_arms = int(d.get("helot_arms", 1))
 		if city >= 0:
 			s.overlord = list[city]

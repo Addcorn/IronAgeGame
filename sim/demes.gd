@@ -16,6 +16,10 @@ const SCENARIO := {
 		"Cythera": true, "Thuria": false, "Mothone": false, "Cyparissia": false, "Helos": true},
 	"Elis": {"Olympia": true},
 }
+## Listed towns standing for each side of Mount Taygetus, to tell the two
+## kinds of helot apart.
+const LACONIA := ["Sparta", "Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera"]
+const MESSENIA := ["Messene", "Thuria", "Mothone", "Cyparissia"]
 ## How far off, in kilometres of this map, a town can be taken as a deme.
 const REACH_KM := 12.0
 ## Weeks a contented vassal must have served before a computer city takes it in.
@@ -39,19 +43,32 @@ static func establish(game: TerrainGame) -> void:
 	var sparta: Settlement = named.get("Sparta")
 	if sparta == null:
 		return
-	var messenian := func(s: Settlement) -> String:
-		return "Messenian" if s.main_culture() == "Messenian" or s.title in ["Messene", "Thuria", "Mothone", "Cyparissia"] else "Laconian"
 	for s: Settlement in game.settlements:
 		if s.gone or not (s == sparta or s.overlord == sparta or s.deme_of == sparta):
 			continue
 		if s == sparta or s.title == "Amyclae":
-			ClassSystems.set_system(s, ClassSystems.SPARTAN, "Laconian")
+			ClassSystems.set_system(s, ClassSystems.SPARTAN, _helots(s, named))
 		elif s.title in ["Helos", "Messene"]:
-			ClassSystems.set_system(s, ClassSystems.SERF, messenian.call(s), "Spartan")
+			ClassSystems.set_system(s, ClassSystems.SERF, _helots(s, named), "Spartan")
 		elif s.deme_of == sparta:
 			ClassSystems.set_system(s, ClassSystems.PERIOIKIC)
 		else:
-			ClassSystems.set_system(s, ClassSystems.HELOT_LAND, messenian.call(s))
+			ClassSystems.set_system(s, ClassSystems.HELOT_LAND, _helots(s, named))
+			for p in s.pops:  # the free are never counted as helots
+				if p.social_class != Pop.SocialClass.SLAVE and Cultures.LEAF.get(p.culture, "") == "Helot":
+					p.culture = "Spartan"
+
+## Which helots work the land here: Messenian if the nearest of these towns is
+## Messenian, else Achaean (Laconian).
+static func _helots(s: Settlement, named: Dictionary) -> String:
+	var best := "Achaean Helot"
+	var near := INF
+	for side: Array in [["Achaean Helot", LACONIA], ["Messenian Helot", MESSENIA]]:
+		for title: String in side[1]:
+			if named.has(title) and s.pos.distance_squared_to(named[title].pos) < near:
+				near = s.pos.distance_squared_to(named[title].pos)
+				best = side[0]
+	return best
 
 ## Why "lord" can't take this town as a deme, or "".
 static func problem(_game: TerrainGame, lord: Settlement, s: Settlement) -> String:

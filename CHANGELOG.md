@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.4002A - 31 December 2026
+- Helots are no longer counted as Dorians: Achaean helots in Laconia and Messenian helots in Messenia, both under Laconic. Dorian helots exist as a category, unused.
+- City pages and quick views show the rulers' culture and the people's culture.
+- Culture pages have a note where needed and a History section: written for the scenario, left blank for made-up worlds.
+- In debug mode, unsure or made-up culture notes carry a †. TODO.md has a new list of things to double check.
+
 ## 0.4001B - 31 December 2026
 - Faster: the minimap's town dots are redrawn twice a second instead of every frame.
 - Faster: checking who is in a league with whom is quicker, and the list of friendly towns used for what you can see is worked out at most twice a second (or when leagues or wars change).

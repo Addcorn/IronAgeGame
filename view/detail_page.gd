@@ -293,7 +293,8 @@ func _city(city: Settlement) -> void:
 	var overview := [city.status_text(),
 		"Population: " + Settlement.commas(city.population),
 		"Satisfaction: %d%%" % roundi(city.satisfaction()),
-		["Culture: " + city.main_culture(), {"culture": city.main_culture()}],
+		["Rulers' culture: " + city.ruler_culture(), {"culture": city.ruler_culture()}],
+		["People's culture: " + city.populace_culture(), {"culture": city.populace_culture()}],
 		["Worships %s (%s)" % [faith[2], faith[0]], {"faith": city.religion}]]
 	var map_of := _game.territories
 	if map_of != null and map_of.area_of(city) >= 0:
@@ -687,7 +688,8 @@ func brief(subject: Variant) -> Array:
 	if subject is Settlement:
 		lines = PackedStringArray([subject.type_name(), subject.status_text(),
 			"Population: " + Settlement.commas(subject.population),
-			"Culture: " + subject.main_culture(),
+			"Rulers: " + subject.ruler_culture(),
+			"People: " + subject.populace_culture(),
 			"Deme of " + subject.deme_of.title if subject.deme_of != null else "Own master" if subject.overlord == null else "In the land of " + subject.overlord.title,
 			"Satisfaction: %d%%" % roundi(subject.satisfaction()),
 			"Worships " + subject.religion])
@@ -767,7 +769,12 @@ func _culture(culture: String) -> void:
 	var about := [" > ".join(PackedStringArray(line)), ""]
 	if Cultures.TREE.has(culture):
 		about.append_array(_wrapped(Cultures.TREE[culture][3], 46))
+	if Cultures.note(culture) != "":
+		about.append("")
+		about.append_array(_wrapped(Cultures.note(culture), 46))
 	_section("Who they are", about)
+	var history := Cultures.history(culture)
+	_section("History", _wrapped(history if history != "" else "Not yet written.", 46))
 	for step: String in line:
 		if Cultures.ABOUT.has(step) and step != culture:
 			_section(step, _wrapped(Cultures.ABOUT[step], 46))

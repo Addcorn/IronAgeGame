@@ -5,6 +5,27 @@ Last tidied 31 December 2026. Ticked items are in the game; "partly" says what i
 ## My list
 <!-- Add your own items here. -->
 
+## Things to double check
+Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
+
+**Helots and culture (0.4002A)**
+- [ ] Messenians as "pre-Doric": they spoke a Doric dialect by 431 BC and later writers call them Dorians
+- [ ] Achaean helots: the ancient view, doubted by some modern historians (e.g. Luraghi)
+- [ ] Messenians shown under "Laconic", as asked, though Messenia is not Laconia
+- [ ] Dorian helots: our own category; stripped Spartiates are recorded as "inferiors" (hypomeiones), not helots
+- [ ] Free Messenians (Naupactus) moved from the Dorians to the Messenians with the helots
+- [ ] Which helots are which is decided by the nearest listed town in Laconia or Messenia
+- [ ] "Rulers' culture" is taken from the highest class (or the sending city, for an appointed deme head)
+- [ ] Unsure histories: Island Dorian, Locrian, Mysian, Illyrian, Celtic, Germanic, Nuragic, Corsican, Hellenic
+- [ ] Germanic and Nuragic peoples may not belong by name or date in 431 BC
+
+**Earlier choices**
+- [ ] The mix of outsiders in Greek cities: Athens is about a fifth Persian, and Persians and Illyrians are
+      very numerous overall. This comes from the game's own rule for far-off peoples
+- [ ] Shares of each class in Spartan, perioikic and helot towns are estimates
+- [ ] Which towns are demes, and which send their head from the city
+- [ ] The added villages, extra houses and people marked † in the scenario
+
 ## Next up
 1. Play a few years on the PC and note what is confusing, too harsh or too rare.
 2. Smooth out Huge maps (route planning and the weekly update).

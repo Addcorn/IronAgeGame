@@ -76,7 +76,7 @@ const CULTURE_OF := {
 		"Sigeum", "Perinthus", "Maronea", "Abdera", "Cardia", "Samothrace", "Phaselis"],
 	"Spartan": ["Sparta", "Amyclae", "Gytheion", "Sellasia", "Epidaurus Limera", "Cythera", "Thuria",
 		"Mothone", "Cyparissia"],
-	"Laconian": ["Helos"], "Messenian": ["Messene", "Naupactus"],
+	"Achaean Helot": ["Helos"], "Messenian": ["Messene", "Naupactus"],
 	"Argive": ["Argos", "Epidaurus", "Troezen", "Hermione", "Phlius"],
 	"Corinthian": ["Corinth", "Sicyon", "Corcyra", "Ambracia", "Leucas", "Anactorium", "Potidaea",
 		"Apollonia", "Epidamnus", "Aegina"],

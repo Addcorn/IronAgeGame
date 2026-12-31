@@ -204,8 +204,8 @@ func _refresh() -> void:
 	for item in needs:
 		weekly.append("%s: %s %s" % [item, Settlement.commas(needs[item]), Races.unit(item)])
 	weekly.append("")
-	var folk := s.main_culture()
-	weekly.append("Culture: [url=culture:%s][color=#8ecbff]%s[/color][/url]" % [folk, folk])
+	for pair: Array in [["Rulers' culture", s.ruler_culture()], ["People's culture", s.populace_culture()]]:
+		weekly.append("%s: [url=culture:%s][color=#8ecbff]%s[/color][/url]" % [pair[0], pair[1], pair[1]])
 	if s.class_system != "":
 		weekly.append("Society: " + ClassSystems.SYSTEMS[s.class_system].name)
 	if s.deme_of != null:

@@ -192,6 +192,21 @@ func main_culture() -> String:
 		return _largest(breakdown("culture"))
 	return citizen_culture()
 
+## The culture of those who rule it: of most of its highest class, or of the
+## city's, for a deme whose head the city sends.
+func ruler_culture() -> String:
+	if deme_of != null and deme_appointed and deme_of != self:
+		return deme_of.ruler_culture()
+	var totals := {}
+	for p in pops:
+		if p.social_class == Pop.SocialClass.HIGH:
+			totals[p.culture] = totals.get(p.culture, 0) + p.number
+	return _largest(totals) if not totals.is_empty() else citizen_culture()
+
+## The culture of most of its people, free or not.
+func populace_culture() -> String:
+	return _largest(breakdown("culture"))
+
 ## The culture of most of its free people, who are the ones counted citizens.
 func citizen_culture() -> String:
 	var totals := {}
