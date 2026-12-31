@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9100A - 1 January 2027 (**major**)
+- Arms for your city: give them from your house or have the city buy them, to raise readiness. Trading partners' supplies now count in battle, as the screens already showed.
+- Walled cities can't be rushed. A siege needs 2 to 4 men to each defender and a storm 5 to 8, rising with towers, ditch and citadel, which can now be built.
+- Sieges last months and can't starve a city with an open port. The camp loses men each week, and so does a cut-off city, far more once its food is gone.
+- Supply lines: armies carry 21 days of bread, are fed from home or a friendly town by land or through a port, and can be cut off. Forage, raid or retreat.
+- New map mode: Supply lines.
+
 ## 0.9002C - 31 December 2026
 - Fixed: the clock stopped every time an ally answered a call to arms
 

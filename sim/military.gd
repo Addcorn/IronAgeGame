@@ -160,7 +160,9 @@ static func _equip(out: Dictionary, city: Settlement, race: Race, all: Array[Set
 		for material: String in kit:
 			sum += kit[material] * met[material]
 			weight += kit[material]
-		readiness[troop] = sum / weight
+		# Arms bought outright make up what the country can't supply.
+		var bought := clampf(city.armoury / maxf(out.fighting, 1.0), 0.0, 1.0)
+		readiness[troop] = lerpf(sum / weight, 1.0, bought)
 		total += readiness[troop] * out.units[troop]
 	out["readiness"] = readiness
 	out["overall"] = total / out.fighting if out.fighting > 0 else 0.0

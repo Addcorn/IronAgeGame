@@ -471,6 +471,8 @@ func _soldiers(city: Settlement) -> void:
 		"Aged %d and over, not too old" % m.service_age, "or unfit.",
 		"They fight at %d%%." % roundi(m.quality * 100.0),
 		"In store: %d arms, %d armour" % [city.goods.get("Arms", 0.0), city.goods.get("Armour", 0.0)],
+		"Readiness: %d%% (arms bought for %d men)" % [roundi(m.overall * 100.0), int(city.armoury)],
+		"%s: %s" % [Scenario.made_up("Defences"), Siege.words(city)],
 		"Men: %s" % Settlement.commas(m.fighting - m.women_fighting)]
 	if m.women_fighting > 0:
 		serving.append("Women: %s, each fighting at %d%%" % [Settlement.commas(m.women_fighting),

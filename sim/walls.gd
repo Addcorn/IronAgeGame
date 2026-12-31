@@ -33,6 +33,7 @@ static func establish(game: TerrainGame) -> void:
 		s.walled = enclose(game, s)
 		s.harbour = s.coastal
 	link(game)
+	Siege.fortify_start(game)
 
 ## Walled towns this close, in cells, have their walls joined into one.
 const JOIN_GAP := 4
@@ -263,7 +264,7 @@ static func _building(s: Settlement, kind: String) -> bool:
 ## Starts work on walls or a harbour; it is finished some weeks later.
 static func begin(s: Settlement, kind: String, now: int) -> void:
 	var works: Dictionary = s.government.get("works", {})
-	works[kind] = now + (BUILD_WEEKS if kind == "walls" else HARBOUR_WEEKS)
+	works[kind] = now + (BUILD_WEEKS if kind == "walls" else (HARBOUR_WEEKS if kind == "harbour" else Siege.WORKS[kind].weeks))
 	s.government["works"] = works
 
 ## Finishes a town's wall or harbour at once.
@@ -271,12 +272,15 @@ static func finish(game: TerrainGame, s: Settlement, kind: String) -> void:
 	if kind == "walls":
 		s.walled = enclose(game, s)
 		link(game)
-	else:
+	elif kind == "harbour":
 		s.harbour = true
+	elif not kind in s.defences:
+		s.defences.append(kind)
 	var works: Dictionary = s.government.get("works", {})
 	works.erase(kind)
 	game.walls_changed()
-	var text := ("%s has finished its walls." if kind == "walls" else "%s has opened its harbour.") % s.title
+	var text := "%s has finished its walls." % s.title if kind == "walls" else ("%s has opened its harbour." % s.title
+		if kind == "harbour" else "%s has raised %s." % [s.title, Siege.WORKS[kind].name])
 	GameLog.write("NEWS", text)
 	if game.chronicle != null:
 		game.chronicle.add("city", text, s)

@@ -67,6 +67,8 @@ static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
 		if view >= 30.0:
 			continue  # no one marches on friends
 		var chance := War.odds(strength, game.war.garrison(o))
+		if not o.walled.is_empty() and strength * 1.6 < Siege.defenders(game.war, o) * Siege.ring_ratio(o):
+			chance = minf(chance, SURE_ENOUGH)  # walls it could never ring: not prey
 		# Of those it could beat, the easiest and worst liked.
 		if chance > SURE_ENOUGH and chance - view / 200.0 > liking:
 			liking = chance - view / 200.0
@@ -173,8 +175,13 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 		if game.dispatches.declare_problem(s, target) == "":
 			game.dispatches.declare(s, target, game.clock.day())
 		return false
-	var men := int(game.war.available(s) * 0.5)
-	if men < 50 or War.odds(men * game.war.edge_of(s), game.war.garrison(target)) < SURE_ENOUGH - 0.1:
+	var siege: bool = aim.kind != "raid" and not target.walled.is_empty()
+	var men := int(game.war.available(s) * (0.85 if siege else 0.5))
+	var strength := men * game.war.edge_of(s)
+	if men < 50 or (strength < Siege.defenders(game.war, target) * Siege.ring_ratio(target) if siege
+			else War.odds(strength, game.war.garrison(target)) < SURE_ENOUGH - 0.1):
+		if siege:  # too weak to ring the walls: burn the fields instead
+			aim.kind = "raid"
 		return false
 	var army := game.war.march(s, War.CITY, men, target, "raid" if aim.kind == "raid" else "subdue", game.clock.day())
 	if army.is_empty():

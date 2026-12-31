@@ -560,6 +560,8 @@ func _on_week() -> void:
 		war_story.week(clock.week)
 		objectives.week(clock.week)
 	Walls.week(self, clock.week)
+	Armoury.week(self)
+	Siege.build_week(self, clock.week)
 	part = Profiler.lap("  leagues and walls", part)
 	if household != null:
 		household.week_passed(clock.week)
@@ -892,6 +894,7 @@ func set_mode(new_mode: int) -> void:
 	else:
 		hud.world_map.texture = renderer.set_mode(new_mode)  # the minimap uses this too
 		paint_blocs(true)
+	_overlay.queue_redraw()
 
 ## Keyboard shortcuts, map zoom and clicks that no window has taken.
 func _unhandled_input(event: InputEvent) -> void:
@@ -1060,11 +1063,15 @@ func _process(delta: float) -> void:
 		_last_view = state
 		hud.redraw()
 		_overlay.queue_redraw()
+	elif renderer.mode == MapRenderer.SUPPLY and clock.speed > 0:
+		_overlay.queue_redraw()  # the armies are moving
 	router.update()
 	perf.lap("Routes", t)
 
 ## Marks the tile under the mouse.
 func _draw_overlay() -> void:
+	if renderer.mode == MapRenderer.SUPPLY and war != null and family != null:
+		SupplyView.draw(self, _overlay)
 	if map.has_cell(hovered):
 		var corner := map_to_local(hovered) - Vector2(Config.TILE, Config.TILE) / 2.0
 		_overlay.draw_rect(Rect2(corner, Vector2(Config.TILE, Config.TILE)), Color.WHITE, false, 3.0)

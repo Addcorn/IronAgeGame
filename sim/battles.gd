@@ -24,6 +24,8 @@ const AVOID_DAYS := 4.0
 const ENGINE_DAYS := 21.0
 ## What walls are still worth against engines.
 const BREACHED := 1.15
+## The least share of its men an army loses going over a wall.
+const STORM_COST := 0.08
 ## Days before terms can be offered again after a refusal.
 const TERMS_WAIT := 14.0
 ## Days raiders spend at each place they plunder.
@@ -220,6 +222,11 @@ static func resume(war: War, army: Dictionary, day: float) -> void:
 static func assault(war: War, army: Dictionary, day: float) -> void:
 	var _p := Profiler.fn("Battles.assault")
 	var target := war.town(army.target)
+	# No one rushes a wall: an army come to take a walled town sits down before it.
+	if army.aim == "subdue" and not target.walled.is_empty() \
+			and army.get("objective", {}).get("kind", "take") == "take":
+		Siege.invest(war, army, day)
+		return
 	engage(war, army, day, ASSAULT_DAYS, "assault")
 	_resent(war, army, target, army.get("objective", {}).get("kind", "take" if army.aim == "subdue" else "raid"))
 	war._say(army, "The men of %s fall upon %s." % [war.town(army.home).title, target.title])
@@ -252,10 +259,8 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	var home := war.town(army.home)
 	var defence := war.garrison(target)
 	var landing := int(army.get("ships", 0)) > 0
-	if told.kind == "pillage":  # the fields, not the walls
+	if told.kind in ["pillage", "raid"] and not target.walled.is_empty():  # the fields, not the walls
 		defence = defence / war.wall_factor(target) * 0.6
-	elif landing and not target.walled.is_empty():  # the harbour side is weaker
-		defence = defence / war.wall_factor(target) * War.SEA_WALLS
 	var out := war._battle(army.men * army.edge, defence)
 	if landing and not out.won:
 		out.attacker_lost *= War.LANDING_LOSS
@@ -291,18 +296,6 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	elif army.aim == "raid":
 		publish(war, found)
 		start_raid(war, army, day, 5 if told.kind == "pillage" else 3)
-	elif not target.walled.is_empty() and not landing:  # walls: sit down and wait them out
-		army.phase = "siege"
-		army.path = [army.at, army.at]
-		army.siege = clampf(target.food / maxf(target.food_need(), 0.001) * 2.0, 14.0, 90.0)
-		if target.harbour and not target.blockaded:
-			army.siege *= War.HARBOUR_HOLD
-		army.siege_start = day
-		army.from = day
-		army.until = day + 7.0
-		found.lines.append("%s shuts its gates. The siege begins." % target.title)
-		publish(war, found)
-		war._say(army, "%s is under siege." % target.title)
 	else:
 		sack(war, army, target, SACKED.assault, found.loot)
 		_resent(war, army, target, "sack")
@@ -386,6 +379,7 @@ static func sack(war: War, army: Dictionary, from: Settlement, share: float, tal
 		spoils[good] = spoils.get(good, 0.0) + got.goods[good]
 		tally.goods[good] = tally.goods.get(good, 0.0) + got.goods[good]
 	army.spoils = spoils
+	Supply.gather(army, Supply.RAID_DAYS)
 	Conquest.flee(war._game, from, int(Conquest.free_people(from) * share * Conquest.FLIGHT), war.town(army.home))
 	Events._cheer(from, -8.0)
 	var index := war._game.settlements.find(from)
@@ -697,19 +691,15 @@ static func siege_council(war: War, army: Dictionary, day: float) -> void:
 	if war.commandable(army) and army.command != "auto":
 		return  # waiting for your word
 	var target := war.town(army.target)
-	if war.sea_fed(target):
-		return  # no terms, and no sense storming
-	var wall := BREACHED if engines_ready(army, day) else War.WALLS
-	var defence := war.garrison(target) / war.wall_factor(target) * wall
-	if engines_ready(army, day) and War.odds(army.men * army.edge, defence) > 0.7:
+	if Siege.storm_problem(war, army, day) == "":
 		storm(war, army, day)
-	elif day - army.get("siege_start", day) > 28.0 and day >= army.get("terms_after", 0.0) \
+	elif day - army.get("siege_start", day) > Siege.TERMS_AFTER and day >= army.get("terms_after", 0.0) \
 			and not (war._game.family != null and target == war._game.family.home):
 		offer_terms(war, army, day)
 
 ## Goes over the walls.
 static func storm(war: War, army: Dictionary, day: float) -> void:
-	if army.phase != "siege":
+	if Siege.storm_problem(war, army, day) != "":
 		return
 	engage(war, army, day, 1.0, "storm")
 	war._say(army, "The men of %s storm the walls of %s." % [war.town(army.home).title, war.town(army.target).title])
@@ -719,10 +709,9 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 	var game := war._game
 	var target := war.town(army.target)
 	var wall := BREACHED if engines_ready(army, day) else War.WALLS
-	if war.sea_fed(target):
-		wall = War.LONG_WALL_HELP  # rams do little against walls so long and so manned
-	var defence := war.garrison(target) / war.wall_factor(target) * wall
+	var defence := Siege.defenders(war, target) * wall
 	var out := war._battle(army.men * army.edge, defence)
+	out.attacker_lost = maxf(out.attacker_lost, STORM_COST)  # walls are never cheap
 	var fell := war._bury(army, out.attacker_lost * (1.0 if engines_ready(army, day) else 1.8))
 	var spent: Dictionary = army.get("siege_dead", {})
 	_add(spent, fell)
@@ -745,10 +734,7 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 
 ## The chance a besieged town would yield if asked now.
 static func terms_chance(war: War, army: Dictionary, day: float) -> float:
-	var spent: float = day - army.get("siege_start", day)
-	var hunger := spent / maxf(spent + army.siege, 1.0)
-	var might: float = army.men * army.edge / maxf(war.garrison(war.town(army.target)), 1.0)
-	return clampf(0.1 + 0.6 * hunger + 0.25 * clampf(might - 0.8, 0.0, 1.0), 0.05, 0.9)
+	return Siege.terms_chance(war, army, day)
 
 ## Asks a besieged town to yield: no sack, but tribute. True if it does.
 static func offer_terms(war: War, army: Dictionary, day: float) -> bool:

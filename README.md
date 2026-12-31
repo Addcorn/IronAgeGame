@@ -99,9 +99,8 @@ Armies of yours that come home stay under arms for twelve weeks before standing 
 has been raised for more than four weeks a flag appears under the top bar: click it to go there,
 right-click to hide it. Forts (Diplomacy screen, War box) are for now only places to muster at.
 
-An assault takes three days. In the open, scouts meet first, a much weaker army may slip away, and the
-rest is fought in rounds of a day until a side breaks and is run down, or night ends it. At a siege you
-can wait, offer terms, or storm the walls, which is far cheaper once engines are ready after three weeks. Raiders spend about two weeks moving between
+An assault on an unwalled town takes three days. In the open, scouts meet first, a much weaker army may slip away, and the
+rest is fought in rounds of a day until a side breaks and is run down, or night ends it. Raiders spend about two weeks moving between
 fields, villages and hamlets, leaving fires behind. What they take travels with the army until it is
 home, and can be seized on the road. Armies go round city walls and stop outside a town that is shut
 to them. A town run by the computer marches out against an enemy that comes near, if it has a fair
@@ -112,6 +111,19 @@ and what has happened to it.
 Right-click a town you are fighting to make peace. A treaty is built from clauses: tribute, yearly reparations,
 grain, freeing occupied places or vassals, vassalage either way, freeing prisoners, a five-year truce or an alliance.
 A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
+
+**Sieges.** Walls can't be rushed. To ring a walled city you need 2 to 4 men for each of hers, and to storm it
+5 to 8, rising with her towers, ditch and citadel (cities can raise these). Every man who can bear arms mans
+the walls. A siege lasts months. A port that isn't blockaded feeds its city, so it can't be starved. The camp
+loses men to fever each week; a cut-off city loses a few while food lasts and many more after.
+
+**Supply.** An army carries up to 21 days' bread. A line from home, or the nearest friendly town, keeps it
+topped up, by land or overland to a friendly port and on by sea. Enemy towns, forts and armies cut it. Cut off,
+an army eats what it has, plus what it forages, raids or has looted, and then men begin to leave. The
+**Supply lines** map mode shows each line and what stands in its way.
+
+**Arms for the city.** Right-click your city to buy arms, as a gift from your house or from the city's purse.
+They raise readiness, which decides how well its men fight, and slowly wear out.
 
 **Records** (bottom bar) graphs your purse, city, food, mood and vassals' loyalty and says why. Pointing
 at the drachmae or people figures explains them too. Flags under the top bar warn of threats, hunger,

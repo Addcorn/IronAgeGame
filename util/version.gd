@@ -4,4 +4,4 @@ extends RefCounted
 ## changing it are at the top of CHANGELOG.md.
 
 ## The version shown on screen.
-const NUMBER := "0.9002C"
+const NUMBER := "0.9100A"

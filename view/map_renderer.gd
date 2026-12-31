@@ -3,7 +3,7 @@ extends RefCounted
 ## Draws the tiles near the camera, the hill shading and the map modes.
 
 ## Map modes. Each colour ramp runs from the lowest value (0) to the highest (1).
-const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races", "Regions and areas", "Leagues and alliances", "War", "Cultures"]
+const MODE_NAMES := ["Terrain", "Height", "Temperature", "Moisture", "Movement cost", "Zones of influence", "Fertility", "Raw materials", "Trade routes", "Races", "Regions and areas", "Leagues and alliances", "War", "Cultures", "Supply lines"]
 ## What the colours of each map mode mean.
 const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"tan = dry, blue = wet", "green = easy, red = slow, black = blocked",
@@ -15,11 +15,13 @@ const MODE_KEYS := ["", "dark = low, white = high", "blue = cold, red = hot",
 	"one colour per region, shades are areas; click a name for its page",
 	"one colour per league or alliance; click a city to see only it and its enemies",
 	"gold = whose view, green = fighting beside them, red = at war with them; click a city for its view",
-	"hue = group (red Dorians, blue Ionians ...), shade = culture; click a city, then its culture"]
+	"hue = group (red Dorians, blue Ionians ...), shade = culture; click a city, then its culture",
+	"green = fed, amber = running short, red = cut, dashed = by sea or broken; rings = what stands in the way"]
 ## The two modes that colour the country by who stands with whom.
 const LEAGUES := 11
 const WAR := 12  ## who is fighting whom, from one city's point of view
 const CULTURES := 13  ## who lives where
+const SUPPLY := 14    ## the lines that feed your armies, over the plain map
 ## Colour ramp for each map mode that uses one.
 const RAMPS := [
 	[],
@@ -188,11 +190,12 @@ func set_mode(new_mode: int) -> Texture2D:
 		if mode in [LEAGUES, WAR, CULTURES]:
 			_country_used[mode] = country.duplicate()
 		_mode_textures[mode] = _build_mode_texture(mode)
-	mode_layer.texture = _mode_textures[mode]
+	# Supply lines are drawn over the ordinary map, so nothing covers it.
+	mode_layer.texture = _mode_textures[0 if mode == SUPPLY else mode]
 	# Zone pictures are coarser, so they're stretched further.
 	var cells := Influence.CELL if mode == 5 else (Territories.PIXEL if mode == 10 else 1)
 	mode_layer.scale = Vector2(Config.TILE, Config.TILE) * Config.DETAIL * cells
-	mode_layer.z_index = -1 if mode == 0 else 1
+	mode_layer.z_index = -1 if mode in [0, SUPPLY] else 1
 	return _mode_textures[mode]
 
 ## Draws the zoomed-out land picture.
@@ -285,6 +288,8 @@ func _mode_value(which: int, i: int) -> float:
 ## The zones of influence picture, or the trade routes.
 func _build_mode_texture(which: int) -> ImageTexture:
 	var _p := Profiler.fn("MapRenderer._build_mode_texture")
+	if which == SUPPLY:
+		return _mode_textures[0]
 	if which == 8:
 		return ImageTexture.create_from_image(network.paint(_overview_image))
 	if which == 9:

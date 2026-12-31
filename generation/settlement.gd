@@ -53,6 +53,8 @@ var gone := false      ## swallowed by a larger neighbour (see sim/growth.gd)
 ## Coarse cells inside its walls, if it has any (see sim/walls.gd).
 var walled := PackedInt32Array()
 var harbour := false   ## whether it has built a harbour
+var defences: Array = []  ## works added to its walls: see Siege.WORKS
+var armoury := 0.0     ## men whose arms have been bought outright for the city
 ## The larger place this one became part of, if it is gone.
 var absorbed_by: Settlement
 ## Size class: an index into Config.SETTLEMENT_TYPES.

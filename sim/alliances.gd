@@ -28,7 +28,11 @@ static func of(game: TerrainGame, s: Settlement) -> Array[Settlement]:
 ## Whether two towns are allies.
 static func allied(game: TerrainGame, a: Settlement, b: Settlement) -> bool:
 	var _p := Profiler.fn("Alliances.allied")
-	return b in of(game, a) or (game.leagues != null and game.leagues.bound(a, b))
+	if not b.gone:  # asked very often, so no list is built
+		for i: Variant in a.government.get("allies", []):
+			if game.settlements[int(i)] == b:
+				return true
+	return game.leagues != null and game.leagues.bound(a, b)
 
 ## Writes a town's list of allies.
 static func _store(game: TerrainGame, s: Settlement, list: Array[Settlement]) -> void:

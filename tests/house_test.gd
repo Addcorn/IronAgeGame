@@ -712,11 +712,16 @@ func run() -> void:
 	var walled_in: Settlement = game.settlements[game.settlements.find(victim)]
 	host2.target = game.settlements.find(walled_in)
 	host2.phase = "siege"
-	host2.siege = 60.0
 	host2.siege_start = 0.0
 	host2.until = 1.0e9
+	walled_in.harbour = false
 	check(Battles.engines_ready(host2, Battles.ENGINE_DAYS), "engines never ready")
-	check(Battles.terms_chance(game.war, host2, 50.0) > Battles.terms_chance(game.war, host2, 1.0), "hunger does not soften them")
+	host2.city_food = walled_in.food_need() * 30.0
+	check(Battles.terms_chance(game.war, host2, 20.0) == 0.0, "a city talks at once")
+	var early := Battles.terms_chance(game.war, host2, 100.0)
+	host2.city_food = 0.0
+	host2.starved = Siege.STARVE_WEEKS
+	check(Battles.terms_chance(game.war, host2, 200.0) > early, "hunger does not soften them")
 	Cheats.yes_man = true
 	var holder := walled_in.suzerain
 	check(Battles.offer_terms(game.war, host2, 50.0), "terms refused despite YesMan")
@@ -1434,6 +1439,7 @@ func run() -> void:
 	_by_sea()
 	_fog()
 	_conquests()
+	_sieges()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
 
@@ -1466,3 +1472,86 @@ func _route_thread() -> void:
 	check(kept, "routes lost in the save")
 	caravans.stop()
 	caravans.background = false
+
+## Walls can't be rushed, sieges are long, the hungry melt away and bought arms
+## raise readiness.
+func _sieges() -> void:
+	var war := game.war
+	war.armies.clear()
+	war.calls.clear()
+	var home := game.family.home
+	var cities := game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and s.type >= 4 and not s.walled.is_empty() and not war.welcome(home, s))
+	var target: Settlement = cities[0]
+	target.harbour = false
+	target.holder = null
+	check(Siege.storm_ratio(target) >= 5.0 and Siege.storm_ratio(target) <= 8.0, "storm ratio out of range")
+	check(Siege.ring_ratio(target) >= 2.0 and Siege.ring_ratio(target) <= 4.0, "ring ratio out of range")
+	var bare := Siege.ring_ratio(target)
+	target.defences = ["towers", "ditch", "citadel"]
+	check(Siege.storm_ratio(target) == 8.0 and Siege.ring_ratio(target) == 4.0 and Siege.ring_ratio(target) >= bare, "works add nothing")
+
+	var holds := Siege.defenders(war, target)
+	var small := war._new(home, War.CITY, maxi(int(holds), 50), 1.0, game.clock.day())
+	small.target = game.settlements.find(target)
+	small.at = [target.pos.x, target.pos.y]
+	Siege.invest(war, small, game.clock.day())
+	check(small.phase != "siege", "a small army rang a great city")
+	war.armies.clear()
+
+	var host := war._new(home, War.CITY, int(holds * 4.5) + 100, 1.0, game.clock.day())
+	host.target = game.settlements.find(target)
+	host.at = [target.pos.x, target.pos.y]
+	host.command = "manual"
+	host.mine = true
+	var day := game.clock.day()
+	Siege.invest(war, host, day)
+	check(host.phase == "siege", "a great army could not ring the city")
+	check(Siege.storm_problem(war, host, day + 100.0) != "", "walls stormed below five to one")
+	target.food = target.food_need() * 4.0
+	host.city_food = target.food
+	var people := target.population
+	var men := int(host.men)
+	var weeks := 0
+	var lost_early := 0
+	while host.phase == "siege" and weeks < 60:
+		weeks += 1
+		var before := target.population
+		Siege.week(war, host, day + weeks * 7.0)
+		if weeks == 2:
+			lost_early = before - target.population
+		host.men = maxi(host.men, men)  # hold the ring for the count
+	check(weeks * 7.0 >= Siege.LEAST_DAYS, "a city fell in %d weeks" % weeks)
+	check(lost_early > 0 and target.population < people - lost_early * 8, "no worse once the food was gone")
+	print("siege: fell after %d weeks" % weeks)
+
+	# Supplies: a cut line empties the train; a raid fills it.
+	war.armies.clear()
+	var lost := war._new(home, War.CITY, 1000, 1.0, game.clock.day())
+	lost.stock = 3.0
+	lost.supply = {"path": [], "sea": [], "from": -1, "why": "a test"}
+	lost.command = "manual"
+	for n in 5:
+		Supply._eat(war, lost, float(n))
+	check(lost.stock < 3.0, "a cut army eats nothing")
+	lost.stock = 0.0
+	var alive := int(lost.men)
+	Supply._eat(war, lost, 10.0)
+	check(lost.men < alive, "the starving stay")
+	Supply.gather(lost, Supply.RAID_DAYS)
+	check(lost.stock == Supply.RAID_DAYS, "plunder gives no bread")
+	var fed := Supply.line(war, war._new(home, War.CITY, 100, 1.0, game.clock.day()), game.clock.day())
+	check(int(fed.from) == game.settlements.find(home), "an army at home has no line")
+	war.armies.clear()
+
+	# Bought arms raise readiness, and the same figure is fought with.
+	var was := war.edge_of(home)
+	home.armoury = 0.0
+	var plain: float = Military.muster(home, game.settlements, game.world.deposits, Armoury.partners(game, home)).overall
+	game.household.treasury = 1.0e6
+	if plain < 0.999:
+		check(Armoury.buy(game, 500, true), "arms could not be given")
+		var armed: float = Military.muster(home, game.settlements, game.world.deposits, Armoury.partners(game, home)).overall
+		check(armed > plain and war.edge_of(home) > was, "arms did not raise readiness")
+	Armoury.week(game)
+	check(home.armoury < 500.0, "arms never wear")

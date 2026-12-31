@@ -39,11 +39,8 @@ const RETINUE_MAX := 300
 const RETINUE_PRICE := 2      ## drachmae a man to raise
 const RETINUE_UPKEEP := 0.1   ## drachmae a man a week
 const WALLS := 1.6            ## how much walls help those behind them
-const LONG_WALL_HELP := 3.0   ## and walls that run down to a port
 const SPARTA_AT_HOME := 1.6      ## how much harder Spartans fight on their own ground
 const SPARTA_SAFE_UNTIL := 425   ## no computer army goes for Sparta itself before this year BC
-const SEA_FED_DAYS := 42.0    ## how long an army sits before a town it can't starve
-const HARBOUR_HOLD := 1.6     ## how much longer a walled port can be fed by sea
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
 const FIELD_METRES := 2000.0  ## hostile armies this close must fight
 const SORTIE_KM := 25.0       ## a town marches out once the enemy is this near
@@ -130,8 +127,21 @@ func available(s: Settlement) -> int:
 
 ## How well armed a town's soldiers are, as a multiplier.
 func edge_of(s: Settlement) -> float:
-	var muster := Military.muster(s, _game.settlements, _game.world.deposits)
+	var muster := Military.muster(s, _game.settlements, _game.world.deposits, _partners(s))
 	return (0.6 + 0.4 * float(muster.overall)) * float(muster.quality)
+
+## The towns a place trades with, whose stores help to arm it. Kept for a week.
+func _partners(s: Settlement) -> Array:
+	if _game.network == null:
+		return []
+	if _partners_week != _game.clock.week:
+		_partners_week = _game.clock.week
+		_partners_cache.clear()
+	if not _partners_cache.has(s):
+		var centre := _game.influence.centre_at(s.pos, _game.settlements)
+		_partners_cache[s] = _game.network.partners_of(centre if centre != null else s).map(
+			func(p: Array) -> Settlement: return p[0])
+	return _partners_cache[s]
 
 ## What would meet an attacker at this town.
 func garrison(s: Settlement) -> float:
@@ -169,6 +179,11 @@ func _standing_with(s: Settlement) -> Array:
 static func odds(attack: float, defence: float) -> float:
 	# Each side's luck runs from 0.7 to 1.3.
 	return clampf((attack / maxf(defence, 1.0) - 0.54) / 1.32, 0.0, 1.0)
+
+## Trading partners by town, and the week they were looked up.
+var _partners_cache := {}
+## The week of that cache.
+var _partners_week := -1
 
 ## Coarse cell -> walled town, worked out when first needed (see WallWays).
 var _walls: Variant = null
@@ -418,6 +433,7 @@ func _hand_in(army: Dictionary) -> void:
 func _feed(army: Dictionary, home: Settlement, men: int, days: float) -> void:
 	var bread: float = men * 0.002 * days * 2.0
 	army.fed = army.fed and home.food >= bread
+	army.stock = Supply.CARRY_DAYS if army.fed else Supply.SHORT_DAYS
 	home.food = maxf(home.food - bread, 0.0)
 
 ## Puts an army on the road. The caller has already decided they may.
@@ -763,45 +779,6 @@ func _arrive(army: Dictionary, day: float) -> void:
 		_finish(army, day)  # it is already ours
 		return
 	Battles.assault(self, army, day)
-
-## Whether a town can't be starved out: long walls join it to its port, and no
-## enemy fleet lies off either end.
-func sea_fed(s: Settlement) -> bool:
-	for pair: Array in Walls.LONG_WALLS:
-		if s.title.trim_suffix(Scenario.MADE_UP) != pair[0] or s.walled.is_empty():
-			continue
-		var port := SeaWar._named(_game, pair[1])
-		return port != null and port.holder == null and not port.blockaded and not s.blockaded
-	return false
-
-## A week of siege.
-func _besiege(army: Dictionary, day: float) -> void:
-	var target := town(army.target)
-	var fed := sea_fed(target)
-	if not fed:
-		army.siege -= 14.0 if target.blockaded else 7.0  # nothing comes in by sea
-		target.food = maxf(target.food - target.food_need(), 0.0)
-		Events._cheer(target, -3.0)
-	var fell := _bury(army, 0.03 if army.fed else 0.08)  # camp fever, and worse if hungry
-	var dead: Dictionary = army.get("siege_dead", {})
-	for kind: String in fell:
-		dead[kind] = dead.get(kind, 0) + fell[kind]
-	army.siege_dead = dead
-	var hopeless: bool = fed and day - army.get("siege_start", day) > SEA_FED_DAYS
-	if army.men < 20 or hopeless:
-		if hopeless:
-			_say(army, "%s is fed by sea behind her long walls. Without a fleet off her harbour there is no taking her." % target.title)
-		_say(army, "The siege of %s is given up." % target.title)
-		Battles.siege_over(self, army, day, false)
-		recall(army, day)
-	elif army.siege <= 0.0:
-		_say(army, "%s opens its gates." % target.title)
-		Battles.siege_over(self, army, day, true)
-		_subdue(army)
-		_finish(army, day)
-	else:
-		army.until = day + 7.0
-		Battles.siege_council(self, army, day)
 
 ## Makes a beaten town a vassal or takes hold of it.
 func _subdue(army: Dictionary) -> void:
@@ -1382,7 +1359,7 @@ func advance(day: float) -> void:
 					_arrive(army, day)
 			"battle": Battles.resolve(self, army, day)
 			"raid": Battles.raid_step(self, army, day)
-			"siege": _besiege(army, day)
+			"siege": Siege.week(self, army, day)
 			"return": _come_home(army, day)
 	Alliances.envoys_due(_game, day)
 	_game.dispatches.advance(day)
@@ -1390,6 +1367,7 @@ func advance(day: float) -> void:
 	_sorties(day)
 	_merge(day)
 	_clashes(day)
+	Supply.advance(self, day)
 	_intercepts(day)
 	_watch_borders(day)
 	_game.scouting.advance(day)

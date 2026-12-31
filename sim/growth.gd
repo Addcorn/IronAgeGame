@@ -299,7 +299,7 @@ static func _cut_ties(game: TerrainGame, big: Settlement, small: Settlement) -> 
 static func save(game: TerrainGame, s: Settlement) -> Dictionary:
 	return {"grown": Array(s.cells.slice(s.born)), "slack": s.slack,
 		"gone": game.settlements.find(s.absorbed_by) if s.gone else -1,
-		"walled": Array(s.walled), "harbour": s.harbour, "ruined": Array(s.ruined),
+		"walled": Array(s.walled), "harbour": s.harbour, "defences": s.defences, "armoury": s.armoury, "ruined": Array(s.ruined),
 		"cells": Array(s.cells) if not s.ruined.is_empty() else []}
 
 ## Puts saved growth back onto the world, repainting the new streets.
@@ -326,6 +326,8 @@ static func restore(game: TerrainGame, places: Array) -> void:
 			if not first.has(i):
 				paint(game, i)
 				built.append(i)
+		s.defences = d.get("defences", s.defences)
+		s.armoury = d.get("armoury", 0.0)
 		s.ruined = PackedInt32Array(d.get("ruined", []).map(func(c: Variant) -> int: return int(c)))
 		if not d.get("cells", []).is_empty():  # it has shrunk, so take the list as saved
 			s.cells = PackedInt32Array(d.cells.map(func(c: Variant) -> int: return int(c)))

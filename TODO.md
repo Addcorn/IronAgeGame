@@ -8,9 +8,18 @@ Last tidied 31 December 2026. Ticked items are in the game; "partly" says what i
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
+**Sieges, supply and arms (0.9100A), all figures are the game's own**
+- [ ] A siege needs 2 to 4 to 1 and a storm 5 to 8 to 1, against every man of the city who can bear arms
+- [ ] No starving a walled city in under 12 weeks, and 8 weeks more once the food is gone
+- [ ] Attrition each week: besiegers 1.5%; a cut-off city 0.2%, then 2% once starving
+- [ ] Towers, ditch and citadel: prices, build times, and which cities start with them (towers for great cities;
+      a citadel for Athens, Corinth, Thebes and Argos)
+- [ ] Armies carry 21 days' bread; hostile towns, forts and armies within 3 km cut a line; 1.2% a day desert when starving
+- [ ] Bought arms cost 2 drachmae a man and wear out 0.25% a week
+- [ ] Sparta is still given walls when the world is made, though it had none. Decide whether to take them away
+
 **Allies, long walls and navies (0.9001A), all figures are the game's own**
 - [ ] At most 12 allied cities answer a muster, each with a quarter of its men; the farther, the less likely
-- [ ] A city with long walls and an open port can't be starved; an army gives up after 42 days, and a storm faces triple walls
 - [ ] Athens opens with 60 ships (scaled from 300 triremes, Thucydides 2.13), rebuilds 10 a year and sends 10 to Sybota
 - [ ] Fleets fight at 1.5 strength in home waters and refit 40 days between battles
 - [ ] A city with no harbour builds ships at its own largest port (Sparta at Thyrea; history says Gytheion)

@@ -293,7 +293,11 @@ static func doing(game: TerrainGame, force: Dictionary) -> String:
 			ceili(force.home_since + War.HOME_DAYS - game.clock.day()), 0))
 	match force.phase:
 		"return": return "Returning home to %s." % war.town(force.home).title
-		"siege": return "Besieging %s; it may hold out %d more days." % [war.town(force.target).title, maxi(ceili(force.siege), 0)]
+		"siege":
+			var walls := war.town(force.target)
+			return "Besieging %s; %s. %.1f of your men to each of theirs." % [walls.title,
+				"it is fed by sea" if Siege.sea_fed(war, walls) else "it has bread for about %d weeks" % ceili(Siege.weeks_left(war, force)),
+				Siege.ratio(war, force)]
 		"battle": return "Fighting; it will be decided in %s." % Words.days(maxi(ceili(force.until - game.clock.day()), 1))
 		"raid": return "%s in the country round %s." % ["Plundering" if force.get("burning", false) else "Moving on",
 			war.town(force.target).title]
@@ -321,6 +325,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	if chosen.command != "":
 		lines.append("Command: %s" % War.COMMANDS[chosen.command].to_lower())
 	lines.append(doing(game, chosen))
+	lines.append(Scenario.made_up("Supplies") + ": " + Supply.words(war, chosen))
 	for step: Dictionary in chosen.queue:
 		lines.append("Next: %s%s" % [war.describe(step.objective),
 			" after %s" % Words.days(step.wait) if step.wait > 0 else ""])
@@ -339,11 +344,14 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
 		if chosen.phase == "siege":
 			var day := game.clock.day()
-			w.choice("Assault the walls%s" % ("" if Battles.engines_ready(chosen, day) else " (no engines yet: costly)"),
-				func() -> void: Battles.storm(war, war.find(id), game.clock.day()))
+			w.choice("Assault the walls",
+				func() -> void: Battles.storm(war, war.find(id), game.clock.day()), Siege.storm_problem(war, chosen, day))
 			w.choice("Offer terms (about %d%% to be taken)" % roundi(Battles.terms_chance(war, chosen, day) * 100.0),
 				func() -> void: Battles.offer_terms(war, war.find(id), game.clock.day()),
 				"" if day >= chosen.get("terms_after", 0.0) else "They refused not long ago.")
+		if chosen.phase == "hold" and not war.at_home(chosen):
+			w.choice("Stop foraging" if chosen.get("forage", false) else "Forage the country here",
+				func() -> void: war.find(id).forage = not war.find(id).get("forage", false))
 		if war.at_home(chosen):
 			w.choice("Stand them down", func() -> void:
 				war.disband(war.find(id))
