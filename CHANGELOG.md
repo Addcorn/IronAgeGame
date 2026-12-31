@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.7000A - 31 December 2026 (**major**)
+- Regions and areas of the scenario now carry their old names.
+- The scenario starts in 434 BC by default, with 14 events leading up to the war; 431 BC is still an option on the start screen.
+- War now breaks out in spring 431; Athens' pact with Corcyra is made during the lead-up.
+
 ## 0.6000A - 31 December 2026 (**major**)
 - Each recorded town has its own god, sanctuaries, foreign shrines and real festivals in season.
 - Dated religious events of the war, from data/religion/war_events.json, and the Karneia truce for Sparta.

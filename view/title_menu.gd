@@ -109,6 +109,8 @@ func show_scenarios() -> void:
 	_choose("Map", ["Greece - Greece, the Aegean and western Asia Minor",
 		"Full - Sicily and southern Italy too (about a quarter more map, slower)"],
 		1 if Scenario.full else 0, func(i: int) -> void: Scenario.full = i == 1)
+	_choose("Start", ["434 BC - two and a half years before the war", "431 BC - the war begins"],
+		0 if Scenario.early else 1, func(i: int) -> void: Scenario.early = i == 0)
 	_choose("World size", sizes, _size, func(i: int) -> void: _size = i)
 	var sprawl := CheckBox.new()
 	sprawl.text = "Sprawled cities (off: compact, as they were)"

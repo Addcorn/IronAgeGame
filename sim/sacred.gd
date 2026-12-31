@@ -5,10 +5,12 @@ extends RefCounted
 ## historical scenario only.
 ##
 ## An event's "effects" are each one of: "mood" (who, amount), "plague" (who,
-## share of the people lost), "regard" (who, amount) and "opinion" (a, b,
-## amount). "who" is a town, which includes its demes and subjects, or "all".
+## share of the people lost), "regard" (who, amount), "opinion" (a, b, amount),
+## "ally" (a, b) and "war". An "everyone" event is shown to any player. "who" is a town, which includes its demes and subjects, or "all".
 
 const EVENTS := "res://data/religion/war_events.json"  ## the list of events
+## The events leading up to the war, for an early start.
+const PRELUDE := "res://data/religion/prelude.json"
 ## The weeks of the year the Karneia is kept, in late summer.
 const KARNEIA := [22, 25]
 
@@ -20,10 +22,15 @@ var done := {}  ## titles of the events already past
 func _init(game: TerrainGame) -> void:
 	_game = game
 
-## Every event in the file.
+## Every event due in this game: the war's, and with an early start those that
+## led up to it.
 static func events() -> Array:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(EVENTS))
-	return parsed if parsed is Array else []
+	var all := []
+	for file: String in ([PRELUDE, EVENTS] if Scenario.early else [EVENTS]):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if parsed is Array:
+			all.append_array(parsed)
+	return all
 
 ## Whether this is the month the men of Sparta's lands may not march to attack.
 static func holy_month(home: Settlement, week_number: int) -> bool:
@@ -35,11 +42,14 @@ static func holy_month(home: Settlement, week_number: int) -> bool:
 
 ## Brings on whatever falls due this week.
 func week(week_number: int) -> void:
-	if not Scenario.active() or Scenario.fantasy:
+	if not Scenario.active():
 		return
 	var year := int(Scenario.info().year) - _game.clock.year() + 1
 	for event: Dictionary in events():
 		if done.has(event.title) or int(event.year) != year or week_number % 52 < int(event.week):
+			continue
+		# In fantasy the war still breaks out; the rest of history does not.
+		if Scenario.fantasy and not event.effects.any(func(e: Dictionary) -> bool: return e.do == "war"):
 			continue
 		done[event.title] = true
 		_happen(event)
@@ -74,6 +84,17 @@ func _happen(event: Dictionary) -> void:
 				_game.opinions.change(a, b, float(effect.amount))
 				_game.opinions.change(b, a, float(effect.amount))
 			continue
+		if effect.do == "war":
+			Scenario.begin_war(_game)
+			ours = true
+			continue
+		if effect.do == "ally":
+			var first := _named(effect.a)
+			var second := _named(effect.b)
+			if first != null and second != null and not _game.leagues.bound(first, second):
+				_game.leagues.found_one("%s of %s and %s" % [Leagues.KINDS["defensive"][0], first.title, second.title],
+					"defensive", [first, second], "5fa8b8")
+			continue
 		var reached := _reach(effect.who)
 		ours = ours or (effect.who != "all" and home in reached)
 		for s: Settlement in reached:
@@ -93,7 +114,7 @@ func _happen(event: Dictionary) -> void:
 	GameLog.write("NEWS", title)
 	if _game.household == null:
 		return
-	ours = ours or (home != null and event.at == home.title)
+	ours = ours or event.get("everyone", false) or (home != null and event.at == home.title)
 	_game.household.note("%s: %s" % [title, event.text], ours, "city")
 	if ours:
 		var w := EventWindow.new(title, "temple")

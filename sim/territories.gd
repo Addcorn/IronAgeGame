@@ -41,6 +41,19 @@ var _river := PackedByteArray()
 var _drawn_from := 0
 ## Town number (as text) -> its area's name, fixed once given.
 var named := {}
+## Town number (as text) -> the real region its area lies in. Empty outside the
+## scenario, where regions are gathered by the lie of the land.
+var of_region := {}
+## The real regions and areas of the scenario's world: see data/regions.json.
+const REAL := "res://data/regions.json"
+## Area names that are descriptions of my own for play, not old names; debug
+## mode marks them.
+const COINED := ["Athens Plain", "Chalkidian Plain", "Eretrian Plain", "Melas Gulf", "Actium Shore",
+	"Oiniadai Marsh", "Abdera Coast", "Propontis Coast", "Messenian Gulf", "Limyra Coast", "Cnidian Peninsula",
+	"Xanthos Vale", "Helos Plain", "Argive Plain", "Sardian Plain", "Mid Crete", "Geloan Plain", "Leontine Plain",
+	"Messanian Strait", "Sicel Uplands", "Cumaean Coast", "Capuan Plain"]
+## How far, in degrees, a chief town may be from the spot that names its area.
+const NAME_REACH := 0.35
 ## Counts redraws, so pictures know when they are out of date.
 var drawings := 0
 
@@ -165,6 +178,9 @@ func _peoples() -> PackedInt32Array:
 
 ## Chooses the chief towns: large ones first, well spread.
 func _choose_seeds() -> void:
+	if Scenario.active():
+		_real_seeds()
+		return
 	var towns := _game.towns().filter(func(s: Settlement) -> bool: return s.type >= SEED_TYPE)
 	towns.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	var chosen: Array[Settlement] = []
@@ -173,6 +189,62 @@ func _choose_seeds() -> void:
 				return o.island != s.island or Household._km(Vector2(o.pos), Vector2(s.pos)) >= SPACING_KM):
 			chosen.append(s)
 			seeds.append(_game.settlements.find(s))
+
+## Every named spot of data/regions.json as {name, region, tile}, or [].
+func _spots() -> Array:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REAL))
+	var data: Dictionary = CustomMap.read(Scenario.info().get("map", "")).data
+	if not parsed is Array or data.is_empty():
+		return []
+	var found := []
+	for region: Dictionary in parsed:
+		for area: Array in region.areas:
+			var at := CustomMap.to_cell(data, [area[1], area[2]], Config.COARSE_SIZE)
+			found.append({"name": area[0], "region": region.region,
+				"tile": at * Config.DETAIL,
+				"reach": NAME_REACH * 111.0 * CustomMap.cells_per_km(data, Config.COARSE_SIZE) * Config.DETAIL})
+	return found
+
+## The chief town of each real area: the largest place that stands nearer to
+## its spot than to any other.
+func _real_seeds() -> void:
+	var spots := _spots()
+	var best := {}  # spot number -> town number
+	for n in _game.settlements.size():
+		var town := _game.settlements[n]
+		if town.gone or town.type < 1:
+			continue
+		var near := _nearest_spot(spots, Vector2(town.pos))
+		if near < 0 or Vector2(town.pos).distance_to(spots[near].tile) > spots[near].reach:
+			continue
+		if not best.has(near) or _game.settlements[best[near]].population < town.population:
+			best[near] = n
+	for spot: int in best:
+		seeds.append(best[spot])
+		var title: String = spots[spot].name
+		named[str(best[spot])] = title + " †" if Scenario.debug and title in COINED else title
+		of_region[str(best[spot])] = spots[spot].region
+
+## The number of the spot nearest a tile, or -1 with none.
+func _nearest_spot(spots: Array, at: Vector2) -> int:
+	var near := -1
+	for i in spots.size():
+		if near < 0 or at.distance_squared_to(spots[i].tile) < at.distance_squared_to(spots[near].tile):
+			near = i
+	return near
+
+## Names an island area the spots did not reach after its own chief town, in the
+## region of the nearest spot.
+func _name_stray(seed_town: int) -> void:
+	var key := str(seed_town)
+	if not Scenario.active() or of_region.has(key):
+		return
+	var chief: Settlement = _game.settlements[seed_town]
+	var spots := _spots()
+	var near := _nearest_spot(spots, Vector2(chief.pos))
+	if near >= 0:
+		named[key] = chief.title
+		of_region[key] = spots[near].region
 
 ## Spreads outward from the starting cells, cheapest first. "owner" is filled in.
 func _grow(starts: Array, owner: PackedInt32Array, culture: PackedInt32Array) -> void:
@@ -282,6 +354,8 @@ func _spread(job: Dictionary) -> void:
 ## Puts finished borders in place, then names the areas and gathers regions.
 func _apply(job: Dictionary) -> void:
 	seeds.append_array(job.added)
+	for n: int in job.added:
+		_name_stray(n)
 	cells = job.cells
 	_describe_areas(job.measures)
 	_gather_regions()
@@ -465,6 +539,9 @@ func _borders() -> Dictionary:
 
 ## Joins areas into regions across the easiest borders between like peoples.
 func _gather_regions() -> void:
+	if not of_region.is_empty():
+		_real_regions()
+		return
 	var links := {}  # area -> [[neighbour, hardness]]
 	var borders := _borders()
 	for key: Vector2i in borders:
@@ -528,6 +605,25 @@ func _gather_regions() -> void:
 		region.middle /= maxf(region.km2, 0.001)
 	recount()
 
+## Gathers areas into the real regions they lie in.
+func _real_regions() -> void:
+	regions = []
+	var numbers := {}
+	for a in areas.size():
+		var title: String = of_region.get(str(areas[a].seed), areas[a].name)
+		if not numbers.has(title):
+			numbers[title] = regions.size()
+			regions.append({"seed": areas[a].seed, "name": title, "areas": [], "towns": [], "people": 0,
+				"km2": 0.0, "cultures": {}, "middle": Vector2.ZERO, "culture": ""})
+		var region: Dictionary = regions[numbers[title]]
+		areas[a].region = numbers[title]
+		region.areas.append(a)
+		region.km2 += areas[a].km2
+		region.middle += areas[a].middle * areas[a].km2
+	for region: Dictionary in regions:
+		region.middle /= maxf(region.km2, 0.001)
+	recount()
+
 ## Starts a region at one area, named after its chief town.
 func _found_region(area: int, owner: Dictionary) -> void:
 	owner[area] = regions.size()
@@ -550,12 +646,13 @@ func week(week_number: int) -> void:
 
 ## As plain data for saving.
 func to_data() -> Dictionary:
-	return {"seeds": seeds, "named": named}
+	return {"seeds": seeds, "named": named, "regions": of_region}
 
 ## Restores what was saved.
 func from_data(data: Dictionary) -> void:
 	seeds = data.get("seeds", []).map(func(n: Variant) -> int: return int(n))
 	named = data.get("named", {})
+	of_region = data.get("regions", {})
 	redraw()
 
 # ---------- The map picture ----------

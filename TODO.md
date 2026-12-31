@@ -256,6 +256,14 @@ change can say why on hover.
 - [ ] Zone recalculation works from a copy of the data
 - [ ] Scale population with usable land in the realism style
 
+**Real regions and the road to war (0.7000A)**
+- Region borders are not surveyed: where each area falls is my placing of its spot, and the game draws the border by terrain and people.
+- Some groupings are for play: Geraneia under Megaris, Oita and Pharsalus, Byzantion under Thrace, the joined regions of the west.
+- Area names marked † are my own descriptions, not old names.
+- Prelude events: the season of each is approximate, and the date of the Megarian decree is disputed.
+- Corinth and Corcyra's own war before 433 is told in events only; no armies fight it.
+- To do: war aims per faction and switching sides (waiting on your decisions).
+
 **The record of gods and festivals (0.6000A)**
 - [ ] The workbook is mostly from Claude's general knowledge and only partly checked; check its book references before quoting them.
 - [ ] Positions and sizes of the 147 towns added from it (`tools/sheet/places.txt`) are estimates. Actium and Sane sit on narrow land: check them on the map.

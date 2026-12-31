@@ -1,0 +1,308 @@
+[
+ {
+  "year": 434,
+  "week": 28,
+  "at": "Corinth",
+  "title": "Corinth builds a fleet",
+  "text": "All winter the Corinthian yards ring with hammers, and agents go about Greece hiring rowers. Everyone knows whom the ships are for.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Corinth",
+    "amount": 2
+   },
+   {
+    "do": "opinion",
+    "a": "Corinth",
+    "b": "Corcyra",
+    "amount": -20
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 434,
+  "week": 36,
+  "at": "Athens",
+  "title": "The sculptor on trial",
+  "text": "Enemies of Pericles strike at his friends: Pheidias, maker of Athena's great statue, is accused of theft.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": -3
+   }
+  ],
+  "certain": "Fairly sure"
+ },
+ {
+  "year": 433,
+  "week": 14,
+  "at": "Athens",
+  "title": "Envoys from Corcyra",
+  "text": "Corcyra and Corinth both plead before the Athenian assembly. Athens agrees to defend Corcyra, though not to attack with her.",
+  "effects": [
+   {
+    "do": "ally",
+    "a": "Athens",
+    "b": "Corcyra"
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Corinth",
+    "amount": -20
+   },
+   {
+    "do": "mood",
+    "who": "Corcyra",
+    "amount": 6
+   }
+  ],
+  "certain": "Solid",
+  "everyone": true
+ },
+ {
+  "year": 433,
+  "week": 23,
+  "at": "Corcyra",
+  "title": "The battle of Sybota",
+  "text": "Corinth and Corcyra meet in the largest sea fight Greeks have yet fought among themselves. Ten Athenian ships, sent to watch, are drawn in.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Corcyra",
+    "amount": -4
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Corinth",
+    "amount": -25
+   }
+  ],
+  "certain": "Solid",
+  "everyone": true
+ },
+ {
+  "year": 433,
+  "week": 42,
+  "at": "Potidaea",
+  "title": "Orders for Potidaea",
+  "text": "Athens tells Potidaea, Corinth's colony and her own tributary, to pull down its sea wall, give hostages and send away its Corinthian magistrates.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Potidaea",
+    "amount": -10
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Potidaea",
+    "amount": -30
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 432,
+  "week": 2,
+  "at": "Potidaea",
+  "title": "Potidaea revolts",
+  "text": "Trusting Sparta's promises and Perdikkas of Macedon, Potidaea and the towns of Chalcidice break with Athens. Many move inland to Olynthos.",
+  "effects": [
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Potidaea",
+    "amount": -30
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Aegae",
+    "amount": -20
+   },
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": -4
+   },
+   {
+    "do": "mood",
+    "who": "Olynthus",
+    "amount": 5
+   }
+  ],
+  "certain": "Solid",
+  "everyone": true
+ },
+ {
+  "year": 432,
+  "week": 8,
+  "at": "Athens",
+  "title": "Meton's calendar",
+  "text": "The astronomer Meton sets up a marker on the Pnyx and reckons a cycle of nineteen years that squares the moon with the sun.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": 2
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 432,
+  "week": 12,
+  "at": "Megara",
+  "title": "The Megarian decree",
+  "text": "Athens bars Megara from her market and every harbour of the empire. Megara begins to go hungry.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Megara",
+    "amount": -10
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Megara",
+    "amount": -40
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Corinth",
+    "amount": -10
+   }
+  ],
+  "certain": "Fairly sure",
+  "everyone": true
+ },
+ {
+  "year": 432,
+  "week": 18,
+  "at": "Potidaea",
+  "title": "Fighting before Potidaea",
+  "text": "An Athenian army beats the Corinthians and Potidaeans and walls the city in. A young Socrates is said to have saved Alcibiades there.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": 4
+   },
+   {
+    "do": "mood",
+    "who": "Potidaea",
+    "amount": -8
+   },
+   {
+    "do": "mood",
+    "who": "Corinth",
+    "amount": -5
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 432,
+  "week": 22,
+  "at": "Athens",
+  "title": "The Parthenon stands complete",
+  "text": "The last figures are lifted into the gables of Athena's new temple.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": 6
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 432,
+  "week": 28,
+  "at": "Sparta",
+  "title": "Sparta votes for war",
+  "text": "Corinth's envoys shame the Spartans for their slowness. The assembly votes that Athens has broken the peace.",
+  "effects": [
+   {
+    "do": "opinion",
+    "a": "Sparta",
+    "b": "Athens",
+    "amount": -30
+   },
+   {
+    "do": "mood",
+    "who": "Sparta",
+    "amount": 3
+   }
+  ],
+  "certain": "Solid",
+  "everyone": true
+ },
+ {
+  "year": 432,
+  "week": 31,
+  "at": "Delphi",
+  "title": "The god's answer",
+  "text": "Delphi tells the Spartans that if they fight with all their strength they will win, and that the god himself will help.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Sparta",
+    "amount": 4
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 432,
+  "week": 42,
+  "at": "Athens",
+  "title": "The last envoys",
+  "text": "Sparta demands that Athens drive out the family under the old curse, then that she lift the Megarian decree. Pericles tells the assembly to yield nothing.",
+  "effects": [
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Sparta",
+    "amount": -20
+   },
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": 2
+   }
+  ],
+  "certain": "Solid",
+  "everyone": true
+ },
+ {
+  "year": 431,
+  "week": 1,
+  "at": "Plataea",
+  "title": "Night at Plataea",
+  "text": "Three hundred Thebans slip into Plataea in the rain. By morning they are prisoners or dead, the Peace is broken, and King Archidamos calls up the army.",
+  "effects": [
+   {
+    "do": "war"
+   },
+   {
+    "do": "mood",
+    "who": "Plataea",
+    "amount": -6
+   },
+   {
+    "do": "opinion",
+    "a": "Thebes",
+    "b": "Plataea",
+    "amount": -40
+   }
+  ],
+  "certain": "Solid",
+  "everyone": true
+ }
+]

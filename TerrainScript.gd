@@ -205,6 +205,7 @@ func begin_loading(type: int, chosen_seed: int, saved := {}) -> void:
 		Scenario.id = saved.get("scenario", "")
 		Scenario.fantasy = saved.get("fantasy", false)
 		Scenario.debug = saved.get("debug", false)
+		Scenario.early = saved.get("early", false)
 		Scenario.full = Scenario.LIST.any(func(entry: Dictionary) -> bool: return entry.full_map == map_file)
 	Config.set_world_side(Config.STANDARD_SIDE if map_file != "" and not Scenario.active() else side,
 		CustomMap.read(map_file).data.get("frame", {}) if map_file != "" else {})

@@ -10,7 +10,7 @@ extends RefCounted
 const LIST := [{"id": "peloponnesian_war", "name": "The Peloponnesian War", "year": 431,
 	"map": "res://maps/scenarios/peloponnesian_war.json",
 	"full_map": "res://maps/scenarios/peloponnesian_war_full.json",
-	"about": "431 BC. Athens and the Delian League against Sparta and the Peloponnesian League."}]
+	"about": "Athens and the Delian League against Sparta and the Peloponnesian League. War comes in 431 BC."}]
 ## The mark put after made-up names when debugging.
 const MADE_UP := " †"
 ## Share of a sandbox world's villages and hamlets added between the listed cities.
@@ -21,6 +21,9 @@ const FIELDS := 1.1
 static var id := ""           ## the scenario being played, or ""
 static var fantasy := false   ## other races live in their own lands
 static var full := false      ## the wide map with the west, not Greece alone
+static var early := true      ## start before the war, and live through its causes
+## The year BC an early start begins in, in the autumn.
+const EARLY_YEAR := 434
 static var debug := false     ## made-up things are marked
 
 ## Whether a scenario is being played.
@@ -31,11 +34,12 @@ static func active() -> bool:
 static func info() -> Dictionary:
 	for entry: Dictionary in LIST:
 		if entry.id == id:
-			if not full:
-				return entry
-			var wide := entry.duplicate()
-			wide.map = entry.full_map
-			return wide
+			var shown := entry.duplicate()
+			if full:
+				shown.map = entry.full_map
+			if early:
+				shown.year = EARLY_YEAR
+			return shown
 	return {}
 
 ## A name, marked if it was invented and the game is being debugged.
@@ -301,28 +305,48 @@ static func found_leagues(game: TerrainGame) -> void:
 	var athens: Settlement = sides.D[0]
 	for s: Settlement in sides.A:  # Athens's friends outside the tribute
 		var kind := "defensive" if s.title == "Corcyra" else "full"
+		if early and s.title == "Corcyra":
+			continue  # that alliance is one of the things still to happen
 		leagues.found_one("%s of Athens and %s" % [Leagues.KINDS[kind][0], s.title], kind, [athens, s], "5fa8b8")
-	var athenians: Array = sides.D.duplicate()
-	athenians.append_array(sides.A)
-	leagues.open_war(sides.P, athenians, game.clock.day())
-	for a: Settlement in sides.P:
-		for b: Settlement in athenians:
-			game.opinions.change(a, b, -40.0)
-			game.opinions.change(b, a, -40.0)
+	if not early:
+		begin_war(game)
 	for members: Array in [sides.D, sides.P]:
 		for s: Settlement in members:
 			if s != members[0]:
 				game.opinions.change(s, members[0], 10.0)
 				game.opinions.change(members[0], s, 15.0)
 
+## Opens the war between Sparta's league and Athens with all her friends.
+static func begin_war(game: TerrainGame) -> void:
+	var leagues := game.leagues
+	var peloponnese: Array = []
+	var athenians: Array = []
+	for entry: Dictionary in leagues.list:
+		var held := leagues.members(entry)
+		if held.is_empty():
+			continue
+		if entry.name == "Peloponnesian League":
+			peloponnese = held
+		elif entry.name == "Delian League" or (held[0].title == "Athens" and entry.name.contains("Athens")):
+			for s in held:
+				if s not in athenians:
+					athenians.append(s)
+	if peloponnese.is_empty() or athenians.is_empty() or leagues.hostile(peloponnese[0], athenians[0]):
+		return
+	leagues.open_war(peloponnese, athenians, game.clock.day())
+	for a: Settlement in peloponnese:
+		for b: Settlement in athenians:
+			game.opinions.change(a, b, -40.0)
+			game.opinions.change(b, a, -40.0)
+
 ## The event that sets the scene, told from the player's side.
 static func opening(game: TerrainGame) -> EventWindow:
 	var home := game.family.home
 	var side := side_of(home.overlord.title if home.overlord != null else home.title)
-	var w := EventWindow.new("The war begins, 431 BC", "aegean")
+	var w := EventWindow.new("Uneasy peace, %d BC" % EARLY_YEAR if early else "The war begins, 431 BC", "aegean")
 	w.kind = "opening"
 	w.text("Fifty years ago Athens and Sparta turned the Persians back together. Since then the league Athens founded at Delos to carry on that war has become her empire: the allies pay tribute, their treasury has grown fat, and those who try to leave are besieged.")
-	w.text("Sparta and her Peloponnesian allies have watched with growing dread. Corinth is bitter over Corcyra's alliance with Athens and the siege of her colony Potidaea; Megara is starved by an Athenian ban from every harbour of the empire. This spring the Thebans fell upon Plataea by night. The Thirty Years' Peace is broken, and King Archidamos is gathering the army at the Isthmus.")
+	w.text("Sworn for thirty years, the peace with Sparta has lasted barely twelve. In the north-west Corinth and Corcyra have come to blows over Epidamnos, and Corinth is building ships as fast as the timber comes. You have perhaps two summers to make friends, fill your stores and choose where you will stand." if early else "Sparta and her Peloponnesian allies have watched with growing dread. Corinth is bitter over Corcyra's alliance with Athens and the siege of her colony Potidaea; Megara is starved by an Athenian ban from every harbour of the empire. This spring the Thebans fell upon Plataea by night. The Thirty Years' Peace is broken, and King Archidamos is gathering the army at the Isthmus.")
 	var stake: String
 	match side:
 		"D", "A":

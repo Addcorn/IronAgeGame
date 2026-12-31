@@ -91,7 +91,9 @@ static func _choose(game: TerrainGame, s: Settlement, week_number: int, rng: Ran
 	var _p := Profiler.fn("CityAI._choose")
 	var aim := {"kind": "people", "target": -1, "since": week_number, "tries": 0}
 	var foes := game.leagues.enemies(s)
-	var war_allowed := week_number - Config.START_WEEK >= PEACE_WEEKS or not foes.is_empty()
+	var war_allowed := (week_number - Config.START_WEEK >= PEACE_WEEKS
+		and not (Scenario.active() and Scenario.early and int(Scenario.info().year) - game.clock.year() + 1 > 431)) \
+		or not foes.is_empty()
 	# A city at war looks first to the enemies it can reach.
 	if not foes.is_empty() and s.type >= 4 and rng.randf() < 0.35 * boldness(s):
 		var reach := _neighbours(game, s).filter(func(o: Settlement) -> bool:

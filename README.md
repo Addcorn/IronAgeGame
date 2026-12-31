@@ -309,3 +309,14 @@ Tests are in `tests/`; see `tests/README.md`.
 ## Versions
 
 The version number is shown bottom right. See `CHANGELOG.md` for the history and numbering rules.
+
+## Real regions and the road to war
+
+In the scenario, areas and regions carry their old names, from the spots in
+`data/regions.json` (longitude and latitude). Each spot's area grows from the
+largest place nearer to it than to any other spot. The sandbox still names them
+after their chief towns.
+
+The scenario starts in 434 BC by default (choose 431 BC on the start screen for
+the old opening). The events that lead to war are in `data/religion/prelude.json`,
+in the same form as `war_events.json`, with two more effects: `ally` and `war`.
