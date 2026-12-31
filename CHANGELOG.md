@@ -17,6 +17,14 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9001A - 31 December 2026
+- Fixed: two cities could end up ruling each other
+- At most 12 allied cities answer a call to arms, with fewer men each
+- Athens' long walls: no starving her out while her port is open
+- Athens starts with a large navy and rebuilds it; fleets are stronger in home waters and no longer fight every few days
+- A city without a harbour can build ships at its own port
+- Fixed: 'Still hold ... in 425 BC' was marked met at the start of the game
+
 ## 0.9000A - 31 December 2026 (**major**)
 - Objectives: each goal is broken into steps the game checks, with drachmae, contentment and standing as rewards.
 - Corinth and Corcyra start at war with real fleets; the battle of Sybota is fought in three decisions if your city is in it.

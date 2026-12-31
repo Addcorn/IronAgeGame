@@ -39,6 +39,8 @@ const RETINUE_MAX := 300
 const RETINUE_PRICE := 2      ## drachmae a man to raise
 const RETINUE_UPKEEP := 0.1   ## drachmae a man a week
 const WALLS := 1.6            ## how much walls help those behind them
+const LONG_WALL_HELP := 3.0   ## and walls that run down to a port
+const SEA_FED_DAYS := 42.0    ## how long an army sits before a town it can't starve
 const HARBOUR_HOLD := 1.6     ## how much longer a walled port can be fed by sea
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
 const FIELD_METRES := 2000.0  ## hostile armies this close must fight
@@ -750,18 +752,33 @@ func _arrive(army: Dictionary, day: float) -> void:
 		return
 	Battles.assault(self, army, day)
 
+## Whether a town can't be starved out: long walls join it to its port, and no
+## enemy fleet lies off either end.
+func sea_fed(s: Settlement) -> bool:
+	for pair: Array in Walls.LONG_WALLS:
+		if s.title.trim_suffix(Scenario.MADE_UP) != pair[0] or s.walled.is_empty():
+			continue
+		var port := SeaWar._named(_game, pair[1])
+		return port != null and port.holder == null and not port.blockaded and not s.blockaded
+	return false
+
 ## A week of siege.
 func _besiege(army: Dictionary, day: float) -> void:
 	var target := town(army.target)
-	army.siege -= 14.0 if target.blockaded else 7.0  # nothing comes in by sea
-	target.food = maxf(target.food - target.food_need(), 0.0)
-	Events._cheer(target, -3.0)
+	var fed := sea_fed(target)
+	if not fed:
+		army.siege -= 14.0 if target.blockaded else 7.0  # nothing comes in by sea
+		target.food = maxf(target.food - target.food_need(), 0.0)
+		Events._cheer(target, -3.0)
 	var fell := _bury(army, 0.03 if army.fed else 0.08)  # camp fever, and worse if hungry
 	var dead: Dictionary = army.get("siege_dead", {})
 	for kind: String in fell:
 		dead[kind] = dead.get(kind, 0) + fell[kind]
 	army.siege_dead = dead
-	if army.men < 20:
+	var hopeless: bool = fed and day - army.get("siege_start", day) > SEA_FED_DAYS
+	if army.men < 20 or hopeless:
+		if hopeless:
+			_say(army, "%s is fed by sea behind her long walls. Without a fleet off her harbour there is no taking her." % target.title)
 		_say(army, "The siege of %s is given up." % target.title)
 		Battles.siege_over(self, army, day, false)
 		recall(army, day)
@@ -781,7 +798,8 @@ func _subdue(army: Dictionary) -> void:
 	var lord := home.overlord if home.overlord != null else home
 	if target == lord or target.suzerain == lord:
 		return
-	if target.overlord == null and lord.suzerain != target:
+	Conquest.throw_off(lord, target)
+	if target.overlord == null:
 		for s: Settlement in _game.settlements:  # it can't keep vassals of its own
 			if s.suzerain == target:
 				s.suzerain = null
@@ -1056,6 +1074,11 @@ static func leadership(traits: Array) -> float:
 			bonus += pair[1]
 	return bonus
 
+## The most allied cities that will send men to one muster: the nearest.
+const MOST_ALLIES := 12
+## Share of its muster an allied city sends.
+const ALLY_SHARE := 0.25
+
 ## Who could be called to a muster: [{kind, town, house, name, men, chance, days}].
 func callable(against := -1) -> Array:
 	var found: Array = []
@@ -1080,7 +1103,7 @@ func callable(against := -1) -> Array:
 		var ally := Alliances.allied(_game, home, s)
 		if ally:
 			kind = "allies"
-			chance = 0.9
+			chance = clampf(0.9 - km / 400.0, 0.2, 0.9)  # the far ones find reasons
 		elif vassal:
 			if not commands:
 				continue
@@ -1094,7 +1117,8 @@ func callable(against := -1) -> Array:
 				continue
 		else:
 			continue
-		var men := int(available(s) * (0.4 if kind != "cities" else 0.25))
+		var share := 0.4 if kind == "vassals" else ALLY_SHARE
+		var men := int(available(s) * share)
 		if men < 10:
 			continue
 		var entry := {"kind": kind, "town": _index(s), "house": -1, "name": s.title, "men": men,
@@ -1104,6 +1128,11 @@ func callable(against := -1) -> Array:
 		else:
 			found.append(entry)
 	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.km < b.km)
+	var sworn := found.filter(func(e: Dictionary) -> bool: return e.kind == "allies" and e.house < 0)
+	if sworn.size() > MOST_ALLIES:
+		sworn.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.km < b.km)
+		for far: Dictionary in sworn.slice(MOST_ALLIES):
+			found.erase(far)
 	found.append_array(others.slice(0, 8))
 	return found
 

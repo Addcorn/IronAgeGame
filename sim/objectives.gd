@@ -177,7 +177,7 @@ func _true(check: String, me: Settlement) -> bool:
 		"hold":
 			var mine := (town.overlord == null and town.suzerain == null and town.holder == null) if arg == "SELF" \
 				or town == me else _rules(me, town)
-			return mine and _year() <= int(part[2])
+			return mine and _year() == int(part[2])  # held in that very year
 		"free":
 			var lord := _town(part[2])
 			var year := int(part[3])

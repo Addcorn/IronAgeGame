@@ -123,3 +123,14 @@ static func apply(war: War, army: Dictionary, target: Settlement, fate: String) 
 			text = "%s people are driven out of %s." % [Settlement.commas(moved), target.title]
 	war._say(army, text)
 	return text
+
+## Cuts a town's hold on the one that has just beaten it, so that two places
+## can never rule each other: the winner throws off the loser first.
+static func throw_off(winner: Settlement, loser: Settlement) -> void:
+	if winner.suzerain == loser:
+		winner.suzerain = null
+		winner.faction = false
+	if winner.holder == loser:
+		winner.holder = null
+		winner.status = Settlement.Status.CITY_STATE if winner.type >= Config.CITY_STATE_TYPE \
+			else Settlement.Status.INDEPENDENT

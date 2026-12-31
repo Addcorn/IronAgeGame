@@ -7,6 +7,11 @@ extends RefCounted
 
 ## Ships each city keeps when the game opens.
 const START_SHIPS := {"Corinth": 30, "Corcyra": 40}
+## Athens's navy: 300 triremes by Thucydides (2.13), cut down to the most a
+## city may keep here. It lies at Piraeus.
+const ATHENS_SHIPS := Fleets.MOST
+## The most of them she sends to Sybota.
+const ATHENS_SQUADRON := 10
 
 ## The choices at each stage: words, strength, own losses, what it means.
 const ROUNDS := [
@@ -74,6 +79,8 @@ static func add_ships(game: TerrainGame, title: String, number: int, at_town := 
 
 ## Sets the war going as the game opens.
 static func open(game: TerrainGame) -> void:
+	if Scenario.active() and not Scenario.fantasy:
+		add_ships(game, "Athens", ATHENS_SHIPS, "Piraeus")
 	if not wanted():
 		return
 	var corinth := _named(game, "Corinth")
@@ -134,7 +141,7 @@ static func _stage(game: TerrainGame, w: EventWindow, side: String, chosen: Arra
 	var stage: Dictionary = ATHENS_LAST if chosen.size() == 2 and side == "Athens" else ROUNDS[chosen.size()]
 	if chosen.is_empty():
 		w.text("Corinth %d ships, Corcyra %d, Athens %d. Your house commands a squadron for %s." % [
-			ships(game, "Corinth"), ships(game, "Corcyra"), ships(game, "Athens"), side])
+			ships(game, "Corinth"), ships(game, "Corcyra"), mini(ships(game, "Athens"), ATHENS_SQUADRON), side])
 	w.text("%s. %s" % [stage.title, stage.text])
 	for option: Array in stage.choices:
 		var button := w.choice(option[0], func() -> void:
@@ -153,7 +160,7 @@ static func resolve(game: TerrainGame, side: String, chosen: Array) -> void:
 	var rng: RandomNumberGenerator = game.war._rng
 	var corinth_ships := ships(game, "Corinth")
 	var corcyra_ships := ships(game, "Corcyra")
-	var athens_ships := ships(game, "Athens")
+	var athens_ships := mini(ships(game, "Athens"), ATHENS_SQUADRON)
 	var power := {"Corinth": corinth_ships * rng.randf_range(0.85, 1.15),
 		"Corcyra": (corcyra_ships + athens_ships * 0.5) * rng.randf_range(0.85, 1.15)}
 	var mine := "Corcyra" if side == "Athens" else side
@@ -181,8 +188,9 @@ static func resolve(game: TerrainGame, side: String, chosen: Array) -> void:
 			share *= 0.5
 		if title == side:
 			share *= care
-		var sunk := mini(ceili(int(fleet.ships) * share), int(fleet.ships) - 1)
-		Battles.side(report, "Ships of %s" % title, int(fleet.ships), {"ships": sunk})
+		var there := athens_ships if title == "Athens" else int(fleet.ships)
+		var sunk := mini(ceili(there * share), int(fleet.ships) - 1)
+		Battles.side(report, "Ships of %s" % title, there, {"ships": sunk})
 		fleet.ships = int(fleet.ships) - sunk
 		fleet["free"] = mini(int(fleet.get("free", 0)), int(fleet.ships))
 		game.fleets.order(fleet, "return", game.clock.day())

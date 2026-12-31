@@ -372,6 +372,19 @@ func _by_sea() -> void:
 
 ## Captives, refugees and mercy.
 func _conquests() -> void:
+	var pair := game.towns().filter(func(s: Settlement) -> bool: return s != game.family.home and s.type >= 4)
+	var weak: Settlement = pair[0]
+	var strong: Settlement = pair[1]
+	var was := [weak.suzerain, weak.holder, weak.status]
+	weak.suzerain = strong
+	weak.holder = strong
+	Conquest.throw_off(weak, strong)
+	check(weak.suzerain == null and weak.holder == null, "two places can rule each other")
+	weak.suzerain = was[0]
+	weak.holder = was[1]
+	weak.status = was[2]
+	check(game.war.callable().filter(func(e: Dictionary) -> bool:
+		return e.kind == "allies" and e.house < 0).size() <= War.MOST_ALLIES, "too many allies answer")
 	var towns := game.towns().filter(func(s: Settlement) -> bool:
 		return s != game.family.home and s.type >= 4 and Conquest.refuges(game, s, game.family.home).size() > 0)
 	var target: Settlement = towns[0]

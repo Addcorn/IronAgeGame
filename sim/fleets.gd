@@ -40,6 +40,13 @@ var _next := 1
 var _pirates_due := 28.0
 ## Town number -> the day it may next send out guard ships.
 var _guarded := {}
+## How much stronger a fleet is in the waters of its own harbour.
+const HOME_WATERS := 1.5
+## Days before two cities' fleets will meet again after a fight.
+const REFIT_DAYS := 40.0
+## Ships Athens builds again each year, and when she next does.
+const ATHENS_REBUILD := 10
+var _rebuild_due := 364.0
 
 ## Remembers the game.
 func setup(game: TerrainGame) -> void:
@@ -111,12 +118,24 @@ func sail(f: Dictionary, goal: Vector2, day: float) -> bool:
 	f.until = day + maxf(km / KM_PER_DAY, 0.1)
 	return true
 
+## Where a city keeps its ships: itself if it has a harbour, or else a town of
+## its own that does (as Sparta used Gytheion). Null if neither.
+func port_of(s: Settlement) -> Settlement:
+	if s.harbour:
+		return s
+	var best: Settlement = null
+	for o: Settlement in _game.settlements:
+		if not o.gone and o.harbour and (o.overlord == s or o.deme_of == s) \
+				and (best == null or o.population > best.population):
+			best = o
+	return best
+
 ## Why your city can't build more ships, or "".
 func build_problem() -> String:
 	var home := _game.family.home
 	if not _game.household.commands_city():
 		return "Only the city's leader or general may build ships."
-	if not home.harbour:
+	if port_of(home) == null:
 		return "Your city has no harbour."
 	var have := 0
 	for f: Dictionary in mine():
@@ -131,7 +150,7 @@ func build_problem() -> String:
 
 ## Orders ships for your city, ready in BUILD_DAYS. True if the work was begun.
 func build(day: float) -> bool:
-	if build_problem() != "" or harbour_of(_game.family.home).x < 0.0:
+	if build_problem() != "" or harbour_of(port_of(_game.family.home)).x < 0.0:
 		return false
 	_game.household._spend(-BATCH * SHIP_PRICE, "%d new ships" % BATCH)
 	building.append({"ready": day + BUILD_DAYS, "ships": BATCH})
@@ -145,7 +164,8 @@ func _launch(day: float) -> void:
 		if day < work.ready or _game.family == null:
 			continue
 		var home := _game.family.home
-		var at := harbour_of(home)
+		var port := port_of(home)
+		var at := Vector2(-1, -1) if port == null else harbour_of(port)
 		if at.x < 0.0:
 			continue
 		building.erase(work)
@@ -158,7 +178,7 @@ func _launch(day: float) -> void:
 			fleet = _new(_game.settlements.find(home), int(work.ships), at)
 		else:
 			fleet.ships += int(work.ships)
-		_game.household.note("%d new warships are launched at %s." % [int(work.ships), home.title], true, "war")
+		_game.household.note("%d new warships are launched at %s." % [int(work.ships), port.title], true, "war")
 
 ## Orders a fleet: "blockade" a town, "hunt" pirates, or "return".
 func order(f: Dictionary, what: String, day: float, target := -1) -> bool:
@@ -167,7 +187,9 @@ func order(f: Dictionary, what: String, day: float, target := -1) -> bool:
 	var goal := Vector2(-1, -1)
 	match what:
 		"blockade": goal = harbour_of(_game.settlements[target])
-		"return": goal = harbour_of(_game.settlements[int(f.home)])
+		"return":
+			var port := port_of(_game.settlements[int(f.home)])
+			goal = harbour_of(port if port != null else _game.settlements[int(f.home)])
 		"hunt": goal = position_of(f, day)
 	if goal.x < 0.0 or (what != "hunt" and not sail(f, goal, day)):
 		return false
@@ -192,10 +214,33 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 		return true
 	return (a.order == "blockade" and int(a.target) == int(b.home)) or (b.order == "blockade" and int(b.target) == int(a.home))
 
+## Whether a city's fleet lies in the waters of its own harbour.
+func _at_home(f: Dictionary, day: float) -> bool:
+	if int(f.home) < 0:
+		return false
+	var home: Settlement = _game.settlements[int(f.home)]
+	var port := port_of(home)
+	return port != null and position_of(f, day).distance_to(harbour_of(port)) <= REACH
+
+## Athens lays down new hulls each year while she and Piraeus are her own.
+func _rebuild() -> void:
+	if not Scenario.active() or Scenario.fantasy:
+		return
+	var athens := SeaWar._named(_game, "Athens")
+	var port := SeaWar._named(_game, "Piraeus")
+	if athens == null or port == null or athens.holder != null or port.holder != null or port.blockaded:
+		return
+	var short := SeaWar.ATHENS_SHIPS - SeaWar.ships(_game, "Athens")
+	if short > 0:
+		SeaWar.add_ships(_game, "Athens", mini(short, ATHENS_REBUILD),
+			"Piraeus" if SeaWar.ships(_game, "Athens") == 0 else "")
+
 ## One fight between two fleets.
 func battle(a: Dictionary, b: Dictionary, day: float) -> void:
 	var _p := Profiler.fn("Fleets.battle")
-	var out: Dictionary = _game.war._battle(a.ships, b.ships)
+	var strong_a: float = a.ships * (HOME_WATERS if _at_home(a, day) else 1.0)
+	var strong_b: float = b.ships * (HOME_WATERS if _at_home(b, day) else 1.0)
+	var out: Dictionary = _game.war._battle(strong_a, strong_b)
 	var won := a if out.won else b
 	var lost := b if out.won else a
 	var sunk_a := mini(ceili(a.ships * out.attacker_lost * 1.5), int(a.ships))
@@ -206,7 +251,7 @@ func battle(a: Dictionary, b: Dictionary, day: float) -> void:
 	for pair: Array in [[a, sunk_a], [b, sunk_b]]:
 		Battles.side(report, "Ships of %s" % owner_of(pair[0]), int(pair[0].ships), {"ships": pair[1]})
 		pair[0].ships -= pair[1]
-		pair[0].avoid = day + 5.0
+		pair[0].avoid = day + (REFIT_DAYS if int(a.home) >= 0 and int(b.home) >= 0 else 5.0)
 	won.loot += lost.loot
 	report.loot.coin = float(lost.loot)
 	lost.loot = 0
@@ -222,6 +267,9 @@ func advance(day: float) -> void:
 		_pirates_due = day + PIRATE_EVERY
 		_spawn_pirates(day)
 	_launch(day)
+	if day >= _rebuild_due:
+		_rebuild_due = day + 364.0
+		_rebuild()
 	for f: Dictionary in list.duplicate():
 		if day >= f.until and f.path.size() > 1:
 			f.at = f.path[-1].duplicate()
@@ -316,11 +364,12 @@ func upkeep() -> int:
 
 ## Fleets as plain data for saving.
 func to_data() -> Dictionary:
-	return {"next": _next, "list": list, "due": _pirates_due, "building": building}
+	return {"next": _next, "list": list, "due": _pirates_due, "building": building, "rebuild": _rebuild_due}
 
 ## Restores them.
 func from_data(data: Dictionary) -> void:
 	_next = int(data.get("next", 1))
 	list = data.get("list", [])
 	_pirates_due = data.get("due", _pirates_due)
+	_rebuild_due = data.get("rebuild", _rebuild_due)
 	building = data.get("building", [])

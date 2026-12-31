@@ -697,6 +697,8 @@ static func siege_council(war: War, army: Dictionary, day: float) -> void:
 	if war.commandable(army) and army.command != "auto":
 		return  # waiting for your word
 	var target := war.town(army.target)
+	if war.sea_fed(target):
+		return  # no terms, and no sense storming
 	var wall := BREACHED if engines_ready(army, day) else War.WALLS
 	var defence := war.garrison(target) / war.wall_factor(target) * wall
 	if engines_ready(army, day) and War.odds(army.men * army.edge, defence) > 0.7:
@@ -717,6 +719,8 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 	var game := war._game
 	var target := war.town(army.target)
 	var wall := BREACHED if engines_ready(army, day) else War.WALLS
+	if war.sea_fed(target):
+		wall = War.LONG_WALL_HELP  # rams do little against walls so long and so manned
 	var defence := war.garrison(target) / war.wall_factor(target) * wall
 	var out := war._battle(army.men * army.edge, defence)
 	var fell := war._bury(army, out.attacker_lost * (1.0 if engines_ready(army, day) else 1.8))

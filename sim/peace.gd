@@ -277,6 +277,7 @@ static func _free(s: Settlement) -> void:
 
 ## One town becomes another's vassal by treaty. It can keep none of its own.
 static func _bend(war: War, small: Settlement, big: Settlement) -> void:
+	Conquest.throw_off(big, small)
 	for s: Settlement in war._game.settlements:
 		if s.suzerain == small or (s == big and big.suzerain != null):
 			s.suzerain = null

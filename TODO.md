@@ -8,6 +8,17 @@ Last tidied 31 December 2026. Ticked items are in the game; "partly" says what i
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
+**Allies, long walls and navies (0.9001A), all figures are the game's own**
+- [ ] At most 12 allied cities answer a muster, each with a quarter of its men; the farther, the less likely
+- [ ] A city with long walls and an open port can't be starved; an army gives up after 42 days, and a storm faces triple walls
+- [ ] Athens opens with 60 ships (scaled from 300 triremes, Thucydides 2.13), rebuilds 10 a year and sends 10 to Sybota
+- [ ] Fleets fight at 1.5 strength in home waters and refit 40 days between battles
+- [ ] A city with no harbour builds ships at its own largest port (Sparta at Thyrea; history says Gytheion)
+
+**Found playing Sparta, not yet fixed**
+- [ ] Athens marches on Sparta in 431 and makes her a vassal in most runs, which never happened
+- [ ] "See 425 BC with 2,000 drachmae" is hard to meet: ships and war drain the house
+
 **Helots and culture (0.4002A)**
 - [ ] Messenians as "pre-Doric": they spoke a Doric dialect by 431 BC and later writers call them Dorians
 - [ ] Achaean helots: the ancient view, doubted by some modern historians (e.g. Luraghi)
