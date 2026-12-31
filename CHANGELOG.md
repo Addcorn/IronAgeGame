@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.4001B - 31 December 2026
+- Faster: the minimap's town dots are redrawn twice a second instead of every frame.
+- Faster: checking who is in a league with whom is quicker, and the list of friendly towns used for what you can see is worked out at most twice a second (or when leagues or wars change).
+
 ## 0.4001A - 31 December 2026
 - Merchants are much cheaper to run: cargo is worked out about 12 times faster and positions about 6 times faster, with the same results.
 - Merchants' routes are searched for on a spare processor core, so a long search no longer holds up a frame. A merchant whose route is new sets out a moment later.

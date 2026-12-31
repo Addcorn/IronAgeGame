@@ -35,7 +35,8 @@ func _friend(s: Settlement) -> bool:
 func _friendly_points() -> Array[Vector2]:
 	var _p := Profiler.fn("Scouting._friendly_points")
 	var home := _game.family.home
-	var stamp := [home, int(_game.clock.day()), int(Time.get_ticks_msec() / 500.0)]
+	# Not by game day: at speed that changes nearly every frame.
+	var stamp := [home, _game.settlements.size(), _game.leagues.version, int(Time.get_ticks_msec() / 500.0)]
 	if stamp != _friend_stamp:
 		_friend_stamp = stamp
 		_friend_points = [Vector2(home.pos)]

@@ -45,14 +45,23 @@ var wars: Array = []
 var version := 0
 ## The world.
 var _game: TerrainGame
+## Settlement -> its number, for those already looked up.
+var _numbers := {}
 
 ## Starts with no leagues and no wars.
 func _init(game: TerrainGame) -> void:
 	_game = game
 
-## A settlement's number.
+## A settlement's number. Remembered once found: this is asked so often that
+## searching the whole list each time was a large share of every frame.
 func _index(s: Settlement) -> int:
-	return _game.settlements.find(s)
+	var known: int = _numbers.get(s, -1)
+	if known >= 0 and known < _game.settlements.size() and _game.settlements[known] == s:
+		return known
+	known = _game.settlements.find(s)
+	if known >= 0:
+		_numbers[s] = known
+	return known
 
 ## The settlement with a number.
 func town(i: Variant) -> Settlement:
@@ -61,7 +70,11 @@ func town(i: Variant) -> Settlement:
 ## Whom a place counts as for leagues and wars: itself if it signed, else the
 ## city whose land it is, else its overlord by vassalage.
 func nation(s: Settlement) -> Settlement:
-	if not entries_of(s).is_empty() or _in_war(_index(s)):
+	var i := _index(s)
+	for e: Dictionary in list:
+		if i in e.members:
+			return s
+	if _in_war(i):
 		return s
 	if s.overlord != null:
 		return nation(s.overlord)
@@ -95,7 +108,12 @@ func members(entry: Dictionary) -> Array[Settlement]:
 func bound(a: Settlement, b: Settlement) -> bool:
 	var x := _index(nation(a))
 	var y := _index(nation(b))
-	return x != y and list.any(func(e: Dictionary) -> bool: return x in e.members and y in e.members)
+	if x == y:
+		return false
+	for e: Dictionary in list:  # plain loops here and below: these are asked constantly
+		if x in e.members and y in e.members:
+			return true
+	return false
 
 ## Signs a new league or pact. The first member leads.
 func found_one(title: String, kind: String, signers: Array, colour: String, policy := {}) -> Dictionary:
@@ -223,7 +241,10 @@ func week(week_number: int) -> void:
 
 ## Whether a settlement number is named in any war.
 func _in_war(i: int) -> bool:
-	return wars.any(func(w: Dictionary) -> bool: return i in w.attackers or i in w.defenders)
+	for w: Dictionary in wars:
+		if i in w.attackers or i in w.defenders:
+			return true
+	return false
 
 ## Everyone at war with a place.
 func enemies(s: Settlement) -> Array[Settlement]:

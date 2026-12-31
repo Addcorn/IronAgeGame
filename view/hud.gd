@@ -11,6 +11,13 @@ var world_name := ""
 var game: TerrainGame
 ## Small map in the corner.
 var _minimap := Control.new()
+## The box showing what the camera sees, drawn over the minimap's picture.
+var _minimap_view := Control.new()
+## The minimap's town dots and frame, on top. Drawn only now and then: recording
+## hundreds of dots every frame was slow.
+var _minimap_marks := Control.new()
+## What the marks were last drawn for.
+var _minimap_drawn := []
 ## Bar along the top.
 var top_bar := TopBar.new()
 ## Family, finance and other screens.
@@ -563,6 +570,13 @@ func refresh() -> void:
 func redraw() -> void:
 	_markers.queue_redraw()
 	_minimap.queue_redraw()
+	_minimap_view.queue_redraw()
+	# Home, the size or the world changing shows at once; towns within half a second.
+	var shown := [game.family.home if game.family != null else null, _minimap.size,
+		game.settlements.size(), Time.get_ticks_msec() / 500]
+	if shown != _minimap_drawn:
+		_minimap_drawn = shown
+		_minimap_marks.queue_redraw()
 
 ## Top right corner. Shows the unit (red) and what the camera can see (white).
 func _make_minimap() -> void:
@@ -574,23 +588,38 @@ func _make_minimap() -> void:
 	_minimap.offset_bottom = TopBar.HEIGHT + Config.MINIMAP_SIZE + 10.0
 	_minimap.draw.connect(_draw_minimap)
 	_minimap.gui_input.connect(_on_minimap_input)
+	for sheet: Control in [_minimap_view, _minimap_marks]:
+		sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_minimap.add_child(sheet)
+		sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_minimap_view.draw.connect(_draw_minimap_view)
+	_minimap_marks.draw.connect(_draw_minimap_marks)
 
-## Draws the minimap.
+## Draws the minimap's picture of the world.
 func _draw_minimap() -> void:
 	var _p := Profiler.fn("Hud._draw_minimap")
-	var area := Rect2(Vector2.ZERO, _minimap.size)
-	_minimap.draw_texture_rect(world_map.texture, area, false)
+	_minimap.draw_texture_rect(world_map.texture, Rect2(Vector2.ZERO, _minimap.size), false)
+
+## Draws the box showing what the camera sees.
+func _draw_minimap_view() -> void:
+	var _p := Profiler.fn("Hud._draw_minimap_view")
 	var to_minimap := _minimap.size / Vector2(Config.MAP_SIZE * Config.TILE)
 	var view := game.get_viewport_rect().size / game._camera.zoom
 	var centre := game._camera.get_screen_center_position()
-	_minimap.draw_rect(Rect2((centre - view / 2.0) * to_minimap, view * to_minimap), Color.WHITE, false, 1.0)
+	_minimap_view.draw_rect(Rect2((centre - view / 2.0) * to_minimap, view * to_minimap), Color.WHITE, false, 1.0)
+
+## Draws the towns, your home and the frame.
+func _draw_minimap_marks() -> void:
+	var _p := Profiler.fn("Hud._draw_minimap_marks")
+	var area := Rect2(Vector2.ZERO, _minimap.size)
+	var to_minimap := _minimap.size / Vector2(Config.MAP_SIZE * Config.TILE)
 	for s in game.towns():
 		if s.type >= 3:
-			_minimap.draw_circle(game.map_to_local(s.pos) * to_minimap, 2.0, Color(Config.SETTLEMENT_TYPES[s.type][6]))
+			_minimap_marks.draw_circle(game.map_to_local(s.pos) * to_minimap, 2.0, Color(Config.SETTLEMENT_TYPES[s.type][6]))
 	if game.family != null:  # where home is
-		_minimap.draw_circle(game.map_to_local(game.family.home.pos) * to_minimap, 3.0, Color.RED)
-	_minimap.draw_rect(area, UiTheme.INK, false, 6.0)
-	_minimap.draw_rect(area, UiTheme.GOLD, false, 2.0)
+		_minimap_marks.draw_circle(game.map_to_local(game.family.home.pos) * to_minimap, 3.0, Color.RED)
+	_minimap_marks.draw_rect(area, UiTheme.INK, false, 6.0)
+	_minimap_marks.draw_rect(area, UiTheme.GOLD, false, 2.0)
 
 ## Moves the camera when the minimap is clicked or dragged.
 func _on_minimap_input(event: InputEvent) -> void:
