@@ -19,6 +19,7 @@ const SCENARIO := {
 ## Listed towns standing for each side of Mount Taygetus, to tell the two
 ## kinds of helot apart.
 const LACONIA := ["Sparta", "Amyclae", "Gytheion", "Helos", "Sellasia", "Epidaurus Limera"]
+## Listed towns on the Messenian side, west of the mountain.
 const MESSENIA := ["Messene", "Thuria", "Mothone", "Cyparissia"]
 ## How far off, in kilometres of this map, a town can be taken as a deme.
 const REACH_KM := 12.0
