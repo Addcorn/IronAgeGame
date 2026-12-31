@@ -341,20 +341,13 @@ static func begin_war(game: TerrainGame) -> void:
 
 ## The event that sets the scene, told from the player's side.
 static func opening(game: TerrainGame) -> EventWindow:
-	var home := game.family.home
-	var side := side_of(home.overlord.title if home.overlord != null else home.title)
 	var w := EventWindow.new("Uneasy peace, %d BC" % EARLY_YEAR if early else "The war begins, 431 BC", "aegean")
 	w.kind = "opening"
+	w.custom_minimum_size.x = 640.0  # a long read
 	w.text("Fifty years ago Athens and Sparta turned the Persians back together. Since then the league Athens founded at Delos to carry on that war has become her empire: the allies pay tribute, their treasury has grown fat, and those who try to leave are besieged.")
 	w.text("Sworn for thirty years, the peace with Sparta has lasted barely twelve. In the north-west Corinth and Corcyra have come to blows over Epidamnos, and Corinth is building ships as fast as the timber comes. You have perhaps two summers to make friends, fill your stores and choose where you will stand." if early else "Sparta and her Peloponnesian allies have watched with growing dread. Corinth is bitter over Corcyra's alliance with Athens and the siege of her colony Potidaea; Megara is starved by an Athenian ban from every harbour of the empire. This spring the Thebans fell upon Plataea by night. The Thirty Years' Peace is broken, and King Archidamos is gathering the army at the Isthmus.")
-	var stake: String
-	match side:
-		"D", "A":
-			stake = "Your hope: to keep the sea, the tribute and the allies. Hold behind your walls, let the fleet strike the Peloponnesian coast, and outlast them. If Athens wins, no power in Hellas can gainsay her, and your house will rise with her."
-		"P":
-			stake = "Your hope: to free the Greeks from Athens, as the heralds put it, and to humble a rival before she grows beyond reach. Waste Attica, raise her subjects in revolt, and win a place for your house in the new order."
-		_:
-			stake = "Your hope: to come through with your freedom and a profit. Both leagues will court you and threaten you by turns. Choose your moment, or your friend, with care."
-	w.text(stake)
+	var nation := Histories.nation(game.family.home)
+	w.text(nation.text)
+	w.text("Your goals:\n" + Histories.dots(nation.goals))
 	w.choice("So it begins", Callable())
 	return game.hud.popup(w)

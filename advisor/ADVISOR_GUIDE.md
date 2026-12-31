@@ -33,6 +33,24 @@ At most three objectives. `priority` is 1 (most urgent) to 3.
 | `make_vassal` | a neighbour's `name` | bring them under this city |
 | `guard_against` | a neighbour's `name` | prepare to defend against them |
 
+## The setting
+
+The report's `setting` tells you what story the city is in.
+
+- `standing_goals` are the city's long aims. Choose the objectives that move it
+  towards them, and say in `reason` which goal an objective serves.
+- `player_house_goals`, when present, belong to the player's family. Do not work
+  against them without saying why in `assessment`.
+- `at_war_with` lists enemies now. In wartime put safety and food before trade
+  or colonies, and do not ask to court or trade with an enemy.
+- `year_bc` counts down as time passes. This game's history can differ from the
+  real one: judge by the report, and never assume a real event has happened or
+  will happen because it did historically.
+- In the `sandbox` there is no history and no standing goals.
+
+Standing goals are words for you to steer by. You cannot add, change or complete
+them: reply only with the objective types listed above.
+
 ## How to judge
 
 - Survival first: a city short of food should fix that before anything else.

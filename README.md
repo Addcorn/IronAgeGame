@@ -320,3 +320,9 @@ after their chief towns.
 The scenario starts in 434 BC by default (choose 431 BC on the start screen for
 the old opening). The events that lead to war are in `data/religion/prelude.json`,
 in the same form as `war_events.json`, with two more effects: `ally` and `war`.
+
+## Histories and goals
+
+`data/history` holds the city, house and nation writing. Cities without their own
+entry are described from `data/religion/places.json`. The Objectives drop-down
+shows your city's and house's goals. See `OBJECTIVES_PLAN.md` for what comes next.

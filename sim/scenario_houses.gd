@@ -24,7 +24,7 @@ const HOUSES := {
 		["Eurypontidai", "Soldiers and captains", "Archidamos", 57, "Lampito", 46,
 			[["Agis", 28, "m"], ["Agesilaos", 13, "m"], ["Kyniska", 11, "f"]]],
 		["Agiadai", "Soldiers and captains", "Kleomenes", 44, "Gorgis?", 34,
-			[["Pausanias", 15, "m"]]],
+			[["Dorieus?", 15, "m"]]],
 		["Tellidai", "Soldiers and captains", "Tellis", 55, "Argileonis", 50,
 			[["Brasidas", 30, "m"]]],
 		["Talthybiadai", "Keepers of a priesthood", "Sperthias", 52, "Timandra?", 41,

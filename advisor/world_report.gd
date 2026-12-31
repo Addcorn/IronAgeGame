@@ -72,7 +72,23 @@ static func build(game: TerrainGame, city: Settlement) -> Dictionary:
 		"neighbours": neighbours,
 		"colony_sites": sites,
 	}
+	report["setting"] = _setting(game, centre)
 	return {"report": report, "places": places}
+
+## The story the city is in: its nation's goals, its house's if it is the
+## player's, and who it is at war with.
+static func _setting(game: TerrainGame, centre: Settlement) -> Dictionary:
+	var out := {"scenario": Scenario.id if Scenario.active() else "sandbox",
+		"at_war_with": game.leagues.enemies(centre).slice(0, 12).map(func(s: Settlement) -> String: return s.title)}
+	if Scenario.active():
+		var nation := Histories.nation(centre)
+		out["nation"] = nation.name
+		out["standing_goals"] = nation.goals
+		out["year_bc"] = int(Scenario.info().year) - game.clock.year() + 1
+		out["history_may_differ"] = true
+	if game.family != null and game.family.home == centre:
+		out["player_house_goals"] = Histories.family_goals(game.family)
+	return out
 
 ## Material -> richness within a day's work of a place, with the salts as one.
 static func _materials(game: TerrainGame, cell: Vector2i) -> Dictionary:

@@ -233,6 +233,10 @@ static func report(game: TerrainGame, s: Settlement) -> Array:
 	if not bad.is_empty():
 		glance.append("Against it: " + ", ".join(bad) + ".")
 	var out := [["At a glance", glance]]
+	if Scenario.active():
+		var account := Histories.city(s.title)
+		if not account.is_empty():
+			out.push_front(["History", account])
 
 	var rule := []
 	if not s.government.is_empty():
@@ -351,6 +355,15 @@ func _card(families: Array[Family], index: int) -> PanelContainer:
 	standing.add_theme_color_override("font_color", UiTheme.FADED)
 	column.add_child(standing)
 	column.add_child(HSeparator.new())
+	var account := Histories.house(family.name.trim_suffix(" †")) if Scenario.active() else ""
+	if account != "":
+		var story := Label.new()
+		story.text = account
+		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		story.custom_minimum_size.x = 320.0
+		story.add_theme_font_size_override("font_size", 14)
+		column.add_child(story)
+		column.add_child(HSeparator.new())
 	var people := Label.new()
 	people.text = describe(family, _game.clock.week)
 	people.size_flags_vertical = Control.SIZE_EXPAND_FILL

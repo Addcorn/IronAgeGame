@@ -256,6 +256,12 @@ change can say why on hover.
 - [ ] Zone recalculation works from a copy of the data
 - [ ] Scale population with usable land in the realism style
 
+**Histories and goals (0.8000A)**
+- The histories are written from general knowledge and the gods sheet, not checked against sources one by one. Entries marked † are unsure.
+- House names Nikeratidai, Adeimantidai, Peithiadai and Daochidai are the game's own, as are several links between a person and a clan.
+- Sthenelaidas in the Aigeidai, Sperthias' age and the Temenidai members are guesses.
+- Goals are words only: nothing checks them off yet (see OBJECTIVES_PLAN.md).
+
 **Real regions and the road to war (0.7000A)**
 - Region borders are not surveyed: where each area falls is my placing of its spot, and the game draws the border by terrain and people.
 - Some groupings are for play: Geraneia under Megaris, Oita and Pharsalus, Byzantion under Thrace, the joined regions of the west.

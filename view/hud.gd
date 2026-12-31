@@ -43,6 +43,8 @@ var menu := PopupMenu.new()   ## right-click
 var _menu_actions: Array = []
 var selected := -1            ## the army that map clicks give orders to
 var retainers := 25          ## how many the +/- buttons are set to raise
+## Your goals, in a drop-down at the top left.
+var objectives := ObjectivesPanel.new()
 ## The event log.
 var events := EventLog.new()
 ## The list of armies.
@@ -113,6 +115,8 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	alerts.setup(game)
 	add_child(events)
 	events.setup(game)
+	add_child(objectives)
+	objectives.setup(game)
 	add_child(screens)  # over the map and panels, under the bar
 	screens.setup(game)
 	add_child(page)  # over the screens too

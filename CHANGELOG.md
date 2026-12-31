@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.8000A - 31 December 2026 (**major**)
+- Historical accounts on the city selection screen, and for the real families.
+- Each nation has its own opening words and goals; an Objectives drop-down shows your city's and house's.
+- The advisor guide and report now carry the setting and goals.
+- Plan for an objective system (OBJECTIVES_PLAN.md).
+- Fixed: Pausanias is no longer listed as Kleomenes' son (he was his nephew).
+
 ## 0.7000A - 31 December 2026 (**major**)
 - Regions and areas of the scenario now carry their old names.
 - The scenario starts in 434 BC by default, with 14 events leading up to the war; 431 BC is still an option on the start screen.

@@ -1,0 +1,409 @@
+{
+ "Athens": {
+  "towns": [
+   "Athens"
+  ],
+  "text": "Athenians, you hold the sea, and the sea pays you. Perikles counsels patience: trust the walls, trust the fleet, and do not be drawn into battle in the fields. Not everyone in the assembly is so patient.",
+  "goals": [
+   "Hold Athens, Piraeus and the Long Walls",
+   "Keep the allies paying tribute",
+   "Rule the sea",
+   "Take or humble Megara",
+   "When the time is right, reach for Sicily"
+  ]
+ },
+ "Sparta": {
+  "towns": [
+   "Sparta"
+  ],
+  "text": "Spartans, you are told that Athens grows while you wait. Your allies say you are slow; your old men say war is easier begun than ended. Whatever you choose, remember the helots at your back.",
+  "goals": [
+   "Proclaim the freedom of the Greeks and break Athens' empire",
+   "Keep the helots down",
+   "Hold your allies to the league",
+   "Spend citizen lives sparingly"
+  ]
+ },
+ "Corinth": {
+  "towns": [
+   "Corinth"
+  ],
+  "text": "Corinthians, your daughter Corcyra defies you and Athens eyes your western waters. You have the shipwrights and the money. What you lack is Sparta's will, and you must find it for her.",
+  "goals": [
+   "Regain Corcyra and your western colonies",
+   "Save Potidaea",
+   "Break Athens' sea power",
+   "Bring Sparta into the war"
+  ]
+ },
+ "Thebes": {
+  "towns": [
+   "Thebes"
+  ],
+  "text": "Thebans, Boeotia should speak with one voice, and that voice yours. Plataea still shelters under Athens a short march away. War may be a fine time to settle it.",
+  "goals": [
+   "Take Plataea",
+   "Keep the Boeotian League together",
+   "Strip Attica of its goods",
+   "Hold Oropos"
+  ]
+ },
+ "Argos": {
+  "towns": [
+   "Argos"
+  ],
+  "text": "Argives, others may exhaust themselves. Your peace with Sparta gives you years to fill your stores and train your young men before you decide whose turn has come.",
+  "goals": [
+   "Stay out of the war while it profits you",
+   "Recover Kynouria",
+   "Lead a league of your own in the Peloponnese",
+   "Outlast Sparta's treaty stronger than you began"
+  ]
+ },
+ "Syracuse": {
+  "towns": [
+   "Syracuse"
+  ],
+  "text": "Syracusans, the war of old Greece is far off, and Sicily is near. Your kin are Corinthian and your friends Dorian, but your true prize is the island itself. Watch the eastern horizon for Athenian sails.",
+  "goals": [
+   "Rule Sicily",
+   "Subdue Leontini",
+   "Build a fleet to match any",
+   "Destroy any Athenian expedition"
+  ]
+ },
+ "Corcyra": {
+  "towns": [
+   "Corcyra"
+  ],
+  "text": "Corcyraeans, you stood alone by choice and now stand alone against Corinth. Athens could save you, at a price. Look also to your own streets, where rich and poor hate each other.",
+  "goals": [
+   "Beat Corinth at sea",
+   "Hold Epidamnos",
+   "Win Athens' protection",
+   "Keep civil war out of the city"
+  ]
+ },
+ "Chios": {
+  "towns": [
+   "Chios"
+  ],
+  "text": "Chians, you keep your own walls and ships while others pay. Serve well enough to keep them.",
+  "goals": [
+   "Keep your fleet and walls",
+   "Stay rich",
+   "Choose your moment if Athens falters"
+  ]
+ },
+ "Mytilene": {
+  "towns": [
+   "Mytilene"
+  ],
+  "text": "Mytileneans, a free ally today may be a subject tomorrow. Lesbos would be stronger under one city.",
+  "goals": [
+   "Unite Lesbos",
+   "Keep your fleet",
+   "Guard against Athens' suspicion"
+  ]
+ },
+ "Samos": {
+  "towns": [
+   "Samos"
+  ],
+  "text": "Samians, you remember the siege. Loyalty is the road back to what you lost.",
+  "goals": [
+   "Keep the democracy",
+   "Win back your freedom through service",
+   "Rebuild your strength"
+  ]
+ },
+ "Plataea": {
+  "towns": [
+   "Plataea"
+  ],
+  "text": "Plataeans, Thebes is near and Athens is far. Keep your watch at night.",
+  "goals": [
+   "Survive",
+   "Stay out of the Boeotian League",
+   "Keep faith with Athens"
+  ]
+ },
+ "Naupactus": {
+  "towns": [
+   "Naupactus"
+  ],
+  "text": "Messenians, you have a home by Athens' gift and a homeland in Sparta's hands.",
+  "goals": [
+   "Guard the gulf for Athens",
+   "Free Messenia",
+   "Raise the helots"
+  ]
+ },
+ "Acarnania": {
+  "towns": [
+   "Stratus",
+   "Oeniadae",
+   "Astacus",
+   "Alyzia"
+  ],
+  "text": "Acarnanians, Ambracia covets your neighbours' land, and Corinth stands behind her.",
+  "goals": [
+   "Humble Ambracia",
+   "Hold the western coast",
+   "Bring Oeniadae to the league"
+  ]
+ },
+ "Thessaly": {
+  "towns": [
+   "Larissa",
+   "Pharsalus",
+   "Pherae",
+   "Krannon",
+   "Tricca"
+  ],
+  "text": "Thessalians, your old treaty binds you to Athens more in name than in heart.",
+  "goals": [
+   "Keep the horse lords in charge",
+   "Keep the subject peoples down",
+   "Commit no more than you must"
+  ]
+ },
+ "Kephallenia": {
+  "towns": [
+   "Cranii",
+   "Pale",
+   "Same",
+   "Pronni"
+  ],
+  "text": "Kephallenians, a great fleet in your waters is hard to refuse.",
+  "goals": [
+   "Keep your four cities whole",
+   "Profit from the western sea lane"
+  ]
+ },
+ "Zacynthus": {
+  "towns": [
+   "Zacynthus"
+  ],
+  "text": "Zakynthians, your island lies close under the Peloponnese.",
+  "goals": [
+   "Keep the Spartans off your shores",
+   "Serve Athens' western fleet"
+  ]
+ },
+ "Megara": {
+  "towns": [
+   "Megara"
+  ],
+  "text": "Megarians, Athens has shut her markets to you and your people feel it.",
+  "goals": [
+   "End the trade ban",
+   "Recover Nisaia and its harbour",
+   "Keep the democrats in check"
+  ]
+ },
+ "Ambracia": {
+  "towns": [
+   "Ambracia"
+  ],
+  "text": "Ambraciots, the Amphilochian Argos should be yours.",
+  "goals": [
+   "Take Argos Amphilochikon",
+   "Stand by Corinth",
+   "Command the Ambracian gulf"
+  ]
+ },
+ "Elis": {
+  "towns": [
+   "Elis"
+  ],
+  "text": "Eleans, you keep Zeus' own games and do not care to be ordered about.",
+  "goals": [
+   "Hold Triphylia and Lepreon",
+   "Keep control of Olympia",
+   "Stand up for your rights in the league"
+  ]
+ },
+ "Mantinea": {
+  "towns": [
+   "Mantinea"
+  ],
+  "text": "Mantineans, your neighbours at Tegea and your masters in Sparta both bear watching.",
+  "goals": [
+   "Hold the Parrhasians",
+   "Beat Tegea",
+   "Keep your democracy"
+  ]
+ },
+ "Tegea": {
+  "towns": [
+   "Tegea"
+  ],
+  "text": "Tegeans, you are Sparta's oldest friend and Mantinea's oldest quarrel.",
+  "goals": [
+   "Win the water from Mantinea",
+   "Keep faith with Sparta"
+  ]
+ },
+ "Peloponnesian allies": {
+  "towns": [
+   "Sicyon",
+   "Phlius",
+   "Epidaurus",
+   "Troezen",
+   "Hermione",
+   "Pellene"
+  ],
+  "text": "Your city marches when the league marches, and your farms lie within reach of Athenian ships.",
+  "goals": [
+   "Keep your own governors in power",
+   "Protect your farms and harbour",
+   "Answer the league's call"
+  ]
+ },
+ "Leucas": {
+  "towns": [
+   "Leucas",
+   "Anactorium"
+  ],
+  "text": "You are Corinth's watch on the western sea road.",
+  "goals": [
+   "Hold the sea lane for Corinth",
+   "Keep what you hold on the gulf"
+  ]
+ },
+ "Persia": {
+  "towns": [
+   "Sardis",
+   "Dascylium"
+  ],
+  "text": "The King has not forgotten the Ionian cities, nor the tribute they once paid. Let the Greeks tire each other.",
+  "goals": [
+   "Recover the Greek cities of the coast",
+   "Collect their tribute",
+   "Let neither league grow too strong"
+  ]
+ },
+ "Macedon": {
+  "towns": [
+   "Pella",
+   "Aegae"
+  ],
+  "text": "Kingdoms survive between great powers by being useful to each in turn.",
+  "goals": [
+   "Stay independent",
+   "Control the timber and Chalkidike",
+   "Turn your friends' quarrels to profit"
+  ]
+ },
+ "Chalcidians": {
+  "towns": [
+   "Potidaea",
+   "Olynthus"
+  ],
+  "text": "Athens asks more each year. Corinth and Perdikkas whisper that you need not give it.",
+  "goals": [
+   "Break from Athens",
+   "Found a Chalkidian league",
+   "Hold Potidaea"
+  ]
+ },
+ "Melos": {
+  "towns": [
+   "Melos"
+  ],
+  "text": "Melians, you wish only to be let alone. That may not be enough.",
+  "goals": [
+   "Stay neutral",
+   "Stay alive"
+  ]
+ },
+ "Sicilian allies of Athens": {
+  "towns": [
+   "Leontini",
+   "Rhegium"
+  ],
+  "text": "Syracuse grows, and your best friend is far over the sea.",
+  "goals": [
+   "Survive Syracuse",
+   "Bring Athens west"
+  ]
+ },
+ "Sicilian Dorians": {
+  "towns": [
+   "Gela",
+   "Selinus",
+   "Himera"
+  ],
+  "text": "You share Syracuse's speech, though not always her aims.",
+  "goals": [
+   "Stand with the Dorians",
+   "Guard your own land first"
+  ]
+ },
+ "Akragas": {
+  "towns": [
+   "Akragas"
+  ],
+  "text": "Wealth like yours invites envy from Syracuse and Carthage alike.",
+  "goals": [
+   "Stay independent",
+   "Grow richer than Syracuse"
+  ]
+ },
+ "Watchful Sicily": {
+  "towns": [
+   "Camarina",
+   "Messana",
+   "Catana"
+  ],
+  "text": "Between Syracuse and Athens, a careful city waits to see who will win.",
+  "goals": [
+   "Keep out of Syracuse's grip",
+   "Back the likely winner"
+  ]
+ },
+ "Segesta": {
+  "towns": [
+   "Segesta"
+  ],
+  "text": "Selinus presses on your border, and you need a strong friend, however you find one.",
+  "goals": [
+   "Win the war with Selinus",
+   "Draw in a great ally"
+  ]
+ },
+ "Italiot Dorians": {
+  "towns": [
+   "Taras",
+   "Locri"
+  ],
+  "text": "Keep Athens out of Italy and your rivals small.",
+  "goals": [
+   "Keep Athens out of Italy",
+   "Get the better of your neighbours"
+  ]
+ },
+ "Italian Greeks": {
+  "towns": [
+   "Thurii",
+   "Metapontum"
+  ],
+  "text": "Your land is good and others want it.",
+  "goals": [
+   "Hold your land against Taras and the Lucanians",
+   "Trade with all"
+  ]
+ },
+ "Rome": {
+  "towns": [
+   "Rome"
+  ],
+  "text": "Romans, the Aequi and Volsci are at your fields and Veii across the river.",
+  "goals": [
+   "Beat your neighbours",
+   "Fill the granaries",
+   "Grow"
+  ]
+ }
+}
