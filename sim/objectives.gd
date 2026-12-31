@@ -151,7 +151,7 @@ func _true(check: String, me: Settlement) -> bool:
 		"content_until": return me.satisfaction() >= number and _year() <= int(part[2])
 		"coin": return me.goods.get(Goods.MONEY, 0.0) + me.government.get("fund", 0.0) >= number
 		"stores": return me.warehouses >= number
-		"ships": return SeaWar.ships(_game, me.title) >= number
+		"ships": return SeaWar.ships(_game, me.title) >= number and (part.size() < 3 or _year() == int(part[2]))
 		"vassals": return _game.diplomacy.vassals_of(me).size() >= number
 		"friends": return Alliances.of(_game, me).size() >= number
 		"sybota": return _game.war_story.sybota == arg

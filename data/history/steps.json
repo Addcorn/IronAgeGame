@@ -34,12 +34,12 @@
     "check": "ally:Corcyra"
    },
    {
-    "text": "Keep a fleet of thirty ships",
-    "check": "ships:30"
+    "text": "Still have sixty ships in 429 BC",
+    "check": "ships:60:429"
    },
    {
-    "text": "Raise the fleet to forty",
-    "check": "ships:40"
+    "text": "Still have forty ships in 425 BC",
+    "check": "ships:40:425"
    }
   ],
   [
@@ -62,8 +62,8 @@
     "check": "friend:Leontini:30"
    },
    {
-    "text": "Keep a fleet of forty ships",
-    "check": "ships:40"
+    "text": "Have fifty ships in 424 BC",
+    "check": "ships:50:424"
    },
    {
     "text": "Take Syracuse",

@@ -53,7 +53,8 @@ static func text_of(found: Dictionary) -> String:
 
 ## Whether the player should be told about this one straight away.
 static func wanted(game: TerrainGame, found: Dictionary) -> bool:
-	return found.mine or found.ids.any(func(id: Variant) -> bool: return int(id) == game.hud.selected)
+	return found.mine or found.ids.any(func(id: Variant) -> bool:
+		return int(id) >= 0 and int(id) == game.hud.selected)  # sea fights have no army
 
 ## Opens the window for a report. One is kept open for each army.
 static func open(game: TerrainGame, found: Dictionary) -> EventWindow:
