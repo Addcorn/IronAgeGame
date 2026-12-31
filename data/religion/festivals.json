@@ -1,0 +1,3639 @@
+[
+ {
+  "place": "Athens",
+  "name": "Panathenaia",
+  "type": "Festival",
+  "when": "Midsummer (July-August)",
+  "what": "Night torch race, huge sacrifice of cows, and a new woven robe for Athena carried up on a ship on wheels",
+  "god": "Athena",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "City Dionysia",
+  "type": "Festival",
+  "when": "Early spring (March)",
+  "what": "Three days of tragedy plus comedy. Allies' tribute was displayed and war orphans paraded in armour",
+  "god": "Dionysus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "Anthesteria",
+  "type": "Festival",
+  "when": "Late winter (February)",
+  "what": "New wine opened; silent drinking race from separate jugs; the \"queen\" ritually married Dionysus; ghosts walked and were told to leave on day three",
+  "god": "Dionysus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "Bouphonia (ox murder)",
+  "type": "Rite",
+  "when": "Midsummer (June)",
+  "what": "An ox that ate holy grain was killed. The killer fled, a trial was held, and the blame fell on the knife, which was thrown in the sea. The ox was stuffed and yoked to a plough",
+  "god": "Zeus Polieus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "Thargelia and the scapegoats",
+  "type": "Rite",
+  "when": "Late spring (May)",
+  "what": "Two poor or ugly men were fed, hung with figs and driven out of the city to carry off pollution",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "Whether they were ever killed is debated"
+ },
+ {
+  "place": "Athens",
+  "name": "Thesmophoria",
+  "type": "Festival",
+  "when": "Autumn (October)",
+  "what": "Citizen wives camped for three days without men, fasted on the ground, told rude jokes and mixed rotted piglets with the seed corn",
+  "god": "Demeter and Kore",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "Arrhephoria",
+  "type": "Rite",
+  "when": "Early summer",
+  "what": "Two small girls carried a covered box down a secret passage by night without knowing what was in it",
+  "god": "Athena",
+  "certain": "Fairly sure",
+  "doubt": "Passage and meaning are debated"
+ },
+ {
+  "place": "Athens",
+  "name": "Sacred snake",
+  "type": "Belief",
+  "when": "Monthly",
+  "what": "A guardian snake on the Acropolis was fed honey cakes. It stopped eating before the Persians came in 480",
+  "god": "Athena, Erichthonios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "Plynteria",
+  "type": "Rite",
+  "when": "Early summer (May-June)",
+  "what": "Athena's old statue was undressed, veiled and washed. The day was unlucky for any new business",
+  "god": "Athena",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "name": "Smashing pots at the Skira and night-time Adonia",
+  "type": "Festival",
+  "when": "Early summer; spring or summer",
+  "what": "Women left home for the Skira. At the Adonia they grew quick lettuces in broken pots on rooftops and wept for Adonis",
+  "god": "Athena, Demeter; Adonis",
+  "certain": "Fairly sure",
+  "doubt": "The season of the Adonia is debated"
+ },
+ {
+  "place": "Athens",
+  "name": "500 goats a year",
+  "type": "Rite",
+  "when": "Autumn",
+  "what": "Athens vowed a goat for every Persian killed, ran out of goats, and gave 500 a year instead",
+  "god": "Artemis Agrotera",
+  "certain": "Solid"
+ },
+ {
+  "place": "Eleusis",
+  "name": "Great Mysteries",
+  "type": "Festival",
+  "when": "Early autumn (September)",
+  "what": "Initiates bathed in the sea with a piglet, walked 14 miles singing, were insulted by masked men at a bridge, drank barley and mint, and saw secret things at night",
+  "god": "Demeter and Kore",
+  "certain": "Solid",
+  "doubt": "The secret itself was never revealed"
+ },
+ {
+  "place": "Eleusis",
+  "name": "Sacred Orgas land",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "A border field was sacred and could not be ploughed. Megara farming it was one excuse for war",
+  "god": "Demeter",
+  "certain": "Solid"
+ },
+ {
+  "place": "Piraeus",
+  "name": "Bendideia",
+  "type": "Festival",
+  "when": "Early summer (June)",
+  "what": "Two processions, one Athenian and one Thracian, then a torch relay on horseback and an all-night party",
+  "god": "Bendis",
+  "certain": "Solid"
+ },
+ {
+  "place": "Piraeus",
+  "name": "Mounichia cakes",
+  "type": "Rite",
+  "when": "Spring (April)",
+  "what": "Round cakes stuck with lit candles were carried to Artemis at full moon",
+  "god": "Artemis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Brauron",
+  "name": "Playing the bear",
+  "type": "Rite",
+  "when": "Every fourth year",
+  "what": "Girls between about five and ten dressed in saffron, danced as bears and raced, to pay for a bear killed long ago",
+  "god": "Artemis",
+  "certain": "Solid"
+ },
+ {
+  "place": "Brauron",
+  "name": "Clothes of dead mothers",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "Clothes of women who died in childbirth were given to Iphigenia; those who lived gave theirs to Artemis",
+  "god": "Iphigenia",
+  "certain": "Fairly sure",
+  "doubt": "How far this was real practice is debated"
+ },
+ {
+  "place": "Rhamnous",
+  "name": "Races for Nemesis",
+  "type": "Festival",
+  "when": "Summer",
+  "what": "Torch races and athletics by young soldiers of the fort",
+  "god": "Nemesis, Themis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Sounion",
+  "name": "Ship contest for Poseidon",
+  "type": "Festival",
+  "when": "Every fourth year",
+  "what": "Warship races or a boat festival off the cape; Aegina once captured its sacred ship",
+  "god": "Poseidon",
+  "certain": "Solid"
+ },
+ {
+  "place": "Marathon",
+  "name": "Feeding the war dead",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Black sacrifices at the mound. Later people said that ghosts fought there at night",
+  "god": "The 192 dead; Pan",
+  "certain": "Fairly sure",
+  "doubt": "The ghost story is later"
+ },
+ {
+  "place": "Acharnai",
+  "name": "Country Dionysia",
+  "type": "Festival",
+  "when": "Midwinter (December)",
+  "what": "A giant wooden phallus was paraded with songs and rude jokes",
+  "god": "Dionysus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Oropos",
+  "name": "Sleeping on a ram's skin",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "The sick gave up wine, sacrificed a ram and slept on its skin for a healing dream; the cured threw coins into the spring",
+  "god": "Amphiaraos",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Megara",
+  "name": "Kissing contest",
+  "type": "Festival",
+  "when": "Spring",
+  "what": "Boys competed at a hero's tomb for the sweetest kiss",
+  "god": "Diokles (hero)",
+  "certain": "Fairly sure",
+  "doubt": "Known from a later poem"
+ },
+ {
+  "place": "Salamis",
+  "name": "Empty couch for Ajax",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A couch with armour was set out for the hero. A ship was sent for his help before Salamis in 480",
+  "god": "Ajax",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Aegina",
+  "name": "Silent feasting",
+  "type": "Festival",
+  "when": "16 days in the year",
+  "what": "Families ate alone in silence without servants, recalling losses at Troy",
+  "god": "Poseidon",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aegina",
+  "name": "Kneeling statues and insult songs",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Choruses of women hurled insults, only at other women. The goddesses' statues were said to have fallen to their knees. Women wore extra-long pins and no Athenian pottery was allowed",
+  "god": "Damia and Auxesia",
+  "certain": "Solid"
+ },
+ {
+  "place": "Dekeleia",
+  "name": "Friendship with Sparta",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Dekeleians had front seats and no taxes at Sparta, because Dekelos had told where Helen was hidden",
+  "god": "Dekelos; Dioskouroi",
+  "certain": "Solid"
+ },
+ {
+  "place": "Thorikos and Laurion",
+  "name": "Village calendar",
+  "type": "Rite",
+  "when": "All year",
+  "what": "A stone listed which animal each hero got each month, such as a ram for Kephalos",
+  "god": "Kephalos and many heroes",
+  "certain": "Solid",
+  "doubt": "Date is debated within the late 5th century"
+ },
+ {
+  "place": "Eleutherai, Oinoe and Panakton",
+  "name": "Dionysus of the black goatskin",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "Dionysus was linked to a ghostly figure in a black goatskin that distracted a border duellist and won the land for Athens",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Nisaia and Minoa",
+  "name": "Demeter who brings apples or sheep",
+  "type": "Belief",
+  "when": "Unknown",
+  "what": "A roofless shrine for the first people here to raise sheep",
+  "god": "Demeter Malophoros",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Corinth",
+  "name": "Children in black",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Seven boys and seven girls spent a year in Hera's shrine in black with cut hair, to pay for the death of Medea's children",
+  "god": "Medea's children, Hera Akraia",
+  "certain": "Fairly sure",
+  "doubt": "When it began is uncertain"
+ },
+ {
+  "place": "Corinth",
+  "name": "Prayers of the courtesans",
+  "type": "Rite",
+  "when": "When in danger",
+  "what": "Courtesans prayed to Aphrodite for Greece during the Persian invasion and were honoured with a painting",
+  "god": "Aphrodite",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Isthmia",
+  "name": "Wreath of wild celery",
+  "type": "Festival",
+  "when": "Every second spring",
+  "what": "Winners got a wreath of celery or pine, as at a funeral. The games mourned a drowned boy",
+  "god": "Poseidon, Palaimon",
+  "certain": "Solid",
+  "doubt": "The change from pine to celery is debated"
+ },
+ {
+  "place": "Perachora",
+  "name": "Pool of offerings",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "About 200 small bronze bowls were dropped in a pool, perhaps an oracle",
+  "god": "Hera Akraia",
+  "certain": "Fairly sure",
+  "doubt": "The oracle use is a guess"
+ },
+ {
+  "place": "Sicyon",
+  "name": "Double sacrifice to Heracles",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A lamb was offered to him as a dead hero and part of it eaten as to a god",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Sicyon",
+  "name": "Tyrant changes the chorus",
+  "type": "Belief",
+  "when": "History, about 580",
+  "what": "A tyrant threw out the Argive hero Adrastos, fetched his enemy's bones and gave his tragic choruses to Dionysus",
+  "god": "Dionysus, Adrastos",
+  "certain": "Solid"
+ },
+ {
+  "place": "Nemea and Kleonai",
+  "name": "Judges in mourning",
+  "type": "Festival",
+  "when": "Every second summer",
+  "what": "Judges wore black for a baby killed by a snake. Winners got celery",
+  "god": "Opheltes, Zeus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Nemea and Kleonai",
+  "name": "Hail-watchers",
+  "type": "Rite",
+  "when": "Growing season",
+  "what": "At Kleonai, public guards watched for hail. On their signal people killed a lamb or pricked a finger to turn it away",
+  "god": "Weather spirits",
+  "certain": "Fairly sure",
+  "doubt": "Known from a Roman writer"
+ },
+ {
+  "place": "Phlius",
+  "name": "Ivy-cutters",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "A festival called \"Ivy-cutters\". Freed prisoners hung their chains on the trees",
+  "god": "Hebe",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Argos",
+  "name": "Priestess in an ox cart",
+  "type": "Festival",
+  "when": "Every fourth year or so, summer",
+  "what": "A hundred cows, a race for a bronze shield, and the priestess driven to the temple by white oxen. Years were dated by her name",
+  "god": "Hera",
+  "certain": "Solid"
+ },
+ {
+  "place": "Argos",
+  "name": "Bath of Pallas",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Women washed Athena's statue in the river. No man could look, and no one drew river water that day",
+  "god": "Athena",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Argos",
+  "name": "Hybristika",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Men and women swapped clothes, in memory of the poet Telesilla and the women who beat back Sparta",
+  "god": "Aphrodite, Ares",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Argos",
+  "name": "Lamb blood prophecy",
+  "type": "Oracle",
+  "when": "Monthly, by night",
+  "what": "A celibate priestess tasted lamb's blood and spoke for the god",
+  "god": "Apollo Pythaieus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Epidaurus",
+  "name": "Temple sleep",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Patients slept in the hall and dreamed that the god cut or cured them. Snakes and dogs licked wounds. No one could die or give birth inside",
+  "god": "Asclepius",
+  "certain": "Solid",
+  "doubt": "Cure inscriptions are 4th century"
+ },
+ {
+  "place": "Hermione",
+  "name": "Chthonia",
+  "type": "Festival",
+  "when": "Summer",
+  "what": "Children in white with flower crowns led wild cows in. Four old women shut the doors and killed them with sickles",
+  "god": "Demeter Chthonia",
+  "certain": "Solid"
+ },
+ {
+  "place": "Hermione",
+  "name": "Swimming and boat races",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Prizes for music, swimming and boats, rare in Greece",
+  "god": "Dionysus of the Black Goatskin",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Hermione",
+  "name": "Toll-free dead",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The dead were buried with no coin for the ferryman, because the road to Hades here was short",
+  "god": "Hades",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Troezen",
+  "name": "Bridal hair",
+  "type": "Rite",
+  "when": "Before weddings",
+  "what": "Every girl cut a lock of hair and wept for Hippolytus",
+  "god": "Hippolytus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Troezen",
+  "name": "Slaves' holiday",
+  "type": "Festival",
+  "when": "One month",
+  "what": "Slaves played dice with citizens and masters served them dinner",
+  "god": "Poseidon",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kalaureia (Poros)",
+  "name": "Unmarried priestess",
+  "type": "Rite",
+  "when": "Until marriage",
+  "what": "A girl served as Poseidon's priestess until she was old enough to marry",
+  "god": "Poseidon",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Methana",
+  "name": "Chicken against the wind",
+  "type": "Rite",
+  "when": "Spring",
+  "what": "Two men tore a white cock in half, ran opposite ways round the vines and buried it where they met, to stop a harmful wind",
+  "god": "Winds",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Thyrea and Kynouria",
+  "name": "Songs of Thyrea",
+  "type": "Festival",
+  "when": "Summer",
+  "what": "Sparta wore palm crowns to recall its \"Battle of Champions\", 300 against 300, for this land",
+  "god": "Apollo",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Sparta",
+  "name": "Karneia",
+  "type": "Festival",
+  "when": "Late summer (August-September)",
+  "what": "Nine tents with nine men each lived like an army camp. Runners chased a man in wool ribbons: catching him was lucky. No war all month",
+  "god": "Apollo Karneios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sparta",
+  "name": "Gymnopaidiai",
+  "type": "Festival",
+  "when": "High summer (July)",
+  "what": "Naked choirs of boys, men and elders danced for days in the heat. Unmarried men were kept out",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sparta",
+  "name": "Cheese-stealing and whips",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Boys tried to steal cheeses from the altar while others whipped them. The bloody endurance version came later",
+  "god": "Artemis Orthia",
+  "certain": "Solid",
+  "doubt": "The famous whipping to death is Roman era"
+ },
+ {
+  "place": "Sparta",
+  "name": "Fire never goes out",
+  "type": "Rite",
+  "when": "On campaign",
+  "what": "A fire-bearer carried flame from Zeus' altar to the border. The king sacrificed at each border and turned back if the signs were bad",
+  "god": "Zeus Agetor, Athena",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sparta",
+  "name": "Goat before the charge",
+  "type": "Rite",
+  "when": "Before battle",
+  "what": "A goat was killed in sight of the enemy, then pipers played as men in crowns advanced",
+  "god": "Artemis Agrotera",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sparta",
+  "name": "Temple of Fear",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Sparta honoured Fear, with its shrine beside the ephors' hall, since fear keeps law",
+  "god": "Phobos",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Sparta",
+  "name": "Puppy sacrifice",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Teams of youths each killed a puppy by night before a fight on an island",
+  "god": "Enyalios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Sparta",
+  "name": "Chained statues",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Aphrodite Morpho sat veiled with chained feet. War was chained so that it would never leave",
+  "god": "Aphrodite, Enyalios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Sparta",
+  "name": "Star-watching ephors",
+  "type": "Oracle",
+  "when": "Every ninth year",
+  "what": "Ephors watched the sky on a clear, moonless night. A shooting star meant a king had offended the gods",
+  "god": "Sky",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Amyklai",
+  "name": "Hyakinthia",
+  "type": "Festival",
+  "when": "Early summer",
+  "what": "Day one: mourning, no bread, no crowns. Then songs, girls in wicker carts, sacrifices, and slaves fed at the masters' feast",
+  "god": "Hyakinthos and Apollo",
+  "certain": "Solid",
+  "doubt": "Its length is debated: three days or more"
+ },
+ {
+  "place": "Thalamai",
+  "name": "Officials sleep for answers",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Spartan ephors slept in the shrine for dreams on state matters",
+  "god": "Pasiphae",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Tainaron",
+  "name": "Slave refuge",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Runaway slaves could not be touched here. Breaking this was blamed for the great earthquake",
+  "god": "Poseidon",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kythera",
+  "name": "Armed Aphrodite",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The goddess' wooden statue carried weapons",
+  "god": "Aphrodite Ourania",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "The Helots",
+  "name": "Yearly war on helots",
+  "type": "Rite",
+  "when": "Each autumn",
+  "what": "New ephors declared war on the helots, so that killing one brought no blood pollution",
+  "god": "Not a god: a religious excuse",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mt Ithome",
+  "name": "Boys bring back tripods",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Water was carried up daily to the god, with a music contest",
+  "god": "Zeus Ithomatas",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Methone (Messenia)",
+  "name": "Athena stops the winds",
+  "type": "Belief",
+  "when": "When needed",
+  "what": "Violent winds stopped after prayer to Athena, by local tradition",
+  "god": "Athena Anemotis",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Limnai (Messenian border)",
+  "name": "Shared border festival",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Girls of both peoples danced here. Each side accused the other of attacking them",
+  "god": "Artemis Limnatis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Tegea",
+  "name": "Women-only war feast",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Women who beat Sparta in arms feasted Ares and gave the men no meat",
+  "god": "Ares Gynaikothoinas",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Tegea",
+  "name": "Captive Spartans' chains",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Chains that Sparta brought for the Tegeans hung in the temple after Sparta lost, with a Persian general's horse trough",
+  "god": "Athena Alea",
+  "certain": "Solid"
+ },
+ {
+  "place": "Tegea",
+  "name": "Sacred refuge",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Even disgraced Spartan kings were safe here",
+  "god": "Athena Alea",
+  "certain": "Solid"
+ },
+ {
+  "place": "Mantinea",
+  "name": "Forbidden temple",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "No one could enter. A man who cut the wool thread across the door was blinded by a wave",
+  "god": "Poseidon Hippios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lykosoura",
+  "name": "No pomegranates, no gold",
+  "type": "Rite",
+  "when": "All year",
+  "what": "All fruit but pomegranate was allowed. Worshippers hacked off any limb of the animal, and rules banned gold, dark clothes and tied-up hair",
+  "god": "Despoina",
+  "certain": "Fairly sure",
+  "doubt": "The dress rule is later"
+ },
+ {
+  "place": "Phigalia",
+  "name": "Horse-headed Demeter",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Uncooked offerings of grapes, honeycomb and raw wool in oil in a cave. No blood was shed",
+  "god": "Demeter Melaina",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Phigalia",
+  "name": "Mermaid goddess",
+  "type": "Festival",
+  "when": "One day a year",
+  "what": "Her shrine opened one day a year. Her statue was half woman, half fish, tied in gold chains",
+  "god": "Eurynome",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Orchomenos (Arcadia)",
+  "name": "Lifelong purity",
+  "type": "Taboo",
+  "when": "For life",
+  "what": "The priest and priestess never bathed or ate like others and never entered a private house",
+  "god": "Artemis Hymnia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Stymphalos",
+  "name": "Three Heras",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Hera was worshipped as girl, wife and widow",
+  "god": "Hera",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Pheneos",
+  "name": "Beating the Underground Folk",
+  "type": "Rite",
+  "when": "Yearly rites",
+  "what": "A priest put on Demeter's mask, kept inside a stone, and beat the ground with rods",
+  "god": "Demeter Kidaria",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Pheneos",
+  "name": "Oath on the stones",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "The gravest oaths were sworn at two fitted stones that held the secret texts",
+  "god": "Demeter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kleitor",
+  "name": "Water that ends drinking",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Drinking from the spring made people hate wine",
+  "god": "Nymphs, Artemis",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Lousoi",
+  "name": "Cure for madness",
+  "type": "Belief",
+  "when": "When needed",
+  "what": "The mad daughters of King Proitos were cured here. Wild animals in the sacred land were left alone",
+  "god": "Artemis Hemera",
+  "certain": "Solid"
+ },
+ {
+  "place": "Aliphera",
+  "name": "Prayer to the Fly-catcher",
+  "type": "Rite",
+  "when": "Before the festival",
+  "what": "People first prayed to a hero to drive off flies, and none troubled the feast",
+  "god": "Myiagros (hero)",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Heraia",
+  "name": "Miraculous wine madness",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Local wine was said to drive men mad and make women fertile",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kynaitha",
+  "name": "Greased men lift a bull",
+  "type": "Festival",
+  "when": "Winter",
+  "what": "Oiled men picked a bull from the herd \"as the god moves them\" and carried it to the shrine in their arms",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mt Lykaion and the Parrhasians",
+  "name": "Wolf-men and no shadows",
+  "type": "Belief",
+  "when": "Every few years",
+  "what": "It was said that someone who tasted human flesh among the offerings became a wolf for nine years. Anyone entering the holy ground lost their shadow and died within a year",
+  "god": "Zeus Lykaios",
+  "certain": "Solid",
+  "doubt": "The story is old; the practice is unproven"
+ },
+ {
+  "place": "Mt Lykaion and the Parrhasians",
+  "name": "Rain with an oak branch",
+  "type": "Rite",
+  "when": "In drought",
+  "what": "The priest stirred a spring with an oak branch until a mist rose and made rain",
+  "god": "Zeus, Hagno (nymph)",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mainalia (Mainalians)",
+  "name": "Hitting Pan with squills",
+  "type": "Rite",
+  "when": "After a bad hunt",
+  "what": "Boys beat Pan's statue with sea onions when meat was short",
+  "god": "Pan",
+  "certain": "Fairly sure",
+  "doubt": "Known from a later poet"
+ },
+ {
+  "place": "Olympia",
+  "name": "Olympic Games",
+  "type": "Festival",
+  "when": "Every fourth summer (August)",
+  "what": "A hundred oxen for Zeus, naked athletes and olive crowns. Married women were barred on pain of death. The altar was built of ash and only white poplar was burned",
+  "god": "Zeus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Olympia",
+  "name": "Zeus who drives off flies",
+  "type": "Rite",
+  "when": "Before the games",
+  "what": "Sacrifices drove the flies across the river",
+  "god": "Zeus Apomyios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Olympia",
+  "name": "Lizard and flame seers",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Two priestly families read the splits in burning hides on the altar",
+  "god": "Zeus",
+  "certain": "Solid",
+  "doubt": "The name \"lizard\" is only a statue's"
+ },
+ {
+  "place": "Elis",
+  "name": "Wine jars fill themselves",
+  "type": "Festival",
+  "when": "Yearly (Thyia)",
+  "what": "Three empty pots were sealed in a room overnight and found full of wine. Sixteen women sang for the god to come \"with bull's foot\"",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Elis",
+  "name": "Girls' races",
+  "type": "Festival",
+  "when": "Every fourth year",
+  "what": "Girls ran with loose hair and one shoulder bare at Olympia, by age, for olive crowns and beef",
+  "god": "Hera",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Elis",
+  "name": "No mules bred here",
+  "type": "Belief",
+  "when": "Spring",
+  "what": "A curse stopped mares bearing mules in Elis, so they were taken across the border",
+  "god": "Not a god: a curse",
+  "certain": "Solid"
+ },
+ {
+  "place": "Elis",
+  "name": "Hades opens once",
+  "type": "Taboo",
+  "when": "One day a year",
+  "what": "His temple opened one day a year and only the priest went in",
+  "god": "Hades",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Patras",
+  "name": "The chest of madness",
+  "type": "Festival",
+  "when": "Yearly, at night",
+  "what": "Children in corn-ear crowns swapped them for ivy at the river, after human sacrifice was ended by a god in a chest from Troy",
+  "god": "Dionysus Aisymnetes",
+  "certain": "Fairly sure",
+  "doubt": "The sacrifice is legend"
+ },
+ {
+  "place": "Patras",
+  "name": "Mirror in the well",
+  "type": "Oracle",
+  "when": "When someone is ill",
+  "what": "A mirror was lowered on a cord to touch the spring. It showed the sick person alive or dead",
+  "god": "Demeter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Pharai",
+  "name": "Whisper to Hermes",
+  "type": "Oracle",
+  "when": "At dusk",
+  "what": "Light the lamps, leave a coin, whisper to the god, cover your ears and leave the market. The first words heard outside were the answer",
+  "god": "Hermes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aigion",
+  "name": "Boy priest by beauty",
+  "type": "Rite",
+  "when": "Until beard grows",
+  "what": "The priest was a boy who had won a beauty contest",
+  "god": "Zeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aigeira",
+  "name": "Bull's blood test",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "The priestess drank bull's blood and went into a cave to prophesy",
+  "god": "Earth",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aigeira",
+  "name": "Goats with torches",
+  "type": "Belief",
+  "when": "History",
+  "what": "Lit torches tied to goats' horns scared off an army",
+  "god": "Artemis",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Pellene",
+  "name": "Torches and wine bowls",
+  "type": "Festival",
+  "when": "Winter",
+  "what": "Torches were carried in by night and bowls of wine set all over town",
+  "god": "Dionysus Lampter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Pellene",
+  "name": "The deadly statue",
+  "type": "Belief",
+  "when": "When carried out",
+  "what": "When the image was carried out nobody looked, since it blighted trees and sent enemies mad",
+  "god": "Athena or Artemis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kyllene (Elis)",
+  "name": "Hermes as a phallus",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The god's image was simply an upright phallus, greatly honoured",
+  "god": "Hermes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Samikon and Triphylia",
+  "name": "Smelly healing river",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "People with skin disease prayed in a cave, wiped the bad part and swam across the stinking river",
+  "god": "Anigros nymphs",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Bura",
+  "name": "Dice oracle",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Pray, throw four of the many knucklebones, and match the figures to a painted list",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Thebes",
+  "name": "Laurel-bearing",
+  "type": "Festival",
+  "when": "Every ninth year",
+  "what": "A handsome boy led a procession with an olive log hung with balls for sun, moon and stars, and 365 ribbons",
+  "god": "Apollo Ismenios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Thebes",
+  "name": "Women on the mountain",
+  "type": "Festival",
+  "when": "Every second winter",
+  "what": "Bands of women danced on Mt Kithairon by torchlight",
+  "god": "Dionysus",
+  "certain": "Solid",
+  "doubt": "How wild they really were is debated"
+ },
+ {
+  "place": "Thebes",
+  "name": "Apple sheep for Heracles",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "When no ram came, boys stuck twigs in an apple as legs and horns. It became a custom",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Thebes",
+  "name": "Doubly secret mysteries",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Drinking cups with grotesque comic figures. Persians and others who entered went mad",
+  "god": "Kabeiroi",
+  "certain": "Solid"
+ },
+ {
+  "place": "Thespiai",
+  "name": "Unworked stone of Love",
+  "type": "Festival",
+  "when": "Every fourth year",
+  "what": "The oldest image of Eros was a rough stone. Games and music were held for love",
+  "god": "Eros",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Plataea",
+  "name": "Daidala",
+  "type": "Festival",
+  "when": "Every few years; great one about every 60",
+  "what": "An oak was cut where a crow landed with meat, carved and dressed as a bride, driven up the mountain and burned with animals",
+  "god": "Hera",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Plataea",
+  "name": "Toast to the dead",
+  "type": "Rite",
+  "when": "Autumn",
+  "what": "The chief official, once a year in purple with a sword, washed the graves, killed a black bull and drank to the men who died for Greek freedom",
+  "god": "Heroes of 479",
+  "certain": "Solid",
+  "doubt": "Full detail is from Plutarch"
+ },
+ {
+  "place": "Orchomenos (Boeotia)",
+  "name": "Chase with a sword",
+  "type": "Rite",
+  "when": "Every second year (Agrionia)",
+  "what": "The priest chased women of one family with a sword and could kill any he caught",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "One killing is recorded much later"
+ },
+ {
+  "place": "Orchomenos (Boeotia)",
+  "name": "Stones from the sky",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The Graces were worshipped as stones that fell from the sky",
+  "god": "Charites",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Orchomenos (Boeotia)",
+  "name": "Chained ghost",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A statue of the ghost was chained to a rock to stop it ruining the land",
+  "god": "Aktaion",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lebadeia",
+  "name": "Descent to Trophonios",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "After days of cold baths and meat, visitors drank Forgetting and Memory, slid feet first into a hole with honey cakes for snakes, and came out unable to laugh",
+  "god": "Trophonios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Tanagra",
+  "name": "Ram-bearer",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "The best-looking youth walked round the walls with a lamb on his shoulders, as Hermes did to end a plague",
+  "god": "Hermes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Tanagra",
+  "name": "Headless sea-man",
+  "type": "Belief",
+  "when": "History",
+  "what": "A triton attacked women bathing for Dionysus. It was got drunk and beheaded, and its body was shown",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Koroneia",
+  "name": "\"Iodama lives\"",
+  "type": "Rite",
+  "when": "Daily",
+  "what": "A woman lit a fire on the altar of a priestess turned to stone and said three times that she lived and asked for fire",
+  "god": "Athena Itonia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Onchestos",
+  "name": "Driverless chariot",
+  "type": "Rite",
+  "when": "When passing",
+  "what": "A driver jumped off at the grove. If the horses broke the chariot, it was left to the god",
+  "god": "Poseidon",
+  "certain": "Solid"
+ },
+ {
+  "place": "Akraiphia",
+  "name": "Prophet speaks Carian",
+  "type": "Oracle",
+  "when": "History, 480",
+  "what": "The priest suddenly answered a Persian agent in Carian",
+  "god": "Apollo Ptoios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Haliartos",
+  "name": "Oaths to the avengers",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "Oaths to these goddesses were never made lightly. Their images were heads alone",
+  "god": "Praxidikai",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Anthedon",
+  "name": "Fisherman turned god",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "A fisherman ate a herb, became a sea-god and gave sailors prophecies",
+  "god": "Glaukos",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mykalessos",
+  "name": "Fruit that never rots",
+  "type": "Belief",
+  "when": "Autumn",
+  "what": "Fruit laid at the goddess' feet stayed fresh all year",
+  "god": "Demeter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Chaironeia",
+  "name": "Food for a sceptre",
+  "type": "Rite",
+  "when": "Daily",
+  "what": "A spear-like sceptre kept in the yearly priest's house got a table of meat and cakes every day",
+  "god": "Agamemnon's sceptre",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kopai",
+  "name": "Eel sacrifice",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Biggest lake eels were crowned like cattle and sacrificed with grain",
+  "god": "Lake gods",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Delphi",
+  "name": "The Pythia",
+  "type": "Oracle",
+  "when": "Seventh day of the month, not in winter",
+  "what": "A goat was sprinkled with water: if it shivered, the priestess sat on the tripod and spoke. States and donors went first",
+  "god": "Apollo",
+  "certain": "Solid",
+  "doubt": "Whether she breathed gas is debated"
+ },
+ {
+  "place": "Delphi",
+  "name": "Winter belongs to Dionysus",
+  "type": "Festival",
+  "when": "Three winter months",
+  "what": "Apollo was away. Women danced on Parnassus at night, and Dionysus' tomb was shown",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Delphi",
+  "name": "Killing the dragon",
+  "type": "Festival",
+  "when": "Every eighth year",
+  "what": "A boy attacked a hut, set it alight and fled without looking back to be purified in Tempe",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Elateia",
+  "name": "Shieldless boy priest",
+  "type": "Rite",
+  "when": "Five years each",
+  "what": "The priest was a boy who bathed in old-style tubs",
+  "god": "Athena Kranaia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Hyampolis",
+  "name": "Phocian Despair",
+  "type": "Festival",
+  "when": "Early spring",
+  "what": "A feast recalled when Phocians piled up families and goods to burn if they lost, then won. Deer-shaped cakes were baked",
+  "god": "Artemis Elaphebolos",
+  "certain": "Solid"
+ },
+ {
+  "place": "Daulis",
+  "name": "No swallows",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Swallows never nested here because of the Tereus murder",
+  "god": "Tereus legend",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Naupaktos",
+  "name": "Widows ask for husbands",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "Widows prayed in a cave for a new marriage",
+  "god": "Aphrodite",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Opous",
+  "name": "Maidens sent to Troy",
+  "type": "Rite",
+  "when": "Yearly tribute",
+  "what": "Girls from noble houses were sent to Troy as temple servants. Trojans could kill them on the road",
+  "god": "Athena Ilias, Ajax",
+  "certain": "Solid",
+  "doubt": "When it began and paused is debated"
+ },
+ {
+  "place": "Opous",
+  "name": "A gap for Ajax",
+  "type": "Rite",
+  "when": "In battle",
+  "what": "A place was left open in the line for the dead hero",
+  "god": "Ajax",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kirrha",
+  "name": "Cursed plain",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "The plain could not be farmed. Offenders were cursed, with crops and herds to fail",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Panopeus",
+  "name": "Clay of mankind",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Lumps of clay smelling of human skin were said to be left over from making people",
+  "god": "Prometheus",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Herakleia in Trachis",
+  "name": "Fire on Oita",
+  "type": "Festival",
+  "when": "Every fourth year",
+  "what": "Animals and figurines were burned on the summit where Heracles died",
+  "god": "Heracles",
+  "certain": "Solid"
+ },
+ {
+  "place": "Malians, Oitaians and Ainianes",
+  "name": "Locust Heracles",
+  "type": "Belief",
+  "when": "Summer",
+  "what": "Heracles was thanked for removing locusts",
+  "god": "Heracles Kornopion",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Malians, Oitaians and Ainianes",
+  "name": "Beggar meat",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "The Ainianes gave a share of beef called \"beggar's meat\" to a family whose ancestor won their land in disguise",
+  "god": "A hero stone",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Calydon",
+  "name": "Lafria fire",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Live boars, deer and birds were thrown on a great fire",
+  "god": "Artemis Laphria",
+  "certain": "Fairly sure",
+  "doubt": "Inferred from the later rite at Patras"
+ },
+ {
+  "place": "Actium",
+  "name": "Ox for the flies",
+  "type": "Rite",
+  "when": "Before the feast",
+  "what": "An ox was killed for the flies, which drank the blood and left",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "Also told of Leukas"
+ },
+ {
+  "place": "Dodona",
+  "name": "Barefoot prophets",
+  "type": "Oracle",
+  "when": "All year",
+  "what": "Priests slept on the ground and never washed their feet. Answers came from rustling oak leaves, doves and ringing cauldrons",
+  "god": "Zeus Naios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Dodona",
+  "name": "Questions on lead",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "People scratched yes or no questions on lead strips, such as whether a child was theirs or who stole the blankets",
+  "god": "Zeus and Dione",
+  "certain": "Solid"
+ },
+ {
+  "place": "Passaron",
+  "name": "Oath of king and people",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "King and people swore to rule and obey by the law",
+  "god": "Zeus Areios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Ephyra (Thesprotia)",
+  "name": "Calling up the dead",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "A Corinthian tyrant called up his dead wife here to find lost money, and burned the women's clothes of Corinth for her",
+  "god": "Hades",
+  "certain": "Solid"
+ },
+ {
+  "place": "Corcyra (Corfu)",
+  "name": "Bones on the whip",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The \"Corcyraean whip\", a bronze boy whose bone lashes rang against a cauldron at Dodona, was the city's gift",
+  "god": "Zeus (at Dodona)",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Corcyra (Corfu)",
+  "name": "Fine for vine poles",
+  "type": "Taboo",
+  "when": "History, 427",
+  "what": "Five rich men were fined a stater for every vine pole cut in holy ground. This helped to start the civil war",
+  "god": "Zeus and Alkinoos",
+  "certain": "Solid"
+ },
+ {
+  "place": "Leukas",
+  "name": "The leap",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A criminal covered in feathers and live birds was thrown from the cliff. Boats waited to pick him up and expel him",
+  "god": "Apollo Leukatas",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Ithaca",
+  "name": "Tripod race",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Games were held for Odysseus, with old bronze tripods kept in a cave",
+  "god": "Odysseus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aetolian tribes (Apodotoi, Ophioneis, Eurytanes)",
+  "name": "Prophecy of Odysseus",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "The Eurytanes were said to have an oracle of Odysseus",
+  "god": "Odysseus",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Apollonia (Illyria)",
+  "name": "Blind shepherd seer",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Leading men took turns guarding the Sun's sheep. One slept, wolves came, and he was blinded; after a curse he was given second sight",
+  "god": "Helios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Apollonia (Illyria)",
+  "name": "Oracle of the fire",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Incense was thrown on burning gas. If it caught, the answer was yes. Nobody could ask about death or marriage",
+  "god": "Nymphs",
+  "certain": "Fairly sure",
+  "doubt": "Recorded later"
+ },
+ {
+  "place": "Eretria",
+  "name": "Armed parade to Artemis",
+  "type": "Festival",
+  "when": "Spring",
+  "what": "3,000 foot, 600 horse and 60 chariots marched to her shrine",
+  "god": "Artemis Amarysia",
+  "certain": "Solid"
+ },
+ {
+  "place": "Eretria",
+  "name": "Women cook by the sun",
+  "type": "Rite",
+  "when": "Autumn",
+  "what": "At the Thesmophoria meat was cooked in sunlight and not over fire",
+  "god": "Demeter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Geraistos",
+  "name": "Geraistia",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Seafarers' feast; also a safe place for those in trouble at sea",
+  "god": "Poseidon",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Pherai",
+  "name": "Torch goddess on horseback",
+  "type": "Belief",
+  "when": "Night",
+  "what": "The goddess rode with torches. Dogs were hers and roadside graves were near her temple",
+  "god": "Enodia",
+  "certain": "Solid"
+ },
+ {
+  "place": "Larissa",
+  "name": "Bull-leaping from horseback",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Riders chased bulls, jumped on their necks and wrestled them down",
+  "god": "Poseidon",
+  "certain": "Solid"
+ },
+ {
+  "place": "Larissa",
+  "name": "Masters serve slaves",
+  "type": "Festival",
+  "when": "Yearly (Peloria)",
+  "what": "Big public tables were set where strangers and slaves were served",
+  "god": "Zeus Peloros",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Iolkos and Pagasai",
+  "name": "Feast of comrades",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Friends' feast said to be started by Jason for the Argonauts",
+  "god": "Zeus Hetaireios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Halos",
+  "name": "Never enter the hall",
+  "type": "Taboo",
+  "when": "For life",
+  "what": "The eldest of one family could not enter the town hall. If caught he was led out garlanded to be sacrificed",
+  "god": "Zeus Laphystios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Krannon",
+  "name": "Rattling the rain wagon",
+  "type": "Rite",
+  "when": "In drought",
+  "what": "A bronze cart with a jar and two crows was shaken to bring rain",
+  "god": "Zeus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Skotoussa",
+  "name": "Talking oak",
+  "type": "Belief",
+  "when": "When needed",
+  "what": "Locals said that Dodona's oracle had moved from here",
+  "god": "Zeus",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Magnesians",
+  "name": "Fleece climb",
+  "type": "Rite",
+  "when": "Hottest days (July)",
+  "what": "Leading young men climbed Pelion in fresh sheepskins to ask for cool air",
+  "god": "Zeus Akraios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Phthiotic Achaeans (Melitaia)",
+  "name": "Hanging goat",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Girls hung up a young goat for a girl who hanged herself to escape a tyrant",
+  "god": "Aspalis Artemis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Dion",
+  "name": "River that hid",
+  "type": "Belief",
+  "when": "All year",
+  "what": "A river went underground here so as not to wash off the blood of Orpheus' killers",
+  "god": "Orpheus, Muses",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aigai (Vergina)",
+  "name": "Follow the goats",
+  "type": "Belief",
+  "when": "Legend",
+  "what": "The capital was placed where a herd of goats led the king. Goats went before the army",
+  "god": "Zeus, Apollo",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Pella",
+  "name": "Purging the army",
+  "type": "Rite",
+  "when": "Spring",
+  "what": "The army marched between the halves of a dog cut in two, then fought a mock battle",
+  "god": "Heracles, Zeus",
+  "certain": "Fairly sure",
+  "doubt": "Recorded later"
+ },
+ {
+  "place": "Amphipolis",
+  "name": "White horses in the river",
+  "type": "Rite",
+  "when": "History, 480",
+  "what": "Persian magi cut the throats of white horses here. The founders later brought the bones of Rhesos and dug the city's walls by night",
+  "god": "Strymon",
+  "certain": "Solid",
+  "doubt": "The Rhesos story is later"
+ },
+ {
+  "place": "Amphipolis",
+  "name": "Games for Brasidas",
+  "type": "Festival",
+  "when": "Yearly from 422",
+  "what": "His tomb was fenced, and he got yearly sacrifices and games as founder",
+  "god": "Brasidas",
+  "certain": "Solid"
+ },
+ {
+  "place": "Thasos",
+  "name": "No goats or pigs",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "A carved rule by the gate banned goats, pigs and the victory song",
+  "god": "Apollo, Nymphs, Charites",
+  "certain": "Solid"
+ },
+ {
+  "place": "Thasos",
+  "name": "Drowned statue",
+  "type": "Belief",
+  "when": "Later in the war period",
+  "what": "A boxer's statue fell on a man who flogged it. It was tried for murder and thrown in the sea, famine came, and it was fished out and worshipped",
+  "god": "Theagenes (hero)",
+  "certain": "Fairly sure",
+  "doubt": "Exact date is unknown; it lies after about 450"
+ },
+ {
+  "place": "Akanthos",
+  "name": "Persian giant's tomb",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "The people sacrificed to a very tall Persian engineer of Xerxes' canal and called on him by name",
+  "god": "Artachaies (hero)",
+  "certain": "Solid"
+ },
+ {
+  "place": "Abdera",
+  "name": "Stoning a scapegoat",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A bought man was fed, led round the walls and driven over the border with stones",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Maroneia",
+  "name": "Unmixed wine",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Odysseus' strong wine came from here. Cult for the priest who gave it",
+  "god": "Maron",
+  "certain": "Solid"
+ },
+ {
+  "place": "Samothrace",
+  "name": "Iron rings and purple sashes",
+  "type": "Rite",
+  "when": "Night, spring to autumn",
+  "what": "Initiates were asked for the worst thing they had done, tied on purple sashes against drowning and wore magnetised iron rings",
+  "god": "Great Gods",
+  "certain": "Solid"
+ },
+ {
+  "place": "Odrysian and inland Thracians",
+  "name": "Messenger to Zalmoxis",
+  "type": "Rite",
+  "when": "Every fourth year",
+  "what": "A man chosen by lot was thrown onto spears to carry messages to the god. They also shot arrows at thunder",
+  "god": "Zalmoxis",
+  "certain": "Solid",
+  "doubt": "This was the Getae, north of your map"
+ },
+ {
+  "place": "Odrysian and inland Thracians",
+  "name": "Weeping at births",
+  "type": "Rite",
+  "when": "At births and deaths",
+  "what": "The Trausoi wept over babies for the sorrows to come and buried the dead with joy. Elsewhere wives competed to be killed on a husband's grave",
+  "god": "Not known",
+  "certain": "Solid"
+ },
+ {
+  "place": "Krenides, Daton and Mt Pangaion",
+  "name": "Wine-fuelled prophecy",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "A priestess spoke as at Delphi. Predictions were read from fire when wine was poured",
+  "god": "Dionysus",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Ainos",
+  "name": "The log that would not burn",
+  "type": "Belief",
+  "when": "History",
+  "what": "Fishermen netted a wooden Hermes and tried to burn it, but it would not burn, so they gave it a temple",
+  "god": "Hermes Perpheraios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Byzantium",
+  "name": "Fire saves the city",
+  "type": "Belief",
+  "when": "History",
+  "what": "Torch-bearing Hekate lit the sky and revealed a night attack",
+  "god": "Hekate",
+  "certain": "Fairly sure",
+  "doubt": "Told of a siege after the war"
+ },
+ {
+  "place": "Elaious",
+  "name": "Fish jumping in the pan",
+  "type": "Belief",
+  "when": "History, 479",
+  "what": "Salt fish twitched on the fire for a guard, a sign that the hero would punish the Persian who had robbed him",
+  "god": "Protesilaos",
+  "certain": "Solid"
+ },
+ {
+  "place": "Elaious",
+  "name": "Trees that wither",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Elms on his tomb withered when they grew tall enough to see Troy",
+  "god": "Protesilaos",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kardia and the Chersonese towns",
+  "name": "No one from Lampsakos",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Games with horses and athletics for the founder. People of Lampsakos could not compete",
+  "god": "Miltiades (hero)",
+  "certain": "Solid"
+ },
+ {
+  "place": "Hephaistia (Lemnos)",
+  "name": "Nine days without fire",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "All fires were put out for nine days until a ship brought new flame from Delos",
+  "god": "Hephaestus",
+  "certain": "Fairly sure",
+  "doubt": "Recorded much later"
+ },
+ {
+  "place": "Hephaistia (Lemnos)",
+  "name": "Smelly women day",
+  "type": "Rite",
+  "when": "One day a year",
+  "what": "Women ate garlic to keep men away, recalling the Lemnian women who killed their husbands",
+  "god": "Aphrodite, Hephaestus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Hephaistia (Lemnos)",
+  "name": "Healing earth",
+  "type": "Rite",
+  "when": "One day a year",
+  "what": "Red clay was dug with ritual, stamped and sold against poison and snakebite",
+  "god": "Artemis or Hephaestus",
+  "certain": "Fairly sure",
+  "doubt": "The stamp is recorded later"
+ },
+ {
+  "place": "Tenedos",
+  "name": "Calf in boots",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A pregnant cow was tended like a new mother. Her calf was dressed in hunting boots and killed, and the killer was stoned as far as the sea",
+  "god": "Dionysus Anthroporraistes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Tenedos",
+  "name": "No flute players",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Pipers could not enter the hero's shrine and Achilles' name could not be spoken there",
+  "god": "Tenes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Tenedos",
+  "name": "Justice by axe",
+  "type": "Rite",
+  "when": "In court",
+  "what": "A man with a raised axe stood behind the judge to strike liars",
+  "god": "Tenes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mytilene",
+  "name": "Festival outside the walls",
+  "type": "Festival",
+  "when": "Early summer",
+  "what": "The whole people left the city to feast, so Athens planned to attack that day",
+  "god": "Apollo Maloeis",
+  "certain": "Solid"
+ },
+ {
+  "place": "Mytilene",
+  "name": "Eater of raw flesh",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Dionysus was worshipped here under the grim name \"Eater of raw flesh\"",
+  "god": "Dionysus Omestes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Messon (Lesbos)",
+  "name": "Beauty contest and women's cry",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Women of Lesbos were judged for beauty and gave a great holy shout",
+  "god": "Hera",
+  "certain": "Solid"
+ },
+ {
+  "place": "Methymna",
+  "name": "Head from the sea",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Fishermen netted an olive-wood face. It was carried in processions as Dionysus",
+  "god": "Dionysus Phallen",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Chios",
+  "name": "Chained Dionysus",
+  "type": "Belief",
+  "when": "All year",
+  "what": "His statue was tied up so that he could not leave. Raw meat gave him one of his names",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Chios",
+  "name": "Hero of runaway slaves",
+  "type": "Belief",
+  "when": "Third century on",
+  "what": "Slaves and masters both honoured a slave rebel who warned masters of plots",
+  "god": "Drimakos",
+  "certain": "Fairly sure",
+  "doubt": "The rebel may be later than the war"
+ },
+ {
+  "place": "Samos",
+  "name": "Binding Hera",
+  "type": "Festival",
+  "when": "Yearly (Tonaia)",
+  "what": "The statue was \"found\" on the shore, tied in willow branches, washed and offered barley cakes",
+  "god": "Hera",
+  "certain": "Solid"
+ },
+ {
+  "place": "Samos",
+  "name": "Theft allowed",
+  "type": "Festival",
+  "when": "One day a year",
+  "what": "Anyone could steal and rob during Hermes' sacrifice",
+  "god": "Hermes Charidotes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Samos",
+  "name": "Peacocks and hair combs",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Men walked in long white robes with gold in their plaited hair. Peacocks were kept",
+  "god": "Hera",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Ikaria",
+  "name": "No statue but a log",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Artemis' first image was an unworked piece of wood",
+  "god": "Artemis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Skyros",
+  "name": "Goat festival (possible)",
+  "type": "Belief",
+  "when": "Winter",
+  "what": "Today's goat-mask carnival is often said to be ancient",
+  "god": "Dionysus or Achilles",
+  "certain": "Best guess",
+  "doubt": "No ancient evidence that I know of"
+ },
+ {
+  "place": "Pyrrha and Antissa (Lesbos)",
+  "name": "Singing head",
+  "type": "Oracle",
+  "when": "All year",
+  "what": "Orpheus' head floated here and prophesied until Apollo told it to stop. Nightingales sang sweeter by his grave",
+  "god": "Orpheus",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Rhodes city",
+  "name": "Horses for the Sun",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A chariot and four horses were driven into the sea",
+  "god": "Helios",
+  "certain": "Fairly sure",
+  "doubt": "Recorded later"
+ },
+ {
+  "place": "Rhodes city",
+  "name": "Criminal for Kronos",
+  "type": "Rite",
+  "when": "Summer",
+  "what": "A condemned man was given wine and killed outside the gates",
+  "god": "Kronos",
+  "certain": "Fairly sure",
+  "doubt": "Date and truth uncertain"
+ },
+ {
+  "place": "Lindos",
+  "name": "Cursing Heracles",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "The priest shouted curses during the sacrifice, as a robbed ploughman once did. A kind word spoiled the rite",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lindos",
+  "name": "Sacrifice without fire",
+  "type": "Rite",
+  "when": "All year",
+  "what": "The founders forgot the fire, so her offerings were never burned",
+  "god": "Athena",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kamiros",
+  "name": "Bronze bulls that bellow",
+  "type": "Belief",
+  "when": "Before disaster",
+  "what": "Bronze cattle on the mountain bellowed when evil was coming",
+  "god": "Zeus Atabyrios",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Kos (Kos Meropis)",
+  "name": "Choosing Zeus' ox",
+  "type": "Rite",
+  "when": "Midwinter",
+  "what": "Each tribe drove in cattle until one was chosen. The slaughterer had to stay pure and keep off sex the night before",
+  "god": "Zeus Polieus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kos (Kos Meropis)",
+  "name": "Priest in women's clothes",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Heracles' priest wore a woman's dress, because Heracles once hid as one",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kos (Kos Meropis)",
+  "name": "Don't cut the cypress",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Felling the holy trees was banned",
+  "god": "Apollo, Asclepius",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Astypalaia",
+  "name": "The vanishing boxer",
+  "type": "Belief",
+  "when": "History, about 490",
+  "what": "A mad boxer pulled down a school roof, hid in a chest and vanished. Delphi told the island to honour him",
+  "god": "Kleomedes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Delos",
+  "name": "Crane dance",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Dancers wove through turns like the Labyrinth, by night, round an altar built of goats' horns",
+  "god": "Apollo, Aphrodite",
+  "certain": "Solid"
+ },
+ {
+  "place": "Delos",
+  "name": "No births, no deaths",
+  "type": "Taboo",
+  "when": "From 426",
+  "what": "Pregnant women and the dying were shipped to the next island. Dogs were banned later",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Delos",
+  "name": "Biting the olive tree",
+  "type": "Rite",
+  "when": "When visiting",
+  "what": "Sailors ran round the altar being whipped, then bit the olive trunk with hands behind them",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Delos",
+  "name": "Sacred ship pauses justice",
+  "type": "Taboo",
+  "when": "Spring",
+  "what": "While Athens' ship was away to Delos, no one could be executed",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Naxos",
+  "name": "Two Ariadnes",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "One festival was joyful for Dionysus' wife, the other full of grief for the abandoned girl",
+  "god": "Ariadne",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Naxos",
+  "name": "Bride sleeps beside a boy",
+  "type": "Rite",
+  "when": "Before weddings",
+  "what": "A bride spent the night before with a boy whose parents were both alive",
+  "god": "Hera",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Paros",
+  "name": "Silent Graces",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "No flute and no crowns, because King Minos heard of his son's death during the rite",
+  "god": "Charites",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Paros",
+  "name": "No man may see",
+  "type": "Taboo",
+  "when": "History, 489",
+  "what": "The general Miltiades broke into the women's shrine, was struck by terror, hurt his leg and died",
+  "god": "Demeter Thesmophoros",
+  "certain": "Solid"
+ },
+ {
+  "place": "Tenos",
+  "name": "Island cleared of snakes",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Poseidon sent storks to eat the snakes",
+  "god": "Poseidon",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Andros",
+  "name": "Spring of wine",
+  "type": "Festival",
+  "when": "Midwinter (January)",
+  "what": "Water at the shrine tasted of wine for a week, but turned back if carried out of sight",
+  "god": "Dionysus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Andros",
+  "name": "Poverty and Helplessness",
+  "type": "Belief",
+  "when": "History, 480",
+  "what": "Andros told Athens that it could not pay since two useless gods, Poverty and Helplessness, never left",
+  "god": "Poverty",
+  "certain": "Solid"
+ },
+ {
+  "place": "Keos: Ioulis and Karthaia",
+  "name": "Hemlock at sixty",
+  "type": "Belief",
+  "when": "At age 60",
+  "what": "Old people with no more to give met, wore crowns and drank poison together",
+  "god": "Not a god: custom",
+  "certain": "Fairly sure",
+  "doubt": "How real this was is debated"
+ },
+ {
+  "place": "Keos: Ioulis and Karthaia",
+  "name": "Armed watch for Sirius",
+  "type": "Rite",
+  "when": "July",
+  "what": "Men in arms watched the star rise and sacrificed for cool winds. A hazy star meant sickness",
+  "god": "Zeus, Dog Star",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Keos: Ioulis and Karthaia",
+  "name": "Quiet funerals by law",
+  "type": "Taboo",
+  "when": "At funerals",
+  "what": "A law limited shrouds to three white cloths, wine to a set amount and made women leave first",
+  "god": "The dead",
+  "certain": "Solid"
+ },
+ {
+  "place": "Siphnos",
+  "name": "Vengeful Apollo",
+  "type": "Belief",
+  "when": "History",
+  "what": "The island stopped sending a tenth of its gold to Delphi and the sea flooded the mines",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Seriphos",
+  "name": "Lobsters are holy",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Fishermen threw back live lobsters, buried dead ones and wept for them",
+  "god": "Perseus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Melos",
+  "name": "700 years of freedom",
+  "type": "Belief",
+  "when": "History, 416",
+  "what": "Melos trusted that the gods would save a colony 700 years old. They did not",
+  "god": "Fortune from the gods",
+  "certain": "Solid"
+ },
+ {
+  "place": "Thera",
+  "name": "Rock-cut names of boys",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Naked youths danced on a terrace where names and love boasts were carved in the rock",
+  "god": "Apollo Karneios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Anaphe",
+  "name": "Insult contest",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Men and women teased each other during the sacrifice, as Medea's maids mocked the Argonauts for pouring water",
+  "god": "Apollo Aigletes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mykonos",
+  "name": "Pig for a good crop",
+  "type": "Rite",
+  "when": "Winter",
+  "what": "Pregnant sows were chosen by the council. Women and foreigners had set parts in the feast",
+  "god": "Demeter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Ios",
+  "name": "Goat for Homer",
+  "type": "Rite",
+  "when": "One month a year",
+  "what": "A goat was sacrificed to Homer, in a month named after him",
+  "god": "Homer",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Knossos",
+  "name": "Marriage of Zeus",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "The wedding of Zeus and Hera was acted out by the river",
+  "god": "Zeus and Hera",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Gortyn",
+  "name": "Evergreen plane tree",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "A plane tree never lost its leaves, because Zeus lay with Europa under it. A huge wreath was carried for her",
+  "god": "Zeus and Europa",
+  "certain": "Solid"
+ },
+ {
+  "place": "Phaistos",
+  "name": "Undressing festival",
+  "type": "Festival",
+  "when": "Yearly (Ekdysia)",
+  "what": "Boys took off girls' or boys' clothes to become men, recalling a girl whom Leto turned into a boy. Brides lay beside the statue",
+  "god": "Leto Phytia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Dreros",
+  "name": "Oath to hate a neighbour",
+  "type": "Rite",
+  "when": "On joining the army",
+  "what": "180 ungirt youths swore never to be friendly to Lyttos. Each had to plant an olive tree",
+  "god": "Apollo Delphinios and many gods",
+  "certain": "Fairly sure",
+  "doubt": "Recorded after the war"
+ },
+ {
+  "place": "Praisos",
+  "name": "No pork",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "A sow nursed baby Zeus and hid his cries, so pigs were holy and not eaten",
+  "god": "Zeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Itanos",
+  "name": "Leap, great Kouros",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Armed dancers called on Zeus to leap into the herds, crops and ships",
+  "god": "Diktaian Zeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lyttos",
+  "name": "War-dance feast by law",
+  "type": "Rite",
+  "when": "Daily",
+  "what": "Men ate in public halls paid by the state, with an empty table for guests and Zeus of Strangers",
+  "god": "Zeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kato Syme",
+  "name": "Boy's kidnapping gifts",
+  "type": "Rite",
+  "when": "Once in life",
+  "what": "A youth taken to the wild for two months by an older lover got armour, an ox and a cup, and sacrificed the ox to Zeus",
+  "god": "Hermes",
+  "certain": "Fairly sure",
+  "doubt": "The link to this shrine is modern"
+ },
+ {
+  "place": "Kydonia (Chania)",
+  "name": "Slaves rule the town",
+  "type": "Festival",
+  "when": "At the festival",
+  "what": "Free people left. Slaves held the town and could whip any citizen who came in",
+  "god": "Hermes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Polyrrhenia",
+  "name": "Dogs guard the shrine",
+  "type": "Belief",
+  "when": "Night",
+  "what": "Fierce dogs guarded the temple but fawned on the holy man Apollonios",
+  "god": "Diktynna",
+  "certain": "Best guess",
+  "doubt": "Much later story"
+ },
+ {
+  "place": "Cretan archers and slingers",
+  "name": "Tomb of Zeus",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Cretans showed Zeus' grave, so other Greeks called them liars",
+  "god": "Zeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Mt Ida cave and Dikte cave",
+  "name": "Fire from the cave",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "A great light shone from the cave when the blood of Zeus' birth boiled. Bees guarded it and thieves were turned to birds",
+  "god": "Zeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Ilion (Troy)",
+  "name": "Locrian maids",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Two girls ran to the temple by night, swept it barefoot with cropped hair and never left while serving",
+  "god": "Athena",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Ilion (Troy)",
+  "name": "Trojan ghosts",
+  "type": "Rite",
+  "when": "When visiting",
+  "what": "Xerxes gave 1,000 oxen to Athena and wine to the heroes, and his camp panicked that night",
+  "god": "Achilles, Ajax, Patroklos",
+  "certain": "Solid"
+ },
+ {
+  "place": "Chryse (Smintheion)",
+  "name": "Sacred mice",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Tame white mice lived under the altar and were fed by the state. Mice once ate enemies' leather straps",
+  "god": "Apollo Smintheus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lampsakos",
+  "name": "Donkey for Priapos",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A donkey was killed because its bray once spoiled the god's fun",
+  "god": "Priapos",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lampsakos",
+  "name": "Priest of a philosopher",
+  "type": "Festival",
+  "when": "Yearly from about 428",
+  "what": "Children got a month's holiday each year because the philosopher asked for it when he died here",
+  "god": "Anaxagoras (hero)",
+  "certain": "Solid"
+ },
+ {
+  "place": "Parion",
+  "name": "Snake-born healers",
+  "type": "Belief",
+  "when": "When needed",
+  "what": "One clan could cure snakebite by touch",
+  "god": "A snake hero",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kyzikos",
+  "name": "The cow that swam",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "During a siege a painted or live black cow came to the altar by itself",
+  "god": "Kore",
+  "certain": "Fairly sure",
+  "doubt": "Told of a siege in 73 BC"
+ },
+ {
+  "place": "Kyzikos",
+  "name": "Barley cakes by hand",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "People ground meal at the public mill and ate uncooked cakes, mourning a king killed by mistake",
+  "god": "Mother Dindymene, Argonauts",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Daskyleion",
+  "name": "Magi with veiled mouths",
+  "type": "Rite",
+  "when": "At sacrifice",
+  "what": "Priests covered their mouths, held bundles of twigs and stood before the heads of a ram and bull",
+  "god": "Persian gods",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kalchedon",
+  "name": "Prayers against the wind",
+  "type": "Rite",
+  "when": "Before sailing",
+  "what": "Sailors gave cakes at the shrine at the mouth of the Black Sea for a fair wind",
+  "god": "Winds, Zeus Ourios",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Kios",
+  "name": "Calling Hylas",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "People wandered the hills shouting a lost boy's name three times. An echo answered",
+  "god": "Hylas",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kyme",
+  "name": "Donkey rider",
+  "type": "Belief",
+  "when": "On conviction",
+  "what": "An adulteress was shown on a stone in the market and ridden round town on a donkey",
+  "god": "Not a god: custom",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Phokaia",
+  "name": "Sinking iron oath",
+  "type": "Rite",
+  "when": "History, about 540",
+  "what": "They sank iron in the sea and swore not to return until it floated. Half came back anyway",
+  "god": "Gods of the city",
+  "certain": "Solid"
+ },
+ {
+  "place": "Smyrna",
+  "name": "Black bull for Hunger",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "A black bull was cut up and burned whole, skin and all, to curse enemies with hunger",
+  "god": "Boubrostis (Ravenous Hunger)",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Klazomenai",
+  "name": "Swans of Apollo",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Swans nested here and appear on the city's coins as Apollo's birds",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Klazomenai",
+  "name": "First to pour at Leukai",
+  "type": "Oracle",
+  "when": "History, about 383",
+  "what": "Delphi gave a town to whoever sacrificed there first, so the people cheated by moving their festival a day",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "Just after the war"
+ },
+ {
+  "place": "Erythrai",
+  "name": "Rope of hair",
+  "type": "Taboo",
+  "when": "History",
+  "what": "A god's raft was dragged in with a rope of Thracian women's hair after citizen women refused. So only Thracian women could enter",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Erythrai",
+  "name": "The Sibyl",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "A prophetess who lived nine hundred years was claimed for a cave here",
+  "god": "Apollo",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Teos",
+  "name": "Public curses",
+  "type": "Rite",
+  "when": "Three times a year",
+  "what": "Officials cursed anyone who made poison, stopped grain imports or turned pirate. An official who skipped it was cursed himself",
+  "god": "City gods",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kolophon and Notion",
+  "name": "Black puppy for the road goddess",
+  "type": "Rite",
+  "when": "By night",
+  "what": "A black female puppy was sacrificed",
+  "god": "Enodia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kolophon and Notion",
+  "name": "Fig-branch beating",
+  "type": "Rite",
+  "when": "In famine or plague",
+  "what": "A scapegoat was whipped with fig branches and squills and driven out",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "The poet wrote of Ionian towns in general"
+ },
+ {
+  "place": "Klaros",
+  "name": "Water that shortens life",
+  "type": "Oracle",
+  "when": "Night",
+  "what": "The prophet drank from a secret pool, spoke in verse and was told only names. The drink shortened his life",
+  "god": "Apollo Klarios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Ephesus",
+  "name": "Bees, eunuchs and salt",
+  "type": "Rite",
+  "when": "Spring",
+  "what": "Her head priest was a eunuch with a Persian title. The statue was fed celery and salt by the sea",
+  "god": "Artemis",
+  "certain": "Solid",
+  "doubt": "The salt meal is recorded later"
+ },
+ {
+  "place": "Ephesus",
+  "name": "Safe within a bowshot",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Fugitives were safe inside a marked distance from the temple",
+  "god": "Artemis",
+  "certain": "Solid"
+ },
+ {
+  "place": "Panionion",
+  "name": "The bellowing bull",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "A bull was dragged to the altar by youths. If it bellowed, the god was pleased",
+  "god": "Poseidon Helikonios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Miletus",
+  "name": "Procession with a stone cube",
+  "type": "Festival",
+  "when": "Spring",
+  "what": "Singers' guild walked to Didyma for days, stopping to sing at shrines and carrying wreathed stone blocks",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Miletus",
+  "name": "Hanging girls ended",
+  "type": "Belief",
+  "when": "History",
+  "what": "When girls began to kill themselves, the city ruled that they would be buried in shame, and it stopped",
+  "god": "Not a god: custom",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Didyma",
+  "name": "Dead spring",
+  "type": "Belief",
+  "when": "494 to 334",
+  "what": "The holy spring was dry and the oracle silent after Persia burned it",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Magnesia on the Maeander",
+  "name": "Tree-carriers",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Holy men leapt from cliffs and pulled up trees by the roots with the god's strength",
+  "god": "Apollo of Aulai",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Pygela",
+  "name": "Cure for Agamemnon's men",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Founded by soldiers left behind with sore backsides from rowing",
+  "god": "Artemis Mounychia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Hypaipa",
+  "name": "Wood lights itself",
+  "type": "Rite",
+  "when": "At sacrifice",
+  "what": "A magus sang foreign words from a book and dry wood on ash caught fire with no flame",
+  "god": "Persian goddess",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Sardis (Persian period)",
+  "name": "Lion round the walls",
+  "type": "Belief",
+  "when": "History, 546",
+  "what": "A king carried a lion cub round the walls to protect them, but skipped the cliff where Persia climbed in",
+  "god": "A Lydian god",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sardis (Persian period)",
+  "name": "Puppy dinners",
+  "type": "Rite",
+  "when": "Unknown",
+  "what": "Puppies were killed and buried in jars with a knife, cup and jug",
+  "god": "Kandaulas (Lydian Hermes?)",
+  "certain": "Solid",
+  "doubt": "The god's name is a modern match"
+ },
+ {
+  "place": "Sardis (Persian period)",
+  "name": "Dancing reeds",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Reeds in the royal lake danced, and baskets danced at the festival",
+  "god": "Artemis of Koloe",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kelainai",
+  "name": "Skin that dances",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The skin of the flayed satyr stirred when Phrygian tunes were played but was still for Apollo's",
+  "god": "Marsyas",
+  "certain": "Solid"
+ },
+ {
+  "place": "Mylasa",
+  "name": "Sea in a temple",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Sea water rose in an inland temple. A crab stood for the god",
+  "god": "Zeus Osogoa",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Labraunda",
+  "name": "Fish with earrings",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Tame fish in a pool wore gold necklaces and earrings",
+  "god": "Zeus Labraundos",
+  "certain": "Fairly sure",
+  "doubt": "Recorded later"
+ },
+ {
+  "place": "Halikarnassos",
+  "name": "Spring that softens men",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Bathing or drinking at Salmakis was said to make men soft",
+  "god": "Hermaphroditos",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Halikarnassos",
+  "name": "Stolen tripod",
+  "type": "Taboo",
+  "when": "History",
+  "what": "A winner took his prize home and did not leave it in the temple, so the city was expelled from the Dorian six",
+  "god": "Apollo Triopios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Knidos",
+  "name": "Do not dig",
+  "type": "Oracle",
+  "when": "History, about 545",
+  "what": "Men digging a defensive canal kept getting hurt. Delphi said that Zeus would have made an island if he wished",
+  "god": "Apollo (Delphi)",
+  "certain": "Solid"
+ },
+ {
+  "place": "Iasos",
+  "name": "Rain avoids her",
+  "type": "Belief",
+  "when": "All year",
+  "what": "No rain or snow fell on her open-air statue",
+  "god": "Artemis Astias",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Bargylia",
+  "name": "Rain avoids her too",
+  "type": "Belief",
+  "when": "All year",
+  "what": "The same wonder was claimed here",
+  "god": "Artemis Kindyas",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Latmos",
+  "name": "Sleeping Endymion",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "His grave cave was opened once a year and his bones hummed",
+  "god": "Endymion",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Kastabos",
+  "name": "No wine, no pigs",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "No one who had touched a pig could enter. Honey-milk was poured in place of wine, and she healed the sick in dreams",
+  "god": "Hemithea",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kaunos",
+  "name": "Chasing out foreign gods",
+  "type": "Rite",
+  "when": "History",
+  "what": "All men of army age beat the air with spears as far as the border, driving foreign gods out",
+  "god": "Basileus Kaunios",
+  "certain": "Solid"
+ },
+ {
+  "place": "Pedasa",
+  "name": "The bearded priestess",
+  "type": "Oracle",
+  "when": "Before danger",
+  "what": "Her chin grew a long beard when trouble was coming. It happened three times",
+  "god": "Athena",
+  "certain": "Solid"
+ },
+ {
+  "place": "Xanthos",
+  "name": "Tombs that fine you",
+  "type": "Taboo",
+  "when": "For ever",
+  "what": "Tomb texts cursed robbers and set fines to be paid to the gods",
+  "god": "The Mother, local gods",
+  "certain": "Solid"
+ },
+ {
+  "place": "Xanthos",
+  "name": "Named after mothers",
+  "type": "Belief",
+  "when": "All life",
+  "what": "Herodotus says that Lycians traced family through mothers",
+  "god": "Not a god: custom",
+  "certain": "Fairly sure",
+  "doubt": "Lycian texts mostly name fathers"
+ },
+ {
+  "place": "Letoon",
+  "name": "Frogs in the spring",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Shepherds who drove Leto from the water became frogs",
+  "god": "Leto, the Mother",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Patara",
+  "name": "Priestess locked in",
+  "type": "Oracle",
+  "when": "Six winter months",
+  "what": "She was shut in the temple at night while the god was present",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Telmessos (Lycia)",
+  "name": "Born seers",
+  "type": "Oracle",
+  "when": "All year",
+  "what": "Whole families, even women and children, could read omens",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "May be the Carian town"
+ },
+ {
+  "place": "Kyaneai",
+  "name": "Spring that shows all",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Look into the water and see whatever you wish to see",
+  "god": "Apollo Thyrxeus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Myra",
+  "name": "Fish oracle at Sura",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Meat was thrown in a pool by the sea. If the fish took it the answer was good, if they flicked it away it was bad",
+  "god": "Apollo Sourios",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Limyra",
+  "name": "Fish oracle",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Fish rushed to food or fled from it to give answers",
+  "god": "Zeus or a spring god",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Phaselis",
+  "name": "Salt fish for a shepherd",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "The founders bought their land with salted fish, so they gave him salted fish and not meat",
+  "god": "Kylabras",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Syracusae",
+  "name": "Feast of insults and cakes",
+  "type": "Festival",
+  "when": "Autumn sowing, ten days",
+  "what": "People wore old-style dress, told rude jokes to make Demeter laugh and ate honey-sesame cakes shaped like female parts",
+  "god": "Demeter and Kore",
+  "certain": "Fairly sure",
+  "doubt": "Known from later writers"
+ },
+ {
+  "place": "Syracusae",
+  "name": "Bulls drowned at Kyane",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Small animals were killed at the pool and bulls were sunk in it, where Hades dived below",
+  "god": "Kore and Hades",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Syracusae",
+  "name": "Sacred fish and a lost cup",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Eating the spring's fish was forbidden. A cup thrown in the river at Olympia was said to rise here",
+  "god": "Arethusa, Artemis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Syracusae",
+  "name": "Great oath in purple",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "The swearer put on the goddess' purple robe and held a lit torch",
+  "god": "Demeter and Kore",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Gela",
+  "name": "Lamps for the goddesses",
+  "type": "Rite",
+  "when": "Autumn",
+  "what": "Women left lamps, pots of food and pig bones upside-down in the sand at Bitalemi",
+  "god": "Demeter and Kore",
+  "certain": "Solid"
+ },
+ {
+  "place": "Gela",
+  "name": "Priests win a city",
+  "type": "Belief",
+  "when": "History",
+  "what": "A man brought exiles home with no army, only holy objects, and his family became hereditary priests. Syracusan tyrants came from it",
+  "god": "The underworld goddesses",
+  "certain": "Solid"
+ },
+ {
+  "place": "Akragas",
+  "name": "Bull of bronze",
+  "type": "Belief",
+  "when": "History, about 560",
+  "what": "The tyrant Phalaris roasted men in a bronze bull",
+  "god": "Zeus Atabyrios",
+  "certain": "Solid",
+  "doubt": "Pindar mentions the bull; how true it is remains debated"
+ },
+ {
+  "place": "Akragas",
+  "name": "Town doctor-prophet",
+  "type": "Belief",
+  "when": "About 440",
+  "what": "He dressed in purple with gold sandals, called himself a god and was said to have turned a hot wind by hanging donkey skins",
+  "god": "Empedocles",
+  "certain": "Solid",
+  "doubt": "The skins are a later story"
+ },
+ {
+  "place": "Akragas",
+  "name": "Persephone's wedding feast",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "A wedding gift feast for Persephone, whose bridal gift from Zeus was Sicily",
+  "god": "Kore",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Selinus",
+  "name": "How to lose a ghost",
+  "type": "Rite",
+  "when": "When haunted",
+  "what": "A lead tablet told a killer to feed the ghost, give it salt and water, walk round and sacrifice a piglet",
+  "god": "Zeus Meilichios, Zeus Eumenes, Tritopatores",
+  "certain": "Solid"
+ },
+ {
+  "place": "Selinus",
+  "name": "Ending plague by marrying rivers",
+  "type": "Belief",
+  "when": "History",
+  "what": "He mixed two rivers to stop a plague and was worshipped at a feast",
+  "god": "Empedocles as a god",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Himera",
+  "name": "Hot springs of the nymphs",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Nymphs made hot springs to rest Heracles",
+  "god": "Nymphs, Heracles",
+  "certain": "Solid"
+ },
+ {
+  "place": "Naxos (Sicily)",
+  "name": "First altar",
+  "type": "Rite",
+  "when": "Before each journey",
+  "what": "Holy envoys from all Sicily sacrificed here before sailing",
+  "god": "Apollo Archegetes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Catana",
+  "name": "The Pious Brothers",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Lava parted around two sons carrying their parents. Their ground was the \"Field of the Pious\"",
+  "god": "Two heroes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Catana",
+  "name": "Statue no man has seen",
+  "type": "Taboo",
+  "when": "Yearly",
+  "what": "Only women and girls went in. Men did not know what the statue looked like",
+  "god": "Demeter",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Messana",
+  "name": "Giants on parade",
+  "type": "Belief",
+  "when": "Late summer",
+  "what": "Today's giants festival is sometimes linked to Kronos, who left his sickle in the harbour",
+  "god": "Kronos and Rhea",
+  "certain": "Best guess",
+  "doubt": "No ancient evidence for the festival that I know of"
+ },
+ {
+  "place": "Messana",
+  "name": "Dance of the lost choir",
+  "type": "Rite",
+  "when": "History",
+  "what": "Thirty-five boys with their trainer and piper drowned on the way to Rhegium's festival. The city put up bronze statues",
+  "god": "Heroes of the choir",
+  "certain": "Solid"
+ },
+ {
+  "place": "Lipara",
+  "name": "Overnight smithy",
+  "type": "Belief",
+  "when": "At night",
+  "what": "Leave raw iron and a fee and collect a finished sword next day",
+  "god": "Hephaestus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aitna-Inessa",
+  "name": "Throwing gifts in the crater",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Gold and animals were thrown in. If the fire took them it was good, if it threw them back it was bad",
+  "god": "Zeus Aitnaios or Hephaestus",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Aitna-Inessa",
+  "name": "Dogs that judge",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Over a thousand holy dogs greeted decent visitors, led drunks home by night and tore thieves",
+  "god": "Adranos or Hephaestus",
+  "certain": "Fairly sure",
+  "doubt": "The temple's town dates from 400"
+ },
+ {
+  "place": "Motya",
+  "name": "Children in urns",
+  "type": "Rite",
+  "when": "When vowed",
+  "what": "Burned babies and lambs were buried in urns under marker stones",
+  "god": "Baal Hammon, Tanit",
+  "certain": "Solid",
+  "doubt": "Sacrifice or infant cemetery is debated"
+ },
+ {
+  "place": "Motya",
+  "name": "Star mirror pool",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "The pool had Baal's statue in the middle and may have been used to watch Orion rise",
+  "god": "Baal",
+  "certain": "Fairly sure",
+  "doubt": "The star use is the excavators' reading"
+ },
+ {
+  "place": "Segesta",
+  "name": "Hero for his looks",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "The Elymians built a shrine to an enemy killed fighting them because he was the handsomest Greek of his time",
+  "god": "Philip of Croton",
+  "certain": "Solid"
+ },
+ {
+  "place": "Eryx",
+  "name": "The doves leave",
+  "type": "Festival",
+  "when": "Yearly (nine days)",
+  "what": "All doves vanished to Africa with the goddess. A red dove led them back and the hill smelled of butter",
+  "god": "Astarte / Aphrodite",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Eryx",
+  "name": "Ashes gone by dawn",
+  "type": "Belief",
+  "when": "Nightly",
+  "what": "A great open altar burned all night. By morning there was no ash, only dew and grass",
+  "god": "Astarte / Aphrodite",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Palike",
+  "name": "Tablet oath",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "An oath was written on a tablet and thrown in the boiling pool. If it floated it was true. Liars went blind",
+  "god": "The Palikoi",
+  "certain": "Solid"
+ },
+ {
+  "place": "Hybla Geleatis",
+  "name": "Dream-readers of Hybla",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Its people were called the most devout of the non-Greeks of Sicily and read dreams for tyrants",
+  "god": "Hybla",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Enna",
+  "name": "Flowers hide the scent",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Dogs lost the trail because the meadow smelled so sweet. Persephone was taken here",
+  "god": "Demeter and Kore",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kentoripa and Agyrion",
+  "name": "Boys who don't cut their hair",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "At Agyrion boys grew their hair for Iolaos. Those who skipped the rite went dumb. Slaves joined the feast",
+  "god": "Iolaos, Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Taras",
+  "name": "Talking to the city's dead",
+  "type": "Oracle",
+  "when": "All year",
+  "what": "An oracle promised success if they lived \"among the greater number\", so they buried the dead inside the walls",
+  "god": "The dead",
+  "certain": "Solid"
+ },
+ {
+  "place": "Taras",
+  "name": "Whole town drunk",
+  "type": "Festival",
+  "when": "Early spring",
+  "what": "Plato's Spartan speaker says that he saw the entire city drunk at the Dionysia",
+  "god": "Dionysus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Taras",
+  "name": "Lightning pillars",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Pillars before houses marked men killed by lightning, who got sacrifices and no mourning",
+  "god": "Zeus Kataibates",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Metapontion",
+  "name": "The man who returned",
+  "type": "Belief",
+  "when": "All year",
+  "what": "A poet vanished and reappeared 240 years later, and told them to raise an altar to Apollo. He had flown as a raven",
+  "god": "Aristeas, Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Metapontion",
+  "name": "Harvest made of gold",
+  "type": "Rite",
+  "when": "After a good crop",
+  "what": "The city sent a \"golden harvest\" to Delphi",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Thurii",
+  "name": "Who founded us?",
+  "type": "Oracle",
+  "when": "434/433",
+  "what": "Citizens quarrelled over their founder until Delphi said that Apollo was",
+  "god": "Apollo",
+  "certain": "Solid"
+ },
+ {
+  "place": "Croton",
+  "name": "Herd without a shepherd",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Holy cattle grazed safely and came home alone at night. Ashes on her altar were never moved by the wind",
+  "god": "Hera Lakinia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Croton",
+  "name": "Thetis wept for Achilles",
+  "type": "Rite",
+  "when": "Yearly",
+  "what": "Women put off gold and fine clothes to mourn Achilles",
+  "god": "Achilles, Hera",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Croton",
+  "name": "Don't eat beans",
+  "type": "Taboo",
+  "when": "All year",
+  "what": "Followers ate no beans, kept silent for years and believed that souls move into animals",
+  "god": "Pythagoras' followers",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kaulonia",
+  "name": "River of purification",
+  "type": "Belief",
+  "when": "Legend",
+  "what": "Orestes washed off his mother's murder in seven streams nearby",
+  "god": "Apollo",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Temesa",
+  "name": "Girl for the ghost",
+  "type": "Belief",
+  "when": "Yearly until about 470",
+  "what": "One of Odysseus' sailors, stoned for rape, haunted the town. A girl was given to him each year until the boxer Euthymos beat him",
+  "god": "The Hero (Polites)",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Poseidonia",
+  "name": "Weeping for Greekness",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "After the Lucanians took over, the Greeks met once a year to say old words and cry",
+  "god": "Hera, Greek gods",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Poseidonia",
+  "name": "Sealed honey room",
+  "type": "Rite",
+  "when": "About 520",
+  "what": "A roof with no door held bronze jars of honey and an iron bed, for an unseen guest",
+  "god": "A nymph or founder hero",
+  "certain": "Solid",
+  "doubt": "Who it was for is debated"
+ },
+ {
+  "place": "Elea",
+  "name": "No grief for a goddess",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "The philosopher Xenophanes told them not to mourn her if she was a goddess, nor sacrifice if she was human",
+  "god": "Leukothea",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Rhegium",
+  "name": "Silent cicadas",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Cicadas sang on the Lokroi side of the river but not here",
+  "god": "Heracles",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Lokroi Epizephyrioi",
+  "name": "Dolls and wedding plaques",
+  "type": "Rite",
+  "when": "Before weddings",
+  "what": "Girls left painted plaques of Persephone being carried off, with cocks, balls and chests",
+  "god": "Persephone",
+  "certain": "Solid"
+ },
+ {
+  "place": "Lokroi Epizephyrioi",
+  "name": "Vow of the daughters",
+  "type": "Rite",
+  "when": "History, 477",
+  "what": "Threatened with war, the city vowed to give its girls to Aphrodite's festival as prostitutes. It is said to have been dropped",
+  "god": "Aphrodite",
+  "certain": "Fairly sure",
+  "doubt": "Whether it happened is debated"
+ },
+ {
+  "place": "Lokroi Epizephyrioi",
+  "name": "Law with a noose",
+  "type": "Belief",
+  "when": "When proposing a law",
+  "what": "Anyone proposing a new law wore a rope. If it failed they were strangled",
+  "god": "Zeus, Athena",
+  "certain": "Solid"
+ },
+ {
+  "place": "Lokroi Epizephyrioi",
+  "name": "Dioskouroi lent as allies",
+  "type": "Belief",
+  "when": "History, about 540",
+  "what": "Sparta sent no army but offered its twin gods. A couch was made for them on the ship and Lokroi beat Croton 15,000 to 130,000",
+  "god": "Dioskouroi",
+  "certain": "Fairly sure",
+  "doubt": "Numbers are legendary"
+ },
+ {
+  "place": "Lokroi Epizephyrioi",
+  "name": "A gap in the line",
+  "type": "Belief",
+  "when": "In battle",
+  "what": "A Croton general struck at the empty space and got a wound that only Ajax's ghost could heal",
+  "god": "Ajax",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Hipponion and Medma",
+  "name": "Flowers for Kore",
+  "type": "Rite",
+  "when": "Spring",
+  "what": "Women picked and wove their own garlands, since Persephone had come here for the flowers. Bought ones were shameful",
+  "god": "Persephone",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Hipponion and Medma",
+  "name": "Gold passport for the dead",
+  "type": "Rite",
+  "when": "At burial",
+  "what": "A gold leaf told the soul which spring to drink from and what to say to the guards",
+  "god": "Persephone, Memory",
+  "certain": "Solid"
+ },
+ {
+  "place": "Neapolis",
+  "name": "Torch race for a Siren",
+  "type": "Festival",
+  "when": "Yearly",
+  "what": "Runners with torches honoured the drowned Siren whose body washed up here",
+  "god": "Parthenope",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Kyme (Cumae)",
+  "name": "The Sibyl who shrank",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "The prophetess wrote on leaves and asked for years but not youth, so she withered until she hung in a jar",
+  "god": "Apollo",
+  "certain": "Fairly sure",
+  "doubt": "Details are Roman"
+ },
+ {
+  "place": "Kyme (Cumae)",
+  "name": "Only for the initiated",
+  "type": "Taboo",
+  "when": "At burial",
+  "what": "A tomb stone says that nobody may lie here who has not been initiated to Bacchus",
+  "god": "Dionysus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kyme (Cumae)",
+  "name": "Entrance to hell",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "Lake Avernus nearby had a dead-oracle run by people who lived underground and never saw the sun",
+  "god": "The dead",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Pithekoussai",
+  "name": "Island on a giant",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Earthquakes were Typhon turning over. Settlers had fled eruptions",
+  "god": "Typhon",
+  "certain": "Solid"
+ },
+ {
+  "place": "Messapians and Iapygians",
+  "name": "Horse in the fire",
+  "type": "Rite",
+  "when": "At great oaths",
+  "what": "A living horse was thrown on a fire to the sky god",
+  "god": "Zis (sky god)",
+  "certain": "Fairly sure",
+  "doubt": "Recorded late"
+ },
+ {
+  "place": "Messapians and Iapygians",
+  "name": "Dancing shepherds turned to trees",
+  "type": "Belief",
+  "when": "Legend",
+  "what": "Boys who boasted that they danced better than nymphs became trees. Their voices were heard at night",
+  "god": "Nymphs",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Peucetians and Daunians",
+  "name": "Refuge for girls",
+  "type": "Rite",
+  "when": "When needed",
+  "what": "Girls refusing a marriage painted their faces red, wore black and held Kassandra's statue",
+  "god": "Kassandra",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Peucetians and Daunians",
+  "name": "Diomedes' birds",
+  "type": "Belief",
+  "when": "All year",
+  "what": "Sea birds welcomed Greeks and attacked others. They sprinkled his shrine with water",
+  "god": "Diomedes",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Campanians (Capua, Nola, Pompeii)",
+  "name": "Gladiators at dinner",
+  "type": "Rite",
+  "when": "At funerals",
+  "what": "Armed men fought at banquets and tombs",
+  "god": "The dead",
+  "certain": "Fairly sure",
+  "doubt": "Paintings are mostly 4th century"
+ },
+ {
+  "place": "Samnites",
+  "name": "Sacred spring",
+  "type": "Rite",
+  "when": "In crisis",
+  "what": "All born in one spring were vowed to the god. Animals were killed, and the children had to leave as grown-ups, following a bull or wolf to new land",
+  "god": "Mamers",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Samnites",
+  "name": "Best man picks a wife",
+  "type": "Belief",
+  "when": "Yearly",
+  "what": "Young people were judged, and the best youth chose any girl he wanted",
+  "god": "Not a god: custom",
+  "certain": "Best guess",
+  "doubt": "Thin or late evidence"
+ },
+ {
+  "place": "Ampsanctus (Rocca San Felice)",
+  "name": "Killed by breath",
+  "type": "Rite",
+  "when": "All year",
+  "what": "Animals brought too near fell dead from the gas, so no blood had to be shed",
+  "god": "Mefitis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Rome",
+  "name": "Wolf-skin runners",
+  "type": "Festival",
+  "when": "15 February",
+  "what": "Young men smeared with goat blood ran in goatskins, whipping women to give them children",
+  "god": "Faunus or Lupercus",
+  "certain": "Solid",
+  "doubt": "How it looked in the 5th century is inferred"
+ },
+ {
+  "place": "Rome",
+  "name": "Vestals",
+  "type": "Rite",
+  "when": "All year",
+  "what": "Six maidens kept the fire going for thirty years. One who broke her vow was buried alive, as in 483 and 472",
+  "god": "Vesta",
+  "certain": "Solid",
+  "doubt": "Early cases come from later writers"
+ },
+ {
+  "place": "Rome",
+  "name": "Bull race for war",
+  "type": "Rite",
+  "when": "15 October",
+  "what": "The right-hand horse of the winning chariot was speared and two districts fought for its head",
+  "god": "Mars",
+  "certain": "Solid",
+  "doubt": "How early is inferred"
+ },
+ {
+  "place": "Rome",
+  "name": "Opening Janus' gates",
+  "type": "Rite",
+  "when": "In wartime",
+  "what": "Doors stood open in war and shut in peace",
+  "god": "Janus",
+  "certain": "Solid"
+ },
+ {
+  "place": "Rome",
+  "name": "Spear over the border",
+  "type": "Rite",
+  "when": "Before war",
+  "what": "Priests with holy herbs demanded amends, waited 33 days and threw a bloody spear into enemy land",
+  "god": "Jupiter",
+  "certain": "Solid"
+ },
+ {
+  "place": "Rome",
+  "name": "Bird omens",
+  "type": "Rite",
+  "when": "Before any act",
+  "what": "No vote or battle went ahead without good signs in the sky",
+  "god": "Jupiter",
+  "certain": "Solid"
+ },
+ {
+  "place": "Latin League (Aricia, Lavinium, Praeneste, Tusculum)",
+  "name": "King of the Grove",
+  "type": "Rite",
+  "when": "All year",
+  "what": "The priest was a runaway slave who had killed the last one. He walked with a drawn sword waiting for the next",
+  "god": "Diana Nemorensis",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Latin League (Aricia, Lavinium, Praeneste, Tusculum)",
+  "name": "Lots from an oak chest",
+  "type": "Oracle",
+  "when": "When needed",
+  "what": "At Praeneste a child drew oak tablets with old letters",
+  "god": "Fortuna",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Latin League (Aricia, Lavinium, Praeneste, Tusculum)",
+  "name": "Snake and the maiden",
+  "type": "Rite",
+  "when": "Yearly at Lanuvium",
+  "what": "A blindfolded girl fed a cave snake. If it ate, she was chaste and the harvest was good",
+  "god": "Juno Sospita",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Volsci (Antium, Tarracina)",
+  "name": "Freedom stool",
+  "type": "Rite",
+  "when": "All year",
+  "what": "Slaves who sat on her stone bench with a shaved head stood up free",
+  "god": "Feronia",
+  "certain": "Fairly sure",
+  "doubt": "How it looked during the war is uncertain"
+ },
+ {
+  "place": "Etruscans of Caere and Pyrgi",
+  "name": "Reading livers",
+  "type": "Rite",
+  "when": "Before any act",
+  "what": "Priests read a sheep's liver divided like the sky, and lightning by its quarter",
+  "god": "Tinia and all gods",
+  "certain": "Solid"
+ },
+ {
+  "place": "Etruscans of Caere and Pyrgi",
+  "name": "Games for murdered prisoners",
+  "type": "Rite",
+  "when": "Yearly from about 535",
+  "what": "After stoning Phocaean captives, anyone passing the spot was twisted or lamed, so Delphi ordered games and sacrifices",
+  "god": "Apollo (Delphi)",
+  "certain": "Solid"
+ }
+]

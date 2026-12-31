@@ -65,12 +65,32 @@ static func hold(house: Household, game: TerrainGame, kind: String, guest: int) 
 		return "The stores were thin and it was a poor affair (favour +%d)." % roundi(favour)
 	return "%s ate, drank and remembered who paid (favour +%d)." % [city.title, roundi(favour)]
 
+## Holds whatever festivals the record gives a town this week. A town with many
+## gets no more cheer in a year than one with few, only more often.
+static func _recorded(game: TerrainGame, s: Settlement, week_number: int) -> void:
+	var all := Lore.dated(s.title)
+	for f: Dictionary in all:
+		if int(f.week) != week_number % 52 or (week_number / 52) % int(f.every) != 0:
+			continue
+		var well := _provide(s, 0.3 / maxf(all.size(), 2.0))
+		_cheer(s, clampf(12.0 / all.size(), 1.0, 6.0) * (1.0 if well else -0.5))
+		var house := game.household
+		if house != null and s == house.home():
+			var name: String = Lore.marked(f.name, f)
+			house.note("%s keeps %s %s." % [s.title, name,
+				"in splendour" if well else "meanly, with the stores so low"], false, "city")
+
 ## A week's happenings that need no orders from you.
 static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator) -> void:
 	var house := game.household
 	var of_year := week_number % 52
+	var told := {}  # towns whose own festivals are recorded
 	for s: Settlement in game.settlements:
-		if s.gone or s.type == 0 or festival_week(s.religion) != of_year:
+		if not s.gone and not Lore.dated(s.title).is_empty():
+			told[s] = true
+			_recorded(game, s, week_number)
+	for s: Settlement in game.settlements:
+		if s.gone or s.type == 0 or told.has(s) or festival_week(s.religion) != of_year:
 			continue
 		var well := _provide(s, 0.15)
 		_cheer(s, 6.0 if well else -3.0)

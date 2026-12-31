@@ -160,6 +160,9 @@ def main():
     for p in places:
         if p["name"] not in names:
             p["guessed"] = True
+    have = {p["name"] for p in places}
+    with open(os.path.join(ROOT, "..", "data", "religion", "added_places.json")) as added:
+        places += [p for p in json.load(added) if p["name"] not in have]
     data["settlements"] = [p for p in places if inside(f, *p["at"])]
     with open(OUT, "w") as out:
         json.dump(data, out, separators=(",", ":"))

@@ -1,0 +1,285 @@
+[
+ {
+  "year": 431,
+  "week": 26,
+  "at": "Athens",
+  "title": "An eclipse of the sun",
+  "text": "The sun goes dark over Greece. Men take it for a sign; Pericles is said to have calmed his steersman.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "all",
+    "amount": -2
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 430,
+  "week": 10,
+  "at": "Athens",
+  "title": "The plague",
+  "text": "A sickness comes ashore at Piraeus and tears through the crowded city. People give up on oracles.",
+  "effects": [
+   {
+    "do": "plague",
+    "who": "Athens",
+    "share": 0.12
+   },
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": -12
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 429,
+  "week": 14,
+  "at": "Athens",
+  "title": "The plague goes on",
+  "text": "The sickness has not left Athens. The temples fill with the dead.",
+  "effects": [
+   {
+    "do": "plague",
+    "who": "Athens",
+    "share": 0.08
+   },
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": -8
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 427,
+  "week": 40,
+  "at": "Athens",
+  "title": "The plague returns",
+  "text": "The sickness comes back to Athens for a last winter.",
+  "effects": [
+   {
+    "do": "plague",
+    "who": "Athens",
+    "share": 0.05
+   },
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": -6
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 427,
+  "week": 20,
+  "at": "Corcyra",
+  "title": "Murder at the altars",
+  "text": "Faction turns on faction at Corcyra. Suppliants are starved, tricked and killed in the temples.",
+  "effects": [
+   {
+    "do": "plague",
+    "who": "Corcyra",
+    "share": 0.03
+   },
+   {
+    "do": "mood",
+    "who": "Corcyra",
+    "amount": -15
+   },
+   {
+    "do": "regard",
+    "who": "Corcyra",
+    "amount": -20
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 426,
+  "week": 42,
+  "at": "Delos",
+  "title": "Delos made pure",
+  "text": "Athens clears the graves from Delos and begins its festival anew, in thanks for the plague's end.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Delos",
+    "amount": 6
+   },
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": 5
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 423,
+  "week": 18,
+  "at": "Argos",
+  "title": "The Heraion burns",
+  "text": "The great temple of Hera near Argos burns down, and the priestess Chrysis flees.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Argos",
+    "amount": -7
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 421,
+  "week": 0,
+  "at": "Delphi",
+  "title": "The shared temples opened",
+  "text": "The Peace of Nikias promises every Greek safe passage to the common sanctuaries.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "all",
+    "amount": 3
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Sparta",
+    "amount": 10
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 420,
+  "week": 22,
+  "at": "Olympia",
+  "title": "Sparta barred from Olympia",
+  "text": "Elis shuts the Spartans out of the games for breaking the sacred truce, and posts an armed guard.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Sparta",
+    "amount": -6
+   },
+   {
+    "do": "opinion",
+    "a": "Sparta",
+    "b": "Elis",
+    "amount": -25
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 420,
+  "week": 28,
+  "at": "Athens",
+  "title": "Asklepios comes to Athens",
+  "text": "The healing god is brought from Epidaurus to a city still mourning its dead.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": 6
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 415,
+  "week": 11,
+  "at": "Athens",
+  "title": "The Herms are smashed",
+  "text": "In one night the stone Herms of the city are broken, and there is talk that the Mysteries were mocked. The hunt for the guilty begins.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Athens",
+    "amount": -8
+   },
+   {
+    "do": "regard",
+    "who": "Athens",
+    "amount": -15
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 412,
+  "week": 12,
+  "at": "Corinth",
+  "title": "The Isthmian truce",
+  "text": "The games of Poseidon hold back the Corinthian fleet, and Athens learns what Chios is plotting.",
+  "effects": [
+   {
+    "do": "mood",
+    "who": "Corinth",
+    "amount": 3
+   },
+   {
+    "do": "opinion",
+    "a": "Athens",
+    "b": "Chios",
+    "amount": -15
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 409,
+  "week": 8,
+  "at": "Selinus",
+  "title": "Carthage sacks the west",
+  "text": "A Carthaginian army storms Selinus and then Himera, and plunders their temples.",
+  "effects": [
+   {
+    "do": "plague",
+    "who": "Selinus",
+    "share": 0.45
+   },
+   {
+    "do": "plague",
+    "who": "Himera",
+    "share": 0.45
+   },
+   {
+    "do": "mood",
+    "who": "Selinus",
+    "amount": -20
+   },
+   {
+    "do": "mood",
+    "who": "Himera",
+    "amount": -20
+   }
+  ],
+  "certain": "Solid"
+ },
+ {
+  "year": 406,
+  "week": 30,
+  "at": "Akragas",
+  "title": "Akragas falls",
+  "text": "Carthage lays siege to Akragas. The generals sacrifice to turn aside a sickness, but the city is lost.",
+  "effects": [
+   {
+    "do": "plague",
+    "who": "Akragas",
+    "share": 0.35
+   },
+   {
+    "do": "mood",
+    "who": "Akragas",
+    "amount": -20
+   }
+  ],
+  "certain": "Solid"
+ }
+]

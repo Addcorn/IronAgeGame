@@ -1,0 +1,314 @@
+[
+ {
+  "place": "Piraeus",
+  "people": "Thracians",
+  "god": "Bendis",
+  "temple": "Bendideion on Mounichia hill",
+  "standing": "Yes, from about 429",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens and Piraeus",
+  "people": "Anatolian and Greek",
+  "god": "Mother of the Gods (Cybele)",
+  "temple": "Metroon in the Agora",
+  "standing": "Yes, late 5th century",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "people": "Phoenician or Cypriot",
+  "god": "Adonis",
+  "temple": "No temple; women's rooftop rites",
+  "standing": "Yes, as a festival",
+  "certain": "Solid"
+ },
+ {
+  "place": "Athens",
+  "people": "Phrygian or Thracian",
+  "god": "Sabazios",
+  "temple": "Private rites",
+  "standing": "Yes, mocked by Aristophanes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Corinth and Athens",
+  "people": "Thracian",
+  "god": "Kotys (Kotyto)",
+  "temple": "Private rites",
+  "standing": "Probably",
+  "certain": "Best guess"
+ },
+ {
+  "place": "Aphytis",
+  "people": "Libyan and Egyptian",
+  "god": "Ammon",
+  "temple": "Early cult beside Dionysus",
+  "standing": "Probably",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Thebes",
+  "people": "Libyan and Egyptian",
+  "god": "Ammon",
+  "temple": "Temple with a statue linked to Pindar",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Gytheion and Sparta",
+  "people": "Libyan and Egyptian",
+  "god": "Ammon",
+  "temple": "Temple of Ammon",
+  "standing": "Possibly",
+  "certain": "Best guess"
+ },
+ {
+  "place": "Kythera",
+  "people": "Phoenician by legend",
+  "god": "Aphrodite Ourania",
+  "temple": "Hill sanctuary with armed image",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Kommos",
+  "people": "Phoenician",
+  "god": "Unknown triad",
+  "temple": "Three-pillar shrine",
+  "standing": "Phase uncertain in these years",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Praisos",
+  "people": "Eteocretan",
+  "god": "Diktaian god",
+  "temple": "Altar Hill",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Samothrace",
+  "people": "Pre-Greek or Thracian",
+  "god": "Great Gods",
+  "temple": "Mystery sanctuary",
+  "standing": "Yes, small buildings",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sardis",
+  "people": "Lydian",
+  "god": "Kuvava",
+  "temple": "Altar and shrine",
+  "standing": "Burned in 498; later state unclear",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Sardis",
+  "people": "Persian",
+  "god": "Zeus of Baradates (perhaps Ahura Mazda)",
+  "temple": "Statue and rites",
+  "standing": "Probably",
+  "certain": "Best guess"
+ },
+ {
+  "place": "Daskyleion",
+  "people": "Persian",
+  "god": "Persian gods with magi",
+  "temple": "Ritual precinct",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Hypaipa and Hierakome",
+  "people": "Persian",
+  "god": "Anahita",
+  "temple": "Fire sanctuaries",
+  "standing": "Probably",
+  "certain": "Best guess"
+ },
+ {
+  "place": "Ephesus",
+  "people": "Anatolian and Greek",
+  "god": "Artemis of Ephesus",
+  "temple": "Artemision, largest temple of the Greek world",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Mylasa",
+  "people": "Carian",
+  "god": "Zeus Karios",
+  "temple": "Carian-only temple",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Labraunda",
+  "people": "Carian",
+  "god": "Zeus Labraundos",
+  "temple": "Plane-tree grove and small temple",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Sinuri",
+  "people": "Carian",
+  "god": "Sinuri",
+  "temple": "Clan sanctuary",
+  "standing": "Probably",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Pedasa",
+  "people": "Lelegian",
+  "god": "Local goddess",
+  "temple": "Temple of Athena",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Kaunos",
+  "people": "Kaunian",
+  "god": "King of Kaunos",
+  "temple": "Sacred stone",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Letoon",
+  "people": "Lycian",
+  "god": "Eni Mahanahi",
+  "temple": "Spring shrine",
+  "standing": "Yes, early phase",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Limyra and Tlos",
+  "people": "Lycian",
+  "god": "Trqqas",
+  "temple": "Sanctuaries",
+  "standing": "Probably",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Mt Pangaion",
+  "people": "Thracian (Bessoi)",
+  "god": "Dionysus-like god",
+  "temple": "Mountain oracle",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Motya",
+  "people": "Phoenician",
+  "god": "Baal",
+  "temple": "Temple beside a sacred pool aligned with stars",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Motya",
+  "people": "Phoenician",
+  "god": "Astarte",
+  "temple": "Several temples",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Motya",
+  "people": "Phoenician",
+  "god": "Baal Hammon",
+  "temple": "Tophet",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Eryx",
+  "people": "Elymian and Phoenician",
+  "god": "Astarte of Eryx",
+  "temple": "Mountain temple",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Segesta",
+  "people": "Elymian",
+  "god": "Unknown",
+  "temple": "Unfinished Doric temple; Mango sanctuary",
+  "standing": "Under construction",
+  "certain": "Solid"
+ },
+ {
+  "place": "Palike",
+  "people": "Sicel",
+  "god": "The Palikoi",
+  "temple": "Boiling pools",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Hybla",
+  "people": "Sicel",
+  "god": "Hybla",
+  "temple": "Dream-reader shrine",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Mt Etna (Adranos)",
+  "people": "Sicel",
+  "god": "Adranos",
+  "temple": "Temple guarded by dogs",
+  "standing": "Probably; its town dates from 400",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Messapian caves",
+  "people": "Messapian",
+  "god": "Zis, Taotor",
+  "temple": "Grotta della Poesia; Porto Badisco area",
+  "standing": "Yes",
+  "certain": "Fairly sure"
+ },
+ {
+  "place": "Ampsanctus",
+  "people": "Samnite",
+  "god": "Mefitis",
+  "temple": "Gas lake",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Capua",
+  "people": "Oscan and Etruscan",
+  "god": "Mother goddess",
+  "temple": "Fondo Patturelli",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Rome",
+  "people": "Roman",
+  "god": "Jupiter, Juno, Minerva",
+  "temple": "Capitoline temple",
+  "standing": "Yes",
+  "certain": "Solid"
+ },
+ {
+  "place": "Lake Nemi",
+  "people": "Latin",
+  "god": "Diana",
+  "temple": "Sacred grove",
+  "standing": "Yes, as a grove",
+  "certain": "Solid"
+ },
+ {
+  "place": "Pyrgi",
+  "people": "Etruscan and Phoenician",
+  "god": "Uni-Astarte",
+  "temple": "Two great temples",
+  "standing": "Yes",
+  "certain": "Solid"
+ }
+]

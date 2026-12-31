@@ -1,0 +1,1932 @@
+[
+ {
+  "name": "Rhamnous",
+  "at": [
+   24.026,
+   38.218
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Athenian",
+  "guessed": true,
+  "colony_of": "Athens",
+  "subject_of": "Athens"
+ },
+ {
+  "name": "Sounion",
+  "at": [
+   24.025,
+   37.652
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Athenian",
+  "guessed": true,
+  "colony_of": "Athens",
+  "subject_of": "Athens"
+ },
+ {
+  "name": "Oenoe",
+  "at": [
+   23.377,
+   38.18
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Athenian",
+  "guessed": true,
+  "colony_of": "Athens",
+  "subject_of": "Athens"
+ },
+ {
+  "name": "Nisaea",
+  "at": [
+   23.35,
+   37.975
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Megarian",
+  "guessed": true,
+  "colony_of": "Megara",
+  "subject_of": "Megara"
+ },
+ {
+  "name": "Pegae",
+  "at": [
+   23.19,
+   38.095
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Megarian",
+  "guessed": true,
+  "colony_of": "Megara",
+  "subject_of": "Megara"
+ },
+ {
+  "name": "Nemea and Kleonai",
+  "at": [
+   22.778,
+   37.812
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Mycenae",
+  "at": [
+   22.756,
+   37.731
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Tiryns",
+  "at": [
+   22.8,
+   37.6
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Halieis",
+  "at": [
+   23.135,
+   37.32
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Asine",
+  "at": [
+   22.872,
+   37.527
+  ],
+  "population": 800,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Orneai",
+  "at": [
+   22.58,
+   37.8
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Methana",
+  "at": [
+   23.36,
+   37.575
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Argive",
+  "guessed": true
+ },
+ {
+  "name": "Thyrea",
+  "at": [
+   22.71,
+   37.38
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Spartan",
+  "guessed": true,
+  "colony_of": "Sparta",
+  "subject_of": "Sparta"
+ },
+ {
+  "name": "Thalamai",
+  "at": [
+   22.28,
+   36.79
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Spartan",
+  "guessed": true,
+  "colony_of": "Sparta",
+  "subject_of": "Sparta"
+ },
+ {
+  "name": "Prasiai",
+  "at": [
+   22.945,
+   37.15
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Spartan",
+  "guessed": true,
+  "colony_of": "Sparta",
+  "subject_of": "Sparta"
+ },
+ {
+  "name": "Asine in Messenia",
+  "at": [
+   21.956,
+   36.8
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Messenian",
+  "guessed": true,
+  "colony_of": "Sparta",
+  "subject_of": "Sparta"
+ },
+ {
+  "name": "Kardamyle",
+  "at": [
+   22.233,
+   36.888
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Spartan",
+  "guessed": true,
+  "colony_of": "Sparta",
+  "subject_of": "Sparta"
+ },
+ {
+  "name": "Phigalia",
+  "at": [
+   21.84,
+   37.395
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Stymphalos",
+  "at": [
+   22.46,
+   37.86
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Pheneos",
+  "at": [
+   22.28,
+   37.89
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Kleitor",
+  "at": [
+   22.13,
+   37.895
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Lousoi",
+  "at": [
+   22.135,
+   37.98
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Aliphera",
+  "at": [
+   21.86,
+   37.53
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Gortys in Arcadia",
+  "at": [
+   22.04,
+   37.54
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Thelpousa",
+  "at": [
+   21.905,
+   37.725
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Kynaitha",
+  "at": [
+   22.11,
+   38.03
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Psophis",
+  "at": [
+   21.905,
+   37.875
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Arcadian",
+  "guessed": true
+ },
+ {
+  "name": "Pharai",
+  "at": [
+   21.76,
+   38.15
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Helike",
+  "at": [
+   22.135,
+   38.22
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Aigeira",
+  "at": [
+   22.355,
+   38.15
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Samikon",
+  "at": [
+   21.595,
+   37.54
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Elean",
+  "guessed": true,
+  "colony_of": "Elis",
+  "subject_of": "Elis"
+ },
+ {
+  "name": "Bura",
+  "at": [
+   22.24,
+   38.14
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Rhypes",
+  "at": [
+   22.0,
+   38.25
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Lebadeia",
+  "at": [
+   22.875,
+   38.435
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Akraiphia",
+  "at": [
+   23.22,
+   38.455
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Anthedon",
+  "at": [
+   23.45,
+   38.495
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Mykalessos",
+  "at": [
+   23.57,
+   38.41
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Chaironeia",
+  "at": [
+   22.84,
+   38.495
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Siphai",
+  "at": [
+   23.09,
+   38.23
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Kopai",
+  "at": [
+   23.16,
+   38.49
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Boeotian",
+  "guessed": true
+ },
+ {
+  "name": "Hyampolis",
+  "at": [
+   22.91,
+   38.59
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Phocian",
+  "guessed": true
+ },
+ {
+  "name": "Stiris",
+  "at": [
+   22.76,
+   38.385
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Phocian",
+  "guessed": true
+ },
+ {
+  "name": "Daulis",
+  "at": [
+   22.73,
+   38.505
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Phocian",
+  "guessed": true
+ },
+ {
+  "name": "Kytinion",
+  "at": [
+   22.355,
+   38.71
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Phocian",
+  "guessed": true
+ },
+ {
+  "name": "Kirrha",
+  "at": [
+   22.45,
+   38.43
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Phocian",
+  "guessed": true
+ },
+ {
+  "name": "Panopeus",
+  "at": [
+   22.8,
+   38.5
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Phocian",
+  "guessed": true
+ },
+ {
+  "name": "Oineon",
+  "at": [
+   22.02,
+   38.36
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "A",
+  "subculture": "Locrian",
+  "guessed": true
+ },
+ {
+  "name": "Calydon",
+  "at": [
+   21.53,
+   38.375
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Aetolian",
+  "guessed": true
+ },
+ {
+  "name": "Actium",
+  "at": [
+   20.8,
+   38.92
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "P",
+  "subculture": "Acarnanian",
+  "guessed": true
+ },
+ {
+  "name": "Passaron",
+  "at": [
+   20.78,
+   39.715
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Epirote",
+  "guessed": true
+ },
+ {
+  "name": "Ephyra",
+  "at": [
+   20.535,
+   39.235
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Epirote",
+  "guessed": true
+ },
+ {
+  "name": "Ithaca",
+  "at": [
+   20.69,
+   38.375
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "A",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Alyzia",
+  "at": [
+   20.94,
+   38.675
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "A",
+  "subculture": "Acarnanian",
+  "guessed": true
+ },
+ {
+  "name": "Astacus",
+  "at": [
+   21.085,
+   38.545
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "A",
+  "subculture": "Acarnanian",
+  "guessed": true
+ },
+ {
+  "name": "Argos Amphilochicum",
+  "at": [
+   21.17,
+   38.99
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "A",
+  "subculture": "Acarnanian",
+  "guessed": true
+ },
+ {
+  "name": "Cassope",
+  "at": [
+   20.675,
+   39.145
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Epirote",
+  "guessed": true
+ },
+ {
+  "name": "Buthrotum",
+  "at": [
+   20.02,
+   39.745
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Epirote",
+  "guessed": true
+ },
+ {
+  "name": "Styra",
+  "at": [
+   24.21,
+   38.16
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Euboean",
+  "guessed": true
+ },
+ {
+  "name": "Geraistos",
+  "at": [
+   24.545,
+   37.975
+  ],
+  "population": 800,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Euboean",
+  "guessed": true
+ },
+ {
+  "name": "Korope",
+  "at": [
+   23.15,
+   39.265
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Philia",
+  "at": [
+   22.0,
+   39.32
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Gonnoi",
+  "at": [
+   22.48,
+   39.86
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Phthiotic Thebes",
+  "at": [
+   22.775,
+   39.27
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Halos",
+  "at": [
+   22.77,
+   39.13
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Krannon",
+  "at": [
+   22.3,
+   39.505
+  ],
+  "population": 6000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Skotoussa",
+  "at": [
+   22.54,
+   39.385
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Melitaia",
+  "at": [
+   22.45,
+   39.065
+  ],
+  "population": 4000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Angeiai",
+  "at": [
+   21.9,
+   39.13
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thessalian",
+  "guessed": true
+ },
+ {
+  "name": "Aphytis",
+  "at": [
+   23.438,
+   40.098
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Euboean",
+  "guessed": true
+ },
+ {
+  "name": "Spartolus",
+  "at": [
+   23.32,
+   40.33
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Macedonian",
+  "guessed": true
+ },
+ {
+  "name": "Sane",
+  "at": [
+   23.37,
+   40.12
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Thyssus",
+  "at": [
+   24.1,
+   40.26
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Argilos",
+  "at": [
+   23.76,
+   40.76
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Crenides",
+  "at": [
+   24.29,
+   41.015
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thracian",
+  "guessed": true
+ },
+ {
+  "name": "Elaious",
+  "at": [
+   26.19,
+   40.05
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Agora",
+  "at": [
+   26.75,
+   40.5
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Thracian",
+  "guessed": true
+ },
+ {
+  "name": "Tenedos",
+  "at": [
+   26.07,
+   39.835
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Eresos",
+  "at": [
+   25.93,
+   39.135
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Ikaria",
+  "at": [
+   26.27,
+   37.63
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Patmos",
+  "at": [
+   26.545,
+   37.32
+  ],
+  "population": 800,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Peparethos",
+  "at": [
+   23.72,
+   39.125
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Pyrrha",
+  "at": [
+   26.27,
+   39.165
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Rhodes",
+  "at": [
+   28.225,
+   36.44
+  ],
+  "population": 5000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Rhodian",
+  "guessed": true
+ },
+ {
+  "name": "Kalymnos",
+  "at": [
+   26.98,
+   36.96
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Rhodian",
+  "guessed": true
+ },
+ {
+  "name": "Nisyros",
+  "at": [
+   27.16,
+   36.605
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Rhodian",
+  "guessed": true
+ },
+ {
+  "name": "Despotiko",
+  "at": [
+   25.0,
+   36.965
+  ],
+  "population": 800,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Kythnos",
+  "at": [
+   24.425,
+   37.4
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Seriphos",
+  "at": [
+   24.51,
+   37.145
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Anaphe",
+  "at": [
+   25.78,
+   36.36
+  ],
+  "population": 800,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Island Dorian",
+  "guessed": true
+ },
+ {
+  "name": "Syros",
+  "at": [
+   24.94,
+   37.445
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Mykonos",
+  "at": [
+   25.33,
+   37.445
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Cycladic",
+  "guessed": true
+ },
+ {
+  "name": "Dreros",
+  "at": [
+   25.61,
+   35.265
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Lato",
+  "at": [
+   25.655,
+   35.18
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Olous",
+  "at": [
+   25.73,
+   35.26
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Itanos",
+  "at": [
+   26.265,
+   35.265
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Hierapytna",
+  "at": [
+   25.74,
+   35.01
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Polyrrhenia",
+  "at": [
+   23.655,
+   35.45
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Aptera",
+  "at": [
+   24.14,
+   35.465
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Eleutherna",
+  "at": [
+   24.675,
+   35.33
+  ],
+  "population": 4000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Axos",
+  "at": [
+   24.84,
+   35.315
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Cretan",
+  "guessed": true
+ },
+ {
+  "name": "Ilion",
+  "at": [
+   26.24,
+   39.957
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Parion",
+  "at": [
+   27.07,
+   40.42
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Prokonnesos",
+  "at": [
+   27.59,
+   40.585
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Rhoiteion",
+  "at": [
+   26.31,
+   40.0
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Dardanos",
+  "at": [
+   26.37,
+   40.075
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Scepsis",
+  "at": [
+   26.7,
+   39.87
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Kios",
+  "at": [
+   29.155,
+   40.435
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Gryneion",
+  "at": [
+   27.03,
+   38.855
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Myrina in Aeolis",
+  "at": [
+   27.07,
+   38.89
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Aegae in Aeolis",
+  "at": [
+   27.19,
+   38.83
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Elaia",
+  "at": [
+   27.04,
+   38.945
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Temnos",
+  "at": [
+   27.16,
+   38.7
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Pitane",
+  "at": [
+   26.94,
+   38.93
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Atarneus",
+  "at": [
+   26.93,
+   39.155
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lesbian",
+  "guessed": true
+ },
+ {
+  "name": "Lebedos",
+  "at": [
+   26.965,
+   38.08
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Myous",
+  "at": [
+   27.43,
+   37.595
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Pygela",
+  "at": [
+   27.26,
+   37.885
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Anaia",
+  "at": [
+   27.27,
+   37.79
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Ionian",
+  "guessed": true
+ },
+ {
+  "name": "Hypaipa",
+  "at": [
+   27.965,
+   38.21
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lydian",
+  "guessed": true
+ },
+ {
+  "name": "Hierakome",
+  "at": [
+   27.75,
+   38.8
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lydian",
+  "guessed": true
+ },
+ {
+  "name": "Tralles",
+  "at": [
+   27.84,
+   37.855
+  ],
+  "population": 4000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Mylasa",
+  "at": [
+   27.785,
+   37.315
+  ],
+  "population": 5000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Iasos",
+  "at": [
+   27.585,
+   37.28
+  ],
+  "population": 2500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Bargylia",
+  "at": [
+   27.59,
+   37.19
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Euromos",
+  "at": [
+   27.675,
+   37.375
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Alinda",
+  "at": [
+   27.825,
+   37.56
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Aphrodisias",
+  "at": [
+   28.725,
+   37.71
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Amyzon",
+  "at": [
+   27.715,
+   37.61
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Latmos",
+  "at": [
+   27.525,
+   37.5
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Keramos",
+  "at": [
+   27.945,
+   37.045
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Syangela",
+  "at": [
+   27.61,
+   37.11
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Kastabos",
+  "at": [
+   28.08,
+   36.75
+  ],
+  "population": 800,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Amos",
+  "at": [
+   28.27,
+   36.79
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Pedasa",
+  "at": [
+   27.45,
+   37.08
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Myndus",
+  "at": [
+   27.235,
+   37.045
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Kedreai",
+  "at": [
+   28.34,
+   36.995
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Loryma",
+  "at": [
+   28.015,
+   36.57
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Carian",
+  "guessed": true
+ },
+ {
+  "name": "Syme",
+  "at": [
+   27.84,
+   36.6
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Rhodian",
+  "guessed": true
+ },
+ {
+  "name": "Patara",
+  "at": [
+   29.315,
+   36.265
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Tlos",
+  "at": [
+   29.42,
+   36.555
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Pinara",
+  "at": [
+   29.255,
+   36.495
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Telmessus",
+  "at": [
+   29.115,
+   36.62
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "D",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Kadyanda",
+  "at": [
+   29.22,
+   36.7
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Kyaneai",
+  "at": [
+   29.815,
+   36.245
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Antiphellos",
+  "at": [
+   29.635,
+   36.2
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Myra",
+  "at": [
+   29.985,
+   36.26
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Limyra",
+  "at": [
+   30.17,
+   36.345
+  ],
+  "population": 3000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Rhodiapolis",
+  "at": [
+   30.19,
+   36.39
+  ],
+  "population": 1000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Lycian",
+  "guessed": true
+ },
+ {
+  "name": "Heloros",
+  "at": [
+   15.11,
+   36.84
+  ],
+  "population": 1200,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Corinthian",
+  "guessed": true
+ },
+ {
+  "name": "Mylai",
+  "at": [
+   15.24,
+   38.22
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Euboean",
+  "guessed": true
+ },
+ {
+  "name": "Kale Akte",
+  "at": [
+   14.47,
+   38.02
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Sicel",
+  "guessed": true
+ },
+ {
+  "name": "Kaulonia",
+  "at": [
+   16.58,
+   38.445
+  ],
+  "population": 4000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Terina",
+  "at": [
+   16.2,
+   38.97
+  ],
+  "population": 4000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Temesa",
+  "at": [
+   16.14,
+   39.07
+  ],
+  "population": 1500,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Laos",
+  "at": [
+   15.78,
+   39.79
+  ],
+  "population": 2000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Achaean",
+  "guessed": true
+ },
+ {
+  "name": "Hipponion",
+  "at": [
+   16.1,
+   38.675
+  ],
+  "population": 4000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Locrian",
+  "guessed": true
+ },
+ {
+  "name": "Aricia",
+  "at": [
+   12.685,
+   41.72
+  ],
+  "population": 6000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Italic",
+  "guessed": true
+ },
+ {
+  "name": "Antium",
+  "at": [
+   12.63,
+   41.45
+  ],
+  "population": 5000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Italic",
+  "guessed": true
+ },
+ {
+  "name": "Caere",
+  "at": [
+   12.1,
+   42.0
+  ],
+  "population": 12000,
+  "culture": "Hellenic",
+  "side": "N",
+  "subculture": "Italic",
+  "guessed": true
+ }
+]

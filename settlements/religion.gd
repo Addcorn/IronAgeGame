@@ -13,6 +13,12 @@ const TREE := {
 		"Chthonic": ["Hades Plouton", "Hekate"],
 		"Hero cults": ["Herakles", "Asklepios"],
 	},
+	"Local Greek": {
+		"Recorded cults": ["Hera", "Demeter and Kore", "Aphrodite", "Hermes", "Pan", "Ares", "Nemesis", "Helios", "The Great Gods", "Heroes"],
+	},
+	"Foreign": {
+		"Recorded cults": ["Great Mother", "Bendis", "Ammon", "Carian Zeus", "Lycian Gods", "Persian Gods", "Baal and Astarte", "Sicel Gods", "Italic Gods", "Uni"],
+	},
 	"Roman": {
 		"Capitoline": ["Jupiter Optimus Maximus", "Juno Regina", "Minerva"],
 		"Martial": ["Mars Gradivus", "Bellona", "Quirinus"],
@@ -25,6 +31,15 @@ const TREE := {
 static func all_cults() -> PackedStringArray:
 	var cults := PackedStringArray()
 	for tradition in TREE:
+		for branch in TREE[tradition]:
+			cults.append_array(PackedStringArray(TREE[tradition][branch]))
+	return cults
+
+## The cults a made-up world is peopled with. The rest are only met where the
+## record puts them, in the scenario.
+static func sandbox_cults() -> PackedStringArray:
+	var cults := PackedStringArray()
+	for tradition in ["Hellenic", "Roman"]:
 		for branch in TREE[tradition]:
 			cults.append_array(PackedStringArray(TREE[tradition][branch]))
 	return cults
@@ -67,6 +82,26 @@ const INFO := {
 	"Silvanus": ["Woods and boundaries", "Watcher over clearings, orchards and field edges.", "Offerings at harvest", "Grapes, grain and pork"],
 	"Vesta": ["Hearth and the sacred fire", "Her fire must never go out, for the safety of the whole community hangs on it.", "Vestalia, in June", "Salted meal cakes"],
 	"Lares and Penates": ["The household and its stores", "Guardian spirits of the home, the pantry and the neighbourhood crossroads.", "Compitalia, at midwinter", "Garlands, incense and a share of each meal"],
+	"Hera": ["Queen of the gods, marriage and cities", "Wife of Zeus, guardian of marriage and of the cities that claim her.", "The Heraia", "A cow"],
+	"Demeter and Kore": ["Grain and the life after death", "The mother and daughter of the grain, honoured by farmers and initiates.", "Thesmophoria, in autumn", "Pigs"],
+	"Aphrodite": ["Love and calm seas", "Goddess of love, of harmony among magistrates and of safe voyages.", "Aphrodisia, in summer", "A goat or doves"],
+	"Hermes": ["Travellers, heralds and herds", "The messenger, who watches over roads, trade and flocks.", "Hermaia, with games", "A goat or ram"],
+	"Pan": ["Flocks and sudden panic", "Goat-legged god of the hills, who can turn an army to flight.", "Rites in his caves", "A goat"],
+	"Ares": ["The fury of war", "The war god, honoured by few cities as their first.", "Before campaigns", "A dog or ram"],
+	"Nemesis": ["Due punishment", "She who pays back pride and wrongdoing.", "Nemesia", "A sheep"],
+	"Helios": ["The sun", "The sun, who sees every oath.", "Halieia, with games", "A white horse"],
+	"The Great Gods": ["Mysteries and safety at sea", "Secret gods whose initiates are safe in storms.", "The Mysteries, in summer", "A ram"],
+	"Heroes": ["The local dead", "A dead founder or champion who still guards the place.", "His yearly rites", "A black ram"],
+	"Great Mother": ["Mother of the gods", "The mountain mother of Anatolia, called Cybele.", "Spring rites", "A bull"],
+	"Bendis": ["Thracian huntress", "A goddess of the Thracians, with torch races on horseback.", "Bendideia, in early summer", "A sheep"],
+	"Ammon": ["Libyan oracle god", "The ram-horned god of Siwa, matched with Zeus.", "Consulted at need", "A ram"],
+	"Carian Zeus": ["The Carians' own god", "Zeus of the Carian groves, with a double axe.", "At his sanctuaries", "A bull"],
+	"Lycian Gods": ["Gods of Lycia", "The storm god and the mother of the Lycians.", "At their springs", "A ram"],
+	"Persian Gods": ["Fire and sky", "The gods of the Persians, served by magi at open altars.", "Fire rites", "A horse"],
+	"Baal and Astarte": ["Phoenician gods", "The lord and lady of the Phoenician towns.", "Temple rites", "A ram"],
+	"Sicel Gods": ["Native gods of Sicily", "The twin Palikoi and other gods of the Sicels.", "At their pools", "A sheep"],
+	"Italic Gods": ["Native gods of Italy", "Gods of the Italian peoples, of groves, war and springs.", "Rustic rites", "A pig"],
+	"Uni": ["Etruscan queen of the gods", "Great goddess of the Etruscans, matched with Astarte and Hera.", "Temple rites", "A cow"],
 }
 
 ## Who may be chosen as a cult's high priest: "any", "women", "men", or "" where
@@ -81,7 +116,9 @@ const PRIESTHOOD := {
 	"Mars Gradivus": "men", "Bellona": "any", "Quirinus": "men",
 	"Ceres": "women", "Faunus": "men", "Silvanus": "men",
 	"Vesta": "women",
-	"Lares and Penates": "",     # kept by each household for itself
+	"Lares and Penates": "",     # kept by each household for itself,
+	"Hera": "women", "Demeter and Kore": "women", "Aphrodite": "any", "Hermes": "men", "Pan": "men", "Ares": "men", "Nemesis": "any", "Helios": "men", "The Great Gods": "men", "Heroes": "any",
+	"Great Mother": "", "Bendis": "", "Ammon": "", "Carian Zeus": "", "Lycian Gods": "", "Persian Gods": "", "Baal and Astarte": "", "Sicel Gods": "", "Italic Gods": "", "Uni": "",
 }
 
 ## Who may serve as priest of a cult.

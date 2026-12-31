@@ -1,0 +1,146 @@
+[
+ {
+  "name": "Zeus",
+  "role": "Sky, law, oaths, guests",
+  "offering": "Bulls, rams",
+  "by": "Everyone; Olympia, Dodona, Lykaion",
+  "useful": "Oaths, victory trophies, weather",
+  "certain": "Solid"
+ },
+ {
+  "name": "Hera",
+  "role": "Marriage, cities",
+  "offering": "Cows",
+  "by": "Argos, Samos, Achaean Italy, Plataea",
+  "useful": "Marriage, city growth",
+  "certain": "Solid"
+ },
+ {
+  "name": "Athena",
+  "role": "City defence, craft, wise war",
+  "offering": "Cows, ewes",
+  "by": "Athens, Tegea, Sparta, Lindos",
+  "useful": "Sieges, crafts, ships",
+  "certain": "Solid"
+ },
+ {
+  "name": "Apollo",
+  "role": "Oracles, plague, music, colonies",
+  "offering": "Goats, bulls",
+  "by": "Dorians and Ionians alike; Delphi, Delos",
+  "useful": "Founding cities, plague, prophecy",
+  "certain": "Solid"
+ },
+ {
+  "name": "Artemis",
+  "role": "Hunting, birth, wild borders",
+  "offering": "Goats",
+  "by": "Sparta, Brauron, Ephesus",
+  "useful": "Spartans sacrificed a goat to Artemis Agrotera just before battle",
+  "certain": "Solid"
+ },
+ {
+  "name": "Poseidon",
+  "role": "Sea, earthquakes, horses",
+  "offering": "Bulls, horses at times",
+  "by": "Isthmia, Tainaron, Boeotia, Ionia",
+  "useful": "Fleets, earthquakes, cavalry",
+  "certain": "Solid"
+ },
+ {
+  "name": "Demeter and Kore",
+  "role": "Grain, afterlife",
+  "offering": "Pigs",
+  "by": "Eleusis, Sicily, Hermione",
+  "useful": "Harvest, food supply",
+  "certain": "Solid"
+ },
+ {
+  "name": "Dionysus",
+  "role": "Wine, theatre, release",
+  "offering": "Goats, bulls",
+  "by": "Thebes, Naxos, Athens, Teos",
+  "useful": "Wine trade, happiness",
+  "certain": "Solid"
+ },
+ {
+  "name": "Aphrodite",
+  "role": "Love, sea travel, magistrates",
+  "offering": "Goats, doves; pigs usually avoided",
+  "by": "Corinth, Kythera, Eryx, Knidos",
+  "useful": "Calm seas, harmony",
+  "certain": "Solid"
+ },
+ {
+  "name": "Hermes",
+  "role": "Travel, trade, herds",
+  "offering": "Goats, rams",
+  "by": "Arcadia, Tanagra",
+  "useful": "Heralds, trade, scouts",
+  "certain": "Solid"
+ },
+ {
+  "name": "Ares and Enyalios",
+  "role": "Fury of war",
+  "offering": "Dogs at Sparta (Enyalios)",
+  "by": "Acharnai, Sparta",
+  "useful": "Battle cry",
+  "certain": "Solid"
+ },
+ {
+  "name": "Hephaestus",
+  "role": "Fire, metalwork",
+  "offering": "Bulls",
+  "by": "Athens, Lemnos, Lipara",
+  "useful": "Weapons, mines",
+  "certain": "Solid"
+ },
+ {
+  "name": "Asclepius",
+  "role": "Healing",
+  "offering": "Cockerels",
+  "by": "Epidaurus, then Athens from 420",
+  "useful": "Plague, wounded",
+  "certain": "Solid"
+ },
+ {
+  "name": "Heracles",
+  "role": "Strength; hero and god",
+  "offering": "Bulls",
+  "by": "Dorians, Thebes, Thasos",
+  "useful": "Hoplites, mercenaries",
+  "certain": "Solid"
+ },
+ {
+  "name": "Dioskouroi",
+  "role": "Rescue at sea, cavalry",
+  "offering": "White lambs",
+  "by": "Sparta, Taras, Lokroi",
+  "useful": "Storms, Spartan kings on campaign",
+  "certain": "Solid"
+ },
+ {
+  "name": "Pan",
+  "role": "Panic, herds",
+  "offering": "Goats",
+  "by": "Arcadia, Attica",
+  "useful": "Causing panic in an enemy",
+  "certain": "Solid"
+ },
+ {
+  "name": "Hades and Persephone",
+  "role": "The dead",
+  "offering": "Black animals",
+  "by": "Lokroi, Hermione, Elis",
+  "useful": "Burial, curses",
+  "certain": "Solid"
+ },
+ {
+  "name": "Heroes (local dead)",
+  "role": "Protect one place",
+  "offering": "Black rams, blood poured into the ground",
+  "by": "Every city",
+  "useful": "Defence of the home land",
+  "certain": "Solid"
+ }
+]

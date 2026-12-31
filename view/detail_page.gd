@@ -160,6 +160,8 @@ func refresh() -> void:
 		_faith(subject.faith)
 	elif subject is Dictionary and subject.has("temple"):
 		_temple(subject.temple, subject.city)
+	elif subject is Dictionary and subject.has("custom"):
+		_custom(subject.custom, subject.city)
 	elif subject is Dictionary and subject.has("trait"):
 		_trait(subject["trait"])
 	elif subject is Dictionary and subject.has("area"):
@@ -641,6 +643,43 @@ func _religion(city: Settlement) -> void:
 			roundi(100.0 * followers[cult] / maxf(city.population, 1.0))], {"faith": cult}]))
 	_section("Temples and shrines", Religion.temples(city).map(func(t: Dictionary) -> Array:
 		return [t.name + (" (official)" if t.official else ""), {"temple": t, "city": city}]))
+	_record(city)
+
+## What the research workbook records of a city's worship.
+func _record(city: Settlement) -> void:
+	var entry := Lore.place(city.title)
+	if entry.is_empty():
+		return
+	var rows: Array = []
+	for pair: Array in [["held", "Held above the others"], ["temples", "Temples"], ["others", "Also honoured"],
+			["worship", "Worship"]]:
+		if entry.has(pair[0]):
+			rows.append("%s: %s" % [pair[1], Lore.marked(entry[pair[0]], entry)])
+	if Scenario.debug and entry.has("doubt"):
+		rows.append("Unsure: " + entry.doubt)
+	_section("As recorded", rows)
+	_section("Sanctuaries and districts nearby", entry.get("near", []).map(func(n: Dictionary) -> String:
+		var line: String = n.sheet
+		for key in ["held", "temples", "known"]:
+			if n.has(key):
+				line += ". " + n[key]
+		return Lore.marked(line, n)))
+	_section("Shrines of foreign gods", Lore.foreign_temples(city.title).map(func(t: Dictionary) -> String:
+		return Lore.marked("%s (%s): %s" % [t.get("god", ""), t.get("people", ""), t.get("temple", "")], t)))
+	_section("Festivals and customs", Lore.customs(city.title).map(func(f: Dictionary) -> Array:
+		return [Lore.marked(f.name, f), {"custom": f, "city": city}]))
+
+## Page about one festival or custom.
+func _custom(custom: Dictionary, city: Settlement) -> void:
+	_title.text = Lore.marked(custom.name, custom)
+	_locate.visible = true
+	var rows: Array = [["At " + city.title, city], "%s, %s" % [custom.get("type", "Custom"), custom.get("when", "time not recorded")]]
+	if custom.has("god"):
+		rows.append("For " + custom.god)
+	rows.append_array(_wrapped(custom.get("what", ""), 46))
+	if Scenario.debug and custom.has("doubt"):
+		rows.append_array(_wrapped("Unsure: " + custom.doubt, 46))
+	_section("What was done", rows)
 
 ## Page about a temple.
 func _temple(temple: Dictionary, city: Settlement) -> void:
@@ -728,6 +767,10 @@ func brief(subject: Variant) -> Array:
 		var path := Religion.path_of(subject.faith)
 		lines = PackedStringArray(["%s, %s" % [path[0], path[1]], info[0], "Festival: " + info[2]])
 		return [subject.faith, lines]
+	if subject.has("custom"):
+		var f: Dictionary = subject.custom
+		lines = PackedStringArray(["At " + subject.city.title, f.get("when", "")] + _wrapped(f.get("what", ""), 46))
+		return [Lore.marked(f.name, f), lines]
 	if subject.has("temple"):
 		var t: Dictionary = subject.temple
 		lines = PackedStringArray(["In " + subject.city.title, "Worshippers: " + Settlement.commas(t.followers),
@@ -775,6 +818,15 @@ func _culture(culture: String) -> void:
 	_section("Who they are", about)
 	var history := Cultures.history(culture)
 	_section("History", _wrapped(history if history != "" else "Not yet written.", 46))
+	for group: Dictionary in (Lore.groups(culture) if Scenario.active() else []):
+		var rows_of: Array = []
+		for pair: Array in [["lived", "Lived"], ["dialect", "Dialect"], ["divisions", "Divisions"],
+				["gods", "Gods and festivals"], ["shrine", "Shrine or league"], ["side", "In the war"]]:
+			if group.has(pair[0]):
+				rows_of.append_array(_wrapped("%s: %s" % [pair[1], group[pair[0]]], 46))
+		if Scenario.debug and group.has("doubt"):
+			rows_of.append_array(_wrapped("Unsure: " + group.doubt, 46))
+		_section(Lore.marked(group.name, group), rows_of)
 	for step: String in line:
 		if Cultures.ABOUT.has(step) and step != culture:
 			_section(step, _wrapped(Cultures.ABOUT[step], 46))

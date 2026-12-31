@@ -121,6 +121,9 @@ static func subcultures(settlements: Array[Settlement], seed_number: int) -> voi
 	for culture: String in CULTURE_OF:
 		for title: String in CULTURE_OF[culture]:
 			named[title] = culture
+	for place: Dictionary in CustomMap.read(info().get("map", "")).data.get("settlements", []):
+		if place.has("subculture") and Cultures.TREE.has(place.subculture):
+			named[place.name] = place.subculture
 	var listed := settlements.filter(func(s: Settlement) -> bool: return s.listed and named.has(s.title))
 	var chosen := {}
 	for n in settlements.size():
@@ -266,6 +269,9 @@ static func ties(settlements: Array[Settlement]) -> Dictionary:
 		for title: String in SUBJECTS[city]:
 			if number.has(title) and number.has(city):
 				found[number[title]] = number[city]
+	for place: Dictionary in CustomMap.read(info().get("map", "")).data.get("settlements", []):
+		if number.has(place.name) and number.has(place.get("subject_of", "")):
+			found[number[place.name]] = number[place.subject_of]
 	return found
 
 ## The two leagues, Athens's separate pacts, and the war they begin with.

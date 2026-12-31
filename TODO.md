@@ -255,3 +255,13 @@ change can say why on hover.
 - [ ] Faster loading, and faster zone updates on Huge worlds
 - [ ] Zone recalculation works from a copy of the data
 - [ ] Scale population with usable land in the realism style
+
+**The record of gods and festivals (0.6000A)**
+- [ ] The workbook is mostly from Claude's general knowledge and only partly checked; check its book references before quoting them.
+- [ ] Positions and sizes of the 147 towns added from it (`tools/sheet/places.txt`) are estimates. Actium and Sane sit on narrow land: check them on the map.
+- [ ] Which game cult stands for each recorded god (`CULT_WORDS` in `tools/make_sheet_data.py`), and who may be priest of the new cults.
+- [ ] Festival weeks: a season or month in the workbook is turned into one week; where none is named the game picks one.
+- [ ] Sizes of every effect in `data/religion/war_events.json`, and the four-week Karneia ban, applied only to Sparta and its subjects.
+- [ ] Events left out because they depend on battles going as they did: Delion, the Hera temple from Plataea, Mytilene's appeal and Athens' raid on it, Brasidas as hero and at Lekythos, the eclipse and seers after Syracuse, Alcibiades' return, Aigospotamoi, Lysander's worship.
+- [ ] Not used yet: the "Other eras" tab, the gods' offerings, the game ideas for single customs (oracles, taboos, beliefs are shown but do nothing).
+

@@ -50,12 +50,14 @@ var forts := {}            ## site name -> {"by": town number, "week": int}
 var sphacteria_done := false  ## the surrender has been offered
 var quiet_until := 0       ## no rising before this week
 var done := {}             ## dated events already offered
+var sacred: Sacred         ## the religious events of the war
 var _rng := RandomNumberGenerator.new()  ## decides risings
 
 ## Ties the story to a game.
 func _init(game: TerrainGame) -> void:
 	_game = game
 	_rng.seed = game.world_seed + 431
+	sacred = Sacred.new(game)
 
 ## The town of this name, or null.
 func _named(title: String) -> Settlement:
@@ -127,6 +129,7 @@ func week(week_number: int) -> void:
 		_risings(week_number)
 	if week_number % 52 == 0:
 		_ranks()
+	sacred.week(week_number)
 
 ## In the year history gives, the fort is planted, or offered to the player.
 func _history(title: String) -> void:
@@ -341,7 +344,8 @@ func _ranks() -> void:
 
 ## For saving.
 func to_data() -> Dictionary:
-	return {"forts": forts, "sphacteria": sphacteria_done, "quiet": quiet_until, "done": done}
+	return {"forts": forts, "sphacteria": sphacteria_done, "quiet": quiet_until, "done": done,
+		"sacred": sacred.done}
 
 ## For loading. Older saves have none of it.
 func from_data(data: Dictionary) -> void:
@@ -349,3 +353,4 @@ func from_data(data: Dictionary) -> void:
 	sphacteria_done = data.get("sphacteria", false)
 	quiet_until = int(data.get("quiet", 0))
 	done = data.get("done", {})
+	sacred.done = data.get("sacred", {})

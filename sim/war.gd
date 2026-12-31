@@ -410,7 +410,7 @@ func _feed(army: Dictionary, home: Settlement, men: int, days: float) -> void:
 func march(home: Settlement, lord: String, men: int, target: Settlement, aim: String, day: float,
 		edge := -1.0) -> Dictionary:
 	var _p := Profiler.fn("War.march")
-	if men < 1 or home == target or march_problem(home, target):
+	if men < 1 or home == target or march_problem(home, target) or Sacred.holy_month(home, _game.clock.week):
 		return {}
 	var strength := edge if edge > 0.0 else edge_of(home)
 	if lord == CITY:
@@ -490,6 +490,11 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 			and welcome(town(army.home), town(objective.town)):
 		enter = town(objective.town)
 	var attacking: bool = objective.kind in ["take", "raid", "pillage"] and int(objective.get("town", -1)) >= 0
+	if attacking and Sacred.holy_month(town(army.home), _game.clock.week):
+		army.objective = {"kind": "hold"}
+		if _mine(army):
+			_say(army, "It is the month of the Karneia: the men of %s will not march to attack." % town(army.home).title)
+		return false
 	var way: Dictionary
 	if objective.get("sea", false) or int(army.get("ships", 0)) > 0:  # once aboard, they stay with the ships
 		if int(army.get("ships", 0)) <= 0:

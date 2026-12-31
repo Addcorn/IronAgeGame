@@ -453,6 +453,7 @@ func _assemble(chosen_seed: int, under: Dictionary, new_world: bool) -> void:
 		if Scenario.active():
 			Scenario.cultures(settlements, CustomMap.read(map_file).data)
 		Scenario.subcultures(settlements, chosen_seed)
+		Lore.faiths(settlements)
 	Growth.baseline(self)
 	if new_world:
 		world_block = WorldStore.capture(self, ground, under)

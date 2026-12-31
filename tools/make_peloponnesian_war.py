@@ -214,7 +214,12 @@ def places():
             if any(w <= s["at"][0] <= e and so <= s["at"][1] <= n for w, so, e, n in boxes):
                 s["fantasy_race"] = race
         out.append(s)
-    return out
+    return out + sheet_places(BOUNDS["west"], BOUNDS["east"])
+
+def sheet_places(west, east):
+    """The smaller places of the research workbook, between these longitudes."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "religion", "added_places.json")) as f:
+        return [p for p in json.load(f) if west <= p["at"][0] <= east]
 
 def land():
     out = [[[round(x, 4), round(y, 4)] for x, y in o["p"]] for o in LAND if o["a"] > 2.0]

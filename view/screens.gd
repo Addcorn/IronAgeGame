@@ -275,7 +275,9 @@ func _orders() -> void:
 			order = {} if guest == null else {"to": house.home(), "house": guest.house}
 		var cult: String = house.home().religion
 		var until: int = posmod(Events.festival_week(cult) - _game.clock.week, 52)
-		box.add_child(_note("%s's own festival is in %d weeks." % [house.home().title, until]))
+		var told := Lore.next_festival(house.home().title, _game.clock.week)
+		box.add_child(_note("%s's own festival is in %d weeks." % [house.home().title, until] if told.is_empty()
+			else "%s: %s is in %d weeks." % [house.home().title, told.name, told.weeks]))
 	elif kind == "build":
 		var place: Settlement = _choice(box, "Where", "place",
 			house.building_places().map(func(s: Settlement) -> Array: return [s.title, s]))

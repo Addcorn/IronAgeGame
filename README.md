@@ -25,6 +25,21 @@ A 2D strategy game set in an ancient Greek and Roman style world, made with Godo
 - The full map is made from the Greek one by `tools/make_full_war.py`.
 - The scenario's data is in `maps/scenarios/`, made by `tools/make_peloponnesian_war.py`; its houses and rulers are in `sim/scenario_houses.gd`.
 
+### The record of gods and festivals
+In the scenario each town holds the god it held above the others, keeps its real festivals in season,
+and lists its sanctuaries, customs and foreign shrines on its **Religion** page. Dated religious events
+of the war arrive as they fall due (historical mode), and in the month of the Karneia (late summer) no
+Spartan marches to attack. Culture pages give each Greek group's dialect, gods and side.
+
+The research is in `reference/` (the original workbook). The game reads `data/religion/`:
+
+| File | What is in it |
+| --- | --- |
+| `places.json`, `festivals.json`, `gods.json`, `groups.json`, `foreign_temples.json`, `added_places.json` | Written from the workbook by `tools/make_sheet_data.py`. Don't edit by hand. |
+| `war_events.json` | The war's events and their effects. Edit freely. |
+
+`tools/sheet/places.txt` says where each place in the workbook sits in the game.
+
 ## Running it
 
 1. Install [Godot 4.8](https://godotengine.org/download).

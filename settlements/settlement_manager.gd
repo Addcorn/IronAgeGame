@@ -153,7 +153,7 @@ func _assign_standing(rng: RandomNumberGenerator) -> void:
 	var biggest_first := list.duplicate()
 	biggest_first.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	var towns := biggest_first.filter(func(s: Settlement) -> bool: return s.type >= Config.TOWN_TYPE)
-	var cults := Religion.all_cults()
+	var cults := Religion.sandbox_cults()
 	var states: Array[Settlement] = []  # places answering to no zone but their own
 
 	# Villages and towns that head their own zone.
@@ -259,7 +259,7 @@ func _nearest(s: Settlement, others: Array) -> Settlement:
 func _cult_for(culture: String, preferred: String, rng: RandomNumberGenerator) -> String:
 	if _culture_of(preferred) == culture and rng.randf() < 0.7:
 		return preferred
-	var fitting := Array(Religion.all_cults()).filter(func(c: String) -> bool: return _culture_of(c) == culture)
+	var fitting := Array(Religion.sandbox_cults()).filter(func(c: String) -> bool: return _culture_of(c) == culture)
 	return fitting[rng.randi() % fitting.size()]
 
 # ---------- Starting pops ----------
@@ -292,7 +292,7 @@ func _make_pops(s: Settlement, rng: RandomNumberGenerator) -> void:
 		left -= count[c]
 	count[Pop.SocialClass.LOW] = left  # everyone else
 
-	var cults := Religion.all_cults()
+	var cults := Religion.sandbox_cults()
 	var home := s.set_culture if s.set_culture != "" else _culture_of(s.religion)
 	s.pops.clear()
 	# The most free people who may be foreign. Refugees count first.

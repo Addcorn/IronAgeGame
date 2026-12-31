@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.6000A - 31 December 2026 (**major**)
+- Each recorded town has its own god, sanctuaries, foreign shrines and real festivals in season.
+- Dated religious events of the war, from data/religion/war_events.json, and the Karneia truce for Sparta.
+- About 150 more towns from the research workbook; culture pages give dialect, gods and side.
+- The workbook is kept in reference/.
+
 ## 0.5000A - 31 December 2026 (**major**)
 - Scenario map choice: Greece, or Full, a wide rectangle with Sicily and southern Italy at the same scale. Worlds can now be rectangles.
 - Athens can fortify Pylos and Sparta Decelea; Spartans are cut off on Sphacteria; new places Pylos, Decelea, Oeniadae, Pale, Same and Pronni.

@@ -1,0 +1,335 @@
+# Where each entry of the sheet's "War-era places" tab goes in the game.
+#   Sheet name = Game name                      already on the map under another name
+#   Sheet name @ Town                           a sanctuary, hill or district: shown on that town's page
+#   Sheet name + lon lat people side culture [of=City] [as=Name]   a town added to the map
+#   Sheet name -                                a people or a class, not a place
+# Positions and sizes of added towns are estimates (see TODO.md).
+Akrai and Kasmenai = Acrae
+Brundisium and Hydrous (Otranto) = Brundisium
+Campanians (Capua, Nola, Pompeii) = Capua
+Kardia and the Chersonese towns = Cardia
+Keos: Ioulis and Karthaia = Ceos
+Kalchedon = Chalcedon
+Kolophon and Notion = Colophon
+Koroneia = Coronea
+Pale, Kranioi and Pronnoi (Cephalonia) = Cranii
+Same (Cephalonia) = Same
+Kyme (Cumae) = Cumae
+Daskyleion = Dascylium
+Dekeleia = Decelea
+Epidauros Limera = Epidaurus Limera
+Enna = Henna
+Herakleia (Siris) = Heraclea in Italy
+Histiaia-Oreos = Histiaea
+Leontinoi = Leontini
+Lyttos = Lyctus
+Magnesia on the Maeander = Magnesia
+Maroneia = Maronea
+Herakleia Minoa = Minoa
+Methone (Messenia) = Mothone
+Methone (Pieria) = Methone
+Naxos (Sicily) = Naxos in Sicily
+Naxos = Naxos
+Orchomenos (Arcadia) = Orchomenus in Arcadia
+Orchomenos (Boeotia) = Orchomenus
+Iolkos and Pagasai = Pagasae
+Patras = Patrae
+Pylos and Sphakteria = Pylos
+Sigeion = Sigeum
+Thorikos and Laurion = Thorikos
+Herakleia in Trachis = Trachis
+Myrina (Lemnos) = Myrina
+Mt Ithome = Messene
+Chaonians = Phoenice
+
+The Helots @ Sparta
+The Perioikoi -
+Neodamodeis (freed helots) -
+Arcadian mercenaries -
+Penestai of Thessaly -
+Cretan archers and slingers -
+Phoenician traders in Greek ports -
+Greek mercenaries and Kamarina-Gela exiles at Leontinoi -
+
+Brauron @ Marathon
+Isthmia @ Corinth
+Perachora @ Corinth
+Kenchreai and Lechaion @ Corinth
+Solygeia @ Corinth
+Nemea and Kleonai + 22.778 37.812 3000 P Argive
+Mycenae + 22.756 37.731 1200 N Argive
+Tiryns + 22.800 37.600 1000 N Argive
+Kalaureia (Poros) @ Troezen
+Tainaron @ Gytheion
+Skiritis @ Tegea
+Kardamyle and the Mani coast + 22.233 36.888 2000 P Spartan of=Sparta as=Kardamyle
+Limnai (Messenian border) @ Thuria
+Lykosoura @ Heraea
+Mt Lykaion and the Parrhasians @ Heraea
+Mainalia (Mainalians) @ Mantinea
+Kyllene (Elis) @ Elis
+Pisa and the Pisatis @ Olympia
+Onchestos @ Haliartus
+Aulis @ Tanagra
+Delion @ Tanagra
+Abai @ Elateia
+Kato Syme @ Lyctus
+Kommos @ Phaestus
+Mt Ida cave and Dikte cave @ Cnossus
+Chryse (Smintheion) @ Sigeum
+Klaros @ Colophon
+Panionion @ Priene
+Didyma @ Miletus
+Mt Sipylos district @ Magnesia
+Labraunda @ Alabanda
+Sinuri sanctuary (near Mylasa) @ Alabanda
+Letoon @ Xanthus
+Anthela (Thermopylae) @ Trachis
+Malians, Oitaians and Ainianes @ Trachis
+Aetolian tribes (Apodotoi, Ophioneis, Eurytanes) @ Thermum
+Perrhaebians @ Larissa
+Magnesians @ Pagasae
+Odrysian and inland Thracians @ Cypsela
+Lynkestis, Orestis and Elimeia @ Aegae
+Taulantian Illyrians @ Epidamnus
+Edonians (Myrkinos) @ Amphipolis
+Dikaia and the Samothracian coast @ Maronea
+Astakos and the Bithynians @ Chalcedon
+Mysians of the interior @ Adramyttium
+Messon (Lesbos) @ Mytilene
+Palike @ Morgantina
+Entella and Iaitas @ Segesta
+Hykkara @ Panormus
+Sicans (western interior) @ Minoa
+Sicels (centre and north) @ Henna
+Kentoripa and Agyrion @ Henna
+Aitna-Inessa @ Catana
+Hybla Geleatis @ Catana
+Pithekoussai @ Cumae
+Ampsanctus (Rocca San Felice) @ Capua
+Samnites @ Capua
+Lucanians and Oinotrians @ Poseidonia
+Bruttians (Calabrian hill people) @ Thurii
+Peucetians and Daunians @ Brundisium
+Messapians and Iapygians @ Taras
+
+Rhamnous + 24.026 38.218 1200 D Athenian of=Athens
+Sounion + 24.025 37.652 1200 D Athenian of=Athens
+Eleutherai, Oinoe and Panakton + 23.377 38.180 1500 D Athenian of=Athens as=Oenoe
+Nisaia and Minoa + 23.350 37.975 1500 P Megarian of=Megara as=Nisaea
+Pegai + 23.190 38.095 2000 P Megarian of=Megara as=Pegae
+Halieis + 23.135 37.320 2000 P Argive
+Asine + 22.872 37.527 800 N Argive
+Orneai + 22.580 37.800 1500 N Argive
+Methana + 23.360 37.575 1200 D Argive
+Thyrea and Kynouria + 22.710 37.380 2500 P Spartan of=Sparta as=Thyrea
+Thalamai + 22.280 36.790 1500 P Spartan of=Sparta
+Prasiai + 22.945 37.150 2000 P Spartan of=Sparta
+Asine (Messenia) + 21.956 36.800 1500 P Messenian of=Sparta as=Asine in Messenia
+Phigalia + 21.840 37.395 2500 P Arcadian
+Stymphalos + 22.460 37.860 2500 P Arcadian
+Pheneos + 22.280 37.890 2000 P Arcadian
+Kleitor + 22.130 37.895 2500 P Arcadian
+Lousoi + 22.135 37.980 1000 P Arcadian
+Aliphera + 21.860 37.530 1200 P Arcadian
+Gortys (Arcadia) + 22.040 37.540 1200 P Arcadian as=Gortys in Arcadia
+Thelpousa + 21.905 37.725 1500 P Arcadian
+Kynaitha + 22.110 38.030 2000 P Arcadian
+Psophis + 21.905 37.875 2000 P Arcadian
+Pharai + 21.760 38.150 2000 N Achaean
+Helike + 22.135 38.220 2500 N Achaean
+Aigeira + 22.355 38.150 2500 N Achaean
+Bura + 22.240 38.140 1200 N Achaean
+Rhypes and Erineos + 22.000 38.250 1200 N Achaean as=Rhypes
+Samikon and Triphylia + 21.595 37.540 1500 N Elean of=Elis as=Samikon
+Lebadeia + 22.875 38.435 3000 P Boeotian
+Akraiphia + 23.220 38.455 2000 P Boeotian
+Anthedon + 23.450 38.495 2000 P Boeotian
+Mykalessos + 23.570 38.410 1500 P Boeotian
+Chaironeia + 22.840 38.495 2000 P Boeotian
+Siphai + 23.090 38.230 1200 P Boeotian
+Kopai + 23.160 38.490 1500 P Boeotian
+Hyampolis + 22.910 38.590 1500 P Phocian
+Stiris + 22.760 38.385 1500 P Phocian
+Daulis + 22.730 38.505 1500 P Phocian
+Doris (Boion, Kytinion, Erineos) + 22.355 38.710 2500 P Phocian as=Kytinion
+Kirrha + 22.450 38.430 1500 N Phocian
+Panopeus + 22.800 38.500 1200 P Phocian
+Oineon + 22.020 38.360 1500 A Locrian
+Calydon + 21.530 38.375 2500 N Aetolian
+Actium + 20.800 38.920 1000 P Acarnanian
+Passaron + 20.780 39.715 2500 N Epirote
+Ephyra (Thesprotia) + 20.535 39.235 1500 N Epirote as=Ephyra
+Ithaca + 20.690 38.375 1500 A Achaean
+Alyzia + 20.940 38.675 2000 A Acarnanian
+Astakos (Acarnania) + 21.085 38.545 1500 A Acarnanian as=Astacus
+Amphilochian Argos and Olpai + 21.170 38.990 3000 A Acarnanian as=Argos Amphilochicum
+Kassope and the Epirote coast + 20.675 39.145 2000 N Epirote as=Cassope
+Buthrotum + 20.020 39.745 2000 N Epirote
+Styra + 24.210 38.160 1500 D Euboean
+Geraistos + 24.545 37.975 800 D Euboean
+Korope + 23.150 39.265 1000 N Thessalian
+Philia (Itonion) + 22.000 39.320 1200 N Thessalian as=Philia
+Gonnoi + 22.480 39.860 2000 N Thessalian
+Phthiotic Thebes + 22.775 39.270 3000 N Thessalian
+Halos + 22.770 39.130 2000 N Thessalian
+Krannon + 22.300 39.505 6000 N Thessalian
+Skotoussa + 22.540 39.385 3000 N Thessalian
+Phthiotic Achaeans (Melitaia) + 22.450 39.065 4000 N Thessalian as=Melitaia
+Dolopians + 21.900 39.130 2000 N Thessalian as=Angeiai
+Aphytis + 23.438 40.098 2000 D Euboean
+Bottiaians (Spartolos) + 23.320 40.330 2500 N Macedonian as=Spartolus
+Sane (Pallene) + 23.370 40.120 1000 D Cycladic as=Sane
+Akte towns (Mt Athos: Dion, Thyssos, Sane) + 24.100 40.260 1500 D Ionian as=Thyssus
+Argilos + 23.760 40.760 2000 D Cycladic
+Krenides, Daton and Mt Pangaion + 24.290 41.015 2500 N Thracian as=Crenides
+Elaious + 26.190 40.050 2000 D Ionian
+Dolonkian Thracians + 26.750 40.500 2500 N Thracian as=Agora
+Tenedos + 26.070 39.835 2500 D Lesbian
+Eresos + 25.930 39.135 3000 D Lesbian
+Pyrrha and Antissa (Lesbos) + 26.270 39.165 2500 D Lesbian as=Pyrrha
+Ikaria + 26.270 37.630 2000 D Ionian
+Patmos + 26.545 37.320 800 D Ionian
+Peparethos, Skiathos and Ikos + 23.720 39.125 3000 D Cycladic as=Peparethos
+Rhodes city + 28.225 36.440 5000 D Rhodian as=Rhodes
+Kalymnos + 26.980 36.960 2000 D Rhodian
+Nisyros + 27.160 36.605 1500 D Rhodian
+Despotiko + 25.000 36.965 800 D Cycladic
+Kythnos + 24.425 37.400 1500 D Cycladic
+Seriphos + 24.510 37.145 1500 D Cycladic
+Anaphe + 25.780 36.360 800 D Island Dorian
+Syros + 24.940 37.445 1500 D Cycladic
+Mykonos + 25.330 37.445 1500 D Cycladic
+Dreros + 25.610 35.265 2000 N Cretan
+Lato + 25.655 35.180 2500 N Cretan
+Olous + 25.730 35.260 1500 N Cretan
+Itanos + 26.265 35.265 2000 N Cretan
+Hierapytna + 25.740 35.010 3000 N Cretan
+Polyrrhenia + 23.655 35.450 2500 N Cretan
+Aptera + 24.140 35.465 2500 N Cretan
+Eleutherna + 24.675 35.330 4000 N Cretan
+Axos + 24.840 35.315 2000 N Cretan
+Ilion (Troy) + 26.240 39.957 1500 D Lesbian as=Ilion
+Parion + 27.070 40.420 3000 D Ionian
+Prokonnesos + 27.590 40.585 2000 D Ionian
+Rhoiteion + 26.310 40.000 1000 D Lesbian
+Dardanos + 26.370 40.075 2000 D Lesbian
+Skepsis, Kebren and Gargara + 26.700 39.870 3000 D Lesbian as=Scepsis
+Kios + 29.155 40.435 2500 D Ionian
+Gryneion + 27.030 38.855 1200 D Lesbian
+Myrina (Aeolis) + 27.070 38.890 2000 D Lesbian as=Myrina in Aeolis
+Aigai (Aeolis) + 27.190 38.830 2000 N Lesbian as=Aegae in Aeolis
+Elaia + 27.040 38.945 2000 D Lesbian
+Temnos, Larisa and Neonteichos + 27.160 38.700 1500 N Lesbian as=Temnos
+Pitane + 26.940 38.930 2500 D Lesbian
+Atarneus + 26.930 39.155 2000 N Lesbian
+Lebedos + 26.965 38.080 2000 D Ionian
+Myous + 27.430 37.595 1500 D Ionian
+Pygela + 27.260 37.885 1000 D Ionian
+Anaia + 27.270 37.790 1500 N Ionian
+Hypaipa + 27.965 38.210 2000 N Lydian
+Hierakome + 27.750 38.800 1500 N Lydian
+Tralles + 27.840 37.855 4000 N Carian
+Mylasa + 27.785 37.315 5000 N Carian
+Iasos + 27.585 37.280 2500 D Carian
+Bargylia + 27.590 37.190 1500 D Carian
+Euromos + 27.675 37.375 1500 D Carian
+Alinda + 27.825 37.560 3000 N Carian
+Aphrodisias + 28.725 37.710 2000 N Carian
+Amyzon + 27.715 37.610 1200 N Carian
+Latmos + 27.525 37.500 2000 D Carian
+Keramos + 27.945 37.045 2000 D Carian
+Syangela (later Theangela) + 27.610 37.110 1200 D Carian as=Syangela
+Kastabos + 28.080 36.750 800 D Carian
+Amos + 28.270 36.790 1000 D Carian
+Pedasa + 27.450 37.080 1200 D Carian
+Myndos and Termera + 27.235 37.045 1500 D Carian as=Myndus
+Kedreai + 28.340 36.995 1500 D Carian
+Loryma and the Carian Chersonese + 28.015 36.570 1500 D Carian as=Loryma
+Syme, Telos and Chalke + 27.840 36.600 1200 D Rhodian as=Syme
+Patara + 29.315 36.265 3000 N Lycian
+Tlos + 29.420 36.555 3000 N Lycian
+Pinara + 29.255 36.495 2000 N Lycian
+Telmessos (Lycia) + 29.115 36.620 3000 D Lycian as=Telmessus
+Kadyanda + 29.220 36.700 1500 N Lycian
+Kyaneai + 29.815 36.245 1500 N Lycian
+Phellos and Antiphellos + 29.635 36.200 1500 N Lycian as=Antiphellos
+Myra + 29.985 36.260 3000 N Lycian
+Limyra + 30.170 36.345 3000 N Lycian
+Rhodiapolis + 30.190 36.390 1000 N Lycian
+Syracusae = Syracuse
+Heloros + 15.110 36.840 1200 N Corinthian
+Mylai + 15.240 38.220 2000 N Euboean
+Kale Akte + 14.470 38.020 1500 N Sicel
+Kaulonia + 16.580 38.445 4000 N Achaean
+Terina and Skylletion + 16.200 38.970 4000 N Achaean as=Terina
+Temesa + 16.140 39.070 1500 N Achaean
+Laos and Pyxous + 15.780 39.790 2000 N Achaean as=Laos
+Lokroi Epizephyrioi = Locri
+Hipponion and Medma + 16.100 38.675 4000 N Locrian as=Hipponion
+Metapontion = Metapontum
+Latin League (Aricia, Lavinium, Praeneste, Tusculum) + 12.685 41.720 6000 N Italic as=Aricia
+Volsci (Antium, Tarracina) + 12.630 41.450 5000 N Italic as=Antium
+Etruscans of Caere and Pyrgi + 12.100 42.000 12000 N Italic as=Caere
+
+# The sheet's Greek spellings of places already on the map.
+Acharnai = Acharnae
+Adramyttion = Adramyttium
+Aigai (Vergina) = Aegae
+Aigion = Aegium
+Ainos = Aenus
+Akanthos = Acanthus
+Amyklai = Amyclae
+Anaktorion = Anactorium
+Astypalaia = Astypalaea
+Beroia = Beroea
+Dion = Dium
+Epidamnos = Epidamnus
+Erythrai = Erythrae
+Haliartos = Haliartus
+Halikarnassos = Halicarnassus
+Hephaistia (Lemnos) = Hephaestia
+Heraia = Heraea
+Ialysos = Ialysus
+Kamarina = Camarina
+Kamiros = Camirus
+Karpathos = Carpathos
+Karystos = Carystus
+Kaunos = Caunus
+Kelainai = Celaenae
+Klazomenai = Clazomenae
+Knidos = Cnidus
+Knossos = Cnossus
+Kolossai = Colossae
+Kos (Kos Meropis) = Cos
+Kydonia (Chania) = Cydonia
+Kyme = Cyme
+Kythera = Cythera
+Kyzikos = Cyzicus
+Lampsakos = Lampsacus
+Lepreon = Lepreum
+Leukas = Leucas
+Lindos = Lindus
+Megara Hyblaia = Megara Hyblaea
+Naupaktos = Naupactus
+Oiniadai = Oeniadae
+Olynthos = Olynthus
+Opous = Opus
+Oropos = Oropus
+Pergamon = Pergamum
+Perinthos = Perinthus
+Phaistos = Phaestus
+Pharsalos = Pharsalus
+Pherai = Pherae
+Phokaia = Phocaea
+Potidaia = Potidaea
+Praisos = Praesus
+Skione = Scione
+Skyros = Scyros
+Solous = Solus
+Stratos = Stratus
+Thermon = Thermum
+Thespiai = Thespiae
+Trikka = Tricca
+Xanthos = Xanthus
+Zakynthos = Zacynthus
