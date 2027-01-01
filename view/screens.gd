@@ -23,6 +23,8 @@ var _sections := HFlowContainer.new()
 var _locate := Button.new()
 var _pick := {}      ## what is chosen in each list on the Orders screen
 var _district := ""  ## the district chosen on the Town screen
+var _building_menu := false  ## whether the Town screen's build list is open
+var _building := ""          ## what has been picked to build, or ""
 ## Drop-down lists on the screen, so it isn't redrawn while one is open.
 var _lists: Array[OptionButton] = []
 var _want := {}       ## values to choose in lists when next drawn
@@ -174,13 +176,48 @@ func _town_plan() -> void:
 	var me := _game.household.player_index()
 	_title.text = "The town of " + city.title
 	var plan := _section("The town", ["Point at a district or a building. Click a district to see who is there."])
+	var build := Button.new()
+	build.text = "Close the build list" if _building_menu else "Build..."
+	build.focus_mode = Control.FOCUS_NONE
+	build.tooltip_text = "Pick a building, then click the lit district to order it."
+	build.pressed.connect(func() -> void:
+		_building_menu = not _building_menu
+		_building = ""
+		refresh.call_deferred())
+	plan.add_child(build)
+	var town := TownLayout.build(_game, city)
+	if _building != "" and not QuickBuild.suits(city, _building):
+		_building = ""
+	if _building_menu:
+		var list := HFlowContainer.new()
+		list.custom_minimum_size.x = TownMap.WIDTH
+		for what: String in QuickBuild.kinds_for(city):
+			var pick := Button.new()
+			pick.text = QuickBuild.words(_game, city, what)
+			pick.focus_mode = Control.FOCUS_NONE
+			pick.toggle_mode = true
+			pick.button_pressed = what == _building
+			var why := QuickBuild.why(_game, city, what)
+			pick.disabled = why != ""
+			pick.tooltip_text = why
+			pick.pressed.connect(func() -> void:
+				_building = "" if _building == what else what
+				refresh.call_deferred())
+			list.add_child(pick)
+		plan.add_child(list)
 	var map := TownMap.new()
 	map.setup(_game, city, _district)
+	var site := "" if _building == "" else TownLayout.site_district(town, city, _building)
+	map.target = site
 	map.picked.connect(func(district: String) -> void:
-		_district = "" if district == _district else district
+		if _building == "":
+			_district = "" if district == _district else district
+		elif district == site:
+			_game.toolbar.say(QuickBuild.build(_game, city, _building))
+		else:
+			return
 		refresh.call_deferred())
 	plan.add_child(map)
-	var town := TownLayout.build(_game, city)
 	if _district != "" and not town.seeds.has(_district):
 		_district = ""
 	var lines: Array = []
@@ -687,53 +724,9 @@ func _stand_form(house: Household, city: Settlement) -> void:
 ## The finances screen.
 func _finances() -> void:
 	_title.text = "Finances"
-	var house := _game.household
-	var comes := []
-	var goes := []
-	var earned := 0
-	var spent := 0
-	for line: Array in house.income():
-		var text := "%s: %+d" % [line[0], line[1]]
-		var row: Variant = text if line[2] == null else [text, line[2]]
-		if line[1] >= 0:
-			comes.append(row)
-			earned += line[1]
-		else:
-			goes.append(row)
-			spent += line[1]
-	comes.append_array(["", "Total: %+d" % earned])
-	goes.append_array(["", "Total: %+d" % spent])
-	_section("Treasury", ["%s drachmae" % Settlement.commas(int(house.treasury)),
-		"Last week: %+d" % house.last_change, "Next week: %+d expected" % (earned + spent),
-		"", "Orders are not counted", "in the weekly figures."])
-	_section("Income each week", comes)
-	_section("Expenses each week", goes)
-	var own := house.ledger.slice(0, 15).map(func(e: Dictionary) -> String:
-		var what: String = e.what
-		return "%s, week %d: %+d, %s" % [Scenario.year_words(int(e.day / 7.0) / 52 + 1), int(e.day / 7.0) % 52 + 1,
-			int(e.amount), what])
-	_section("Your own spending", own if not own.is_empty() else ["Nothing yet."])
+	EconomyView.fill(self, _game)
 
 ## The diplomacy screen.
 func _diplomacy(city: Settlement) -> void:
 	_title.text = "Diplomacy"
-	_section("Your house", ["No dealings with anyone yet."])
-	var centre := city.overlord if city.overlord != null else city
-	var standing := []
-	if centre != city:
-		standing.append("%s lies in the zone of %s." % [city.title, centre.title])
-	if centre.suzerain != null:
-		standing.append("%s is a vassal of %s." % [centre.title, centre.suzerain.title])
-		standing.append("Loyalty: %d%% (%s)" % [roundi(centre.loyalty), Diplomacy.mood(centre.loyalty)])
-	else:
-		standing.append("%s answers to no one." % centre.title)
-	_section("Your city's standing", standing)
-	var vassals := []
-	for vassal in _game.diplomacy.vassals_of(centre):
-		vassals.append(["%s, loyalty %d%%" % [vassal.title, roundi(vassal.loyalty)], vassal])
-	_section("Vassals of " + centre.title, vassals if not vassals.is_empty() else ["None"])
-	var allies := Alliances.of(_game, centre).map(func(s: Settlement) -> Array: return [s.title, s])
-	_section("Allies of " + centre.title, allies if not allies.is_empty() else ["None"])
-	LeagueWindow.section(self, _game, city)
-	var demands := city.tribute_log.slice(0, 10).map(func(d: Dictionary) -> Array: return [d.text, d["with"]])
-	_section("Recent tribute demands", demands if not demands.is_empty() else ["None yet"])
+	DiplomacyView.fill(self, _game, city)

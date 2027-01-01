@@ -40,8 +40,6 @@ const KM_PER_DAY := 22.0      ## an army on the road
 const SEA_DAYS := 3.0         ## extra, for loading and landing ships
 ## Most retainers a house can keep.
 const RETINUE_MAX := 300
-const RETINUE_PRICE := 2      ## drachmae a man to raise
-const RETINUE_UPKEEP := 0.1   ## drachmae a man a week
 const WALLS := 1.6            ## how much walls help those behind them
 const SPARTA_AT_HOME := 1.3      ## how much harder Spartans fight on their own ground
 const SPARTA_SAFE_UNTIL := 425   ## no computer army goes for Sparta itself before this year BC
@@ -149,13 +147,14 @@ func _edge(s: Settlement, muster: Dictionary) -> float:
 
 ## What an army is worth in a fight: its men, their edge, and the nerve of any
 ## unbeaten Spartans among them.
-func fighting(army: Dictionary) -> float:
+func fighting(army: Dictionary, stance := "field") -> float:
 	var spartans := 0.0
 	for part: Array in _parts_of(army):
 		if Tiers.unbeaten(part[0]):
 			spartans += part[1]
 	var share := minf(spartans / maxf(army.men, 1.0), 1.0)
-	return army.men * army.edge * (1.0 + (Tiers.UNBEATEN - 1.0) * share)
+	return army.men * army.edge * (1.0 + (Tiers.UNBEATEN - 1.0) * share) \
+		* Units.factor(army.get("kinds", {}), stance) * Units.hunger(army)
 
 ## The towns an army's men come from: [town, men] for each.
 func _parts_of(army: Dictionary) -> Array:
@@ -195,7 +194,7 @@ func _partners(s: Settlement) -> Array:
 func garrison(s: Settlement) -> float:
 	var total := available(s) * DEFENDERS * strength_of(s)
 	for army: Dictionary in _standing_with(s):
-		total += fighting(army)
+		total += fighting(army, "defence")
 	if _game.household != null and _game.family != null and s == _game.family.home:
 		total += _game.household.retinue_free()  # your people stand with the city
 	return total * wall_factor(s) * (SPARTA_AT_HOME if homeland(s) else 1.0) * _game.omens.factor(s, "defence") + 1.0
@@ -452,6 +451,7 @@ func _new(home: Settlement, lord: String, men: int, edge: float, day: float) -> 
 		"post": [], "muster": {}, "mine": false, "raised": day, "history": [], "food": 0.0, "spoils": {},
 		"kinds": Battles.kinds_for(self, home, lord, men)}
 	army.edge *= Tiers.worth(home, army.kinds)
+	army.raised_kinds = army.kinds.duplicate()
 	_next += 1
 	armies.append(army)
 	return army
@@ -1338,6 +1338,8 @@ func _merge(day: float) -> void:
 			host.fed = host.fed and army.fed
 			for kind: String in army.get("kinds", {}):
 				host.kinds[kind] = host.get("kinds", {}).get(kind, 0) + army.kinds[kind]
+				var raised: Dictionary = host.get_or_add("raised_kinds", {})
+				raised[kind] = raised.get(kind, 0) + army.get("raised_kinds", army.kinds).get(kind, 0)
 			armies.erase(army)
 			_say(host, "%d men of %s join the host, now %d strong." % [army.men, town(army.home).title, host.men], false)
 		elif army.phase == "hold" or day >= army.get("repath", 0.0):

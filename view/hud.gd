@@ -64,6 +64,7 @@ var _windows := Control.new()  ## movable windows
 var _hint := Label.new()       ## what a click will do
 ## What to call when a point is picked on the map.
 var _picking := Callable()
+var build_what := ""  ## the building being placed by quick build, or ""
 ## Window waiting for that point.
 var _picked_from: EventWindow
 var _army_hits: Array = []     ## [area, army id] on the main view
@@ -391,6 +392,28 @@ func cancel_pick() -> void:
 		_picked_from.show()
 	_hint.text = ""
 
+## Starts placing a building: click cities to order it.
+func start_building(what: String) -> void:
+	_clear_view()
+	build_what = what
+	_hint.text = "Click a ringed city to build a %s there. Esc to stop." % what.to_lower()
+	redraw()
+
+## Leaves quick build.
+func stop_building() -> void:
+	build_what = ""
+	_hint.text = ""
+	redraw()
+
+## Rings the cities that could take the building being placed.
+func _draw_build_rings(canvas: Control, hits: Array) -> void:
+	if build_what == "":
+		return
+	for hit: Array in hits:
+		if QuickBuild.suits(hit[1], build_what):
+			var box: Rect2 = hit[0]
+			canvas.draw_arc(box.get_center(), maxf(box.size.y * 0.7, 11.0), 0.0, TAU, 24, UiTheme.GOLD, 2.5, true)
+
 ## Closes everything covering the map.
 func _clear_view() -> void:
 	matches.hide()
@@ -453,6 +476,9 @@ func _input(event: InputEvent) -> void:
 		if picking():
 			cancel_pick()
 			handled = true
+		elif build_what != "":
+			stop_building()
+			handled = true
 		else:
 			handled = open_menu_for(_subject_at(event.position, over, on_map), event.position)
 	if handled:
@@ -497,11 +523,18 @@ func _left_on_map(point: Vector2) -> bool:
 		return true
 	var there := army_at_screen(point)
 	var mine := game.war.find(selected)
+	if build_what != "":
+		var city := _town_under(point)
+		if city != null:
+			game.toolbar.say(QuickBuild.build(game, city, build_what))
+			redraw()
+		return true
 	if there.is_empty() and fleet_at_screen(point) >= 0:
 		ArmyWindows.fleet(game, fleet_at_screen(point))
 		return true
 	if not there.is_empty() and game.war.is_mine(there) and int(there.id) != selected:
 		select_army(int(there.id))
+		ArmyWindows.army(game, there)  # its units, as soon as you click it
 		return true
 	if there.is_empty() and mine.is_empty() and merchant_at_screen(point) >= 0:
 		ArmyWindows.merchant(game, merchant_at_screen(point))
@@ -934,6 +967,7 @@ func _draw_markers() -> void:
 		var at := to_screen * game.map_to_local(middle_of(s))
 		if screen.has_point(at):
 			_draw_marker(_markers, at, s, s.type >= smallest, _hits)
+	_draw_build_rings(_markers, _hits)
 	_draw_messengers(_markers, func(tile: Vector2) -> Vector2:
 		return to_screen * (game.map_to_local(Vector2i.ZERO) + tile * Config.TILE))
 	_draw_land_names(_markers, func(tile: Vector2) -> Vector2:
@@ -988,6 +1022,7 @@ func _draw_world_marks() -> void:
 			continue  # small places would hide the materials and routes
 		var named: bool = s.type >= 3 or (game.renderer.mode == 5 and s.suzerain != null)
 		_draw_marker(_world_marks, at, s, named, _world_hits)
+	_draw_build_rings(_world_marks, _world_hits)
 	_draw_messengers(_world_marks, func(tile: Vector2) -> Vector2:
 		return fit.position + tile / Vector2(Config.MAP_SIZE) * fit.size)
 	_draw_land_names(_world_marks, func(tile: Vector2) -> Vector2:

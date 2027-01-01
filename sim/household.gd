@@ -21,6 +21,8 @@ var heir := ""              ## name of the child chosen to follow the head
 var last_held := {}         ## event kind -> week you last held one
 var taken: Array = []        ## people married into or out of the world, by Matches.key
 var retinue := 0            ## armed men your house keeps
+var retinue_type := "Medium retainers"  ## how they are armed (see Units.RETAINERS)
+var arms := 0               ## sets of arms in your own storerooms
 var larder := -1.0          ## tonnes of your own grain (see Larder); -1 not yet stocked
 var renown := {}            ## rival house index (as text) -> fame from their own events
 var intrigue := {}          ## glory, wounds and quarrels (see Intrigue)
@@ -82,7 +84,7 @@ func income() -> Array:
 		if other != house and other.allied:
 			lines.append(["Trade with %s, kin by marriage" % other.title(), 3, other])
 	if retinue > 0:
-		lines.append(["Pay for %d armed retainers" % retinue, -ceili(retinue * War.RETINUE_UPKEEP), null])
+		lines.append(["Pay for %d %s" % [retinue, retinue_type.to_lower()], -ceili(retinue * retinue_upkeep()), null])
 	var upkeep: int = _game.fleets.upkeep()
 	if upkeep > 0:
 		lines.append(["Keeping the fleet", -upkeep, null])
@@ -365,11 +367,40 @@ func retinue_free() -> int:
 
 ## Arms more retainers; false if too many or too costly.
 func raise_retinue(men: int) -> bool:
-	if retinue + men > War.RETINUE_MAX or treasury < men * War.RETINUE_PRICE:
+	if retinue + men > War.RETINUE_MAX or treasury < men * retinue_price():
 		return false
 	retinue += men
-	_spend(-men * War.RETINUE_PRICE, "arming %d retainers" % men)
+	_spend(-men * retinue_price(), "arming %d retainers" % men)
 	return true
+
+## Drachmae to arm one more retainer of the kind you keep.
+func retinue_price() -> int:
+	return Units.RETAINERS[retinue_type][0]
+
+## Drachmae a week to keep one.
+func retinue_upkeep() -> float:
+	return Units.RETAINERS[retinue_type][1]
+
+## Why your retainers can't be armed as "kind", or "".
+func retype_problem(kind: String) -> String:
+	if kind == retinue_type:
+		return "They are armed that way already."
+	if retinue_free() < retinue:
+		return "Wait until all your men are home."
+	var cost := retype_cost(kind)
+	return "" if treasury >= cost else "It costs %d drachmae." % cost
+
+## What it costs to re-arm them all.
+func retype_cost(kind: String) -> int:
+	return maxi(Units.RETAINERS[kind][0] - retinue_price(), 0) * retinue
+
+## Arms all your retainers as another kind.
+func retype(kind: String) -> void:
+	if retype_problem(kind) != "":
+		return
+	if retype_cost(kind) > 0:
+		_spend(-retype_cost(kind), "new arms for your retainers")
+	retinue_type = kind
 
 ## Sends home retainers who are not away.
 func dismiss_retinue(men: int) -> void:
@@ -505,7 +536,7 @@ func quote(kind: String, order: Dictionary) -> Dictionary:
 			q.back = 0.0
 			var since: int = _game.clock.week - int(last_held.get(kind, -999))
 			if since < event.wait:
-				q.why = "Too soon after the last one: wait %d weeks." % (event.wait - since)
+				q.why = "Too soon after the last one (one every %d weeks): ready in %d weeks." % [event.wait, event.wait - since]
 				return q
 		"build":
 			var plain := {"Warehouse": Config.WAREHOUSE_COST, "Granary": Config.GRANARY_COST,
@@ -788,7 +819,7 @@ func position_of(order: Dictionary) -> Vector2:
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause, "quiet": quiet,
-		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "taken": taken, "larder": larder}
+		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "retinue_type": retinue_type, "arms": arms, "taken": taken, "larder": larder}
 
 ## Restores the house from saved data.
 func from_data(data: Dictionary) -> void:
@@ -797,6 +828,8 @@ func from_data(data: Dictionary) -> void:
 	intrigue = data.get("intrigue", {})
 	taken = data.get("taken", [])
 	retinue = int(data.get("retinue", 0))
+	retinue_type = data.get("retinue_type", "Medium retainers")
+	arms = int(data.get("arms", 0))
 	larder = data.get("larder", -1.0)
 	treasury = data.treasury
 	favour = data.favour

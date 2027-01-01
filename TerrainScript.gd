@@ -958,6 +958,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		save_game()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
 		toggle_advisor()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_B:
+		QuickBuild.open(self)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_P:
 		run_performance_test()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_U:
@@ -970,10 +972,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		hovered = local_to_map(get_local_mouse_position())
 		_overlay.queue_redraw()
 	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_zoom_camera(1.1)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_zoom_camera(1.0 / 1.1)
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			# A menu under the mouse keeps the wheel, even at the end of its list.
+			if get_viewport().gui_get_hovered_control() == null:
+				_zoom_camera(1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1)
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if hud.covered():
 				return
@@ -1005,6 +1007,8 @@ func _input(event: InputEvent) -> void:
 			hud.cancel_pick()
 		elif hud.close_window():
 			pass
+		elif hud.build_what != "":
+			hud.stop_building()
 		elif hud.selected >= 0 and not hud.covered():
 			hud.select_army(-1)
 		elif hud.quick.visible:

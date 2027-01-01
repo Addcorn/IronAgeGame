@@ -52,6 +52,7 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Menu (F10)", _game.open_menu).tooltip_text = "Leave for the main menu. Save first."
 	row.add_child(VSeparator.new())
 	_button(row, "Map modes", func() -> void: MapModes.open(_game)).tooltip_text = "Colour the map by height, climate, culture, control, supply and more."
+	_button(row, "Build (B)", func() -> void: QuickBuild.open(_game)).tooltip_text = "Quick build: pick a building, then click cities to order it."
 	_button(row, "Records", func() -> void: RecordsWindow.open(_game)).tooltip_text = "Graphs of your money, city, food, mood and vassals, and why they changed."
 	_button(row, "Advisor (I)", _game.toggle_advisor).tooltip_text = "Write the state of your game out for an AI advisor, and read its advice."
 	_button(row, "Help (F1)", func() -> void: Tutorial.open(_game)).tooltip_text = "A guided tour: the basics, then the next level."

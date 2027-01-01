@@ -1452,6 +1452,7 @@ func run() -> void:
 	_play_log()
 	_wall_cache()
 	_bills()
+	_units_and_building()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -1976,10 +1977,10 @@ func _tiers() -> void:
 	home.government.erase("beaten")
 	var army := war._new(home, War.CITY, 1000, 1.0, 0.0)
 	var proud := war.fighting(army)
-	check(is_equal_approx(proud, 1000.0 * army.edge * Tiers.UNBEATEN), "no bonus for the unbeaten")
+	check(is_equal_approx(proud, 1000.0 * army.edge * Tiers.UNBEATEN * Units.factor(army.kinds, "field")), "no bonus for the unbeaten")
 	war.beaten(army)
 	check(not Tiers.unbeaten(home), "still unbeaten after a defeat")
-	check(is_equal_approx(war.fighting(army), 1000.0 * army.edge), "the bonus outlived a defeat")
+	check(is_equal_approx(war.fighting(army), 1000.0 * army.edge * Units.factor(army.kinds, "field")), "the bonus outlived a defeat")
 	war.armies.erase(army)
 	# Spartans let the beaten go; a pursuit costs honour.
 	var foe: Settlement = game.settlements.filter(
@@ -2134,6 +2135,63 @@ func _bills() -> void:
 	check(army.men < men and s.population == people + (men - army.men), "an unpaid army drifts home")
 	s.goods[Goods.MONEY] = coin
 	game.war.armies = kept
+
+## Unit figures, typed retainers, arms from stores and the market, quick build
+## and the new screens.
+func _units_and_building() -> void:
+	var heavy := {"Heavy infantry": 100}
+	var horse := {"Heavy cavalry": 100}
+	var light := {"Light infantry": 100}
+	check(Units.factor(heavy, "defence") > Units.factor(light, "defence"), "heavy foot don't hold better")
+	check(Units.factor(horse, "assault") < 0.5, "horse storm walls too well")
+	check(Units.matchup(horse, light) > 1.0 and Units.matchup(light, horse) == 1.0, "horse don't ride down light foot")
+	var house := game.household
+	var held := {"treasury": house.treasury, "retinue": house.retinue, "type": house.retinue_type, "arms": house.arms}
+	house.treasury = 100000.0
+	house.retinue = 0
+	house.retype("Heavy retainers")
+	house.raise_retinue(10)
+	check(house.retinue_price() == 4 and house.treasury == 100000.0 - 40, "heavy retainers cost the wrong sum")
+	check(Battles.kinds_for(game.war, game.family.home, War.HOUSE, 10) == {"Heavy retainers": 10}, "retainers lost their kind")
+	var home := game.family.home
+	var stores: float = home.goods.get("Arms", 0.0)
+	home.goods["Arms"] = 0.0
+	for s: Settlement in Armoury.sellers(game):
+		s.goods["Arms"] = 0.0
+	check(Armoury.plan(game, 100, true).short == 100, "arms came from nowhere")
+	home.goods["Arms"] = 50.0
+	var armed := home.armoury
+	house.arms = 0
+	var p := Armoury.plan(game, 100, true)
+	check(p.short == 0 and p.cost > 0, "arms not bought on the market")
+	Armoury.stock_house(game, 100)
+	check(house.arms == 100, "arms not laid up in your house")
+	check(Armoury.plan(game, 100, true).cost == 0, "your own stores not used first")
+	home.armoury = armed
+	home.goods["Arms"] = stores
+	var kinds := QuickBuild.kinds_for(home)
+	check("Warehouse" in kinds, "no warehouse to build")
+	var orders := house.orders.size()
+	QuickBuild.build(game, home, "Warehouse")
+	check(house.orders.size() == orders + 1, "quick build gave no order")
+	house.orders.pop_back()
+	game.hud.start_building("Warehouse")
+	check(game.hud.build_what == "Warehouse", "not in building mode")
+	game.hud.stop_building()
+	var army := game.war._new(home, War.CITY, 500, 1.0, game.clock.day())
+	check(army.raised_kinds == army.kinds and Units.morale(game.war, army) == 1.0, "a fresh army is not at strength")
+	army.stock = 0.0
+	check(Units.morale(game.war, army) < 1.0 and Units.hunger(army) < 1.0, "hunger does nothing")
+	check(ArmyWindows.army(game, army) != null, "no army window with units")
+	game.hud.close_window()
+	game.war.armies.erase(army)
+	for screen: String in ["Finances", "Diplomacy", "Town"]:
+		game.hud.show_screen(TopBar.SCREENS.find(screen))
+		game.hud.screens.close()
+	house.treasury = held.treasury
+	house.retinue = held.retinue
+	house.retinue_type = held.type
+	house.arms = held.arms
 
 func _wall_cache() -> void:
 	var walled := game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s.walled.size() > 1)

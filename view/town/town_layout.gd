@@ -513,6 +513,18 @@ static func _temples(city: Settlement, town: Dictionary, own: String) -> void:
 		_add(town, "temple", own if own != "" else "sanctuary", "%s, of the %s: %s" % [shrine.god, shrine.people, shrine.temple], 2.0,
 			{"cult": shrine.god, "style": style, "foreign": true, "rank": "Shrine"})
 
+## The district of your town where a new building of this kind goes.
+static func site_district(town: Dictionary, city: Settlement, what: String, own := "") -> String:
+	var square := "agora" if own == "" else own
+	var wanted := square if what in ["Granary", "Market"] else ("craft" if own == "" else own)
+	if what == "Warehouse":
+		wanted = square
+		if town.seeds.has("harbour") and town.members[town.belongs.harbour] == city:
+			wanted = "harbour"
+	if not town.seeds.has(wanted):
+		wanted = "homes" if town.seeds.has("homes") else str(town.seeds.keys()[0])
+	return wanted
+
 ## Stores, workshops, defences and whatever is still being built.
 static func _works(game: TerrainGame, city: Settlement, town: Dictionary, own: String) -> void:
 	var square := "agora" if own == "" else own

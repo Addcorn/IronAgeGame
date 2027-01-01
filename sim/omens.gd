@@ -172,7 +172,8 @@ func forbidden(home: Settlement) -> String:
 	if Sacred.holy_month(home, _game.clock.week):
 		return "It is the month of the Karneia: no Spartan marches to attack."
 	if _game.clock.week < int(stayed.get(str(_game.settlements.find(home)), 0)):
-		return "The earth has shaken: the men of %s will not march to attack." % home.title
+		return "The earth has shaken: the men of %s will not march to attack for %d more weeks." % [home.title,
+			int(stayed[str(_game.settlements.find(home))]) - _game.clock.week]
 	return ""
 
 ## The earth shakes under a town.
@@ -276,7 +277,7 @@ func demand_problem(to: Settlement) -> String:
 	if to.government.get("rulers", []).is_empty():
 		return "It has no great houses to name."
 	if _game.clock.week < int(demanded.get(str(_game.settlements.find(to)), 0)):
-		return "You have pressed them on this lately."
+		return "You pressed them lately: wait %d more weeks." % (int(demanded[str(_game.settlements.find(to))]) - _game.clock.week)
 	return ""
 
 ## The chance a town gives way and expels the house.

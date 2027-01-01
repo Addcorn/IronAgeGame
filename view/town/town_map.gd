@@ -25,6 +25,10 @@ var _hover := ""                 ## district under the mouse
 var _mark: Dictionary = {}       ## building under the mouse
 var _mouse := Vector2.ZERO       ## where the mouse is
 var chosen := ""                 ## district picked
+var target := "":                ## district a building is being placed in, ringed out
+	set(value):
+		target = value
+		_over.queue_redraw()
 var _ships: Array = []           ## [position in pixels, whether an enemy]
 
 ## Tinted shapes of districts, made when first wanted: "texture id:district".
@@ -514,6 +518,15 @@ func contents(district: String, with_bodies := true) -> PackedStringArray:
 
 ## The highlight and the card by the mouse.
 func _draw_over() -> void:
+	if target != "" and _town.seeds.has(target):
+		_over.draw_texture_rect(_tint(target), Rect2(Vector2.ZERO, custom_minimum_size), false)
+		var spot: Vector2 = _town.centres[target] * _scale
+		_over.draw_arc(spot, _u * 3.0, 0.0, TAU, 36, GOLD, 4.0, true)
+		var head := "Click here to build"
+		_over.draw_string_outline(get_theme_default_font(), spot + Vector2(-70, -_u * 3.4), head,
+			HORIZONTAL_ALIGNMENT_CENTER, 140, 16, 6, INK)
+		_over.draw_string(get_theme_default_font(), spot + Vector2(-70, -_u * 3.4), head,
+			HORIZONTAL_ALIGNMENT_CENTER, 140, 16, GOLD)
 	if chosen != "" and chosen != _hover and _town.seeds.has(chosen):
 		_over.draw_texture_rect(_tint(chosen), Rect2(Vector2.ZERO, custom_minimum_size), false, Color(1, 1, 1, 0.7))
 	if _hover == "" and _mark.is_empty():

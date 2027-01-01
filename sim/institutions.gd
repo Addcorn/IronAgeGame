@@ -165,7 +165,7 @@ func vote_bonus() -> float:
 func favour_problem(id: String, kind: String) -> String:
 	var house := _game.household
 	if _game.clock.week < int(rested.get(id + ":" + kind, 0)):
-		return "You have done that lately."
+		return "Done lately (once every %d weeks): ready in %d weeks." % [REST, int(rested[id + ":" + kind]) - _game.clock.week]
 	var price: int = FAVOURS[kind][1]
 	return "" if house.treasury >= price else "It costs %d drachmae." % price
 
@@ -239,7 +239,7 @@ func call_in(id: String) -> String:
 ## Why you can't feast the town's bodies at your house, or "".
 func host_problem() -> String:
 	if _game.clock.week < int(rested.get("host", 0)):
-		return "You have done that lately."
+		return "Done lately (once every %d weeks): ready in %d weeks." % [HOST_REST, int(rested["host"]) - _game.clock.week]
 	return "" if _game.household.treasury >= HOST_COST else "It costs %d drachmae." % HOST_COST
 
 ## Feasts the heads of every body at your house.

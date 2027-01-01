@@ -61,7 +61,8 @@ const FALL_CHANCE := [0.12, 0.03]
 ## Men of each kind for a new army.
 static func kinds_for(war: War, home: Settlement, lord: String, men: int) -> Dictionary:
 	if lord == War.HOUSE:
-		return {"Retainers": men}
+		var house := war._game.household
+		return {house.retinue_type if house != null else "Medium retainers": men}
 	var units: Dictionary = Military.muster(home, war._game.settlements, war._game.world.deposits).units
 	return share_out(units, men) if not share_out(units, men).is_empty() else {"Levies": men}
 
@@ -270,7 +271,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	var landing := int(army.get("ships", 0)) > 0
 	if told.kind in ["pillage", "raid"] and not target.walled.is_empty():  # the fields, not the walls
 		defence = defence / war.wall_factor(target) * 0.6
-	var out := war._battle(war.fighting(army), defence)
+	var out := war._battle(war.fighting(army, "assault"), defence)
 	if landing and not out.won:
 		out.attacker_lost *= War.LANDING_LOSS
 	var found := report(war, "battle", "%s at %s" % ["Victory" if out.won == war._mine(army) else "Defeat", target.title], army)
@@ -606,13 +607,16 @@ static func _end_field(war: War, a: Dictionary, day: float) -> void:
 	if int(state.round) == 0 and _slips_away(war, a, b, day):
 		return
 	state.round = int(state.round) + 1
-	var out := war._battle(war.fighting(a) * state.spirit[0], war.fighting(b) * state.spirit[1])
+	var mine: Dictionary = a.get("kinds", {})
+	var theirs: Dictionary = b.get("kinds", {})
+	var out := war._battle(war.fighting(a) * state.spirit[0] * Units.matchup(mine, theirs),
+		war.fighting(b) * state.spirit[1] * Units.matchup(theirs, mine))
 	var shares := [out.attacker_lost * 0.5, out.defender_lost * 0.5]
 	for i in 2:
 		_add(state.dead[i], war._bury(pair[i], shares[i]))
 	var best := 0 if out.won else 1
-	state.spirit[best] -= war._rng.randf_range(0.05, 0.15)
-	state.spirit[1 - best] -= war._rng.randf_range(0.2, 0.4)
+	state.spirit[best] -= war._rng.randf_range(0.05, 0.15) / Units.factor(pair[best].get("kinds", {}), "nerve")
+	state.spirit[1 - best] -= war._rng.randf_range(0.2, 0.4) / Units.factor(pair[1 - best].get("kinds", {}), "nerve")
 	state.lines.append("Round %d: the army of %s gets the better of it." % [int(state.round), war.town(pair[best].home).title])
 	var broke: bool = minf(state.spirit[0], state.spirit[1]) <= BREAKS or a.men < 1 or b.men < 1
 	if not broke and int(state.round) < ROUNDS:
@@ -758,7 +762,7 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 	var target := war.town(army.target)
 	var wall := BREACHED if engines_ready(army, day) else War.WALLS
 	var defence := Siege.defenders(war, target) * wall
-	var out := war._battle(war.fighting(army), defence)
+	var out := war._battle(war.fighting(army, "assault"), defence)
 	out.attacker_lost = maxf(out.attacker_lost, STORM_COST)  # walls are never cheap
 	var fell := war._bury(army, out.attacker_lost * (1.0 if engines_ready(army, day) else 1.8))
 	var spent: Dictionary = army.get("siege_dead", {})

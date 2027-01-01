@@ -41,6 +41,26 @@ static func _pay(s: Settlement, due: float, reason: String) -> float:
 static func _whole(due: float, at: int, who: int) -> float:
 	return floorf((at + who) * due) - floorf((at + who - 1) * due)
 
+## What a city pays each week as things stand: [name, drachmae, what it is].
+static func weekly(game: TerrainGame, s: Settlement) -> Array:
+	var i := game.settlements.find(s)
+	var lines := []
+	var walls := s.walled.size() * WALLS
+	var temples: float = s.government.get("temples", []).size() * TEMPLE
+	var festivals := s.population / 1000.0 * FESTIVALS if s.type >= Config.TOWN_TYPE else 0.0
+	var men := 0
+	for army: Dictionary in game.war.armies:
+		if army.lord == War.CITY and int(army.home) == i and not game.war.at_home(army):
+			men += int(army.men)
+	var spare: float = maxf(s.goods.get(Goods.MONEY, 0.0) - s.population * PLENTY, 0.0)
+	for row: Array in [["Walls", walls, "%d stretches of wall" % s.walled.size()],
+			["Temples", temples, "Temples the city has raised"], ["Festivals", festivals, "The city's holy days"],
+			["Soldiers' pay", men * SOLDIER, "%d men in the field" % men],
+			["Spent abroad", spare * SPENDS, "A rich town buys foreign goods and hires help"]]:
+		if row[1] >= 0.5:
+			lines.append([row[0], roundi(row[1]), row[2]])
+	return lines
+
 ## One week of bills, for every town.
 static func week(game: TerrainGame, week_number: int) -> void:
 	var _p := Profiler.fn("Bills.week")

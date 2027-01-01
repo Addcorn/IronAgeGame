@@ -40,7 +40,7 @@ const ORDINARY := [3, 3, 3, 3, 3, 3, 3]  ## everyone else
 ## The tier of one part ("Heavy infantry", "Navy", ...) of a town's forces.
 ## In the sandbox, where towns have no history, each draws its own from 2 to 4.
 static func of(s: Settlement, troop: String) -> int:
-	if troop == "Retainers":
+	if troop.ends_with("etainers"):
 		return RETAINERS
 	var at := Config.TROOPS.size() if troop == NAVY else Config.TROOPS.find(troop)
 	if at < 0:

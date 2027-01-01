@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9900A - 1 January 2027 (**major**)
+- Quick build (Build or B): pick a building, then click ringed towns; the Town screen lights the district that takes it
+- Finances remade as an account book, and Diplomacy as summaries with long lists folded away
+- Eight unit kinds and light, medium or heavy retainers with their own figures; click your army to see each unit
+- Arms come from your stores, with any shortfall bought on the market
+- Defecting is one menu entry; cooldowns show the weeks left; menus keep the mouse wheel
+
 ## 0.9804A - 1 January 2027
 - Cities now pay their armies and ships, and keep up walls, temples and festivals; unpaid men drift home
 - Rich towns spend abroad and foreign trade prices follow how much coin there is

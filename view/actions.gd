@@ -39,7 +39,9 @@ static func _body(game: TerrainGame, id: String, city: Settlement) -> Array:
 	for kind: String in Institutions.FAVOURS:
 		var what: Array = Institutions.FAVOURS[kind]
 		var price := " (%d drachmae)" % what[1] if what[1] > 0 else ""
-		out.append(_act(what[0] + price, func() -> void: ties.do_favour(id, kind), ties.favour_problem(id, kind)))
+		var favour := _act(what[0] + price, func() -> void: ties.do_favour(id, kind), ties.favour_problem(id, kind))
+		favour.tip = "Earns their regard. Can be done once every %d weeks." % Institutions.REST
+		out.append(favour)
 	var gives: String = Institutions.GIVES[Institutions.body(id).gives]
 	out.append(_act("Call in what they owe. " + gives, func() -> void: ties.call_in(id), ties.call_problem(id)))
 	return out
@@ -125,11 +127,13 @@ static func _event(game: TerrainGame, kind: String, text: String, guest := -1) -
 	if why == "" and not q.ok:
 		why = "You can't afford it."
 	var words := "%s (%d drachmae)" % [text, q.cost]
-	return _act(words, func() -> void:
+	var entry := _act(words, func() -> void:
 		var what: String = game.household.describe(kind, order)
 		game.hud.confirm(Events.KINDS[kind].name, "Arrange %s?\nIt costs %d drachmae and takes %s." % [
 			what, q.cost, Words.days(ceili(q.days + q.work))], "feast", "Yes, arrange it",
 			func() -> void: game.household.send(kind, order)), why)
+	entry.tip = "%s Can be held once every %d weeks." % [Tips.for_action(text), Events.KINDS[kind].wait]
+	return entry
 
 ## Menu entry that opens the raise-army window.
 static func _raise(game: TerrainGame, text: String, preset := {}, why := "") -> Dictionary:
@@ -166,7 +170,7 @@ static func _army(game: TerrainGame, id: int) -> Array:
 		out.append(_act("Assault the walls",
 			func() -> void: Battles.storm(war, war.find(id), game.clock.day()), Siege.storm_problem(war, army, day)))
 		out.append(_act("Name your terms...", func() -> void: TermsWindow.propose(game, war.find(id)),
-			"" if day >= army.get("terms_after", 0.0) else "They refused not long ago."))
+			"" if day >= army.get("terms_after", 0.0) else "They refused not long ago: ask again in %s." % Words.days(ceili(army.get("terms_after", 0.0) - day))))
 	if why == "" and army.phase == "hold":
 		out.append(_act("Stop foraging" if army.get("forage", false) else "Forage the country here",
 			func() -> void: war.find(id).forage = not war.find(id).get("forage", false)))
@@ -269,9 +273,9 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 	if s == home:
 		var closed := game.nature.gates_shut(s)
 		for men: int in Armoury.LOTS:
-			out.append(_act("Give the city arms for %d men (%d drachmae)" % [men, men * Armoury.PRICE],
+			out.append(_act(Armoury.words(game, men, true),
 				func() -> void: Armoury.buy(game, men, true), Armoury.problem(game, men, true)))
-			out.append(_act("Have the city buy arms for %d men (%d drachmae)" % [men, men * Armoury.PRICE],
+			out.append(_act(Armoury.words(game, men, false),
 				func() -> void: Armoury.buy(game, men, false), Armoury.problem(game, men, false)))
 		if not Siege.besiegers(game.war, s).is_empty():
 			out.append(_act("The siege...", func() -> void: SiegeWindow.open(game)))
@@ -441,19 +445,44 @@ static func _walking_away(game: TerrainGame, home: Settlement, only: String) -> 
 			game.hud.confirm("Leave the league", "Take %s out of every league it does not lead?" % home.title
 					+ Shame.warning(game, quits),
 				"council", "Leave", func() -> void: Secession.leave_league(game, home)), only), quits))
-	for foe: Settlement in Secession.enemies_of_lord(game, home):
-		var why := Secession.defect_problem(game, home, foe)
-		for free: bool in [false, true]:
-			for from_them: bool in [false, true]:
-				var what := "Go over to %s %s, with rulers %s" % [foe.title, "as a free city" if free else "as its vassal",
-					"sent from there" if from_them else "from our own city"]
-				var betrayal: Array = [["turncoat", game.repute.key(home.suzerain)]]
-				out.append(_dark(_act(what + "...", func() -> void:
-					game.hud.confirm("Break free", "%s? The ruling family of %s will be replaced.%s" % [what, home.title,
-							Shame.warning(game, betrayal)],
-						"war", "Break free", func() -> void: Secession.defect(game, home, foe, free, from_them)),
-					why if why != "" else only), betrayal))
+	var foes := Secession.enemies_of_lord(game, home)
+	if not foes.is_empty():
+		var can := foes.any(func(f: Settlement) -> bool: return Secession.defect_problem(game, home, f) == "")
+		out.append(_act("Go over to your lord's enemy...", func() -> void: defection(game, home),
+			only if only != "" or can else Secession.defect_problem(game, home, foes[0])))
 	return out
+
+## Opens one window to choose whom a vassal goes over to, and on what terms.
+static func defection(game: TerrainGame, home: Settlement) -> void:
+	var foes := Secession.enemies_of_lord(game, home)
+	var window := EventWindow.new("Go over to the enemy", "war")
+	window.key = "defection"
+	window.text("Break from your lord and join one of those at war with it. Your city's ruling family will be replaced.")
+	var lists: Array[OptionButton] = []
+	for choices: Array in [foes.map(func(f: Settlement) -> String: return "Join " + f.title),
+			["As its vassal", "As a free city"], ["Rulers from our own city", "Rulers sent from there"]]:
+		var list := OptionButton.new()
+		list.focus_mode = Control.FOCUS_NONE
+		for words: String in choices:
+			list.add_item(words)
+		lists.append(list)
+		window.add(list)
+	var betrayal: Array = [["turncoat", game.repute.key(home.suzerain)]]
+	var button := window.choice("Break free...", func() -> void:
+		var foe: Settlement = foes[lists[0].selected]
+		var free := lists[1].selected == 1
+		var theirs := lists[2].selected == 1
+		var why := Secession.defect_problem(game, home, foe)
+		if why != "":
+			game.toolbar.say(why)
+			return
+		game.hud.confirm("Break free", "Go over to %s %s, with rulers %s?%s" % [foe.title,
+				"as a free city" if free else "as its vassal", "sent from there" if theirs else "from our own city",
+				Shame.warning(game, betrayal)],
+			"war", "Break free", func() -> void: Secession.defect(game, home, foe, free, theirs)))
+	Shame.mark(game, button, betrayal)
+	window.choice("Cancel", Callable())
+	game.hud.popup(window)
 
 ## Entries for a house.
 static func _house(game: TerrainGame, family: Family) -> Array:
@@ -468,6 +497,10 @@ static func _house(game: TerrainGame, family: Family) -> Array:
 			"" if most_retainers(game) > 0 else "You can't afford more, or have the most allowed.")
 		more.stepper = true
 		out.append(more)
+		out.append(_act("Retainers' arms: %s..." % house.retinue_type.get_slice(" ", 0).to_lower(),
+			func() -> void: retainer_kind(game)))
+		out.append(_act("Lay in arms for your house (100 men)", func() -> void: Armoury.stock_house(game, 100),
+			Armoury.stock_problem(game, 100)))
 		return out
 	var i := game.families.find(family)
 	if i >= 0:
@@ -486,7 +519,7 @@ const STEP := 25  ## retainers added or taken by one press of + or -
 
 ## Most retainers you can raise and pay for now.
 static func most_retainers(game: TerrainGame) -> int:
-	return mini(War.RETINUE_MAX - game.household.retinue, int(game.household.treasury / War.RETINUE_PRICE))
+	return mini(War.RETINUE_MAX - game.household.retinue, int(game.household.treasury / game.household.retinue_price()))
 
 ## The number the stepper is set to, kept within what you can do.
 static func retainer_count(game: TerrainGame) -> int:
@@ -495,7 +528,7 @@ static func retainer_count(game: TerrainGame) -> int:
 ## Button text for raising retainers.
 static func retainer_words(game: TerrainGame) -> String:
 	var men := retainer_count(game)
-	return "Raise %d retainers (%d drachmae)" % [men, men * War.RETINUE_PRICE]
+	return "Raise %d retainers (%d drachmae)" % [men, men * game.household.retinue_price()]
 
 ## [-] [+] beside a button; "changed" is called so it can reword itself.
 static func stepper(game: TerrainGame, changed: Callable) -> HBoxContainer:
@@ -524,13 +557,47 @@ static func retainers(game: TerrainGame) -> void:
 	var say := func() -> void:
 		var men := retainer_count(game)
 		words.text = "Arm %d more men for your house?\nIt costs %d drachmae now and %d a week after." % [
-			men, men * War.RETINUE_PRICE, ceili(men * War.RETINUE_UPKEEP)]
+			men, men * game.household.retinue_price(), ceili(men * game.household.retinue_upkeep())]
+	var kinds := OptionButton.new()
+	kinds.focus_mode = Control.FOCUS_NONE
+	for kind: String in Units.RETAINERS:
+		kinds.add_item(kind)
+		kinds.set_item_tooltip(kinds.item_count - 1, Units.words(kind))
+	kinds.select(Units.RETAINERS.keys().find(game.household.retinue_type))
+	kinds.item_selected.connect(func(n: int) -> void:
+		var kind: String = Units.RETAINERS.keys()[n]
+		var why := game.household.retype_problem(kind)
+		if why == "":
+			game.household.retype(kind)
+		else:
+			game.toolbar.say(why)
+		kinds.select(Units.RETAINERS.keys().find(game.household.retinue_type))
+		say.call())
+	window.add(kinds)
 	window.add(stepper(game, say))
 	say.call()
 	window.choice("Arm them", func() -> void:
 		game.household.raise_retinue(retainer_count(game))
 		game.hud.screens.refresh())
 	window.choice("Cancel", Callable())
+	game.hud.popup(window)
+
+## Opens a window to choose how all your retainers are armed.
+static func retainer_kind(game: TerrainGame) -> void:
+	var house := game.household
+	var window := EventWindow.new("Retainers' arms", "war")
+	window.key = "retainer_kind"
+	window.text("You keep %d %s. How should they be armed? Hover over a choice for its figures." % [
+		house.retinue, house.retinue_type.to_lower()])
+	for kind: String in Units.RETAINERS:
+		var row: Array = Units.RETAINERS[kind]
+		var button := window.choice("%s: %d drachmae a man, %.2f a week%s" % [kind, row[0], row[1],
+			"" if house.retype_cost(kind) == 0 else " (re-arming costs %d)" % house.retype_cost(kind)], func() -> void:
+				house.retype(kind)
+				game.hud.screens.refresh(), house.retype_problem(kind))
+		if house.retype_problem(kind) == "":
+			button.tooltip_text = Units.words(kind)
+	window.choice("Close", Callable())
 	game.hud.popup(window)
 
 ## Entries for a person.

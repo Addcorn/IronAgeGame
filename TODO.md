@@ -10,6 +10,11 @@ Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is 
       needless pauses are found and fixed
 
 ## Things to double check
+
+**Units and arms (0.9900A), all figures are the game's own**
+- [ ] Attack, defence, assault and nerve for each unit, who beats whom (25% edge), and hunger taking a quarter
+- [ ] Light, medium and heavy retainers: 1, 2 and 4 drachmae to arm, 0.07, 0.1 and 0.17 a week
+- [ ] Arms bought on the market cost ten times the price of one unit of stored arms for ten men
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
 **City bills (0.9804A), all figures are the game's own**
@@ -144,6 +149,15 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 **Follow-ups**
 - [ ] Sicilian expedition of 415 BC: nothing yet draws Athens west
 - [ ] Watch how the full map performs on the PC
+
+## Combat: ideas to choose from
+- [ ] Battles in phases: skirmish, clash, then break and pursuit, with each unit type mattering in its own.
+- [ ] Left, centre and right wings, with a reserve, and a plan for each (hold, press, feign, outflank).
+- [ ] Ground: hills help defence, plains help horse, passes limit how many can fight, river crossings hurt.
+- [ ] Fatigue from forced marches, and weather by season.
+- [ ] Commanders' traits acting in the phase they suit.
+- [ ] Aftermath: wounded who return, prisoners to ransom, trophies and honour, survivors gaining quality.
+- [ ] A battle report that says why it was won.
 
 ## Next up
 1. Play a few years on the PC and note what is confusing, too harsh or too rare.
@@ -409,7 +423,7 @@ Waiting on a decision:
 
 Playing comfort:
 - [ ] A gift takes about nine clicks through Orders. Offer it from the person or town with the value picked once.
-- [ ] Building several things means filling the Orders form again each time: add "build again" or a queue.
+- [x] Building several things means filling the Orders form again each time: quick build (0.9900A).
 - [ ] Fog of war and shortage settings are at the bottom of Orders: move them to a settings window.
 - [ ] Hide Test FPS, Test units and Observe unless in debug or test mode.
 - [ ] The right-click list for your own city is long and scrolls: group it.

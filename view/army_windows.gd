@@ -342,7 +342,10 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	for message: Dictionary in chosen.post:
 		lines.append("A rider is on the way (%s): %s." % [Words.days(maxi(ceili(message.arrives - game.clock.day()), 0)),
 			war.describe(message.objective)])
-	lines.append_array(BattleReports.army_lines(chosen, war.town(chosen.home)))
+	lines.append_array(BattleReports.army_lines(chosen, war.town(chosen.home), false))
+	if Tiers.unbeaten(war.town(chosen.home)):
+		lines.append("Spartans who have never been beaten: they fight %d%% better." % roundi((Tiers.UNBEATEN - 1.0) * 100.0))
+	w.add(ArmyUnits.new(war, chosen))
 	w.text("\n".join(lines))
 	var id := int(chosen.id)
 	if chosen.has("report"):
@@ -359,7 +362,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 			w.choice("Assault the walls",
 				func() -> void: Battles.storm(war, war.find(id), game.clock.day()), Siege.storm_problem(war, chosen, day))
 			w.choice("Name your terms...", func() -> void: TermsWindow.propose(game, war.find(id)),
-				"" if day >= chosen.get("terms_after", 0.0) else "They refused not long ago.")
+				"" if day >= chosen.get("terms_after", 0.0) else "They refused not long ago: ask again in %s." % Words.days(ceili(chosen.get("terms_after", 0.0) - day)))
 		if chosen.phase == "hold" and not war.at_home(chosen):
 			w.choice("Stop foraging" if chosen.get("forage", false) else "Forage the country here",
 				func() -> void: war.find(id).forage = not war.find(id).get("forage", false))

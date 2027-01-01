@@ -82,9 +82,19 @@ The research is in `reference/` (the original workbook). The game reads `data/re
 | Esc | Close the screen or panel, then quit |
 
 The bar along the top opens eight screens: Family, City, Holdings, Finances, Diplomacy, Orders, Standing and Town.
-Finances itemises income and spending.
+Finances is an account book: balance, income against spending, what you can change, your city's books and
+a graph. Diplomacy sums up wars, vassals, allies and leagues, with long lists folded away.
+
+**Quick build.** Build (B) opens a list of buildings; pick one, then click ringed towns on the map (right
+click stops). The Town screen's Build button lights the district that takes the building.
 
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
+
+## Units and arms
+
+Eight kinds of foot and horse and three of retainers each have attack, defence, assault and nerve, with
+counters between them (`sim/units.gd`). Hungry armies fight worse. Click your army to see its units.
+Arms given to your city come from your house's store first; any shortfall is bought on the market.
 
 ## Economy
 
