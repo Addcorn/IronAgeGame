@@ -342,7 +342,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	for message: Dictionary in chosen.post:
 		lines.append("A rider is on the way (%s): %s." % [Words.days(maxi(ceili(message.arrives - game.clock.day()), 0)),
 			war.describe(message.objective)])
-	lines.append_array(BattleReports.army_lines(chosen))
+	lines.append_array(BattleReports.army_lines(chosen, war.town(chosen.home)))
 	w.text("\n".join(lines))
 	var id := int(chosen.id)
 	if chosen.has("report"):
@@ -380,7 +380,10 @@ static func fleet(game: TerrainGame, id: int) -> EventWindow:
 	w.key = str(id)
 	var busy: String = {"station": "Lying at anchor.", "hunt": "Hunting pirates.", "return": "Making for home.",
 		"blockade": "Blockading %s." % (game.settlements[int(f.target)].title if int(f.target) >= 0 else "")}[f.order]
-	w.text("%d ships. %s\nPrizes aboard: %d drachmae." % [int(f.ships), busy, int(f.loot)])
+	var crews := ""
+	if int(f.home) >= 0:
+		crews = "\n%s: tier %s" % [Scenario.made_up("Crews"), Tiers.words(Tiers.of(game.settlements[int(f.home)], Tiers.NAVY))]
+	w.text("%d ships. %s\nPrizes aboard: %d drachmae.%s" % [int(f.ships), busy, int(f.loot), crews])
 	if f in game.fleets.mine():
 		w.choice("Hunt pirates", func() -> void: game.fleets.order(game.fleets.find(id), "hunt", game.clock.day()))
 		w.choice("Blockade a town...", func() -> void:

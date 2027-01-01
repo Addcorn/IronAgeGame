@@ -155,14 +155,19 @@ static func _stage(game: TerrainGame, w: EventWindow, side: String, chosen: Arra
 		button.tooltip_text = option[3]
 		w.text("%s: %s" % [option[0], option[3]]).add_theme_font_size_override("font_size", 13)
 
+## What each of a city's ships counts for.
+static func _crews(game: TerrainGame, title: String) -> float:
+	return Tiers.navy_worth(_named(game, title))
+
 ## Works out who won, takes off the losses and tells the story.
 static func resolve(game: TerrainGame, side: String, chosen: Array) -> void:
 	var rng: RandomNumberGenerator = game.war._rng
 	var corinth_ships := ships(game, "Corinth")
 	var corcyra_ships := ships(game, "Corcyra")
 	var athens_ships := mini(ships(game, "Athens"), ATHENS_SQUADRON)
-	var power := {"Corinth": corinth_ships * rng.randf_range(0.85, 1.15),
-		"Corcyra": (corcyra_ships + athens_ships * 0.5) * rng.randf_range(0.85, 1.15)}
+	var power := {"Corinth": corinth_ships * _crews(game, "Corinth") * rng.randf_range(0.85, 1.15),
+		"Corcyra": (corcyra_ships * _crews(game, "Corcyra") + athens_ships * _crews(game, "Athens") * 0.5)
+			* rng.randf_range(0.85, 1.15)}
 	var mine := "Corcyra" if side == "Athens" else side
 	var care := 1.0  ## how heavily the player's ships suffer
 	var bold := false

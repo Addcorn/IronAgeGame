@@ -16,6 +16,13 @@ const CALL_COST := 2        ## obligations spent to call in help
 const REST := 6             ## weeks before the same favour can be done again
 const QUARREL_CHANCE := 0.03  ## each week, that two bodies fall out
 const QUARREL_REST := 10    ## weeks of peace after a quarrel
+const HOST_COST := 60       ## drachmae to feast the town's bodies at your house
+const HOST_REGARD := 5.0    ## regard each of them takes away from it
+const HOST_REST := 8        ## weeks before you can do so again
+const GIFT_REGARD := 10.0   ## regard for paying for a building where a body meets
+## Where each kind of building a house pays for stands.
+const STANDS := {"temple": "sanctuary", "warehouse": "harbour", "granary": "agora", "market": "agora",
+	"workshop": "craft"}
 
 ## favour -> [words, drachmae, regard won, obligations earned]
 const FAVOURS := {
@@ -48,6 +55,7 @@ var leaders := {}      ## "city number:body id" -> the leader, as Person data
 var rested := {}       ## "body id:favour" -> the week it may be done again
 var pledged := 0       ## the week until which canvassing helps you
 var quiet_until := 0   ## no quarrel before this week
+var happenings: Happenings  ## what is going on in the town just now
 var _game: TerrainGame  ## the world
 var _rng := RandomNumberGenerator.new()  ## for chance
 
@@ -55,6 +63,7 @@ var _rng := RandomNumberGenerator.new()  ## for chance
 func _init(game: TerrainGame) -> void:
 	_game = game
 	_rng.seed = hash([game.world_seed, "institutions"])
+	happenings = Happenings.new(game)
 
 # ---------- What is where ----------
 
@@ -225,6 +234,51 @@ func call_in(id: String) -> String:
 	house.note(said, false, "politics")
 	return said
 
+# ---------- Your house's own hall and buildings ----------
+
+## Why you can't feast the town's bodies at your house, or "".
+func host_problem() -> String:
+	if _game.clock.week < int(rested.get("host", 0)):
+		return "You have done that lately."
+	return "" if _game.household.treasury >= HOST_COST else "It costs %d drachmae." % HOST_COST
+
+## Feasts the heads of every body at your house.
+func host() -> String:
+	if host_problem() != "":
+		return host_problem()
+	var house := _game.household
+	house._spend(-HOST_COST, "a feast at your house")
+	rested["host"] = _game.clock.week + HOST_REST
+	for b: Dictionary in of(_game.family.home):
+		change(b.id, house.player_index(), HOST_REGARD)
+	var said := "The heads of the town's bodies eat at your table."
+	house.note(said, false, "politics")
+	return said
+
+## Regard with the bodies that meet in a district, or a little with all of them
+## where none does.
+func warm(district: String, amount: float, house: int) -> void:
+	var bodies := of(_game.family.home)
+	var there := bodies.filter(func(b: Dictionary) -> bool: return b.district == district)
+	for b: Dictionary in bodies if there.is_empty() else there:
+		change(b.id, house, amount * (0.3 if there.is_empty() else 1.0))
+
+## Records a building your house has paid for in its own city: "kind" is one of
+## STANDS and "what" its god or industry. It is marked on the town map, and the
+## bodies that meet there think the better of you.
+func paid_for(city: Settlement, kind: String, what: String) -> void:
+	if _game.family == null or city != _game.family.home:
+		return
+	var gifts: Array = city.government.get("gifts", [])
+	gifts.append({"kind": kind, "what": what})
+	city.government["gifts"] = gifts
+	warm(STANDS[kind], GIFT_REGARD, _game.household.player_index())
+
+## Whether your house has put up a building in a district.
+func built_in(district: String) -> bool:
+	return _game.family.home.government.get("gifts", []).any(
+		func(g: Dictionary) -> bool: return STANDS.get(g.kind, "") == district)
+
 # ---------- Quarrels ----------
 
 ## Two bodies of your city that want opposite things, as [issue, for, against],
@@ -281,7 +335,10 @@ func week() -> void:
 	for b: Dictionary in bodies:
 		for i in _game.families.size():
 			var now := float(regards(b.id)[i])
-			change(b.id, i, move_toward(now, 0.0, DRIFT) - now)
+			# Your own buildings nearby keep you in mind, so you are forgotten more slowly.
+			var fade := DRIFT * (0.5 if i == me and built_in(b.district) else 1.0)
+			change(b.id, i, move_toward(now, 0.0, fade) - now)
+	happenings.week()
 	for i in _game.families.size():
 		if i != me and _rng.randf() < COURT_CHANCE:
 			change(bodies[_rng.randi() % bodies.size()].id, i, COURT_GAIN)
@@ -296,7 +353,7 @@ func week() -> void:
 ## Everything to be saved.
 func to_data() -> Dictionary:
 	return {"regard": regard, "obligations": obligations, "leaders": leaders, "rested": rested,
-		"pledged": pledged, "quiet": quiet_until}
+		"pledged": pledged, "quiet": quiet_until, "happenings": happenings.list, "next_happening": happenings._next}
 
 ## Restores saved ties.
 func from_data(data: Dictionary) -> void:
@@ -306,3 +363,5 @@ func from_data(data: Dictionary) -> void:
 	rested = data.get("rested", {})
 	pledged = int(data.get("pledged", 0))
 	quiet_until = int(data.get("quiet", 0))
+	happenings.list = data.get("happenings", [])
+	happenings._next = int(data.get("next_happening", 1))

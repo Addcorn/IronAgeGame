@@ -195,11 +195,74 @@ func _town_plan() -> void:
 		lines.append("    %s, your regard %d, owes you %d" % [
 			"No patron" if who < 0 else ("Your client" if who == me else "Client of " + _game.families[who].name),
 			roundi(ties.yours(b.id)), int(ties.obligations.get(b.id, 0))])
-	_section("Bodies of the town" if _district == "" else town.names[_district][0],
+	var box := _section("Bodies of the town" if _district == "" else town.names[_district][0],
 		lines if not lines.is_empty() else ["Nobody of note."])
+	if _district != "":
+		_district_deeds(box, town, city)
+	var going: Array = ties.happenings.list
+	if not going.is_empty():
+		var now := _section("Happening now", [])
+		for h: Dictionary in going:
+			_wrapped(now, "%s. %d weeks to act." % [ties.happenings.words(h), maxi(int(h.until) - _game.clock.week, 0)])
+			for choice: Array in ties.happenings.choices(h):
+				_deed(now, choice[0], choice[1], choice[2])
 	_section("Patronage", ["Do a body favours from its page. With %d regard, and more than any rival, you are its patron." % int(Institutions.PATRON),
 		"Each client helps you to office, and will repay what it owes when you call.",
 		"Your chance of office from patronage: %+d%%" % roundi(ties.vote_bonus() * 100.0)])
+
+## What you can do from the district picked on the town map.
+func _district_deeds(box: VBoxContainer, town: Dictionary, city: Settlement) -> void:
+	var ties := _game.institutions
+	box.add_child(HSeparator.new())
+	for b: Dictionary in Institutions.of(city):
+		if TownLayout.place(town, b.district) != _district:
+			continue
+		var id: String = b.id
+		var them := "the " + str(b.name).trim_prefix("The ")
+		for kind: String in Institutions.FAVOURS:
+			var what: Array = Institutions.FAVOURS[kind]
+			_deed(box, "%s: %s%s" % [str(what[0]), them, "" if what[1] == 0 else " (%d drachmae)" % what[1]],
+				ties.favour_problem(id, kind), func() -> String: return ties.do_favour(id, kind))
+		_deed(box, "Call in what %s owe" % them, ties.call_problem(id), func() -> String: return ties.call_in(id))
+	match _district:
+		"great_houses":
+			_deed(box, "Feast the town's bodies at your house (%d drachmae)" % Institutions.HOST_COST,
+				ties.host_problem(), ties.host)
+		"agora":
+			var feast := Actions._event(_game, "feast", "Hold a public feast")
+			_deed(box, feast.text, feast.why, feast.run)
+		"sanctuary", "acropolis":
+			var cults := Religion.temples(city).map(func(t: Dictionary) -> String: return t.cult)
+			if city.religion not in cults:
+				cults.push_front(city.religion)
+			for cult: String in cults.slice(0, 3):
+				if cult not in city.government.get("temples", []):
+					_deed(box, "Raise a temple to %s (%d drachmae)" % [cult, Repute.TEMPLE_PRICE],
+						_game.repute.temple_problem(cult), func() -> void: _game.repute.build_temple(cult))
+		"harbour", "craft":
+			_deed(box, "Have something built here...", "",
+				func() -> void: _game.hud.show_orders({}))
+
+## A button for something you can do, greyed with the reason when you can't.
+func _deed(box: VBoxContainer, words: String, why: String, run: Callable) -> void:
+	var button := Button.new()
+	button.text = words
+	button.focus_mode = Control.FOCUS_NONE
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.disabled = why != ""
+	button.tooltip_text = why
+	button.pressed.connect(func() -> void:
+		run.call()
+		refresh.call_deferred())
+	box.add_child(button)
+
+## A wrapped line of text inside a section already made.
+func _wrapped(box: VBoxContainer, words: String) -> void:
+	var label := Label.new()
+	label.text = words
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 420.0
+	box.add_child(label)
 
 ## Honour, the gods and overreach compared (see StandingPage).
 func _standing() -> void:

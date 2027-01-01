@@ -662,6 +662,8 @@ func _finish(order: Dictionary) -> void:
 			order.result = Events.hold(self, _game, order.kind, int(order.get("house", -1)))
 		"build":
 			Workshops.put_up(to, order.industry)
+			_game.institutions.paid_for(to, order.industry.to_lower() if order.industry in ["Warehouse", "Granary", "Market"]
+				else "workshop", order.industry)
 			match order.industry:
 				"Warehouse": order.result = "The new warehouse is open."
 				"Granary": order.result = "The new granary is filling."

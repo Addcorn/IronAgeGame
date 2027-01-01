@@ -240,12 +240,16 @@ func _rebuild() -> void:
 		SeaWar.add_ships(_game, "Athens", mini(short, ATHENS_REBUILD),
 			"Piraeus" if SeaWar.ships(_game, "Athens") == 0 else "")
 
+## What each ship of a fleet counts for, by how good its city's crews are.
+func _crews(f: Dictionary) -> float:
+	return Tiers.navy_worth(_game.settlements[int(f.home)] if int(f.home) >= 0 else null)
+
 ## One fight between two fleets.
 func battle(a: Dictionary, b: Dictionary, day: float) -> void:
 	var _p := Profiler.fn("Fleets.battle")
 	var strong_a: float = a.ships * (HOME_WATERS if _at_home(a, day) else 1.0)
 	var strong_b: float = b.ships * (HOME_WATERS if _at_home(b, day) else 1.0)
-	var out: Dictionary = _game.war._battle(strong_a, strong_b)
+	var out: Dictionary = _game.war._battle(strong_a * _crews(a), strong_b * _crews(b))
 	var won := a if out.won else b
 	var lost := b if out.won else a
 	var sunk_a := mini(ceili(a.ships * out.attacker_lost * 1.5), int(a.ships))

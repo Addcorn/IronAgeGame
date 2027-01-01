@@ -12,6 +12,13 @@ Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is 
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
+**Troop quality and the town (0.9800A), all figures are the game's own**
+- [ ] Every troop and navy tier, by town and by people (sim/tiers.gd), and what each tier is worth
+- [ ] The unbeaten Spartan bonus of 20%, and that it never returns once lost
+- [ ] Sparta's home-ground bonus eased from 60% to 30% so it does not stack too high with tiers and the bonus
+- [ ] How often things happen in your town, their prices and effects (sim/happenings.gd)
+- [ ] Regard for a building (10) and for a feast at your house (5) (sim/institutions.gd)
+
 **Honour, favour and overreach (0.9300A), all figures are the game's own** (sim/repute.gd unless said)
 - [ ] The name "Overreach" (Greek *pleonexia*) for aggressive expansion
 - [ ] Which deeds exist, each one's level and honour cost; what earns honour back

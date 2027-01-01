@@ -556,6 +556,28 @@ static func _works(game: TerrainGame, city: Settlement, town: Dictionary, own: S
 			var when := "on the way" if int(order.phase) == 0 else "%s to go" % Words.days(
 				maxi(ceili(order.until - game.clock.day()), 0))
 			_add(town, "site", at, "%s: under construction, %s" % [order.industry, when], 1.8, {"work": order.industry})
+	if game.family != null and city == game.family.home:
+		_ours(city, town)
+		_happenings(game, town)
+
+## Marks the buildings your house has paid for.
+static func _ours(city: Settlement, town: Dictionary) -> void:
+	for gift: Dictionary in city.government.get("gifts", []):
+		for mark: Dictionary in town.landmarks:
+			if mark.kind != gift.kind or mark.get("mine", false) \
+					or (gift.kind == "temple" and mark.get("cult", "") != gift.what) \
+					or (gift.kind == "workshop" and not str(mark.words).begins_with(gift.what)):
+				continue
+			mark.mine = true
+			mark.words += ". Paid for by your house"
+			break
+
+## Flags whatever is going on in the town.
+static func _happenings(game: TerrainGame, town: Dictionary) -> void:
+	for h: Dictionary in game.institutions.happenings.list:
+		var left := maxi(int(h.until) - game.clock.week, 0)
+		_add(town, "happening", h.district, "%s! %d weeks to act" % [game.institutions.happenings.words(h), left], 1.8,
+			{"what": h.kind})
 
 ## Damage, fire and besiegers, of every town drawn.
 static func _state(game: TerrainGame, members: Array, town: Dictionary) -> void:

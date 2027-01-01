@@ -120,6 +120,12 @@ Right-click a town you are fighting to make peace. A treaty is built from clause
 grain, freeing occupied places or vassals, vassalage either way, freeing prisoners, a five-year truce or an alliance.
 A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
 
+**Quality.** Each part of a town's army and navy has a tier from 1 (levy) to 5 (elite), shown on the city's
+Military page and in the army and fleet windows (`sim/tiers.gd`). A man or ship counts for 80%, 90%, 100%, 112%
+or 125%. Spartan heavy infantry are 5 and Athenian crews 5; in the sandbox each town draws its own from 2 to 4.
+Spartans also fight 20% better until they lose a battle (or surrender, as on Sphacteria); once lost it does not
+come back.
+
 **Sieges.** Walls can't be rushed. To ring a walled city you need 2 to 4 men for each of hers, and to storm it
 5 to 8, rising with her towers, ditch and citadel (cities can raise these). Every man who can bear arms mans
 the walls. A siege lasts months. A port that isn't blockaded feeds its city, so it can't be starved. The camp
@@ -208,6 +214,12 @@ Corinth and Corcyra have their own in the scenario; other towns share a common s
 page; with enough regard, more than any rival house, you are its patron. Clients help you to office and repay what
 they owe when you call. Rival houses court them too, neglect lets them drift, and now and then two of them quarrel
 and you must choose.
+
+**Acting in the town.** Click a district to do favours for the bodies there, feast them all at your house, hold a
+public feast in the agora, raise a temple in the temple district or order building work. Now and then something
+happens and is flagged on the map: a fire in the slums, a brawl between two bodies, or a rival house courting one.
+Each waits four weeks for your answer (`sim/happenings.gd`). Temples, stores and workshops your house pays for are
+ringed in gold with your pennant; the bodies that meet there think better of you and forget you more slowly.
 
 ## Conquest and service
 When a town gives in, the winner chooses mercy, enslavement or expulsion; refugees flee to nearby

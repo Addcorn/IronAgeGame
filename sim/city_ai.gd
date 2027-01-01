@@ -57,7 +57,7 @@ static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 ## The neighbour it would be surest of beating, or -1.
 static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:
 	var _p := Profiler.fn("CityAI._prey")
-	var strength := game.war.available(s) * 0.5 * game.war.edge_of(s)
+	var strength := game.war.available(s) * 0.5 * game.war.strength_of(s)
 	var best := -1
 	var liking := -INF
 	for o: Settlement in _neighbours(game, s):
@@ -177,7 +177,7 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 		return false
 	var siege: bool = aim.kind != "raid" and not target.walled.is_empty()
 	var men := int(game.war.available(s) * (0.85 if siege else 0.5))
-	var strength := men * game.war.edge_of(s)
+	var strength := men * game.war.strength_of(s)
 	if men < 50 or (strength < Siege.defenders(game.war, target) * Siege.ring_ratio(target) if siege
 			else War.odds(strength, game.war.garrison(target)) < SURE_ENOUGH - 0.1):
 		if siege:  # too weak to ring the walls: burn the fields instead

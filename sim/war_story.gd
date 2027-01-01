@@ -209,6 +209,7 @@ func _sphacteria(week_number: int) -> void:
 
 ## The men of Sphacteria surrender: Sparta loses citizens it cannot spare.
 func take_prisoners(by: Settlement, sparta: Settlement) -> void:
+	_game.war.town_beaten(sparta)  # Spartans who surrender are no longer feared
 	var left := TAKEN
 	for p: Pop in sparta.pops.duplicate():
 		if left > 0 and p.social_class == Pop.SocialClass.MIDDLE and p.order == "":

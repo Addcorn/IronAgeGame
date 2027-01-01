@@ -269,7 +269,7 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 	var landing := int(army.get("ships", 0)) > 0
 	if told.kind in ["pillage", "raid"] and not target.walled.is_empty():  # the fields, not the walls
 		defence = defence / war.wall_factor(target) * 0.6
-	var out := war._battle(army.men * army.edge, defence)
+	var out := war._battle(war.fighting(army), defence)
 	if landing and not out.won:
 		out.attacker_lost *= War.LANDING_LOSS
 	var found := report(war, "battle", "%s at %s" % ["Victory" if out.won == war._mine(army) else "Defeat", target.title], army)
@@ -292,6 +292,13 @@ static func _end_assault(war: War, army: Dictionary, day: float) -> void:
 		found.ids.append(int(guard.id))
 	side(found, "Defenders of %s" % target.title, town_men, theirs)
 	_leader_falls(war, army, out.won, found, int(army.target))
+	if not out.won:
+		war.beaten(army)
+	else:
+		for guard: Dictionary in guards:
+			war.beaten(guard)
+		if told.kind not in ["pillage", "raid"]:  # burnt fields are not a lost battle
+			war.town_beaten(target)
 	found.lines.append("The attackers %s." % ("win the field" if out.won else "are beaten back"))
 	war._say(army, "Battle at %s: the men of %s %s." % [target.title, home.title,
 		"win the field" if out.won else "are beaten back"])
@@ -598,7 +605,7 @@ static func _end_field(war: War, a: Dictionary, day: float) -> void:
 	if int(state.round) == 0 and _slips_away(war, a, b, day):
 		return
 	state.round = int(state.round) + 1
-	var out := war._battle(a.men * a.edge * state.spirit[0], b.men * b.edge * state.spirit[1])
+	var out := war._battle(war.fighting(a) * state.spirit[0], war.fighting(b) * state.spirit[1])
 	var shares := [out.attacker_lost * 0.5, out.defender_lost * 0.5]
 	for i in 2:
 		_add(state.dead[i], war._bury(pair[i], shares[i]))
@@ -617,8 +624,8 @@ static func _end_field(war: War, a: Dictionary, day: float) -> void:
 
 ## Before the lines meet, a much weaker side may get away. True if it did.
 static func _slips_away(war: War, a: Dictionary, b: Dictionary, day: float) -> bool:
-	var mine: float = a.men * a.edge
-	var theirs: float = b.men * b.edge
+	var mine := war.fighting(a)
+	var theirs := war.fighting(b)
 	var weak := a if mine < theirs else b
 	var strong := b if weak == a else a
 	if minf(mine, theirs) >= maxf(mine, theirs) * SHY:
@@ -671,6 +678,7 @@ static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int,
 		loser.loot = 0
 		loser.food = 0.0
 		loser.spoils = {}
+	war.beaten(loser)
 	war.field_won.emit(winner, loser, found)
 	publish(war, found)
 	war._say(winner, "%s has the better of the battle." % war.town(winner.home).title)
@@ -721,7 +729,7 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 	var target := war.town(army.target)
 	var wall := BREACHED if engines_ready(army, day) else War.WALLS
 	var defence := Siege.defenders(war, target) * wall
-	var out := war._battle(army.men * army.edge, defence)
+	var out := war._battle(war.fighting(army), defence)
 	out.attacker_lost = maxf(out.attacker_lost, STORM_COST)  # walls are never cheap
 	var fell := war._bury(army, out.attacker_lost * (1.0 if engines_ready(army, day) else 1.8))
 	var spent: Dictionary = army.get("siege_dead", {})
@@ -731,11 +739,13 @@ static func _end_storm(war: War, army: Dictionary, day: float) -> void:
 	game.manager.set_population(target, target.population - dead)
 	army.erase("fight")
 	if out.won and army.men > 0:
+		war.town_beaten(target)
 		army.phase = "siege"
 		siege_over(war, army, day, true)
 		war._subdue(army)
 		war._finish(army, day)
 		return
+	war.beaten(army)
 	var found := report(war, "battle", "Assault on %s thrown back" % target.title, army)
 	side(found, "Attackers from %s" % war.town(army.home).title, int(army.men), fell)
 	found.lines.append("The walls hold%s." % ("" if engines_ready(army, day) else "; without rams and ladders it was slaughter"))

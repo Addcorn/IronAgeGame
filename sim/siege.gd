@@ -55,12 +55,12 @@ static func defenders(war: War, s: Settlement) -> float:
 	var open := war.garrison(s) / war.wall_factor(s)
 	if s.walled.is_empty():
 		return open
-	var rest := war.available(s) * (1.0 - War.DEFENDERS) * war.edge_of(s)
+	var rest := war.available(s) * (1.0 - War.DEFENDERS) * war.strength_of(s)
 	return open + rest * (War.SPARTA_AT_HOME if war.homeland(s) else 1.0)
 
 ## Attackers to each defender.
 static func ratio(war: War, army: Dictionary) -> float:
-	return army.men * army.edge / maxf(defenders(war, war.town(army.target)), 1.0)
+	return war.fighting(army) / maxf(defenders(war, war.town(army.target)), 1.0)
 
 ## A town's defences and what they ask of an attacker, in words.
 static func words(s: Settlement) -> String:

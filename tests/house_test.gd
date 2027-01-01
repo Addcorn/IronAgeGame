@@ -1447,6 +1447,8 @@ func run() -> void:
 	_omens()
 	_town_map()
 	_joined_towns()
+	_tiers()
+	_happenings()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -1953,6 +1955,64 @@ func _joined_towns() -> void:
 	if Scenario.active():
 		for s: Settlement in game.settlements:
 			check(not Walls.open_city(s) or s.walled.is_empty(), "an open city walled: " + s.title)
+
+## Troop quality, and the fear that goes before unbeaten Spartans.
+func _tiers() -> void:
+	var war := game.war
+	var home := game.family.home
+	check(Tiers.WORTH.size() == Tiers.NAMES.size(), "tiers without names")
+	for list: Array in Tiers.CITIES.values() + Tiers.PEOPLES.values() + [Tiers.ORDINARY]:
+		check(list.size() == Config.TROOPS.size() + 1, "a town without a tier for each part")
+		check(list.all(func(t: int) -> bool: return t >= 1 and t <= Tiers.NAMES.size()), "a tier out of range")
+	for troop: String in Config.TROOPS + [Tiers.NAVY]:
+		var tier := Tiers.of(home, troop)
+		check(tier >= 1 and tier <= 5, "no tier for " + troop)
+	var held: Dictionary = home.government.duplicate(true)
+	var system := home.class_system
+	home.class_system = ClassSystems.SPARTAN
+	home.government.erase("beaten")
+	var army := war._new(home, War.CITY, 1000, 1.0, 0.0)
+	var proud := war.fighting(army)
+	check(is_equal_approx(proud, 1000.0 * army.edge * Tiers.UNBEATEN), "no bonus for the unbeaten")
+	war.beaten(army)
+	check(not Tiers.unbeaten(home), "still unbeaten after a defeat")
+	check(is_equal_approx(war.fighting(army), 1000.0 * army.edge), "the bonus outlived a defeat")
+	war.armies.erase(army)
+	home.class_system = system
+	home.government = held
+
+## Fires, brawls and courting in the town, and buildings the house pays for.
+func _happenings() -> void:
+	var ties := game.institutions
+	var house := game.household
+	var home := game.family.home
+	var held: Dictionary = home.government.duplicate(true)
+	ties.from_data({})
+	house.treasury = 5000
+	for kind: String in ["fire", "brawl", "courting"]:
+		var h := ties.happenings.start(kind)
+		check(not h.is_empty(), "no " + kind)
+		check(ties.happenings.start(kind).is_empty(), "two at once: " + kind)
+		check(TownLayout.build(game, home).landmarks.any(
+			func(m: Dictionary) -> bool: return m.kind == "happening"), "not flagged: " + kind)
+		var offered := ties.happenings.choices(h)
+		check(offered.size() >= 2, "no choice: " + kind)
+		offered[0][2].call()
+		check(ties.happenings.list.is_empty(), "not settled: " + kind)
+		check(ties.happenings.answer(h, 0) == "It is over.", "answered twice: " + kind)
+	home.government.erase("damage")
+	var fire := ties.happenings.start("fire")
+	fire.until = game.clock.week
+	ties.happenings.week()
+	check(float(home.government.get("damage", 0.0)) > 0.0 and fire not in ties.happenings.list, "an ignored fire did nothing")
+	var count := home.warehouses
+	home.warehouses = maxi(count, 1)
+	ties.paid_for(home, "warehouse", "Warehouse")
+	check(TownLayout.build(game, home).landmarks.any(
+		func(m: Dictionary) -> bool: return m.get("mine", false)), "your building not marked")
+	home.warehouses = count
+	home.government = held
+	ties.from_data({})
 
 ## Bodies within the town, patronage and quarrels.
 func _institutions() -> void:

@@ -46,11 +46,12 @@ static func lay_out(map: GridMap2D, builder: SettlementBuilder,
 	var order := builder.list.duplicate()
 	order.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	for s: Settlement in order:
-		_grow(map, builder, elevation, river_barrier, noise, taken, s)
+		_grow(map, builder, elevation, river_barrier, noise, taken, s, Walls.long_wall_partner(s, builder.list))
 
 ## Grows one settlement's cells outwards from its centre.
 static func _grow(map: GridMap2D, builder: SettlementBuilder, elevation: PackedFloat32Array,
-		river_barrier: PackedByteArray, noise: FastNoiseLite, taken: Dictionary, s: Settlement) -> void:
+		river_barrier: PackedByteArray, noise: FastNoiseLite, taken: Dictionary, s: Settlement,
+		partner: Vector2) -> void:
 	var w := map.size.x
 	# The same ground area as a circle of the settlement's radius.
 	var wanted := maxi(1, roundi(PI * pow((s.radius + 0.3) / Config.DETAIL, 2)))
@@ -80,7 +81,7 @@ static func _grow(map: GridMap2D, builder: SettlementBuilder, elevation: PackedF
 					if (dx == 0 and dy == 0) or not map.has_cell(Vector2i(x + dx, y + dy)):
 						continue
 					var n := i + dy * w + dx
-					if done.has(n):
+					if done.has(n) or Walls.over_halfway(Vector2(s.pos), partner, Vector2(x + dx, y + dy)):
 						continue
 					var effort := _effort(map, builder, river_barrier, n, s.type)
 					if effort < 0.0:

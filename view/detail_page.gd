@@ -510,6 +510,12 @@ func _soldiers(city: Settlement) -> void:
 		serving.append("Fighting strength: that of %s men" % Settlement.commas(roundi(m.strength)))
 	_section("Who serves", serving + [
 		"Overall readiness: %d%%" % roundi(m.overall * 100.0)])
+	var quality: Array = (Config.TROOPS + [Tiers.NAVY] if city.coastal else Config.TROOPS).map(
+		func(troop: String) -> String: return "%s: %s" % [troop, Tiers.words(Tiers.of(city, troop))])
+	if city.class_system == ClassSystems.SPARTAN:
+		quality.append("Unbeaten: they fight %d%% better until they lose a battle." % roundi((Tiers.UNBEATEN - 1.0) * 100.0)
+			if Tiers.unbeaten(city) else "They have been beaten: no bonus for being feared.")
+	_section(Scenario.made_up("Quality, tiers 1 to 5"), quality)
 	_section("Equipment (in reach / needed)", Military.MATERIALS.map(func(stuff: String) -> String:
 		if m.need[stuff] <= 0.0:
 			return "%s: none needed" % stuff

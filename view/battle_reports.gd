@@ -70,10 +70,15 @@ static func open(game: TerrainGame, found: Dictionary) -> EventWindow:
 	return game.hud.popup(w)
 
 ## What an army is made of, what it carries and what it has done.
-static func army_lines(army: Dictionary) -> PackedStringArray:
+static func army_lines(army: Dictionary, home: Settlement = null) -> PackedStringArray:
 	var lines := PackedStringArray()
 	if not army.get("kinds", {}).is_empty():
 		lines.append("Made up of: %s" % list_of(army.kinds))
+		if home != null:  # each part's tier, from 1 (levy) to 5 (elite)
+			lines.append("%s: %s" % [Scenario.made_up("Quality"), ", ".join(PackedStringArray(army.kinds.keys().map(
+				func(kind: String) -> String: return "%s %d" % [kind.to_lower(), Tiers.of(home, kind)])))])
+			if Tiers.unbeaten(home):
+				lines.append("Spartans who have never been beaten: they fight %d%% better." % roundi((Tiers.UNBEATEN - 1.0) * 100.0))
 	lines.append("Carrying: %s" % loot_of(army.get("loot", 0), army.get("food", 0.0), army.get("spoils", {})))
 	var history: Array = army.get("history", [])
 	if not history.is_empty():

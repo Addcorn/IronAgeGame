@@ -401,6 +401,7 @@ func build_temple(god: String) -> void:
 	var built: Array = home.government.get("temples", [])
 	built.append(god)
 	home.government["temples"] = built
+	_game.institutions.paid_for(home, "temple", god)
 	_game.household._spend(-TEMPLE_PRICE, "a temple to %s" % god)
 	bless_house(god, 20.0)
 	_game.household.favour = minf(_game.household.favour + 5.0, 100.0)

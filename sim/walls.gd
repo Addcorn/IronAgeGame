@@ -53,6 +53,27 @@ static func establish(game: TerrainGame) -> void:
 const JOIN_GAP := 4
 ## Pairs joined by walls even further apart (Athens's Long Walls to Piraeus).
 const LONG_WALLS := [["Athens", "Piraeus"]]
+## Where the other end of a town's long walls stands, or (-1, -1), in whatever
+## units the towns' positions are held in.
+static func long_wall_partner(s: Settlement, all: Array) -> Vector2:
+	for pair: Array in LONG_WALLS:
+		var k := pair.find(s.title.trim_suffix(Scenario.MADE_UP))
+		if k < 0:
+			continue
+		for o: Settlement in all:
+			if o.title.trim_suffix(Scenario.MADE_UP) == pair[1 - k]:
+				return Vector2(o.pos)
+	return Vector2(-1, -1)
+
+## Whether a cell lies on the partner's side of the halfway line. Each end of a
+## long wall builds only on its own side, so neither wraps round the other.
+## "own", "partner" and "p" must be in the same units.
+static func over_halfway(own: Vector2, partner: Vector2, p: Vector2) -> bool:
+	if partner.x < 0.0:
+		return false
+	var apart := partner - own
+	return (p - own).dot(apart) > apart.length_squared() * 0.5
+
 ## The furthest apart, in cells, that long walls will run.
 const LONG_GAP := 24
 

@@ -278,6 +278,16 @@ func _draw_mark(mark: Dictionary) -> void:
 	var wall := Color(style.wall)
 	var roof := Color(style.roofs[0])
 	match mark.kind:
+		"happening":
+			if mark.what == "fire":
+				for i in 5:
+					var base := p + Vector2((i - 2) * u * 0.9, (i % 2) * u * 0.5)
+					draw_colored_polygon(PackedVector2Array([base + Vector2(-u * 0.55, 0), base + Vector2(0, -u * 2.0),
+						base + Vector2(u * 0.55, 0)]), Color("e0662a") if i % 2 == 0 else Color("f0b040"))
+			draw_circle(p + Vector2(0, -u * 2.6), u * 1.1, Color("a8321f"))
+			draw_arc(p + Vector2(0, -u * 2.6), u * 1.1, 0.0, TAU, 24, GOLD, 2.0, true)
+			draw_rect(Rect2(p.x - u * 0.17, p.y - u * 3.3, u * 0.34, u * 0.85), Color.WHITE)
+			draw_rect(Rect2(p.x - u * 0.17, p.y - u * 2.2, u * 0.34, u * 0.34), Color.WHITE)
 		"temple":
 			var grand: bool = mark.district == "acropolis" and mark.get("rank", "") != "Shrine"
 			var w: float = u * (3.0 if grand else {"Great temple": 1.9, "Temple": 1.5}.get(mark.rank, 1.1))
@@ -349,6 +359,11 @@ func _draw_mark(mark: Dictionary) -> void:
 			draw_line(Vector2(p.x + u * 0.9, p.y - u * 1.6), Vector2(p.x + u * 1.7, p.y - u * 2.4), wood, 2.0)
 			draw_line(Vector2(p.x + u * 1.7, p.y - u * 2.4), Vector2(p.x + u * 1.7, p.y - u * 1.6), INK, 1.0)
 			draw_rect(Rect2(p.x + u * 1.5, p.y - u * 1.6, u * 0.4, u * 0.35), Color(style.stone))
+	if mark.get("mine", false):  # your house paid for it: your colours fly over it
+		var reach := maxf(mark.room * _scale * 0.55, u * 1.7)
+		draw_arc(p + Vector2(0, -u * 0.3), reach, 0.0, TAU, 32, GOLD, 2.5, true)
+		_draw_flag(p + Vector2(-reach * 0.8, -u * 0.3), u * 2.0, GOLD)
+
 
 ## A pole with a pennant.
 func _draw_flag(at: Vector2, tall: float, colour: Color) -> void:

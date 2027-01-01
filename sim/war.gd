@@ -43,7 +43,7 @@ const RETINUE_MAX := 300
 const RETINUE_PRICE := 2      ## drachmae a man to raise
 const RETINUE_UPKEEP := 0.1   ## drachmae a man a week
 const WALLS := 1.6            ## how much walls help those behind them
-const SPARTA_AT_HOME := 1.6      ## how much harder Spartans fight on their own ground
+const SPARTA_AT_HOME := 1.3      ## how much harder Spartans fight on their own ground
 const SPARTA_SAFE_UNTIL := 425   ## no computer army goes for Sparta itself before this year BC
 const DEFENDERS := 0.35       ## share of the muster that turns out at once
 const FIELD_METRES := 2000.0  ## hostile armies this close must fight
@@ -131,8 +131,52 @@ func available(s: Settlement) -> int:
 
 ## How well armed a town's soldiers are, as a multiplier.
 func edge_of(s: Settlement) -> float:
-	var muster := Military.muster(s, _game.settlements, _game.world.deposits, _partners(s))
+	return _edge(s, _muster_of(s))
+
+## What each of a town's own men counts for in a fight: how well armed, how good
+## each part of the army is (see Tiers), and a Spartan's nerve.
+func strength_of(s: Settlement) -> float:
+	var muster := _muster_of(s)
+	return _edge(s, muster) * Tiers.worth(s, muster.units) * Tiers.nerve(s)
+
+## The muster of a town, with what its trading partners can arm it with.
+func _muster_of(s: Settlement) -> Dictionary:
+	return Military.muster(s, _game.settlements, _game.world.deposits, _partners(s))
+
+## How well armed and favoured the men of a muster are.
+func _edge(s: Settlement, muster: Dictionary) -> float:
 	return (0.6 + 0.4 * float(muster.overall)) * float(muster.quality) * _game.omens.factor(s, "war")
+
+## What an army is worth in a fight: its men, their edge, and the nerve of any
+## unbeaten Spartans among them.
+func fighting(army: Dictionary) -> float:
+	var spartans := 0.0
+	for part: Array in _parts_of(army):
+		if Tiers.unbeaten(part[0]):
+			spartans += part[1]
+	var share := minf(spartans / maxf(army.men, 1.0), 1.0)
+	return army.men * army.edge * (1.0 + (Tiers.UNBEATEN - 1.0) * share)
+
+## The towns an army's men come from: [town, men] for each.
+func _parts_of(army: Dictionary) -> Array:
+	var parts: Array = army.get("parts", [])
+	if parts.is_empty():
+		return [[town(army.home), float(army.men)]]
+	return parts.map(func(p: Dictionary) -> Array: return [town(int(p.home)), float(p.men)])
+
+## An army has lost a battle: any Spartans in it are no longer unbeaten.
+func beaten(army: Dictionary) -> void:
+	for part: Array in _parts_of(army):
+		town_beaten(part[0])
+
+## A town's men have lost a battle.
+func town_beaten(s: Settlement) -> void:
+	if not Tiers.unbeaten(s):
+		return
+	s.government["beaten"] = true
+	var text := "The men of %s have been beaten. The fear that went before them is gone." % s.title
+	_game.chronicle.add("war", text, s)
+	news.emit(text, _game.family != null and s == _game.family.home)
 
 ## The towns a place trades with, whose stores help to arm it. Kept for a week.
 func _partners(s: Settlement) -> Array:
@@ -149,9 +193,9 @@ func _partners(s: Settlement) -> Array:
 
 ## What would meet an attacker at this town.
 func garrison(s: Settlement) -> float:
-	var total := available(s) * DEFENDERS * edge_of(s)
+	var total := available(s) * DEFENDERS * strength_of(s)
 	for army: Dictionary in _standing_with(s):
-		total += army.men * army.edge
+		total += fighting(army)
 	if _game.household != null and _game.family != null and s == _game.family.home:
 		total += _game.household.retinue_free()  # your people stand with the city
 	return total * wall_factor(s) * (SPARTA_AT_HOME if homeland(s) else 1.0) * _game.omens.factor(s, "defence") + 1.0
@@ -371,7 +415,8 @@ func _intercepts(day: float) -> void:
 
 ## Transports against warships: ships are lost on both sides, and men drown.
 func sea_fight(army: Dictionary, f: Dictionary, day: float) -> void:
-	var out := _battle(army.ships, f.ships)
+	var out := _battle(army.ships * Tiers.navy_worth(town(army.home)),
+		f.ships * Tiers.navy_worth(town(f.home) if int(f.home) >= 0 else null))
 	var sunk := mini(ceili(army.ships * out.attacker_lost * 1.5), int(army.ships))
 	var theirs := mini(ceili(f.ships * out.defender_lost * 1.5), int(f.ships))
 	_bury(army, float(sunk) / army.ships)
@@ -405,6 +450,7 @@ func _new(home: Settlement, lord: String, men: int, edge: float, day: float) -> 
 		"command": "", "leader": "", "leader_title": "", "objective": {"kind": "hold"}, "queue": [],
 		"post": [], "muster": {}, "mine": false, "raised": day, "history": [], "food": 0.0, "spoils": {},
 		"kinds": Battles.kinds_for(self, home, lord, men)}
+	army.edge *= Tiers.worth(home, army.kinds)
 	_next += 1
 	armies.append(army)
 	return army
@@ -668,6 +714,7 @@ func recall(army: Dictionary, day: float) -> void:
 		army.parts.erase(part)
 		army.men -= int(part.men)
 		var other := _new(town(part.home), part.lord, int(part.men), army.edge, day)
+		other.edge = army.edge  # already counts their quality
 		Battles.take(army.get("kinds", {}), int(part.men))
 		other.at = army.at.duplicate()
 		other.mine = army.mine
@@ -1029,9 +1076,10 @@ func _sorties(day: float) -> void:
 			if not Laws.locked(t, "service"):
 				t.service_law = maxi(t.service_law, Military.ALL_FREE)
 		var edge := edge_of(t) * HOME_GROUND
-		var theirs: float = foe.men * foe.edge
-		var men := mini(int(available(t) * SORTIE_SHARE), ceili(theirs * 1.3 / edge))
-		if men < SORTIE_FEWEST or men * edge < theirs * SORTIE_ODDS:
+		var each := strength_of(t) * HOME_GROUND
+		var theirs := fighting(foe)
+		var men := mini(int(available(t) * SORTIE_SHARE), ceili(theirs * 1.3 / each))
+		if men < SORTIE_FEWEST or men * each < theirs * SORTIE_ODDS:
 			continue  # better to stay behind the walls
 		var army := _new(t, CITY, men, edge, day)
 		army.sortie = int(foe.id)

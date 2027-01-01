@@ -17,6 +17,14 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9800A - 1 January 2027 (**major**)
+- Each part of every army and navy has a quality tier from 1 to 5, used in every battle and shown in the city, army and fleet windows
+- Spartans fight 20% better until they lose a battle; their home-ground bonus is eased to 30%
+- Act from the town map: favours, a feast at your house or in the agora, temples and building work
+- Happenings in your town: fires, brawls and rival houses courting, flagged on the map with choices
+- Buildings your house pays for are ringed in gold and win you regard
+- Piraeus no longer sprawls inland: each end of the Long Walls builds on its own side (new games)
+
 ## 0.9701A - 1 January 2027
 - Sparta, Elis, Samos, Miletus, Ephesus and Sardis start the scenario without walls, and their governments leave them open
 - The town map includes towns joined to your city by walls or streets (Athens with Piraeus), in every mode

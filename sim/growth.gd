@@ -170,9 +170,10 @@ static func _look(game: TerrainGame, s: Settlement, i: int, centre: Vector2i, se
 	var w := Config.COARSE_SIZE.x
 	var x := i % w
 	var y := i / w
+	var partner := Walls.long_wall_partner(s, game.settlements)
 	for offset: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var p := Vector2i(x, y) + offset
-		if not game.overview.has_cell(p):
+		if not game.overview.has_cell(p) or Walls.over_halfway(Vector2(s.pos), partner, Vector2(p * Config.DETAIL)):
 			continue
 		var n := p.y * w + p.x
 		if seen.has(n):
