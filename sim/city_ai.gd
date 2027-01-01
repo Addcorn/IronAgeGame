@@ -169,10 +169,13 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 	if int(aim.tries) > 0 and (_related(s, target) or int(aim.tries) >= 2 or aim.kind == "raid"):
 		return true
 	if busy >= MAX_ARMIES or (game.family != null and s == game.family.home):
+		if busy >= MAX_ARMIES:
+			PlayLog.decision(s, "waits to march on %s: too many armies already on the road" % target.title)
 		return false  # your own city marches only on your word
 	# A town is not taken without a declaration: the herald goes first.
 	if aim.kind != "raid" and not game.leagues.hostile(s, target):
 		if game.dispatches.declare_problem(s, target) == "":
+			PlayLog.decision(s, "declares war on %s" % target.title)
 			game.dispatches.declare(s, target, game.clock.day())
 		return false
 	var siege: bool = aim.kind != "raid" and not target.walled.is_empty()
@@ -180,12 +183,16 @@ static func _pursue(game: TerrainGame, s: Settlement, aim: Dictionary, week_numb
 	var strength := men * game.war.strength_of(s)
 	if men < 50 or (strength < Siege.defenders(game.war, target) * Siege.ring_ratio(target) if siege
 			else War.odds(strength, game.war.garrison(target)) < SURE_ENOUGH - 0.1):
+		PlayLog.decision(s, "holds back from %s (%s): %d men worth %.0f against %.0f" % [target.title, aim.kind, men, strength,
+			Siege.defenders(game.war, target) * Siege.ring_ratio(target) if siege else game.war.garrison(target)])
 		if siege:  # too weak to ring the walls: burn the fields instead
 			aim.kind = "raid"
 		return false
 	var army := game.war.march(s, War.CITY, men, target, "raid" if aim.kind == "raid" else "subdue", game.clock.day())
 	if army.is_empty():
 		return true
+	PlayLog.decision(s, "marches on %s (%s) with %d men worth %.0f, odds %.2f" % [target.title, aim.kind, men, strength,
+		War.odds(strength, game.war.garrison(target))])
 	aim.tries = int(aim.tries) + 1
 	if game.household != null and target == game.family.home and game.scouting.sees(Vector2(s.pos)):
 		game.household.note("%s is marching on %s with %d men: %s away." % [s.title, target.title, men,
@@ -219,6 +226,8 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 			aim = _choose(game, s, week_number, rng)
 			s.government["aim"] = aim
 			Profiler.count("City aim: " + aim.kind)
+			if aim.kind in ["conquer", "raid", "avenge"]:
+				PlayLog.decision(s, "new aim: " + describe(game, s))
 		if _pursue(game, s, aim, week_number):
 			if int(s.government.get("grudge", -1)) == int(aim.target) and aim.kind == "avenge":
 				s.government.erase("grudge")

@@ -15,6 +15,7 @@ const NORMAL := 2
 
 var week := Config.START_WEEK  ## weeks since the start of year 1
 var speed := 0                 ## position in SPEEDS
+var fast := 0.0  ## for long test runs: how many times normal speed, or 0
 var _resume := NORMAL          ## speed to go back to after a pause
 ## Seconds counted towards the next week.
 var _timer := 0.0
@@ -27,7 +28,7 @@ func day() -> float:
 func advance(delta: float) -> void:
 	if speed == 0:
 		return
-	_timer += delta * SPEEDS[speed]
+	_timer += delta * (fast if fast > 0.0 else SPEEDS[speed])
 	# At most one week per frame, so a slow frame can't snowball.
 	if _timer >= Config.SECONDS_PER_WEEK:
 		_timer = minf(_timer - Config.SECONDS_PER_WEEK, Config.SECONDS_PER_WEEK)

@@ -192,6 +192,7 @@ func deed(city: Settlement, id: String, victim: Settlement = null, about := "") 
 	var excused := ", with %s justification" % excuse if excuse != "" else ""
 	var cost := "honour -%s" % String.num(lost, 2) if lost > 0.005 else "no honour lost"
 	_tell(city, "%s%s (%s)." % [what[0], excused, cost])
+	GameLog.write("HONOUR", "%s: %s%s, %s, now %.1f" % [city.title, what[0], excused, cost, honour(city)])
 	if victim != null and victim != city and not victim.gone:
 		for other: String in REDRESS.get(id, {}):
 			justify(victim, other, key(city), REDRESS[id][other], "earned")

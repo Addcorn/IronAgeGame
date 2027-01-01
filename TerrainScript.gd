@@ -126,6 +126,7 @@ static var _pending: Dictionary = {}
 ## Starts logging, then shows the start menu or loads the pending saved game.
 func _ready() -> void:
 	GameLog.start()
+	PlayLog.watch_buttons(get_tree())
 	LogConsole.ensure(self)
 	add_child(VersionLabel.new())
 	set_process(false)
@@ -294,6 +295,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 		chooser.queue_free()
 		chooser = null
 	_set_playing(true)
+	PlayLog.setup(self)
 	chronicle.baseline()
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
@@ -348,6 +350,7 @@ func start_household() -> void:
 	war.conquered.connect(func(army: Dictionary) -> void: WarTalk.conquered(self, army))
 	war.peace_offered.connect(func(from: int, coin: int) -> void: WarTalk.sued(self, from, coin))
 	war.captured.connect(func(captive: Dictionary) -> void: WarTalk.captive(self, captive))
+	war.reported.connect(func(found: Dictionary) -> void: PlayLog.battle(self, found))
 	war.reported.connect(func(found: Dictionary) -> void:
 		if hud.visible and BattleReports.wanted(self, found):
 			BattleReports.open(self, found))
@@ -632,6 +635,10 @@ func _on_week() -> void:
 	_last_view = []  # names and numbers on the map may have changed
 	var ms := (Time.get_ticks_usec() - started) / 1000.0
 	perf.add_time("Whole weekly update", ms)
+	_week_costs.append(ms)
+	if clock.week % 52 == 0 and family != null:
+		PlayLog.year(self, _week_costs)
+		_week_costs.clear()
 	if ms > Config.SLOW_WEEK_MS:
 		GameLog.write("WARNING", "Week %d took %.0f ms to work out" % [clock.week, ms])
 	if clock.week % 4 == 0:
@@ -641,6 +648,9 @@ func _on_week() -> void:
 			and Time.get_ticks_msec() - _last_autosave >= AUTOSAVE_GAP_MS:
 		_last_autosave = Time.get_ticks_msec()
 		_autosave_due = true
+
+## What each week of this year took to work out, ms, for the yearly log.
+var _week_costs := PackedFloat32Array()
 
 ## Real milliseconds at least between autosaves: at speed a season passes in
 ## seconds, and writing a large world each time stalled the game.
@@ -819,9 +829,10 @@ func run_unit_test() -> void:
 	_run_test(UnitTest.new())
 
 ## Watches the world run for this many weeks, measuring as it goes.
-func run_observer(weeks: int) -> void:
+func run_observer(weeks: int, fast := 0.0) -> void:
 	var test := ObserverTest.new()
 	test.weeks = weeks
+	test.fast = fast
 	_run_test(test)
 
 ## Adds a test and lets it run, unless one is already running.
@@ -936,6 +947,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		clock.set_speed(clock.speed - 1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F1:
 		Tutorial.open(self)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F2:
+		PlayLog.mark(self)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
 		LogConsole.toggle()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F5:

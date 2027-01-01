@@ -93,6 +93,11 @@ func show_start() -> void:
 		Scenario.debug = on
 		Settings.set_value("debug", on))
 	_column.add_child(debug)
+	var testing := CheckBox.new()
+	testing.text = "Test mode: saves kept apart, no autosave, full log"
+	testing.button_pressed = PlayLog.test_mode
+	testing.toggled.connect(PlayLog.set_test_mode)
+	_column.add_child(testing)
 
 ## The list of scenarios and how to play them.
 func show_scenarios() -> void:

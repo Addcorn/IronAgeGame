@@ -31,7 +31,24 @@ static func auto_path(n: int) -> String:
 
 ## Weeks between autosaves, as the player has set it.
 static func autosave_weeks() -> int:
+	if PlayLog.test_mode:
+		return 0  # a test never writes on its own
 	return int(Settings.get_value("autosave", 13))
+
+## Where the next marked moment's copy of the game goes: the oldest of three.
+static func mark_path() -> String:
+	var oldest := folder.path_join("mark1.json")
+	for n in range(1, AUTOSAVES + 1):
+		var file := folder.path_join("mark%d.json" % n)
+		if not FileAccess.file_exists(file):
+			return file
+		if FileAccess.get_modified_time(file) < FileAccess.get_modified_time(oldest):
+			oldest = file
+	return oldest
+
+## Where the world at the end of a long fast run is kept.
+static func century_path() -> String:
+	return folder.path_join("century.json")
 
 ## Removes a saved game. Its kept world goes at the next save, if unused.
 static func delete(file: String) -> void:
@@ -62,6 +79,8 @@ static func all() -> Array:
 		places.append([slot_path(n), "Slot %d" % n])
 	for n in range(1, AUTOSAVES + 1):
 		places.append([auto_path(n), "Autosave %d" % n])
+		places.append([folder.path_join("mark%d.json" % n), "Marked moment %d" % n])
+	places.append([century_path(), "After the long run"])
 	var found := []
 	for place: Array in places:
 		if FileAccess.file_exists(place[0]):
@@ -91,11 +110,12 @@ static func _prune(keep: String) -> void:
 	if spare.is_empty():
 		return  # the usual case, and no need to open any save
 	var used := {keep: true}
-	var files := [path]
+	var files := [path, century_path()]
 	for n in range(1, SLOTS + 1):
 		files.append(slot_path(n))
 	for n in range(1, AUTOSAVES + 1):
 		files.append(auto_path(n))
+		files.append(folder.path_join("mark%d.json" % n))
 	for file: String in files:
 		if FileAccess.file_exists(file):
 			used[_world_of(file)] = true

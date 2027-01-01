@@ -4,6 +4,10 @@ extends GameTest
 ## going through the map modes, and reports where the processing time went and
 ## what happened most. Esc stops it. The world really does move on.
 
+const FAST := 20.0         ## how many times normal speed a long run goes
+const CENTURY := 5200      ## weeks in a hundred years
+
+var fast := 0.0            ## speed of a long run, or 0 to watch at 4x through the map modes
 var weeks := 52            ## how long to watch
 var _start_week := 0       ## the week it began
 var _start_day := 0.0      ## the same, in days
@@ -26,6 +30,8 @@ static func ask(game: TerrainGame) -> void:
 	for choice: Array in [["3 months", 13], ["1 year", 52], ["2 years", 104], ["5 years", 260]]:
 		w.choice("%s (about %d minutes or more)" % [choice[0], ceili(choice[1] * Config.SECONDS_PER_WEEK / 4.0 / 60.0)],
 			func() -> void: game.run_observer(choice[1]))
+	w.choice("100 years, fast (at least %d minutes)" % ceili(CENTURY * Config.SECONDS_PER_WEEK / FAST / 60.0),
+		func() -> void: game.run_observer(CENTURY, FAST))
 	w.choice("Not now", Callable())
 	game.hud.popup(w)
 
@@ -62,13 +68,14 @@ func _process(_delta: float) -> void:
 			_seen_week_total = total
 	_last = now
 	_clear_windows()
+	_game.clock.fast = fast
 	if _game.clock.speed != GameClock.SPEEDS.size() - 1:
 		_game.clock.set_speed(GameClock.SPEEDS.size() - 1)
 	# every mode gets an equal share of the run, going round once a year watched
 	var modes := MapRenderer.MODE_NAMES.size()
 	var rounds := maxi(1, roundi(weeks / 52.0))
 	var share := (_game.clock.day() - _start_day) / (weeks * 7.0)
-	var wanted := int(share * rounds * modes) % modes
+	var wanted := int(share * rounds * modes) % modes if fast == 0.0 else 0
 	if wanted != _mode:
 		_mode = wanted
 		var started := Time.get_ticks_usec()
@@ -82,15 +89,19 @@ func _process(_delta: float) -> void:
 ## Stops gathering, writes the report and shows the graphs.
 func finish(complete: bool) -> void:
 	Profiler.on = false
+	_game.clock.fast = 0.0
 	_results = _gather(complete)
 	var game := _game
 	super.finish(complete)
+	if fast > 0.0 and game.family != null:  # keep the world a century on, to play from
+		var kept := SaveGame.save(game, SaveGame.century_path())
+		GameLog.write("TEST", "Game after %d weeks %s" % [game.clock.week - _start_week, "kept" if kept else "could not be kept"])
 	game.clock.set_speed(0)
 	ObserverTest.show_results(game, _results)
 
 ## Start of the report's file name.
 func report_name() -> String:
-	return "observer_"
+	return "century_" if fast > 0.0 else "observer_"
 
 ## Everything measured, as plain data.
 func _gather(complete: bool) -> Dictionary:

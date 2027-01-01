@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9802A - 1 January 2027
+- Fuller logging: set-up at the top of each log, a line for every battle, changes of honour, and a yearly line on the great cities and how heavy the game has grown
+- Debug and test mode also log every button press and why computer cities march or hold back
+- F2 marks a moment: picture, log line and a copy of the game
+- Test mode on the start screen: saves kept apart and no autosave
+- Observe: a 100-year run at 20x, with a report, and the world a century on kept to play from
+
 ## 0.9801A - 1 January 2027
 - Spartans do not pursue a beaten enemy; you can order a Spartan army to, at a cost in honour for each one it runs down
 

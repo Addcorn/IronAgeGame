@@ -1449,6 +1449,7 @@ func run() -> void:
 	_joined_towns()
 	_tiers()
 	_happenings()
+	_play_log()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -2091,3 +2092,14 @@ func _institutions() -> void:
 	check(absf(ties.yours(id) - kept) < 0.01, "ties lost in saving")
 	check(ties.leader(home, id).name != "", "no leader")
 	ties.from_data({})
+
+## Test mode keeps saves apart and never autosaves; marked moments take turns.
+func _play_log() -> void:
+	var held := [SaveGame.path, SaveGame.folder]
+	PlayLog.set_test_mode(true)
+	check(SaveGame.folder == "user://test_saves" and SaveGame.path.begins_with(SaveGame.folder), "test saves are not kept apart")
+	check(SaveGame.autosave_weeks() == 0, "test mode still autosaves")
+	check(PlayLog.detail(), "test mode does not ask for the full log")
+	check(SaveGame.mark_path().begins_with(SaveGame.folder), "a mark is kept with the player's saves")
+	PlayLog.set_test_mode(false)
+	check(SaveGame.path == held[0] and SaveGame.folder == held[1], "leaving test mode does not give the saves back")

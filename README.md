@@ -305,6 +305,13 @@ A second window, the log console, opens beside the game and shows the log as it 
 
 **Generation test.** The button at the bottom of the start screen builds every map type at every size, twice (once in each style), then every map file. It measures frame rate, plays twelve weeks and saves a picture of each world and a table (`report.tsv`) in `logs/generation_.../`. It takes over an hour; Esc stops it.
 
+**Marking and test mode.** **F2** marks a moment: a picture of the screen, a line in the log and a copy of the game
+(listed in Load game as "Marked moment"). The start screen's **Test mode** box keeps saves in their own folder,
+turns autosave off and logs every button press and the computer cities' reasons (as debug mode also does). The
+log always records the set-up, every battle, changes of honour and, once a year, the great cities and how heavy
+the game has grown. **Observe... > 100 years, fast** runs a century at 20x and writes a report
+(`century_...log`).
+
 Run from the editor, the game writes to the `logs/` folder (not kept in Git), holding the last ten files of each kind:
 
 - `session_...log`: your PC's details, loading times, the frame rate every 10 seconds, stutters, weekly update times, saves, news and any errors.
