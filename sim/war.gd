@@ -446,8 +446,6 @@ func march(home: Settlement, lord: String, men: int, target: Settlement, aim: St
 	var _p := Profiler.fn("War.march")
 	if men < 1 or home == target or march_problem(home, target) or _game.omens.forbidden(home) != "":
 		return {}
-	if not welcome(home, target) and Lore.next_festival(target.title, _game.clock.week).get("weeks", -1) == 0:
-		_game.repute.deed(home, "festival", target)
 	var strength := edge if edge > 0.0 else edge_of(home)
 	if lord == CITY:
 		_game.manager.set_population(home, home.population - men)
@@ -563,6 +561,11 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 	army.from = day
 	army.until = day + way.days
 	army.march_days = way.days
+	if objective.kind in ["take", "raid", "pillage"] and int(army.get("holy", -1)) != int(army.target) \
+			and not welcome(town(army.home), town(army.target)) \
+			and Lore.next_festival(town(army.target).title, _game.clock.week).get("weeks", -1) == 0:
+		army.holy = int(army.target)
+		_game.repute.deed(town(army.home), "festival", town(army.target))
 	if objective.kind in ["take", "raid", "pillage"] and Peace.truce(self, int(army.home), int(army.target)):
 		truces.erase(Peace.key(int(army.home), int(army.target)))  # an oath broken
 		var wronged := town(army.target)

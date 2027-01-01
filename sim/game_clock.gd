@@ -44,6 +44,10 @@ func set_speed(value: int) -> void:
 	speed = clampi(value, 0, SPEEDS.size() - 1)
 	if speed != was:
 		GameLog.write("ACTION", "Time %s" % ("paused" if speed == 0 else "at " + NAMES[speed]))
+		if speed == 0:
+			PauseWatch.stopped(Time.get_ticks_msec(), PauseWatch.caller() if Scenario.debug else "")
+		elif was == 0:
+			PauseWatch.started(Time.get_ticks_msec())
 	if speed > 0:
 		_resume = speed
 

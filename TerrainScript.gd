@@ -297,7 +297,7 @@ func start_as(houses: Array[Family], index: int) -> void:
 	chronicle.baseline()
 	focus_on(family.home)
 	hud.panel.hide()  # start on a clear map
-	toolbar.say("You lead the %s of %s." % [family.name, family.home.title])
+	toolbar.say("You lead the %s of %s. Press F1 to learn how to play." % [family.name, family.home.title])
 	if Scenario.active() and clock.week == Config.START_WEEK and leagues.list.is_empty():
 		Scenario.found_leagues(self)
 		household.start_in_power()
@@ -934,6 +934,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		clock.set_speed(clock.speed + 1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
 		clock.set_speed(clock.speed - 1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F1:
+		Tutorial.open(self)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
 		LogConsole.toggle()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F5:
@@ -1020,6 +1022,10 @@ func focus_on(s: Settlement) -> void:
 func move_camera(target: Vector2) -> void:
 	var half := get_viewport_rect().size / (2.0 * _camera.zoom.x)
 	_camera.position = target.clamp(half, Vector2(Config.MAP_SIZE * Config.TILE) - half)
+
+## Where on the map the view is centred.
+func camera_spot() -> Vector2:
+	return _camera.position
 
 ## Moves the camera with the arrow or WASD keys, faster with Shift held.
 func _pan_camera(delta: float) -> void:

@@ -2,6 +2,12 @@
 
 A 2D strategy game set in an ancient Greek and Roman style world, made with Godot 4.8. (The name is a placeholder.)
 
+## Learning the game
+Press **F1**, or **Help** on the bottom bar, for a guided tour: eight steps on the basics, then the next level
+(the city, patronage, honour, diplomacy, armies, sieges, terms and omens). Some steps ask you to try something
+and tick themselves off. Nearly every button explains itself when you point at it. The date says what is coming
+(your next festival, omens, candidacies), and your house's name at the top left sums up honour and favour.
+
 ## Since 0.0800A
 - Warehouses limit storage, and shortages bite (Gentle, Meaningful or Harsh, set on the Orders screen or main menu).
 - Hold feasts, banquets and festivals. Back, oppose or propose motions before your city's rulers.
@@ -69,12 +75,14 @@ The research is in `reference/` (the original workbook). The game reads `data/re
 | + and - | Faster or slower |
 | F5 / F9 | Quick save / quick load |
 | F10 | Back to the start screen |
+| F1 | The guided tour of the game |
 | F3 | Show or hide the log console |
 | P | Performance test (frame rate) |
 | U | Unit test (many units moving at once) |
 | Esc | Close the screen or panel, then quit |
 
-The bar along the top opens five screens: Family, City, Holdings, Finances and Diplomacy. Finances itemises income and spending.
+The bar along the top opens eight screens: Family, City, Holdings, Finances, Diplomacy, Orders, Standing and Town.
+Finances itemises income and spending.
 
 In the Godot editor, F5 starts the project; once the game window has focus, F5 saves the game.
 
@@ -152,8 +160,12 @@ Rival houses that dislike you may bring charges, and may marry into one another.
 spread stories or buy votes against it. Victories and defeats by your own leaders raise or lower your
 standing, leaders can be wounded, and a new head of the house may be challenged by a sibling.
 
-**Honour, the gods and overreach.** The **Standing** button on the top bar shows all three for your city, house,
-head of house and leagues, and they also appear on every city, house and person page.
+**Honour, the gods and overreach.** The **Standing** button on the top bar has tabs: your city's houses side by
+side, your city beside its allies, leagues, vassals and enemies (click a column to sort), your justifications,
+your gods and boons, and how it all works. The same scores appear on city, house and person pages.
+
+A **red skull** on a button or menu entry means it would lower your city's honour. The price is on the button, and
+the question asked before it is done says what you will lose. No skull means it costs nothing as things stand.
 
 - **Honour** starts at 5 of 10. Each dishonourable deed has a level: it costs honour only while yours is at that
   level or above, and never takes you more than one below it.
@@ -241,7 +253,9 @@ them. Each world copy takes about 23 MB.
 
 ## The map screen
 
-- **Pausing news**: the Orders screen picks which kinds of report stop the clock.
+- **Pausing news**: the Orders screen picks which kinds of report stop the clock. Allies joining or refusing
+  your war are reported without stopping it. With debug marks on, the log notes a `PAUSE` line whenever the clock
+  is stopped within a second of being started, or started three times in a second, and what stopped it.
 - **Event log** (bottom right): point at it to open it; the buttons switch kinds of news on and off.
 - **Armies** (right): click one to go to it, Ctrl+click for a quick view.
 - **Info** (top left): point at it for the world's details, click to pin it.

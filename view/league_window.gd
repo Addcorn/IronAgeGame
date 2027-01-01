@@ -74,9 +74,12 @@ static func _fill(w: EventWindow, game: TerrainGame, entry: Dictionary, said: St
 	var home := game.family.home
 	if game.household.commands_city() and leagues.entries_of(home).has(entry):
 		var head := leagues.town(entry.leader) == home
-		w.choice("Break it up" if head else "Leave it", func() -> void:
-			game.hud.confirm(entry.name, "%s the %s? Its members will think the less of you." % [
-				"Break up" if head else "Take your city out of", entry.name], "war", "Yes, do it", func() -> void:
+		var quits: Array = [["leave", ""]]
+		var leaving := w.choice("Break it up..." if head else "Leave it...", func() -> void:
+			game.hud.confirm(entry.name, "%s the %s? Its members will think the less of you.%s" % [
+				"Break up" if head else "Take your city out of", entry.name, Shame.warning(game, quits)],
+				"war", "Yes, do it", func() -> void:
+					game.repute.deed(home, "leave")
 					for s in leagues.members(entry):
 						if s != home:
 							game.opinions.change(s, home, -25.0)
@@ -86,6 +89,7 @@ static func _fill(w: EventWindow, game: TerrainGame, entry: Dictionary, said: St
 						leagues.depart(entry, home)
 					game.chronicle.add("diplomacy", "%s %s the %s." % [home.title,
 						"breaks up" if head else "leaves", entry.name], home)))
+		Shame.mark(game, leaving, quits)
 	w.choice("Close", Callable())
 
 ## Founding a league or pact with your city's allies and vassals.

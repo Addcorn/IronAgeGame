@@ -264,7 +264,7 @@ func _asked(entry: Dictionary, from: Settlement, to: Settlement, foe: Settlement
 		return
 	_game.opinions.change(from, to, -15.0)
 	if _game.family != null and from == _game.family.home:
-		_game.war.news.emit("%s will not join your war against %s." % [to.title, foe.title], true)
+		_game.war.mentioned.emit("%s will not join your war against %s." % [to.title, foe.title])
 	if _game.war._rng.randf() < 0.5:
 		Alliances.leave(_game, from, to)
 
@@ -289,7 +289,7 @@ func join(entry: Dictionary, day: float) -> void:
 	_game.leagues.enlist(war, side, to)
 	_game.chronicle.add("war", "%s joins %s against %s." % [to.title, from.title, foe.title], to)
 	if _game.family != null and from == _game.family.home:
-		_game.war.news.emit("%s joins your war against %s." % [to.title, foe.title], true)
+		_game.war.mentioned.emit("%s joins your war against %s." % [to.title, foe.title])
 	if side == "defenders" and to != (_game.family.home if _game.family != null else null) \
 			and Household._km(Vector2(to.pos), Vector2(from.pos)) <= Leagues.HELP_KM:
 		_game.war.relieve(to, from, day)

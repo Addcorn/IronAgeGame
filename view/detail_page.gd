@@ -246,6 +246,8 @@ static func link(text: String, subject: Variant, open_page: Callable, quick: Cal
 	if subject != null:
 		button.set_meta("subject", subject)  # for the right-click menu
 	button.text = Ours.mark(text, subject)
+	if subject != null:
+		button.tooltip_text = "Open its page. Ctrl+click: quick view. Right-click: what you can do."
 	button.flat = true
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_NONE

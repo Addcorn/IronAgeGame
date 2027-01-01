@@ -64,7 +64,8 @@ static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelCo
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_mode = Control.FOCUS_NONE
 		button.disabled = not action.ok
-		button.tooltip_text = action.why
+		button.tooltip_text = action.why if action.why != "" else str(action.get("tip", Tips.for_action(action.text)))
+		Shame.mark(game, button, action.get("deeds", []))
 		button.pressed.connect(func() -> void:
 			action.run.call()
 			after.call_deferred())
@@ -102,6 +103,11 @@ static func title(game: TerrainGame, subject: Variant) -> String:
 ## Makes one menu entry; a reason in "why" greys it out.
 static func _act(text: String, run: Callable, why := "") -> Dictionary:
 	return {"text": text, "ok": why == "", "why": why, "run": run}
+
+## An entry that would lower your honour by these deeds (see Shame).
+static func _dark(entry: Dictionary, deeds: Array) -> Dictionary:
+	entry.deeds = deeds
+	return entry
 
 ## Opens the Orders screen with its lists already set.
 static func _orders(game: TerrainGame, want: Dictionary) -> Callable:
@@ -206,7 +212,15 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 		return []
 	var why := "It is already on its way home." if army.phase == "return" else ""
 	var give := func(text: String, objective: Dictionary) -> Dictionary:
-		return _act(text, func() -> void: ArmyWindows.send(game, war.find(id), objective), why)
+		var run := func() -> void: ArmyWindows.send(game, war.find(id), objective)
+		var deeds: Array = []
+		if int(objective.get("town", -1)) >= 0:
+			deeds = game.repute.march_deeds(war.town(army.home), war.town(objective.town), objective.kind)
+		if Shame.loss(game, deeds) <= 0.005 or war.town(army.home) != game.family.home:
+			return _act(text, run, why)
+		return _dark(_act(text, func() -> void:
+			game.hud.confirm(text, "%s?%s" % [text, Shame.warning(game, deeds)], "war", "Give the order", run),
+			why), deeds)
 	var out := []
 	var s: Settlement = spot.town
 	if int(spot.enemy) >= 0:
@@ -224,7 +238,7 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 					entry.text = "%s (unscouted)" % deed[0]
 				elif why == "":
 					entry.tip = "If all goes well: %s." % Battles.expected_words(guess)
-				out.append(entry)
+				out.append(_dark(entry, game.repute.march_deeds(home, s, deed[1])))
 			if home.harbour and s.harbour and home == game.family.home:
 				for deed: Array in [["Storm %s from the sea" % s.title, "take"], ["Raid %s from the sea" % s.title, "raid"]]:
 					var trip: Dictionary = give.call(deed[0], {"kind": deed[1], "town": town, "sea": true})
@@ -232,7 +246,7 @@ static func _field(game: TerrainGame, spot: Dictionary) -> Array:
 					if cannot != "" and why == "":
 						trip.ok = false
 						trip.why = cannot
-					out.append(trip)
+					out.append(_dark(trip, game.repute.march_deeds(home, s, deed[1])))
 		out.append(give.call("Defend %s" % s.title, {"kind": "defend", "town": town}))
 	else:
 		out.append(give.call("March here", {"kind": "move", "at": spot.at}))
@@ -364,12 +378,15 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 			"gift_to": {"to": s, "house": -1}}), ruled))
 		out.append(_act("Seek a marriage here...", _marry(game, null, s), ruled if ruled != "" else _nobody_free(game)))
 		if s in Alliances.of(game, home):
-			out.append(_act("Break the alliance", func() -> void:
-				game.hud.confirm("Break the alliance", "End your city's alliance with %s?" % s.title, "war",
+			var broken: Array = [["alliance", game.repute.key(s)]]
+			out.append(_dark(_act("Break the alliance", func() -> void:
+				game.hud.confirm("Break the alliance", "End your city's alliance with %s?%s" % [s.title,
+						Shame.warning(game, broken)], "war",
 					"Yes, end it", func() -> void:
+						game.repute.deed(home, "alliance", s)
 						Alliances.leave(game, home, s)
 						s.government.regard = maxf(s.government.get("regard", 0.0) - Alliances.BETRAYAL, -100.0)),
-				"" if game.household.commands_city() else "Only the city's leader or general can."))
+				"" if game.household.commands_city() else "Only the city's leader or general can."), broken))
 		elif s.type >= Config.TOWN_TYPE:
 			out.append(_act("Demand they expel a cursed house...", func() -> void:
 				game.hud.confirm("A curse on their house", "Tell %s to drive out a house that lies under a curse?\nChance they give way: %d%%. If they refuse, you have grounds against them." % [
@@ -413,24 +430,29 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 ## Leaving a war or a league, or for a vassal going over to its lord's enemy.
 static func _walking_away(game: TerrainGame, home: Settlement, only: String) -> Array:
 	var out := []
+	var quits: Array = [["leave", ""]]
 	if Secession.war_problem(game, home) == "":
-		out.append(_act("Leave the war...", func() -> void:
+		out.append(_dark(_act("Leave the war...", func() -> void:
 			game.hud.confirm("Leave the war", "Take %s out of the war? Those left fighting will not forget it." \
-				% home.title, "war", "Leave", func() -> void: Secession.leave_war(game, home)), only))
+				% home.title + Shame.warning(game, quits), "war", "Leave",
+				func() -> void: Secession.leave_war(game, home)), only), quits))
 	if not Secession.leagues_to_leave(game, home).is_empty():
-		out.append(_act("Leave the league...", func() -> void:
-			game.hud.confirm("Leave the league", "Take %s out of every league it does not lead?" % home.title,
-				"council", "Leave", func() -> void: Secession.leave_league(game, home)), only))
+		out.append(_dark(_act("Leave the league...", func() -> void:
+			game.hud.confirm("Leave the league", "Take %s out of every league it does not lead?" % home.title
+					+ Shame.warning(game, quits),
+				"council", "Leave", func() -> void: Secession.leave_league(game, home)), only), quits))
 	for foe: Settlement in Secession.enemies_of_lord(game, home):
 		var why := Secession.defect_problem(game, home, foe)
 		for free: bool in [false, true]:
 			for from_them: bool in [false, true]:
 				var what := "Go over to %s %s, with rulers %s" % [foe.title, "as a free city" if free else "as its vassal",
 					"sent from there" if from_them else "from our own city"]
-				out.append(_act(what + "...", func() -> void:
-					game.hud.confirm("Break free", "%s? The ruling family of %s will be replaced." % [what, home.title],
+				var betrayal: Array = [["turncoat", game.repute.key(home.suzerain)]]
+				out.append(_dark(_act(what + "...", func() -> void:
+					game.hud.confirm("Break free", "%s? The ruling family of %s will be replaced.%s" % [what, home.title,
+							Shame.warning(game, betrayal)],
 						"war", "Break free", func() -> void: Secession.defect(game, home, foe, free, from_them)),
-					why if why != "" else only))
+					why if why != "" else only), betrayal))
 	return out
 
 ## Entries for a house.

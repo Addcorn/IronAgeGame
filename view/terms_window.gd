@@ -124,11 +124,24 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 		for box: OptionButton in [options, posts]:
 			if box != null:
 				box.item_selected.connect(func(_i: int) -> void: refresh[0].call())
+	var send: Array = [null]  # the button, once made
 	refresh[0] = func() -> void:
 		for clause: String in adders:
-			var why := Terms.add_problem(war, giver, deal, adders[clause][1].call())
-			adders[clause][0].disabled = why != ""
-			adders[clause][0].tooltip_text = why
+			var term: Dictionary = adders[clause][1].call()
+			var why := Terms.add_problem(war, giver, deal, term)
+			var button: Button = adders[clause][0]
+			button.disabled = why != ""
+			button.text = "Add"
+			button.icon = null
+			button.tooltip_text = why if why != "" else "Put this on the list. The more it costs, the likelier a refusal."
+			if asking:
+				Shame.mark(game, button, _deeds(game, giver, [term]))
+		if send[0] != null:
+			send[0].text = "Send the envoys"
+			send[0].icon = null
+			send[0].tooltip_text = send[0].get_meta("why", "")
+			if asking:
+				Shame.mark(game, send[0], _deeds(game, giver, deal))
 		for old in chosen.get_children():
 			chosen.remove_child(old)
 			old.queue_free()
@@ -166,11 +179,36 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 		scroll.add_child(part[0])
 		w.add(scroll)
 	w.add(likely)
-	refresh[0].call()
 	var wait := "" if day >= army.get("terms_after", 0.0) else "They will not hear more for a few days."
-	w.choice("Send the envoys", func() -> void: _send(game, id, deal.duplicate(true), asking), wait)
+	send[0] = w.choice("Send the envoys", func() -> void:
+		var deeds: Array = _deeds(game, giver, deal) if asking else []
+		if Shame.loss(game, deeds) <= 0.005:
+			_send(game, id, deal.duplicate(true), asking)
+			w.close()
+			return
+		game.hud.confirm("Send these terms", "If they agree, these will be remembered.%s" % Shame.warning(game, deeds),
+			"war", "Send them", func() -> void:
+				_send(game, id, deal.duplicate(true), asking)
+				w.close()), wait, true)
+	send[0].set_meta("why", wait)
+	refresh[0].call()
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
+
+## The dishonourable deeds among the terms you would force on a city.
+static func _deeds(game: TerrainGame, giver: Settlement, deal: Array) -> Array:
+	var found: Array = []
+	var them := game.repute.key(giver)
+	for term: Dictionary in deal:
+		match term.k:
+			"rulers": found.append(["usurp", them])
+			"bar": found.append(["proscribe", "n" + str(term.pick.name if term.pick is Dictionary else term.pick)])
+			"enslave": found.append(["enslave", them])
+			"destroy": found.append(["raze", them])
+			"defect_vassal", "defect_free":
+				if str(term.pick) == "theirs":
+					found.append(["usurp", them])
+	return found
 
 ## Fills a drop-down from [[words, value]].
 static func _fill(box: OptionButton, picks: Array) -> void:
@@ -206,9 +244,18 @@ static func _send(game: TerrainGame, id: int, deal: Array, asking: bool) -> void
 		for term: Dictionary in offered:
 			lines.append("- " + Terms.words(war, giver, term))
 		w.text("\n".join(lines))
-		w.choice("Accept their offer", func() -> void:
+		var deeds: Array = _deeds(game, giver, offered) if asking else []
+		var accept := func() -> void:
 			var camp := war.find(id)
 			if not camp.is_empty():
-				Terms.apply(war, camp, offered, game.clock.day()))
+				Terms.apply(war, camp, offered, game.clock.day())
+		if Shame.loss(game, deeds) <= 0.005:
+			w.choice("Accept their offer", accept)
+		else:
+			Shame.mark(game, w.choice("Accept their offer...", func() -> void:
+				game.hud.confirm("Accept their offer", "Take what they offer?%s" % Shame.warning(game, deeds), "war",
+					"Accept", func() -> void:
+						accept.call()
+						w.close()), "", true), deeds)
 	w.choice("Close", Callable())
 	game.hud.popup(w)

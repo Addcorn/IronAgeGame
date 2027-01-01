@@ -42,21 +42,24 @@ func setup(game: TerrainGame) -> void:
 	var names := GameClock.NAMES
 	for i in names.size():
 		var button := _button(row, names[i], _game.clock.set_speed.bind(i))
+		button.tooltip_text = "Stop the clock. Space pauses and resumes." if i == 0 \
+			else "Run time at %s. Orders and armies only move while it runs." % names[i]
 		button.toggle_mode = true
 		_speeds.append(button)
 	row.add_child(VSeparator.new())
-	_button(row, "Save... (F5 quick)", func() -> void: SaveWindows.save(_game))
-	_button(row, "Load... (F9 quick)", func() -> void: SaveWindows.load_list(_game))
-	_button(row, "Main menu (F10)", _game.open_menu)
+	_button(row, "Save (F5)", func() -> void: SaveWindows.save(_game)).tooltip_text = "Save under a name. F5 saves straight to the quick slot."
+	_button(row, "Load (F9)", func() -> void: SaveWindows.load_list(_game)).tooltip_text = "Choose a save to load. F9 loads the quick slot."
+	_button(row, "Menu (F10)", _game.open_menu).tooltip_text = "Leave for the main menu. Save first."
 	row.add_child(VSeparator.new())
-	_button(row, "Map modes", func() -> void: MapModes.open(_game))
-	_button(row, "Records", func() -> void: RecordsWindow.open(_game))
-	_button(row, "Advisor (I)", _game.toggle_advisor)
-	_button(row, "Log (F3)", LogConsole.toggle)
+	_button(row, "Map modes", func() -> void: MapModes.open(_game)).tooltip_text = "Colour the map by height, climate, culture, control, supply and more."
+	_button(row, "Records", func() -> void: RecordsWindow.open(_game)).tooltip_text = "Graphs of your money, city, food, mood and vassals, and why they changed."
+	_button(row, "Advisor (I)", _game.toggle_advisor).tooltip_text = "Write the state of your game out for an AI advisor, and read its advice."
+	_button(row, "Help (F1)", func() -> void: Tutorial.open(_game)).tooltip_text = "A guided tour: the basics, then the next level."
+	_button(row, "Log (F3)", LogConsole.toggle).tooltip_text = "The running log of what the game is doing, for bug reports."
 	row.add_child(VSeparator.new())
-	_button(row, "Test FPS (P)", _game.run_performance_test)
-	_button(row, "Test units (U)", _game.run_unit_test)
-	_button(row, "Observe...", func() -> void: ObserverTest.ask(_game))
+	_button(row, "Test FPS (P)", _game.run_performance_test).tooltip_text = "Measure how smoothly the game runs. For testing."
+	_button(row, "Test units (U)", _game.run_unit_test).tooltip_text = "Fill the map with test units to measure speed. For testing."
+	_button(row, "Observe...", func() -> void: ObserverTest.ask(_game)).tooltip_text = "Let the game play itself and write a report. For testing."
 
 ## Adds a button.
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
@@ -72,10 +75,35 @@ func say(text: String) -> void:
 	_note.text = text
 	_note_time = 4.0
 
+## What is coming for your city: holy days, omens and candidacies.
+func _ahead() -> String:
+	var house := _game.household
+	if house == null or _game.family == null:
+		return ""
+	var lines := PackedStringArray()
+	var feast := Lore.next_festival(_game.family.home.title, _game.clock.week)
+	if not feast.is_empty():
+		var weeks := int(feast.weeks)
+		lines.append("%s: %s." % [str(feast.get("name", "Your festival")),
+			"this week" if weeks == 0 else "in %d weeks" % weeks])
+	var sign := _game.omens.held()
+	if sign != "":
+		lines.append("An omen stands: %s. It can excuse refusing a call to war." % sign)
+	var forbidden := _game.omens.forbidden(_game.family.home)
+	if forbidden != "":
+		lines.append(forbidden)
+	for bid: Dictionary in house.campaigns:
+		lines.append("%s stands for office: answer in %s." % [bid.person,
+			Words.days(maxi(ceili(bid.day - _game.clock.day()), 0))])
+	lines.append("Space pauses and resumes the clock.")
+	return "\n".join(lines)
+
 ## Updates the date, speed buttons and message.
 func refresh(delta: float) -> void:
 	var _p := Profiler.fn("Toolbar.refresh")
 	_date.text = _game.clock.date_text()
+	_date.mouse_filter = Control.MOUSE_FILTER_STOP
+	_date.tooltip_text = _ahead()
 	for i in _speeds.size():
 		_speeds[i].set_pressed_no_signal(i == _game.clock.speed)
 	if _note_time > 0.0:

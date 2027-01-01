@@ -195,50 +195,12 @@ func _town_plan() -> void:
 		"Each client helps you to office, and will repay what it owes when you call.",
 		"Your chance of office from patronage: %+d%%" % roundi(ties.vote_bonus() * 100.0)])
 
-## Honour, the gods and overreach: where you stand and what moves each.
+## Honour, the gods and overreach compared (see StandingPage).
 func _standing() -> void:
 	_title.text = "Standing"
-	var house := _game.household
-	var home := _game.family.home
-	var repute := _game.repute
-	_section("Your city, " + home.title, Standing.lines(_game, home))
-	_section("Your house", Standing.lines(_game, _game.family))
-	_section(_game.family.head.name + ", head of the house", Standing.lines(_game, _game.family.head))
-	for entry: Dictionary in _game.leagues.entries_of(home):
-		_section(entry.name, Standing.lines(_game, entry))
-	var box := _section("Justifications held", Standing.held(_game))
-	var look := Button.new()
-	look.text = "Seek a justification..."
-	look.focus_mode = Control.FOCUS_NONE
-	look.disabled = not house.commands_city()
-	look.tooltip_text = "Only the city's leader or general can." if look.disabled else ""
-	look.pressed.connect(func() -> void:
-		close()
-		Standing.seek(_game))
-	box.add_child(look)
-	var boons := _section("Boons of the gods", ["A boon spends %d favour with that god and %d drachmae of beasts." % [
-		int(Omens.FAVOUR_COST), Omens.SACRIFICE_PRICE]])
-	var gods := repute.gods(_game.family)
-	for god: String in gods:
-		var ask := Button.new()
-		ask.text = Omens.boon_words(god)
-		ask.focus_mode = Control.FOCUS_NONE
-		ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ask.custom_minimum_size.x = 420.0
-		ask.disabled = _game.omens.boon_problem(god) != ""
-		ask.tooltip_text = _game.omens.boon_problem(god)
-		ask.pressed.connect(func() -> void:
-			_game.omens.ask(god)
-			refresh.call_deferred())
-		boons.add_child(ask)
-	_section("What lowers honour", Standing.costs())
-	_section("What raises honour", Standing.gains())
-	_section("Justifications", Standing.grades())
-	_section("Favour of the gods", Standing.gods_help())
-	_section("Overreach", ["Grows when you take a town: as vassal, by occupation, by treaty or by razing it.",
-		"Fades by %s a week. Your allies bear %d%% of yours; vassals none." % [String.num(Repute.FADE, 2),
-			roundi(Repute.ALLY_SHARE * 100.0)], "It does not limit you yet."])
-	_section("Lately", repute.log.slice(0, 12).map(func(entry: Array) -> String: return entry[1]))
+	var page := StandingPage.new()
+	page.setup(_game, self)
+	_sections.add_child(page)
 
 ## The family screen.
 func _family(family: Family) -> void:
@@ -414,7 +376,7 @@ func _orders() -> void:
 		send.disabled = not q.ok
 		send.pressed.connect(func() -> void:
 			var what := house.describe(kind, order)
-			_game.hud.confirm("Confirm the order", "%s.\nIt costs %d drachmae." % [
+			_game.hud.confirm("Confirm the order", "%s.\nIt costs %d drachmae.%s" % [
 				what.substr(0, 1).to_upper() + what.substr(1), q.cost],
 				"marriage" if kind == "marry" else ("feast" if kind in Events.KINDS else "order"),
 				"Send it", func() -> void: house.send(kind, order)))

@@ -169,7 +169,7 @@ static func answer(game: TerrainGame, friend: Settlement, target: Settlement, at
 			and not (Cheats.yes_man and game.family != null and target == game.family.home):
 		if tie == "ally":
 			if game.family != null and target == game.family.home:
-				game.war.news.emit("%s will not come to your aid." % friend.title, true)
+				game.war.mentioned.emit("%s will not come to your aid." % friend.title)
 			if game.war._rng.randf() < 0.5:
 				leave(game, target, friend)
 		return

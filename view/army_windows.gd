@@ -217,13 +217,23 @@ static func _fill_raise(game: TerrainGame, w: EventWindow, state: Dictionary) ->
 			summary += ".\nLoot to hope for at %s: %s. Coin is shared: a third to your house, the rest to the city" % [
 				wanted.title, Battles.expected_words(guess)]
 	w.text(summary + "." + ("" if why == "" else "\n" + why))
-	w.choice("Raise the army", func() -> void:
+	var deeds: Array = [] if state.command == "manual" or home != game.family.home \
+		else game.repute.march_deeds(home, wanted, state.aim)
+	var raise_it := func() -> void:
 		var force := war.raise(plan, game.clock.day())
 		if force.is_empty():
 			return
 		game.hud.show_armies(force)
 		if force.command == "semi":
-			leg(game, force), why)
+			leg(game, force)
+	if Shame.loss(game, deeds) > 0.005:
+		Shame.mark(game, w.choice("Raise the army...", func() -> void:
+			game.hud.confirm("March against %s" % wanted.title, "Raise the army and send it?%s" % Shame.warning(game, deeds),
+				"war", "Send them", func() -> void:
+					raise_it.call()
+					w.close()), why, true), deeds)
+	else:
+		w.choice("Raise the army", raise_it, why)
 	w.choice("Cancel", Callable())
 
 ## A button that stays lit while chosen.
@@ -442,10 +452,19 @@ static func _fill_leg(game: TerrainGame, w: EventWindow, id: int, state: Diction
 		else:
 			objective.at = state.at
 			objective.kind = "move"
-		send(game, game.war.find(id), objective, true, state.wait)
-		if state.then == "return":
-			send(game, game.war.find(id), {"kind": "return"}, true, 0.0)
-		leg(game, game.war.find(id)))
+		var add := func() -> void:
+			send(game, game.war.find(id), objective, true, state.wait)
+			if state.then == "return":
+				send(game, game.war.find(id), {"kind": "return"}, true, 0.0)
+			leg(game, game.war.find(id))
+		var dark: Array = []  # deeds that would shame the city
+		if state.town != null and home == game.family.home:
+			dark = game.repute.march_deeds(home, state.town, objective.kind)
+		if Shame.loss(game, dark) > 0.005:
+			game.hud.confirm("Add this leg", "Add it to the army's orders?%s" % Shame.warning(game, dark), "war",
+				"Add it", add)
+		else:
+			add.call())
 	w.choice("Done", Callable())
 
 ## Calling others to a host already in the field.

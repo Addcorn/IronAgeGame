@@ -96,23 +96,38 @@ static func conquered(game: TerrainGame, army: Dictionary) -> void:
 		+ "Mercy wins goodwill. Slaves (%d%% of the free) go to %s and are sold for coin. " % [
 			roundi(Conquest.ENSLAVED * 100.0), home.title] \
 		+ "Driving out %d%% leaves their goods for your men. Both will be remembered." % roundi(Conquest.EXPELLED * 100.0))
+	var them := game.repute.key(target)
+	var tips := {"mercy": "Nobody is harmed. Honour rises and they think better of you.",
+		"enslave": "Captives go to your city and are sold; your house takes a share.",
+		"expel": "Many are driven out and their goods go to your men."}
 	for fate: String in Conquest.FATES:
-		window.choice(Conquest.FATES[fate], func() -> void: Conquest.apply(war, army, target, fate))
-	window.choice("Plunder its temples (%d drachmae)..." % int(target.population * Repute.PLUNDER_PER_HEAD), func() -> void:
-		game.hud.confirm("Sacrilege", "Strip the temples of %s? Gods and men will remember it." % target.title, "war",
-			"Plunder them", func() -> void: game.repute.plunder(home, target)), "", true)
-	window.choice("Drag suppliants from the sanctuaries (%d drachmae)..." % int(target.population * Repute.PLUNDER_PER_HEAD / 2.0),
+		var run := func() -> void: Conquest.apply(war, army, target, fate)
+		var deeds: Array = [] if fate == "mercy" else [["slaves", them]]
+		if Shame.loss(game, deeds) > 0.005:  # ask first
+			var asked := window.choice(Conquest.FATES[fate] + "...", func() -> void:
+				game.hud.confirm(Conquest.FATES[fate], "%s at %s?%s" % [Conquest.FATES[fate], target.title,
+					Shame.warning(game, deeds)], "war", "Do it", func() -> void:
+						run.call()
+						window.close()), "", true)
+			asked.tooltip_text = tips[fate]
+			Shame.mark(game, asked, deeds)
+		else:
+			window.choice(Conquest.FATES[fate], run).tooltip_text = tips[fate]
+	Shame.mark(game, window.choice("Plunder its temples (%d drachmae)..." % int(target.population * Repute.PLUNDER_PER_HEAD), func() -> void:
+		game.hud.confirm("Sacrilege", "Strip the temples of %s? Gods and men will remember it." % target.title + Shame.warning(game, [["sacrilege", them]]), "war",
+			"Plunder them", func() -> void: game.repute.plunder(home, target)), "", true), [["sacrilege", them]])
+	Shame.mark(game, window.choice("Drag suppliants from the sanctuaries (%d drachmae)..." % int(target.population * Repute.PLUNDER_PER_HEAD / 2.0),
 		func() -> void:
-			game.hud.confirm("Suppliants", "Drag those sheltering in the temples of %s out and hold them to ransom?" % target.title,
-				"war", "Drag them out", func() -> void: game.repute.drag_out(home, target)), "", true)
-	window.choice("Enslave the whole city...", func() -> void:
+			game.hud.confirm("Suppliants", "Drag those sheltering in the temples of %s out and hold them to ransom?" % target.title + Shame.warning(game, [["suppliants", them]]),
+				"war", "Drag them out", func() -> void: game.repute.drag_out(home, target)), "", true), [["suppliants", them]])
+	Shame.mark(game, window.choice("Enslave the whole city...", func() -> void:
 		game.hud.confirm("A serf town", "Bind the people of %s to the land under masters from %s? It cannot be undone." \
-			% [target.title, home.title], "war", "Enslave them", func() -> void: Ruin.enslave(war, target, home)),
-		"" if Terms.problem(war, home, target, "enslave") == "" else Terms.problem(war, home, target, "enslave"), true)
-	window.choice("Raze it and scatter its people...", func() -> void:
+			% [target.title, home.title] + Shame.warning(game, [["enslave", them]]), "war", "Enslave them", func() -> void: Ruin.enslave(war, target, home)),
+		"" if Terms.problem(war, home, target, "enslave") == "" else Terms.problem(war, home, target, "enslave"), true), [["enslave", them]])
+	Shame.mark(game, window.choice("Raze it and scatter its people...", func() -> void:
 		game.hud.confirm("Destroy the city", "Raze %s and scatter its people to the winds? It cannot be undone." \
-			% target.title, "war", "Destroy it", func() -> void: Ruin.destroy(war, target, home)),
-		Terms.problem(war, home, target, "destroy"), true)
+			% target.title + Shame.warning(game, [["raze", them]]), "war", "Destroy it", func() -> void: Ruin.destroy(war, target, home)),
+		Terms.problem(war, home, target, "destroy"), true), [["raze", them]])
 	game.hud.popup(window)
 
 ## A declaration of war has reached your city: time to arm and call your friends.
@@ -158,14 +173,28 @@ static func called(game: TerrainGame, entry: Dictionary) -> EventWindow:
 		ArmyWindows.raise(game, {"aim": "defend" if entry.side == "defenders" else "take",
 			"target": from if entry.side == "defenders" else foe}))
 	var sign := game.omens.held()
-	w.choice("Refuse", func() -> void:
-		game.repute.use(game.family.home, "refuse", "any")  # refusing outright wastes any sign
-		game.repute.deed(game.family.home, "refuse", from)
-		game.opinions.change(from, game.family.home, -20.0)
-		Alliances.leave(game, game.family.home, from))
+	var them := game.repute.key(from)
+	var bare: Array = [["refuse", them, true]]
+	var refuse := w.choice("Refuse...", func() -> void:
+		game.hud.confirm("Refuse the call", "Tell %s that your city will not fight? The alliance ends.%s" % [
+			from.title, Shame.warning(game, bare)], "war", "Refuse them", func() -> void:
+				game.repute.use(game.family.home, "refuse", "any")  # refusing outright wastes any sign
+				game.repute.deed(game.family.home, "refuse", from)
+				game.opinions.change(from, game.family.home, -20.0)
+				Alliances.leave(game, game.family.home, from)
+				w.close()), "", true)
+	refuse.tooltip_text = "They think the worse of you and the alliance ends."
+	Shame.mark(game, refuse, bare)
 	if sign != "":
-		w.choice("Refuse: the omens forbid it (%s)" % sign, func() -> void:
-			game.repute.deed(game.family.home, "refuse", from)
-			game.opinions.change(from, game.family.home, -20.0 * (1.0 - Repute.RELIEF[sign].ally)))
-		w.choice("Delay: the omens say wait (%d weeks)" % Omens.DELAY_WEEKS, func() -> void: game.omens.delay(entry))
+		var excused: Array = [["refuse", them]]
+		var by_omen := w.choice("Refuse: the omens forbid it (%s)..." % sign, func() -> void:
+			game.hud.confirm("Refuse the call", "Tell %s that the signs forbid it? You stay allies.%s" % [
+				from.title, Shame.warning(game, excused)], "temple", "Refuse them", func() -> void:
+					game.repute.deed(game.family.home, "refuse", from)
+					game.opinions.change(from, game.family.home, -20.0 * (1.0 - Repute.RELIEF[sign].ally))
+					w.close()), "", true)
+		by_omen.tooltip_text = "The omen takes most of the sting out, and the alliance stands."
+		Shame.mark(game, by_omen, excused)
+		w.choice("Delay: the omens say wait (%d weeks)" % Omens.DELAY_WEEKS,
+			func() -> void: game.omens.delay(entry)).tooltip_text = "Costs nothing. They ask again later if the war goes on."
 	return game.hud.popup(w)

@@ -1,9 +1,13 @@
 # TODO
 
-Last tidied 31 December 2026. Ticked items are in the game; "partly" says what is still missing.
+Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is still missing.
 
 ## My list
 <!-- Add your own items here. -->
+- [ ] Give every town an invented festival date tied to its god, so holy days matter in the sandbox
+- [ ] Vary institutions by town in the sandbox (rowers in port cities, a ruling mess in militaristic ones)
+- [ ] Remove the rapid-unpausing tracker (`util/pause_watch.gd` and its calls in `sim/game_clock.gd`) once the
+      needless pauses are found and fixed
 
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
@@ -310,13 +314,15 @@ change can say why on hover.
 - [x] Legends for the resources and races maps
 - [x] Full town details when choosing your home
 - [ ] A weather and sickness map mode
-- [ ] An in-game help screen for the right-click actions and map keys
+- [x] An in-game help screen for the right-click actions and map keys (the F1 tour, 0.9600A)
+- [ ] Keep the tour (`view/tutorial.gd`) in step as mechanics change; a tour of politics once it is built
 - [x] "Why is this rising or falling?" tooltips
 - [x] Graphs of population, food, coin and loyalty (Records)
 - [ ] Sortable, searchable settlement list
 - [ ] Stop names overlapping on the world map
 - [ ] Map showing who serves whom
-- [ ] Settings (interface size, keys, sound), tutorial, sound and music
+- [ ] Settings (interface size, keys, sound), sound and music
+- [x] Tutorial (0.9600A)
 - [ ] Edit map type settings in game (for now: generation/map_types.gd)
 
 ## 9. Fixes and foundations

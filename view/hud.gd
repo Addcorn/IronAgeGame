@@ -81,6 +81,10 @@ var _world_hits: Array = []       ## the same on the world map
 ## Builds the interface.
 func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	game = p_game
+	# Any button made without hover text is given one, if its words are known.
+	var fill := func(node: Node) -> void: Tips.fill.call_deferred(node)
+	game.get_tree().node_added.connect(fill)
+	tree_exiting.connect(func() -> void: game.get_tree().node_added.disconnect(fill))
 	world_map.texture = overview_texture
 	world_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	world_map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -293,9 +297,13 @@ func open_menu_for(subject: Variant, at: Vector2) -> bool:
 		menu.set_item_metadata(menu.item_count - 1, subject)
 	for i in _menu_actions.size():
 		var action: Dictionary = _menu_actions[i]
-		menu.add_item(action.text, i + 1)
+		var deeds: Array = action.get("deeds", [])
+		menu.add_item(action.text + Shame.tag(game, deeds), i + 1)
+		if Shame.tag(game, deeds) != "":
+			menu.set_item_icon(menu.item_count - 1, Shame.skull())
 		menu.set_item_disabled(menu.item_count - 1, not action.ok)
-		menu.set_item_tooltip(menu.item_count - 1, action.get("tip", action.why))
+		var tip: String = action.why if action.why != "" else str(action.get("tip", Tips.for_action(action.text)))
+		menu.set_item_tooltip(menu.item_count - 1, (tip + Shame.warning(game, deeds)).strip_edges())
 	quick.hide()
 	menu.reset_size()
 	menu.position = Vector2i(at)
@@ -1103,6 +1111,12 @@ func _update_info() -> void:
 	var _p := Profiler.fn("Hud._update_info")
 	if game.family != null:
 		top_bar.house.text = "%s of %s" % [game.family.title(), game.family.home.title]
+		if game.repute != null:
+			var home := game.family.home
+			top_bar.house.mouse_filter = Control.MOUSE_FILTER_STOP
+			top_bar.house.tooltip_text = "%s: honour %s of 10, overreach %d.\nYour house: favour of the gods %d.\nMore on the Standing screen." % [
+				home.title, String.num(game.repute.honour(home), 2), roundi(game.repute.overreach(home)),
+				roundi(game.repute.favour(game.family))]
 	var purse := ""
 	var change := 0
 	if game.household != null:

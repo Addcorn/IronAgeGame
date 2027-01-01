@@ -49,6 +49,7 @@ func setup(game: TerrainGame, city: Settlement, chosen: String) -> void:
 		button.text = "\n".join(lines)
 		button.focus_mode = Control.FOCUS_NONE
 		button.clip_text = true
+		button.tooltip_text = "Click for the bodies based in this district."
 		button.position = DISTRICTS[district][1].position
 		button.size = DISTRICTS[district][1].size
 		var back := UiTheme.box(colour, UiTheme.PARCHMENT if district == chosen else UiTheme.BRONZE,

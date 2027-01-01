@@ -1442,6 +1442,7 @@ func run() -> void:
 	_sieges()
 	_terms()
 	_harsh_terms()
+	_shame_and_pauses()
 	_standing_scores()
 	_omens()
 	_institutions()
@@ -1718,6 +1719,44 @@ func _harsh_terms() -> void:
 		Terms.week(war)
 
 ## The term list, honour and its justifications, the gods and overreach.
+## Honour prices on buttons, and the rapid-unpausing tracker.
+func _shame_and_pauses() -> void:
+	var home := game.family.home
+	var repute := game.repute
+	repute.from_data({})
+	var other: Settlement = game.towns().filter(func(t: Settlement) -> bool: return t != home and t.type >= 2)[0]
+	var deeds: Array = [["enslave", repute.key(other)]]
+	var told := repute.honour_cost(home, deeds)
+	var before := repute.honour(home)
+	check(told > 0.0 and Shame.tag(game, deeds).begins_with(" (honour -"), "no price shown for enslaving")
+	check(Shame.warning(game, deeds).contains("honour"), "no warning for enslaving")
+	repute.deed(home, "enslave", other)
+	check(absf((before - repute.honour(home)) - told) < 0.01, "price told %.2f, paid %.2f" % [told, before - repute.honour(home)])
+	check(Shame.tag(game, []) == "", "a price for nothing")
+	var button := Button.new()
+	check(Shame.mark(game, button, [["raze", repute.key(other)]]) and button.icon != null, "no skull on razing")
+	button.free()
+	repute.from_data({})
+	check(repute.march_deeds(home, other, "move").is_empty(), "moving is dishonourable")
+	check(repute.march_deeds(home, other, "raid").any(func(d: Array) -> bool: return d[0] == "raid"), "raiding is not")
+
+	var was := Scenario.debug
+	Scenario.debug = true
+	PauseWatch.starts.clear()
+	var count := PauseWatch.reports
+	PauseWatch.started(1000)
+	PauseWatch.stopped(5000, "test")
+	PauseWatch.started(6000)
+	check(PauseWatch.reports == count, "ordinary pausing reported")
+	PauseWatch.stopped(6200, "test")
+	check(PauseWatch.reports == count + 1, "a stop at once is not reported")
+	PauseWatch.starts.clear()
+	for at: int in [9000, 9300, 9600]:
+		PauseWatch.started(at)
+	check(PauseWatch.reports == count + 2, "three starts in a second not reported")
+	Scenario.debug = was
+
+## Honour, overreach, justifications and terms prices.
 func _standing_scores() -> void:
 	var war := game.war
 	var home := game.family.home

@@ -6,6 +6,17 @@ extends PanelContainer
 const HEIGHT := 52.0
 ## Names of the screen buttons.
 const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy", "Orders", "Standing", "Town"]
+## What each screen is for.
+const SCREEN_TIPS := [
+	"Your house: who is in it, who follows as head, and the other houses of the city.",
+	"Your city: its people, mood, stores and government.",
+	"Offices your family holds or can stand for, and candidacies under way.",
+	"What your house earns and spends, line by line.",
+	"Your city's allies, leagues, vassals and wars.",
+	"Send orders: build, buy, give gifts, hold feasts, seek marriages.",
+	"Honour, the gods' favour and overreach compared, with justifications and boons.",
+	"Your city's districts, its institutions and who is their patron.",
+]
 
 ## Emitted when a screen button is pressed.
 signal screen_pressed(screen: int)
@@ -50,6 +61,7 @@ func _init() -> void:
 	for i in SCREENS.size():
 		var button := Button.new()
 		button.text = SCREENS[i]
+		button.tooltip_text = SCREEN_TIPS[i]
 		button.custom_minimum_size.x = 96.0
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE  # so Space and the arrows still work

@@ -17,6 +17,16 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9600A - 1 January 2027 (**major**)
+- A guided tour of the game (F1 or Help): the basics, then the next level, with Show me buttons.
+- The game no longer stops when allies join or refuse your war.
+- A red skull and the honour price on anything that would lower honour, repeated in the question before it is done.
+- Breaking an alliance and breaking up or leaving a league now cost honour, as the rules said they did.
+- Standing screen redone: tabs, and sortable tables comparing houses and cities.
+- Hover text on nearly every button; the date says what is coming and your house name sums up your standing.
+- Debug marks on: the log records PAUSE lines when the clock keeps being stopped, and by what.
+- Bottom bar buttons shortened to make room.
+
 ## 0.9500A - 1 January 2027 (**major**)
 - Bodies within the town: rowers, clubs, craftsmen, priests and factions, with a district plan.
 - Patronage: do favours, become patron, win votes and call in what is owed. Rival houses court them too.

@@ -195,6 +195,44 @@ func deed(city: Settlement, id: String, victim: Settlement = null, about := "") 
 		for other: String in REDRESS.get(id, {}):
 			justify(victim, other, key(city), REDRESS[id][other], "earned")
 
+## The honour a city would lose by these deeds, each [id, target, ignore
+## grounds]. The most that any of those answering for it would lose.
+func honour_cost(city: Settlement, deeds: Array) -> float:
+	var most := 0.0
+	for who: Variant in actors(city):
+		var now := honour(who)
+		var spent := {}  # grounds already counted
+		for d: Array in deeds:
+			var what: Array = DEEDS[d[0]]
+			if now < float(what[1]):
+				continue
+			var excuse := "" if d.size() > 2 and d[2] else grounds_for(city, d[0], d[1])
+			if spent.has(d[0] + d[1]):
+				excuse = ""
+			spent[d[0] + d[1]] = true
+			var relief: float = RELIEF[excuse].neutral if excuse != "" else 0.0
+			now = maxf(now - what[2] * (1.0 - relief), float(what[1]) - 1.0)
+		most = maxf(most, honour(who) - now)
+	return most
+
+## The dishonour of sending an army against a town: "kind" is "take", "raid" or
+## "pillage".
+func march_deeds(home: Settlement, target: Settlement, kind: String) -> Array:
+	var found: Array = []
+	if home == null or target == null or target == home or kind not in ["take", "raid", "pillage"]:
+		return found
+	var them := key(target)
+	if Peace.truce(_game.war, _game.settlements.find(home), _game.settlements.find(target)):
+		found.append(["truce", them])
+	if Alliances.allied(_game, home, target):
+		found.append(["alliance", them])
+	if kind in ["raid", "pillage"]:
+		found.append(["raid", them])
+	if not _game.war.welcome(home, target) \
+			and Lore.next_festival(target.title, _game.clock.week).get("weeks", -1) == 0:
+		found.append(["festival", them])
+	return found
+
 ## An honourable deed.
 func good(city: Settlement, id: String) -> void:
 	for who: Variant in actors(city):
