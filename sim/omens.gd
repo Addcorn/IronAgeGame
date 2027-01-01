@@ -242,7 +242,7 @@ func eclipse() -> void:
 	var pious := head.has_trait("Pious")
 	Events._cheer(home, -10.0 if pious else -5.0)
 	_add(home, "war", 0.85 if pious else 0.9, 4)
-	_game.household.note("The sun is darkened. Men in %s lose heart." % home.title, true, "city")
+	_game.household.note("The sun is darkened. Men in %s lose heart." % home.title, true, "city", false)
 
 ## Sickness in your city is read as the anger of heaven.
 func plague(city: Settlement) -> void:
@@ -258,7 +258,7 @@ func sacred_land(other: Settlement) -> void:
 	var home := _game.family.home
 	_game.repute.justify(home, "raid", _game.repute.key(other), "weak", "the ploughing of sacred land")
 	_game.household.note("Farmers of %s are ploughing land sacred to %s. You have grounds to raid them." % [
-		other.title, home.religion], true, "city")
+		other.title, home.religion], true, "city", false)
 
 ## The nearest town that is no friend of yours, or null.
 func _neighbour() -> Settlement:

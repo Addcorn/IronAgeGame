@@ -137,9 +137,23 @@ func strength_of(s: Settlement) -> float:
 	var muster := _muster_of(s)
 	return _edge(s, muster) * Tiers.worth(s, muster.units) * Tiers.nerve(s)
 
+## Call when arms change hands, so the next question sees them.
+func forget_musters() -> void:
+	_musters.clear()
+
 ## The muster of a town, with what its trading partners can arm it with.
+## Asked hundreds of times a week by rulers weighing one another, so kept until
+## the week turns or the town's people change.
 func _muster_of(s: Settlement) -> Dictionary:
-	return Military.muster(s, _game.settlements, _game.world.deposits, _partners(s))
+	if _muster_week != _game.clock.week:
+		_muster_week = _game.clock.week
+		_musters.clear()
+	var held: Array = _musters.get(s, [])
+	if held.is_empty() or held[0] != s.population or held[1] != s.women_fight or held[2] != s.service_law:
+		held = [s.population, s.women_fight, s.service_law,
+			Military.muster(s, _game.settlements, _game.world.deposits, _partners(s))]
+		_musters[s] = held
+	return held[3]
 
 ## How well armed and favoured the men of a muster are.
 func _edge(s: Settlement, muster: Dictionary) -> float:
@@ -177,6 +191,9 @@ func town_beaten(s: Settlement) -> void:
 	var text := "The men of %s have been beaten. The fear that went before them is gone." % s.title
 	_game.chronicle.add("war", text, s)
 	news.emit(text, _game.family != null and s == _game.family.home)
+
+var _muster_week := -1
+var _musters := {}  ## town -> [people, women fight, service law, muster]
 
 ## The towns a place trades with, whose stores help to arm it. Kept for a week.
 func _partners(s: Settlement) -> Array:

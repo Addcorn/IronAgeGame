@@ -57,7 +57,8 @@ func holds(office: String) -> bool:
 	return offices.get(office, -1) == player_index()
 
 ## kind says where it goes in the event log; "" leaves it out of there.
-func note(text: String, important := false, kind := "house") -> void:
+## "stops" false shows an important note without stopping the clock.
+func note(text: String, important := false, kind := "house", stops := true) -> void:
 	if _game.chronicle != null and kind not in ["", "war"]:
 		_game.chronicle.add(kind, text)
 	log.push_front({"day": _game.clock.day(), "text": text})
@@ -65,7 +66,7 @@ func note(text: String, important := false, kind := "house") -> void:
 		log.pop_back()
 	GameLog.write("HOUSE", text)
 	if important:
-		if auto_pause and ("house" if kind == "" else kind) not in quiet:
+		if stops and auto_pause and ("house" if kind == "" else kind) not in quiet:
 			_game.clock.set_speed(0)
 		reported.emit(text)
 

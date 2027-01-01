@@ -2,11 +2,13 @@
 
 ## Version numbers
 
-`0.AABBx`, for example `0.0701B`. The first digit stays 0 until release.
+`0.AAA.BBx`, for example `0.100.00A`. The first digit stays 0 until release.
 
-- **AA**: goes up with a major feature. BB returns to 00 and the letter to A.
+- **AAA**: goes up with a major feature, with no ceiling. BB returns to 00 and the letter to A.
 - **BB**: goes up with a minor feature. The letter returns to A.
 - **x**: goes up with a set of bug fixes and no new features (A, B ... Z, AA, AB ...).
+
+Versions up to `0.9901A` were written `0.AABBx`, which ran out at 99; `0.9901A` reads as `0.99.01A`.
 
 The number is in `util/version.gd`. It changes each time finished work is handed over, not with every
 edit. Each version gets an entry here, and its commit message starts with the number.
@@ -15,7 +17,12 @@ edit. Each version gets an entry here, and its commit message starts with the nu
 minor entries can be deleted; the git history still has them.
 
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
-is also kept as a backup branch (`release/0.0700A`).
+is also kept as a backup branch (`release/0.100.00A`).
+
+## 0.100.00A - 2 January 2027 (**major**)
+- Version numbers now read 0.AAA.BBx
+- The clock no longer stops for an eclipse, the season's weather signs or a neighbour ploughing sacred land
+- Less stalling in long games: trade links are rebuilt much faster and rulers' muster counts are kept for the week
 
 ## 0.9901A - 1 January 2027
 - Battles in the open run as skirmish, clashes and pursuit, with wing orders and a reserve, ground, fatigue, commanders, wounded, ransom and veterans; the report says why

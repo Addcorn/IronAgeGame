@@ -105,6 +105,7 @@ static func buy(game: TerrainGame, men: int, gift: bool) -> bool:
 	var home := game.family.home
 	var p := plan(game, men, gift)
 	_purchase(p)
+	game.war.forget_musters()
 	if gift:
 		game.household.arms -= p.held
 		if p.cost > 0:
@@ -141,6 +142,7 @@ static func stock_house(game: TerrainGame, men: int) -> void:
 		return
 	var p := _stock_plan(game, men)
 	_purchase(p)
+	game.war.forget_musters()
 	game.household._spend(-p.cost, "arms for your storerooms")
 	game.household.arms += men
 	game.household.note("Arms for %d men are laid up in your house (%d in all)." % [men, game.household.arms])

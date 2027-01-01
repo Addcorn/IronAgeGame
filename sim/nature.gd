@@ -240,7 +240,7 @@ func week(week_number: int) -> void:
 	if of_year == 10 and _game.family != null:
 		var kind := weather(year, region(_game.family.home))
 		if kind != "fair":
-			_game.household.note("The signs are of %s around %s." % [WEATHER[kind][0], _game.family.home.title], true, "city")
+			_game.household.note("The signs are of %s around %s." % [WEATHER[kind][0], _game.family.home.title], true, "city", false)
 	if of_year in FLOOD_WEEKS:
 		for s: Settlement in _game.settlements:
 			if not s.gone and s.type >= 3 and weather(year, region(s)) == "wet" and riverside(s) \

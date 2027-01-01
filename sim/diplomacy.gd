@@ -22,7 +22,6 @@ var _seed: int
 
 ## Only friendly or neutral places deal. There is no war yet, so this goes by race.
 static func will_trade(a: Settlement, b: Settlement) -> bool:
-	var _p := Profiler.fn("Diplomacy.will_trade")
 	var feeling: float = Races.named(a.race).relations.get(b.race, 0.0) \
 		+ Races.named(b.race).relations.get(a.race, 0.0)
 	return not closed.has(a) and not closed.has(b) and feeling > UNFRIENDLY and (book == null or book.ill_will(a, b) > Opinions.FEUD)

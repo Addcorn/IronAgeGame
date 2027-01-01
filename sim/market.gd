@@ -287,6 +287,7 @@ func flush() -> void:
 
 ## Gathering and household use come first, then the workshops.
 func _produce(slice: int) -> void:
+	var _p := Profiler.fn("Market._produce")
 	var goods := Goods.traded()
 	var kinds := goods.size()
 	for n in range(slice, _list.size(), SLICES):
@@ -337,12 +338,14 @@ func _produce(slice: int) -> void:
 
 ## Refreshes the links if due and passes shortages along them.
 func _trace(network: TradeNetwork, week: int) -> void:
+	var _p := Profiler.fn("Market._trace")
 	if _links_cache.is_empty() or week % 8 == 0:
 		_links_cache = _links(network)
 	_pass_on(_links_cache, _use, week)
 
 ## Each place short of something shops around those it deals with.
 func _haggle(slice: int) -> void:
+	var _p := Profiler.fn("Market._haggle")
 	var kinds := Goods.traded().size()
 	for n in range(slice, _list.size(), SLICES):
 		var s := _list[n]
@@ -370,6 +373,7 @@ static func is_port(s: Settlement) -> bool:
 ## Now and then foreign ships put into a port. They sell what is scarce there,
 ## dearly, and buy what it has too much of, cheaply.
 func _abroad(week: int) -> void:
+	var _p := Profiler.fn("Market._abroad")
 	# Foreign ships pay well when coin is scarce here, and poorly when it is not.
 	var held := 0.0
 	var people := 0
@@ -482,6 +486,7 @@ static func lord_of(s: Settlement) -> Settlement:
 ## Each month lords call on their subjects for something they are short of, or
 ## can sell onwards, and otherwise for silver.
 func _demand_tribute(week: int) -> void:
+	var _p := Profiler.fn("Market._demand_tribute")
 	var goods := Goods.traded()
 	for s in _list:
 		var lord := lord_of(s)
@@ -536,12 +541,21 @@ func _links(network: TradeNetwork) -> Dictionary:
 	for s in _list:
 		if not s.gone:
 			sets[s] = {}
+	# Every road and sea link sorted by town in one pass: asking the network town
+	# by town read the whole list hundreds of times and stalled the game.
+	var far := {}  # settlement -> the other ends of its routes
+	if network != null:
+		for routes: Array in [network.land, network.sea]:
+			for link: Array in routes:
+				for end in 2:
+					if not far.has(link[end]):
+						far[link[end]] = []
+					far[link[end]].append(link[1 - end])
 	for s: Settlement in sets:
 		var others: Array = _near.get(s, [])
-		if network != null and s.overlord == null:
+		if s.overlord == null and far.has(s):
 			others = others.duplicate()
-			for partner: Array in network.partners_of(s):
-				others.append(partner[0])
+			others.append_array(far[s])
 		for other: Settlement in others:
 			if not other.gone and Diplomacy.will_trade(s, other):
 				sets[s][other] = true
