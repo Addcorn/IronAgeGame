@@ -204,7 +204,7 @@ func _draw_house(house: Array, style: Dictionary) -> void:
 		"craft":
 			roof = roof.darkened(0.1)
 	# A share of the houses stands burnt or fallen while the damage lasts.
-	if fmod(chance * 31.7, 1.0) < _town.damage * 0.65:
+	if fmod(chance * 31.7, 1.0) < float(_town.damage_in.get(district, _town.damage)) * 0.65:
 		draw_rect(Rect2(p.x - wide, p.y - tall * 0.35, wide * 2, tall * 0.6), Color("55463a"))
 		draw_line(Vector2(p.x - wide, p.y - tall), Vector2(p.x - wide, p.y), Color("3a2d24"), 2.0)
 		draw_line(Vector2(p.x - wide * 0.4, p.y - tall * 0.2), Vector2(p.x + wide, p.y - tall * 0.8), Color("2c211a"), 2.0)
@@ -406,7 +406,7 @@ func _draw_labels() -> void:
 			p.y -= _u * 6.0
 		p = _clear_place(p, placed)
 		placed.append(p)
-		_label(TownLayout.DISTRICTS[id][0], p, GOLD if id == chosen else Color("f0e6d0"), Color("261c14"))
+		_label(_town.names[id][0], p, GOLD if id == chosen else Color("f0e6d0"), Color("261c14"))
 	var notes := PackedStringArray()
 	if not _town.camps.is_empty():
 		notes.append("UNDER SIEGE")
@@ -487,8 +487,8 @@ func contents(district: String, with_bodies := true) -> PackedStringArray:
 		if mark.district == district and not seen.has(mark.words):
 			seen[mark.words] = true
 			lines.append(str(mark.words))
-	var home := _game.family != null and _city == _game.family.home
-	for b: Dictionary in (Institutions.of(_city) if with_bodies else []):
+	var home: bool = _game.family != null and _game.family.home in _town.members
+	for b: Dictionary in (Institutions.of(_game.family.home if home else _city) if with_bodies else []):
 		if TownLayout.place(_town, b.district) != district:
 			continue
 		var who := _game.institutions.patron(b.id) if home else -1
@@ -510,8 +510,8 @@ func _draw_over() -> void:
 		_over.draw_arc(_mark.at * _scale, maxf(_mark.room * _scale * 0.7, _u), 0.0, TAU, 28, GOLD, 2.5, true)
 	else:
 		_over.draw_texture_rect(_tint(_hover), Rect2(Vector2.ZERO, custom_minimum_size), false)
-		title = TownLayout.DISTRICTS[_hover][0]
-		lines.append(TownLayout.DISTRICTS[_hover][1])
+		title = _town.names[_hover][0]
+		lines.append(_town.names[_hover][1])
 		var held := contents(_hover)
 		lines.append_array(held.slice(0, 9))
 		if held.size() > 9:

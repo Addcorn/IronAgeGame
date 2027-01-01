@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9701A - 1 January 2027
+- Sparta, Elis, Samos, Miletus, Ephesus and Sardis start the scenario without walls, and their governments leave them open
+- The town map includes towns joined to your city by walls or streets (Athens with Piraeus), in every mode
+
 ## 0.9700A - 1 January 2027 (**major**)
 - The Town screen is now a map of your city, drawn from its real footprint, coast, rivers and walls, in place of the block plan
 - Districts (acropolis, agora, temple district, craft quarter, great houses, slums, lower town, docks) light up when pointed at and can be clicked

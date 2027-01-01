@@ -33,6 +33,12 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
       game's own, not researched city by city
 - [ ] Town damage: 1.2% a fire and repaired at 1.2% a week of peace; an earthquake does up to 12%
 
+**Walls in 433 BC**
+- [ ] Taken down: Sparta, Elis, Samos, Miletus, Ephesus, Sardis (acropolis kept). Left standing but unsure:
+      Chios, Rome, Larissa, Cnossus, Capua
+- [ ] Smaller places that had walls but start without them (Potidaea, Plataea, Amphipolis and others)
+- [ ] Which towns count as joined on the town map: long walls, walls that touch within 12 km, or streets within 6 km
+
 **Town map, later**
 - [ ] Racial building styles (fill in `TownStyle.RACES`)
 - [ ] Maps for towns other than your own city (the drawing already works for any town)

@@ -185,7 +185,7 @@ func _town_plan() -> void:
 		_district = ""
 	var lines: Array = []
 	if _district != "":  # what stands there, above who meets there
-		lines.append(TownLayout.DISTRICTS[_district][1])
+		lines.append(town.names[_district][1])
 		lines.append_array(Array(map.contents(_district, false)))
 	for b: Dictionary in Institutions.of(city):
 		if _district != "" and TownLayout.place(town, b.district) != _district:
@@ -195,7 +195,7 @@ func _town_plan() -> void:
 		lines.append("    %s, your regard %d, owes you %d" % [
 			"No patron" if who < 0 else ("Your client" if who == me else "Client of " + _game.families[who].name),
 			roundi(ties.yours(b.id)), int(ties.obligations.get(b.id, 0))])
-	_section("Bodies of the town" if _district == "" else TownLayout.DISTRICTS[_district][0],
+	_section("Bodies of the town" if _district == "" else town.names[_district][0],
 		lines if not lines.is_empty() else ["Nobody of note."])
 	_section("Patronage", ["Do a body favours from its page. With %d regard, and more than any rival, you are its patron." % int(Institutions.PATRON),
 		"Each client helps you to office, and will repay what it owes when you call.",

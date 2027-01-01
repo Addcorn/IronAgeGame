@@ -88,7 +88,7 @@ static func choose(s: Settlement, rng: RandomNumberGenerator) -> String:
 		wants["relief"] = 2.0
 	if _coin(s) < s.population * Config.STARTING_MONEY * 0.5:
 		wants["tax"] = 1.5
-	if Walls.wants_walls(s) and s.type >= Config.TOWN_TYPE:
+	if Walls.wants_walls(s) and not Walls.open_city(s) and s.type >= Config.TOWN_TYPE:
 		wants["walls"] = 1.5 if s.government.has("grudge") else 0.3
 	if Walls.can_harbour(s):
 		wants["harbour"] = 0.5

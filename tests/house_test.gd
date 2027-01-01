@@ -1446,6 +1446,7 @@ func run() -> void:
 	_standing_scores()
 	_omens()
 	_town_map()
+	_joined_towns()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -1940,6 +1941,18 @@ func _town_map() -> void:
 		check(TownStyle.STYLES.has(key), "no such building style: " + key)
 	for key: String in TownStyle.CULT_HOMES.values() + TownStyle.PEOPLE_WORDS.values():
 		check(TownStyle.STYLES.has(TownStyle.key_of(key)) or TownStyle.STYLES.has(key), "no style for " + key)
+
+## Open cities stay open, and joined towns share a map.
+func _joined_towns() -> void:
+	var home := game.family.home
+	var members := TownLayout.joined(game, home)
+	check(home in members, "a city not on its own map")
+	check(members.size() <= 1 + TownLayout.JOINED.size(), "too many towns on one map")
+	for s: Settlement in members:
+		check(s.island == home.island, "joined across the sea")
+	if Scenario.active():
+		for s: Settlement in game.settlements:
+			check(not Walls.open_city(s) or s.walled.is_empty(), "an open city walled: " + s.title)
 
 ## Bodies within the town, patronage and quarrels.
 func _institutions() -> void:

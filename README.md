@@ -190,13 +190,17 @@ sanctuaries, cost honour. A neighbour ploughing sacred land gives you grounds to
 expel a cursed house, and gain grounds if it refuses.
 
 **Your town.** The **Town** button shows your city as it stands, worked out from its footprint, coast, rivers and
-walls on the world map: the acropolis, agora, temple district, craft quarter, great houses, slums, lower town and
+walls on the world map (with any town joined to it by walls or streets, such as Piraeus, drawn as part of it):
+the acropolis, agora, temple district, craft quarter, great houses, slums, lower town and
 docks (villages have only some of these, and inland towns no docks). Point at a district or building to see what it
 is; click a district to see who is there. Warehouses, granaries, workshops, the market, walls, towers, ditch and
 citadel appear as they are built, and work under way stands in scaffolding. Sieges show the enemy's camps and any
 blockading ships; breaches, fires and burnt houses show too, and damage is repaired slowly once the enemy has gone
 (`sim/battles.gd`). Each culture builds in its own manner, and a temple raised by another people keeps theirs and
 stands on marked ground (`view/town/town_style.gd`).
+
+**Open cities.** In the scenario Sparta, Elis, Samos, Miletus, Ephesus and Sardis start without walls, and their
+computer governments don't put any up (`sim/walls.gd`, `UNWALLED`).
 
 **Bodies of the town and patronage.** The districts hold the bodies
 that live in each: rowers, horsemen, clubs, potters, priests and so on (`data/institutions.json`). Athens, Sparta,

@@ -17,14 +17,20 @@ const DISTRICTS := {
 	"homes": ["Lower town", "Ordinary households."],
 	"fields": ["Fields", "The farms round the town."],
 }
+## District ids for towns joined to the city, each named after its town.
+const JOINED := ["joined0", "joined1", "joined2"]
 ## Order of the district numbers in the region grid (0 is none).
-const ORDER := ["acropolis", "agora", "sanctuary", "craft", "great_houses", "slums", "harbour", "homes"]
+const ORDER := ["acropolis", "agora", "sanctuary", "craft", "great_houses", "slums", "harbour", "homes",
+	"joined0", "joined1", "joined2"]
 const SMALLEST := 16         ## cells across shown for a tiny place
 const PAD := 5               ## cells of country round the town
 const SPAN := Vector2i(640, 470)  ## pixels the ground is worked out at
 ## Share of building plots filled, by district.
 const DENSITY := {"acropolis": 0.08, "agora": 0.3, "sanctuary": 0.35, "craft": 0.75, "great_houses": 0.42,
-	"slums": 0.96, "harbour": 0.55, "homes": 0.72}
+	"slums": 0.96, "harbour": 0.55, "homes": 0.72, "joined0": 0.72, "joined1": 0.72, "joined2": 0.72}
+const CORRIDOR := 7          ## cells from any street before walled ground is open way between towns
+const WALL_JOIN_KM := 12.0   ## furthest apart two towns can be and share a wall
+const STREET_JOIN_KM := 6.0  ## furthest apart two unwalled towns can be and run into one
 const MOST_SHOWN := 12       ## warehouses and the like drawn one by one
 const VILLAGE := 150         ## town cells below which there is no high town or rich and poor quarters
 
@@ -36,18 +42,64 @@ static var _kept: Dictionary = {}
 ## Everything the town map shows of a city.
 static func build(game: TerrainGame, city: Settlement) -> Dictionary:
 	var _p := Profiler.fn("TownLayout.build")
-	var key := "%d|%d|%d|%s|%s|%s" % [game.settlements.find(city), hash(city.cells), hash(city.walled),
-		city.harbour, "ditch" in city.defences, game.world_seed]
+	var members := joined(game, city)
+	var main: Settlement = members[0]
+	var key := "%s|%s" % [game.world_seed, "ditch" in main.defences]
+	for s: Settlement in members:
+		key += "|%d,%d,%d,%s" % [game.settlements.find(s), hash(s.cells), hash(s.walled), s.harbour]
 	if key != _kept_key:
 		_kept_key = key
-		_kept = _ground(game, city)
+		_kept = _ground(game, members)
 	var town: Dictionary = _kept.duplicate()
-	town.style = TownStyle.of(TownStyle.key_of(city.main_culture()), city.race)
+	town.members = members
+	town.style = TownStyle.of(TownStyle.key_of(main.main_culture()), main.race)
 	town.landmarks = []
-	_temples(city, town)
-	_works(game, city, town)
-	_state(game, city, town)
+	for i in members.size():
+		var district := "" if i == 0 else str(JOINED[i - 1])
+		_temples(members[i], town, district)
+		_works(game, members[i], town, district)
+	_state(game, members, town)
 	return town
+
+## The towns that make one place with this one: long walls between them (Athens
+## and Piraeus), walls that run together, or close neighbours whose streets
+## meet. Fields that touch across a wide country don't count. The biggest comes
+## first.
+static func joined(game: TerrainGame, city: Settlement) -> Array:
+	var w := Config.COARSE_SIZE.x
+	var found: Array = [city]
+	var held := {}  # cell -> true
+	var walled := {}
+	var take := func(s: Settlement) -> void:
+		for i in s.cells:
+			held[i] = true
+		for i in s.walled:
+			held[i] = true
+			walled[i] = true
+	take.call(city)
+	var grew := true
+	while grew and found.size() <= JOINED.size():
+		grew = false
+		for s: Settlement in game.settlements:
+			if s.gone or s in found or found.size() > JOINED.size() or s.island != city.island:
+				continue
+			var km := Household._km(Vector2(s.pos), Vector2(city.pos))
+			var tied := Walls.LONG_WALLS.any(func(pair: Array) -> bool:
+				return s.title in pair and city.title in pair and not s.walled.is_empty() and not city.walled.is_empty())
+			if not tied and km > WALL_JOIN_KM:
+				continue
+			var touches := func(cells: PackedInt32Array, among: Dictionary) -> bool:
+				for i in cells:
+					if among.has(i) or among.has(i - 1) or among.has(i + 1) or among.has(i - w) or among.has(i + w):
+						return true
+				return false
+			if tied or touches.call(s.walled, walled) \
+					or (km <= STREET_JOIN_KM and s.type >= Config.TOWN_TYPE and touches.call(s.cells, held)):
+				found.append(s)
+				take.call(s)
+				grew = true
+	found.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
+	return found
 
 ## The district at a point, or "".
 static func district_at(town: Dictionary, at: Vector2) -> String:
@@ -64,14 +116,43 @@ static func place(town: Dictionary, district: String) -> String:
 	return "homes"
 
 ## The part that changes only with the town's shape: ground, districts, houses.
-static func _ground(game: TerrainGame, city: Settlement) -> Dictionary:
+static func _ground(game: TerrainGame, members: Array) -> Dictionary:
+	var city: Settlement = members[0]
 	var w := Config.COARSE_SIZE.x
-	var inside := {}
-	for list: PackedInt32Array in [city.cells, city.walled]:
-		for i in list:
-			inside[i] = Vector2i(i % w, i / w)
+	var streets_of: Array = []  # each member's built cells
+	var built := {}             # cell -> which member
+	for m in members.size():
+		var own := {}
+		for i in members[m].cells:
+			own[i] = Vector2i(i % w, i / w)
+			built[i] = m
+		streets_of.append(own)
+	# Walled ground belongs to the nearest streets; far from any, it is the open
+	# way between two towns.
+	var owner := built.duplicate()
+	var edge: Array = owner.keys()
+	var walled := {}
+	for s: Settlement in members:
+		for i in s.walled:
+			walled[i] = true
+	for ring in CORRIDOR:
+		var next := []
+		for i: int in edge:
+			for n: int in [i - 1, i + 1, i - w, i + w]:
+				if walled.has(n) and not owner.has(n):
+					owner[n] = owner[i]
+					next.append(n)
+		edge = next
+	var inside := {}  # the first town's ground
+	var all := {}
+	for i: int in walled:
+		all[i] = Vector2i(i % w, i / w)
+	for i: int in owner:
+		all[i] = Vector2i(i % w, i / w)
+		if owner[i] == 0:
+			inside[i] = all[i]
 	var box := Rect2i(city.pos / Config.DETAIL, Vector2i.ONE)
-	for c: Vector2i in inside.values():
+	for c: Vector2i in all.values():
 		box = box.expand(c).expand(c + Vector2i.ONE)
 	box = box.grow(PAD)
 	# Widen to the shape of the picture.
@@ -96,6 +177,24 @@ static func _ground(game: TerrainGame, city: Settlement) -> Dictionary:
 	centre = centre / maxi(inside.size(), 1) - origin
 	var radius := maxf(sqrt(inside.size() / PI), 1.5)
 	var seeds := _seeds(game, city, inside, origin, centre, radius)
+	var belongs := {}  # district id -> which member it lies in
+	for id: String in seeds:
+		belongs[id] = 0
+	var names := DISTRICTS.duplicate()
+	for m in range(1, members.size()):
+		var s: Settlement = members[m]
+		var id: String = JOINED[m - 1]
+		var middle := Vector2.ZERO
+		for c: Vector2i in streets_of[m].values():
+			middle += Vector2(c) + Vector2(0.5, 0.5)
+		middle = middle / maxi(streets_of[m].size(), 1) - origin
+		seeds[id] = [middle, 1.0]
+		belongs[id] = m
+		names[id] = [s.title, "%s, joined to %s and drawn with it." % [s.title, city.title]]
+		var dock := _dock(game, s, streets_of[m], origin, centre)
+		if dock.x >= 0.0:  # the joined town has the waterfront: the docks are there
+			seeds.harbour = [dock, 1.1]
+			belongs.harbour = m
 
 	var image := Image.create(SPAN.x, SPAN.y, false, Image.FORMAT_RGB8)
 	var region := PackedByteArray()
@@ -116,15 +215,18 @@ static func _ground(game: TerrainGame, city: Settlement) -> Dictionary:
 			if land <= TerrainData.SHALLOW_WATER or land == TerrainData.LAKE or land == TerrainData.RIVER:
 				solid[n] = 2
 				colour = Color("3a74a4")
-			elif inside.has(cell.y * w + cell.x):
+			elif all.has(cell.y * w + cell.x):
 				solid[n] = 1
 				colour = ground_colour
 				var best := INF
 				var chosen := 0
+				var whose: int = owner.get(cell.y * w + cell.x, -1)
 				var slow := at * (3.2 / radius)  # a gentle wander, the same for any size
 				var warped := at + Vector2(noise.get_noise_2d(slow.x + 5.0, slow.y),
 					noise.get_noise_2d(slow.x, slow.y + 91.0)) * radius * 0.4
 				for k in ids.size():
+					if belongs[ids[k]] != whose:
+						continue
 					var d: float = warped.distance_to(seeds[ids[k]][0]) * float(seeds[ids[k]][1])
 					if d < best:
 						best = d
@@ -153,9 +255,15 @@ static func _ground(game: TerrainGame, city: Settlement) -> Dictionary:
 				image.set_pixel(x + 1, y, Color("7a5c3c"))
 
 	var town := {"size": size, "size_px": SPAN, "scale": scale, "origin": origin, "centre": centre,
-		"radius": radius, "seeds": seeds, "region": region, "solid": solid, "image": image}
-	town.centres = _centres(region, SPAN, scale, seeds)
-	town.walls = _walls(game, city, origin)
+		"radius": radius, "seeds": seeds, "names": names, "belongs": belongs, "region": region, "solid": solid, "image": image}
+	var ports := {}  # a joined town with the waterfront is named at its port end
+	if int(belongs.get("harbour", 0)) > 0:
+		ports[JOINED[int(belongs.harbour) - 1]] = seeds.harbour[0]
+	town.centres = _centres(region, SPAN, scale, seeds, ports)
+	var walls := PackedVector2Array()
+	for s: Settlement in members:
+		walls.append_array(_walls(game, s, origin))
+	town.walls = walls
 	town.streets = _streets(rng, town)
 	town.houses = _houses(rng, town)
 	town.fields = _fields(rng, town)
@@ -182,19 +290,7 @@ static func _seeds(game: TerrainGame, city: Settlement, inside: Dictionary, orig
 	seeds.great_houses = [snap.call(centre + Vector2(0.4, -0.7) * radius), 1.05]
 	var village := inside.size() < VILLAGE
 	seeds.homes = [snap.call(centre + Vector2(0.2, 0.75) * radius), 1.0]
-	var w := Config.COARSE_SIZE.x
-	var dock := Vector2(-1, -1)
-	if city.coastal or city.harbour:
-		var best := -INF
-		for c: Vector2i in inside.values():
-			for side: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
-				var p: Vector2i = c + side
-				if game.overview.has_cell(p) and game.overview.tiles[p.y * w + p.x] <= TerrainData.SHALLOW_WATER:
-					var at := Vector2(c) + Vector2(0.5, 0.5) - origin
-					var score := at.distance_to(centre) + (at.y - at.x) * 0.25  # the south-west by choice
-					if score > best:
-						best = score
-						dock = at
+	var dock := _dock(game, city, inside, origin, centre)
 	if dock.x >= 0.0:
 		seeds.harbour = [dock, 1.1]
 		seeds.slums = [snap.call(dock.lerp(centre, 0.45)), 1.15]
@@ -205,8 +301,27 @@ static func _seeds(game: TerrainGame, city: Settlement, inside: Dictionary, orig
 			seeds.erase(id)
 	return seeds
 
+## Where a town meets the sea, or (-1, -1).
+static func _dock(game: TerrainGame, city: Settlement, cells: Dictionary, origin: Vector2, centre: Vector2) -> Vector2:
+	var w := Config.COARSE_SIZE.x
+	var dock := Vector2(-1, -1)
+	if not (city.coastal or city.harbour):
+		return dock
+	var best := -INF
+	for c: Vector2i in cells.values():
+		for side: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
+			var p: Vector2i = c + side
+			if game.overview.has_cell(p) and game.overview.tiles[p.y * w + p.x] <= TerrainData.SHALLOW_WATER:
+				var at := Vector2(c) + Vector2(0.5, 0.5) - origin
+				var score := at.distance_to(centre) + (at.y - at.x) * 0.25  # the south-west by choice
+				if score > best:
+					best = score
+					dock = at
+	return dock
+
 ## The middle of what each district covers, for its label.
-static func _centres(region: PackedByteArray, size: Vector2i, scale: float, seeds: Dictionary) -> Dictionary:
+static func _centres(region: PackedByteArray, size: Vector2i, scale: float, seeds: Dictionary,
+		pulled: Dictionary) -> Dictionary:
 	var sums := {}
 	for y in range(0, size.y, 3):
 		for x in range(0, size.x, 3):
@@ -217,7 +332,20 @@ static func _centres(region: PackedByteArray, size: Vector2i, scale: float, seed
 	var found := {}
 	for id: String in seeds:
 		var s: Array = sums.get(ORDER.find(id) + 1, [])
-		found[id] = seeds[id][0] if s.is_empty() else s[0] / float(s[1]) / scale
+		if s.is_empty():
+			found[id] = seeds[id][0]
+			continue
+		# A district that wraps round another has its average outside itself, so
+		# take the nearest spot that is really part of it.
+		var middle: Vector2 = s[0] / float(s[1])
+		if pulled.has(id):
+			middle = middle.lerp(pulled[id] * scale, 0.65)
+		var best := Vector2.INF
+		for y in range(0, size.y, 3):
+			for x in range(0, size.x, 3):
+				if region[y * size.x + x] == ORDER.find(id) + 1 and Vector2(x, y).distance_squared_to(middle) < best.distance_squared_to(middle):
+					best = Vector2(x, y)
+		found[id] = best / scale
 	return found
 
 ## The wall's pieces: pairs of points.
@@ -356,7 +484,7 @@ static func _add(town: Dictionary, kind: String, district: String, words: String
 	return mark
 
 ## The chief temple on the acropolis, and every other holy place.
-static func _temples(city: Settlement, town: Dictionary) -> void:
+static func _temples(city: Settlement, town: Dictionary, own: String) -> void:
 	var here: String = town.style.key
 	var built: Array = city.government.get("temples", [])
 	for temple: Dictionary in Religion.temples(city):
@@ -365,7 +493,9 @@ static func _temples(city: Settlement, town: Dictionary) -> void:
 		if style != here:
 			words += ". Built in the %s manner" % Scenario.made_up(TownStyle.STYLES[style].name)
 		var extra := {"cult": temple.cult, "style": style, "foreign": style != here, "rank": temple.rank}
-		if temple.official and town.seeds.has("acropolis"):
+		if own != "":
+			_add(town, "temple", own, words, 2.2, extra)
+		elif temple.official and town.seeds.has("acropolis"):
 			extra.at = town.seeds.acropolis[0]
 			_add(town, "temple", "acropolis", words, 3.2, extra)
 		else:
@@ -380,26 +510,31 @@ static func _temples(city: Settlement, town: Dictionary) -> void:
 		if shrine.god in known or str(shrine.temple).begins_with("No temple"):
 			continue
 		known.append(shrine.god)
-		_add(town, "temple", "sanctuary", "%s, of the %s: %s" % [shrine.god, shrine.people, shrine.temple], 2.0,
+		_add(town, "temple", own if own != "" else "sanctuary", "%s, of the %s: %s" % [shrine.god, shrine.people, shrine.temple], 2.0,
 			{"cult": shrine.god, "style": style, "foreign": true, "rank": "Shrine"})
 
 ## Stores, workshops, defences and whatever is still being built.
-static func _works(game: TerrainGame, city: Settlement, town: Dictionary) -> void:
-	var water := "harbour" if town.seeds.has("harbour") else "agora"
-	_add(town, "stoa", "agora", "The stoa, where business is done.", 2.5)
+static func _works(game: TerrainGame, city: Settlement, town: Dictionary, own: String) -> void:
+	var square := "agora" if own == "" else own
+	var trades := "craft" if own == "" else own
+	var water := square
+	if town.seeds.has("harbour") and town.members[town.belongs.harbour] == city:
+		water = "harbour"
+	if own == "":
+		_add(town, "stoa", "agora", "The stoa, where business is done.", 2.5)
 	if city.market_hall:
-		_add(town, "market", "agora", "Market hall", 2.2)
+		_add(town, "market", square, "Market hall", 2.2)
 	for i in mini(city.warehouses, MOST_SHOWN):
 		_add(town, "warehouse", water, "Warehouse (%d in all)" % city.warehouses, 1.6)
 	for i in mini(city.granaries, MOST_SHOWN):
-		_add(town, "granary", "agora" if i % 2 == 0 else water, "Granary (%d in all)" % city.granaries, 1.3)
+		_add(town, "granary", square if i % 2 == 0 else water, "Granary (%d in all)" % city.granaries, 1.3)
 	for industry: String in city.buildings:
 		for i in mini(city.buildings[industry], 3):
-			_add(town, "workshop", "craft", "%s (%d in the city)" % [industry, city.buildings[industry]], 1.3)
-	if "citadel" in city.defences and town.seeds.has("acropolis"):
+			_add(town, "workshop", trades, "%s (%d in the city)" % [industry, city.buildings[industry]], 1.3)
+	if own == "" and "citadel" in city.defences and town.seeds.has("acropolis"):
 		_add(town, "citadel", "acropolis", "Citadel", 0.0, {"at": town.seeds.acropolis[0]})
 	if game.family != null and city == game.family.home:
-		_add(town, "home", "great_houses", "The house of the %s" % game.family.name, 1.8)
+		_add(town, "home", "great_houses" if own == "" else own, "The house of the %s" % game.family.name, 1.8)
 
 	# Under construction: the city's great works, and what your house has ordered.
 	var now := game.clock.week
@@ -408,50 +543,67 @@ static func _works(game: TerrainGame, city: Settlement, town: Dictionary) -> voi
 		var weeks := maxi(int(works[kind]) - now, 0)
 		var label: String = {"walls": "New walls", "harbour": "The harbour"}.get(kind,
 			str(Siege.WORKS.get(kind, {"name": kind}).name).capitalize())
-		var district: String = {"walls": "craft", "harbour": "harbour", "citadel": "acropolis"}.get(kind, "homes")
+		var district: String = own if own != "" else str({"walls": "craft", "harbour": "harbour",
+			"citadel": "acropolis"}.get(kind, "homes"))
+		if kind == "harbour" and town.seeds.has("harbour"):
+			district = water
 		_add(town, "site", district, "%s: under construction, %d weeks to go" % [label, weeks], 2.0, {"work": kind})
 	if game.household != null:
 		for order: Dictionary in game.household.orders:
 			if order.kind != "build" or game.settlements[int(order.to)] != city:
 				continue
-			var at: String = {"Warehouse": water, "Granary": "agora", "Market": "agora"}.get(order.industry, "craft")
+			var at: String = {"Warehouse": water, "Granary": square, "Market": square}.get(order.industry, trades)
 			var when := "on the way" if int(order.phase) == 0 else "%s to go" % Words.days(
 				maxi(ceili(order.until - game.clock.day()), 0))
 			_add(town, "site", at, "%s: under construction, %s" % [order.industry, when], 1.8, {"work": order.industry})
 
-## Damage, fire and besiegers.
-static func _state(game: TerrainGame, city: Settlement, town: Dictionary) -> void:
+## Damage, fire and besiegers, of every town drawn.
+static func _state(game: TerrainGame, members: Array, town: Dictionary) -> void:
 	var war := game.war
 	var day := game.clock.day()
 	var w := Config.COARSE_SIZE.x
+	var city: Settlement = members[0]
 	town.damage = clampf(float(city.government.get("damage", 0.0)), 0.0, 1.0)
-	town.breach = clampf(float(city.government.get("breach", 0.0)), 0.0, 1.0)
+	town.damage_in = {}  # district id -> damage, where it is another town's
+	for id: String in town.belongs:
+		var s: Settlement = members[town.belongs[id]]
+		town.damage_in[id] = clampf(float(s.government.get("damage", 0.0)), 0.0, 1.0)
+	town.breach = 0.0
 	town.ditch = "ditch" in city.defences
 	town.towers = "towers" in city.defences
-	town.building_walls = city.government.get("works", {}).has("walls")
-	town.harbour = city.harbour
-	town.blockaded = city.blockaded
+	town.building_walls = false
+	town.harbour = false
+	town.blockaded = false
 	town.fires = []
 	town.ruins = []
-	var index := game.settlements.find(city)
-	for b: Dictionary in war.burns:
-		if int(b.town) != index or b.until <= day:
-			continue
-		for spot: Array in b.get("spots", []):
-			town.fires.append(Vector2(spot[0], spot[1]) / float(Config.DETAIL) - town.origin)
-	for i in city.ruined:
-		town.ruins.append(Vector2(i % w, i / w) + Vector2(0.5, 0.5) - town.origin)
 	town.camps = []
 	var reach: float = town.radius * 1.35 + 2.0
-	for army: Dictionary in Siege.besiegers(war, city):
-		var from: Vector2 = war.position_of(army, day) / float(Config.DETAIL) - town.origin - town.centre
-		var turn := from.angle() if from.length() > 0.5 else -2.4
-		# The nearest dry ground to where they came from, just outside the town.
-		var at: Vector2 = town.centre + Vector2.from_angle(turn) * reach
-		for k in 24:
-			var tried: Vector2 = town.centre + Vector2.from_angle(turn + (k + 1) / 2 * 0.27 * (1 if k % 2 == 0 else -1)) * reach
-			tried = tried.clamp(Vector2.ONE * 1.5, town.size - Vector2.ONE * 1.5)
-			if _solid(town, tried) == 0 and town.camps.all(func(c: Dictionary) -> bool: return c.at.distance_to(tried) > 4.0):
-				at = tried
-				break
-		town.camps.append({"at": at, "men": int(army.men), "name": war.town(army.home).title})
+	var seen: Array = []
+	for s: Settlement in members:
+		town.breach = maxf(town.breach, clampf(float(s.government.get("breach", 0.0)), 0.0, 1.0))
+		town.building_walls = town.building_walls or s.government.get("works", {}).has("walls")
+		town.harbour = town.harbour or s.harbour
+		town.blockaded = town.blockaded or s.blockaded
+		var index := game.settlements.find(s)
+		for b: Dictionary in war.burns:
+			if int(b.town) != index or b.until <= day:
+				continue
+			for spot: Array in b.get("spots", []):
+				town.fires.append(Vector2(spot[0], spot[1]) / float(Config.DETAIL) - town.origin)
+		for i in s.ruined:
+			town.ruins.append(Vector2(i % w, i / w) + Vector2(0.5, 0.5) - town.origin)
+		for army: Dictionary in Siege.besiegers(war, s):
+			if army in seen:
+				continue
+			seen.append(army)
+			var from: Vector2 = war.position_of(army, day) / float(Config.DETAIL) - town.origin - town.centre
+			var turn := from.angle() if from.length() > 0.5 else -2.4
+			# The nearest dry ground to where they came from, just outside the town.
+			var at: Vector2 = town.centre + Vector2.from_angle(turn) * reach
+			for k in 24:
+				var tried: Vector2 = town.centre + Vector2.from_angle(turn + (k + 1) / 2 * 0.27 * (1 if k % 2 == 0 else -1)) * reach
+				tried = tried.clamp(Vector2.ONE * 1.5, town.size - Vector2.ONE * 1.5)
+				if _solid(town, tried) == 0 and town.camps.all(func(c: Dictionary) -> bool: return c.at.distance_to(tried) > 4.0):
+					at = tried
+					break
+			town.camps.append({"at": at, "men": int(army.men), "name": war.town(army.home).title})

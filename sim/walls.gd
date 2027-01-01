@@ -25,12 +25,26 @@ const _WATER := [TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER, TerrainData.
 ## The four neighbours of a cell.
 const _SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 
+## Scenario cities that had no city wall in 433 BC. Computer governments never
+## put one up of their own accord; a player still may. Sparta would have none,
+## Elis was open in Xenophon's day, Samos pulled its wall down to Athens in 439,
+## Miletus and Ephesus lay in an unwalled Ionia, and at Sardis only the
+## acropolis was held.
+const UNWALLED := ["Sparta", "Elis", "Samos", "Miletus", "Ephesus", "Sardis"]
+
+## Whether history left this city open.
+static func open_city(s: Settlement) -> bool:
+	return Scenario.active() and s.title.trim_suffix(Scenario.MADE_UP) in UNWALLED
+
 ## Gives the larger places of a new world their walls and harbours.
 static func establish(game: TerrainGame) -> void:
 	for s: Settlement in game.settlements:
 		if s.gone or s.type < FOUNDED_TYPE:
 			continue
-		s.walled = enclose(game, s)
+		if not open_city(s):
+			s.walled = enclose(game, s)
+		elif s.title.trim_suffix(Scenario.MADE_UP) == "Sardis":
+			s.defences.append("citadel")
 		s.harbour = s.coastal
 	link(game)
 	Siege.fortify_start(game)
