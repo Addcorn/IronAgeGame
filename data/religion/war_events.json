@@ -24,7 +24,7 @@
    {
     "do": "plague",
     "who": "Athens",
-    "share": 0.12
+    "share": 0.06
    },
    {
     "do": "mood",
@@ -44,7 +44,7 @@
    {
     "do": "plague",
     "who": "Athens",
-    "share": 0.08
+    "share": 0.04
    },
    {
     "do": "mood",
@@ -64,7 +64,7 @@
    {
     "do": "plague",
     "who": "Athens",
-    "share": 0.05
+    "share": 0.025
    },
    {
     "do": "mood",

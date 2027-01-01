@@ -579,6 +579,7 @@ func _on_week() -> void:
 		omens.week()
 		institutions.week()
 		objectives.week(clock.week)
+		Taxes.week(self, clock.week)
 	Walls.week(self, clock.week)
 	Armoury.week(self)
 	Siege.build_week(self, clock.week)
@@ -611,6 +612,7 @@ func _on_week() -> void:
 	part = Time.get_ticks_usec()
 	if war != null and fleets != null:
 		Bills.week(self, clock.week)
+		Mercenaries.week(self)
 		part = Profiler.lap("  city bills", part)
 	if opinions != null:
 		opinions.week(clock.week)

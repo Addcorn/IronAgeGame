@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9901A - 1 January 2027
+- Battles in the open run as skirmish, clashes and pursuit, with wing orders and a reserve, ground, fatigue, commanders, wounded, ransom and veterans; the report says why
+- Foreign mercenaries by the season; public duties, war levy, harbour duty and a tax on resident foreigners
+- Slightly more births; coastal towns fish; short towns call on subjects and allies for food; the Plague of Athens is half as deadly
+
 ## 0.9900A - 1 January 2027 (**major**)
 - Quick build (Build or B): pick a building, then click ringed towns; the Town screen lights the district that takes it
 - Finances remade as an account book, and Diplomacy as summaries with long lists folded away

@@ -150,7 +150,7 @@ func _edge(s: Settlement, muster: Dictionary) -> float:
 func fighting(army: Dictionary, stance := "field") -> float:
 	var spartans := 0.0
 	for part: Array in _parts_of(army):
-		if Tiers.unbeaten(part[0]):
+		if part[0] != null and Tiers.unbeaten(part[0]):
 			spartans += part[1]
 	var share := minf(spartans / maxf(army.men, 1.0), 1.0)
 	return army.men * army.edge * (1.0 + (Tiers.UNBEATEN - 1.0) * share) \
@@ -161,7 +161,8 @@ func _parts_of(army: Dictionary) -> Array:
 	var parts: Array = army.get("parts", [])
 	if parts.is_empty():
 		return [[town(army.home), float(army.men)]]
-	return parts.map(func(p: Dictionary) -> Array: return [town(int(p.home)), float(p.men)])
+	return parts.filter(func(p: Dictionary) -> bool: return p.lord != Mercenaries.LORD) \
+		.map(func(p: Dictionary) -> Array: return [town(int(p.home)), float(p.men)])
 
 ## An army has lost a battle: any Spartans in it are no longer unbeaten.
 func beaten(army: Dictionary) -> void:
@@ -810,6 +811,27 @@ func _battle(attack: float, defence: float) -> Dictionary:
 func desert(army: Dictionary, men: int) -> void:
 	_bury(army, men / maxf(army.men, 1.0))
 
+## Puts some of the fallen back in the ranks (they were only hurt). Takes them
+## off "dead" as it goes and returns how many came back.
+func recover(army: Dictionary, dead: Dictionary, share: float) -> int:
+	var back := 0
+	for kind: String in dead:
+		var number := int(dead[kind] * share)
+		if number <= 0:
+			continue
+		dead[kind] -= number
+		back += number
+		army.kinds[kind] = int(army.kinds.get(kind, 0)) + number
+	if back > 0 and not army.get("parts", []).is_empty():
+		var part: Dictionary = army.parts[0]
+		part.men += back
+		army.men = int(army.men) + back
+		if part.lord == HOUSE and _game.household != null:
+			_game.household.retinue += back
+	elif back > 0:
+		army.men = int(army.men) + back
+	return back
+
 ## Removes a share of an army's men as dead; returns how many of each kind.
 func _bury(army: Dictionary, share: float) -> Dictionary:
 	var dead := mini(ceili(army.men * share), int(army.men))
@@ -903,6 +925,7 @@ func stand_down(army: Dictionary, day: float) -> void:
 ## straight back to their fields.
 func _come_home(army: Dictionary, day: float) -> void:
 	var home := town(army.home)
+	Mercenaries.discharge_all(army)
 	var stays: bool = _game.family != null and army.men > 0 and _mine(army) \
 		and (army.lord == HOUSE or home == _game.family.home) and not army.get("stand_down", false)
 	_unload(army)
@@ -947,6 +970,7 @@ func _unload(army: Dictionary) -> void:
 
 ## Ends an army, sending its men back to the places they came from.
 func disband(army: Dictionary) -> void:
+	Mercenaries.discharge_all(army)
 	_hand_in(army)
 	_moor(army)
 	_unload(army)
@@ -1409,6 +1433,7 @@ func advance(day: float) -> void:
 	for army: Dictionary in armies.duplicate():
 		if army not in armies:
 			continue
+		Tactics.weary(army, day, _game.clock.season() == "Winter")
 		if at_home(army) and day - army.home_since >= HOME_DAYS and not army.has("then"):
 			disband(army)
 			continue

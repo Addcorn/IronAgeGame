@@ -1453,6 +1453,7 @@ func run() -> void:
 	_wall_cache()
 	_bills()
 	_units_and_building()
+	_war_and_taxes()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -1929,8 +1930,10 @@ func _town_map() -> void:
 	var stores := home.warehouses
 	var count := func(layout: Dictionary, kind: String) -> int:
 		return layout.landmarks.filter(func(m: Dictionary) -> bool: return m.kind == kind).size()
+	home.warehouses = 0
+	var others: int = count.call(TownLayout.build(game, home), "warehouse")  # a joined town's own
 	home.warehouses = 3
-	check(count.call(TownLayout.build(game, home), "warehouse") == 3, "warehouses not on the map")
+	check(count.call(TownLayout.build(game, home), "warehouse") == others + 3, "warehouses not on the map")
 	home.warehouses = stores
 	var held: Dictionary = home.government.duplicate(true)
 	home.government["works"] = {"towers": game.clock.week + 5}
@@ -2192,6 +2195,75 @@ func _units_and_building() -> void:
 	house.retinue = held.retinue
 	house.retinue_type = held.type
 	house.arms = held.arms
+
+## Plans, ground, phases, aftermath, hired bands, duties and levies.
+func _war_and_taxes() -> void:
+	var foot := {"Heavy infantry": 600, "Skirmishers": 200, "Light cavalry": 200}
+	var wings := Tactics.wings(foot)
+	var sum := 0.0
+	for wing: String in wings:
+		for kind: String in wings[wing]:
+			sum += wings[wing][kind]
+	check(absf(sum - 1000.0) < 0.01, "wings lose men")
+	var holds := {"left": "hold", "centre": "hold", "right": "hold", "reserve": false}
+	var presses := {"left": "press", "centre": "press", "right": "press", "reserve": false}
+	var feints := {"left": "feign", "centre": "hold", "right": "feign", "reserve": false}
+	check(Tactics.line(foot, feints, foot, presses, []).worth > Tactics.line(foot, feints, foot, holds, []).worth,
+		"a feint is no better against a press")
+	check(Tactics.line(foot, holds, foot, holds, []).losses < 1.0, "holding saves no one")
+	check(Tactics.ground_worth({"Heavy cavalry": 100}, 100, {"name": "hills", "river": false}, 0) < 0.8, "horse fine in hills")
+	check(Tactics.ground_worth({"Heavy infantry": 5000}, 5000, {"name": "a mountain pass", "river": false}, 0) < 0.7,
+		"a pass holds everyone")
+	check(Tactics.why({"Numbers": 100.0, "Ground": 1.2}, {"Numbers": 100.0, "Ground": 1.0}).contains("ground"), "why says nothing")
+	var tired := {"phase": "march", "rested_to": 0.0}
+	Tactics.weary(tired, 20.0, false)
+	check(tired.fatigue > 0.5, "marching tires no one")
+	var war := game.war
+	var home := game.family.home
+	var day := game.clock.day()
+	var house := game.household
+	var held := {"treasury": house.treasury, "favour": house.favour, "money": home.goods.get(Goods.MONEY, 0.0)}
+	home.goods[Goods.MONEY] = 50000.0
+	house.treasury = 20000.0
+	var other: Settlement = game.towns().filter(func(s: Settlement) -> bool: return s != home and s.type >= 3)[0]
+	var a := war._new(home, War.CITY, 2000, 1.0, day)
+	var b := war._new(other, War.CITY, 1500, 1.0, day)
+	Battles.meet(war, a, b, day)
+	a.formation = presses
+	var seen: Array = []
+	var catch := func(found: Dictionary) -> void: seen.append(found)
+	war.reported.connect(catch)
+	for n in 10:
+		if a.phase != "battle":
+			break
+		Battles.resolve(war, a, day + n)
+	war.reported.disconnect(catch)
+	var field := seen.filter(func(f: Dictionary) -> bool: return f.kind == "field")
+	if not field.is_empty():  # unless the weaker got away
+		var told := "\n".join(PackedStringArray(field[0].lines))
+		check(told.contains("draws up") and told.contains("Why:"), "the report does not say how it went")
+	var before := int(a.men)
+	a.phase = "hold"
+	check(Mercenaries.hire(game, a, 0) == "" and a.men == before + 200, "the band did not join")
+	Mercenaries.discharge_all(a)
+	check(int(a.men) == before, "the band did not leave")
+	war.armies.erase(a)
+	war.armies.erase(b)
+	house.treasury = 5000.0
+	Taxes.ask(game, "chorus", game.clock.week)
+	var paid := Taxes.cost(game, "chorus")
+	Taxes.answer(game, "perform")
+	check(house.duty.is_empty() and house.treasury == 5000.0 - paid, "the chorus was not paid for")
+	Taxes.ask(game, "warship", game.clock.week)
+	Taxes.answer(game, "challenge", 0.1)
+	check(house.treasury == 5000.0 - paid, "a challenge won still costs")
+	Taxes.ask(game, "levy", game.clock.week)
+	Taxes.answer(game, "pay")
+	check(house.treasury < 5000.0 - paid, "no levy paid")
+	game.hud.close_window()
+	house.treasury = held.treasury
+	house.favour = held.favour
+	home.goods[Goods.MONEY] = held.money
 
 func _wall_cache() -> void:
 	var walled := game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s.walled.size() > 1)

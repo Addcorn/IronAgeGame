@@ -194,8 +194,10 @@ const CART_LOSS_PER_KM := 0.012  ## eaten by oxen and drivers on the way
 ## Share of food lost for each km carried by ship.
 const SHIP_LOSS_PER_KM := 0.0015
 const MAX_STORE_WEEKS := 80     ## anything above this spoils
+const FISH_AT_DOCKS := 0.18     ## share of a town's food its docks land each week
+const FISH_FROM_SHORE := 0.07   ## the same for a coast with no harbour built
 const GROWTH_STORE_WEEKS := 6   ## people only multiply with food in store
-const GROWTH_RATE := 0.00025    ## a week, about 1.3% a year
+const GROWTH_RATE := 0.0003     ## a week, about 1.6% a year
 const STARVATION_RATE := 0.012  ## a week, when there is nothing to eat
 const FAMINE_FLIGHT := 0.7      ## share of those lost to hunger who flee and live
 const FLIGHT_KM := 60.0         ## how far they will walk to a fed town

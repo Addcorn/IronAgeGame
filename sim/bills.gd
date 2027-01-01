@@ -61,11 +61,54 @@ static func weekly(game: TerrainGame, s: Settlement) -> Array:
 			lines.append([row[0], roundi(row[1]), row[2]])
 	return lines
 
+const SHORT_FOOD := 8.0     ## weeks of food below which a town calls for help
+const ENOUGH := 10.0        ## weeks of food it asks to be brought up to
+const KEEP_VASSAL := 16.0   ## weeks a subject keeps back for itself
+const KEEP_FRIEND := 26.0   ## weeks an ally keeps back
+
+## A town running short asks its subjects for food before anything else, then
+## the friends bound to it. Returns the tonnes brought in.
+static func call_for_food(game: TerrainGame, s: Settlement) -> float:
+	var need := s.food_need()
+	if need <= 0.0 or s.food >= need * SHORT_FOOD:
+		return 0.0
+	var wanted := need * ENOUGH - s.food
+	var brought := 0.0
+	for friends in [false, true]:
+		for other: Settlement in game.settlements:
+			if brought >= wanted:
+				break
+			if other == s or other.gone or other.blockaded:
+				continue
+			var subject := Market.lord_of(other) == s
+			if subject == friends or (friends and not game.leagues.bound(s, other)):
+				continue
+			var spare := other.food - other.food_need() * (KEEP_FRIEND if friends else KEEP_VASSAL)
+			var sent := minf(spare, wanted - brought)
+			if sent <= 0.0:
+				continue
+			other.food -= sent
+			brought += sent
+	s.food += brought
+	return brought
+
+## Once a month, the towns that are short send round for food.
+static func _hunger(game: TerrainGame, week_number: int) -> void:
+	if week_number % 4 != 1 or game.leagues == null:
+		return
+	for s: Settlement in game.settlements:
+		if s.gone or s.type < Config.TOWN_TYPE or s.blockaded:
+			continue
+		var got := call_for_food(game, s)
+		if got >= 1.0 and game.household != null and game.family != null and s == game.family.home:
+			game.household.note("%s was running short and called in %d t of food from its subjects and friends." % [s.title, roundi(got)], false, "city")
+
 ## One week of bills, for every town.
 static func week(game: TerrainGame, week_number: int) -> void:
 	var _p := Profiler.fn("Bills.week")
 	_armies(game)
 	_fleets(game)
+	_hunger(game, week_number)
 	for n in game.settlements.size():
 		var s: Settlement = game.settlements[n]
 		if s.gone:

@@ -331,7 +331,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		"" if chosen.leader == "" else ", led by %s, %s" % [chosen.leader, chosen.leader_title]]])
 	if chosen.parts.size() > 1:
 		lines.append("From: " + ", ".join(PackedStringArray(chosen.parts.map(func(p: Dictionary) -> String:
-			return "%s %d" % ["your retinue" if p.lord == War.HOUSE else war.town(p.home).title, p.men]))))
+			return "%s %d" % ["your retinue" if p.lord == War.HOUSE else (p.name if p.lord == Mercenaries.LORD else war.town(p.home).title), p.men]))))
 	if chosen.command != "":
 		lines.append("Command: %s" % War.COMMANDS[chosen.command].to_lower())
 	lines.append(doing(game, chosen))
@@ -345,6 +345,11 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	lines.append_array(BattleReports.army_lines(chosen, war.town(chosen.home), false))
 	if Tiers.unbeaten(war.town(chosen.home)):
 		lines.append("Spartans who have never been beaten: they fight %d%% better." % roundi((Tiers.UNBEATEN - 1.0) * 100.0))
+	lines.append("Battle plan: %s" % (Tactics.plan_words(Tactics.plan_of(chosen)) if chosen.has("formation") else "left to the commander"))
+	if chosen.get("fatigue", 0.0) >= 0.1:
+		lines.append("Weary: %d%% (fights %d%% worse until rested)." % [roundi(chosen.fatigue * 100), roundi(chosen.fatigue * Tactics.TIRED * 100)])
+	if chosen.get("victories", 0) > 0:
+		lines.append("Seasoned by %d victories." % chosen.victories)
 	w.add(ArmyUnits.new(war, chosen))
 	w.text("\n".join(lines))
 	var id := int(chosen.id)
@@ -355,6 +360,8 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		if chosen.command == "semi":
 			w.choice("Add a leg to its orders...", func() -> void: leg(game, war.find(id)))
 		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
+		w.choice("Battle plan...", func() -> void: battle_plan(game, war.find(id)))
+		w.choice("Hire mercenaries...", func() -> void: hire(game, war.find(id)))
 		if Battles.holds_ranks(war.town(chosen.home)):
 			_pursuit(game, w, chosen)
 		if chosen.phase == "siege":
@@ -372,6 +379,67 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 				game.hud.redraw())
 		else:
 			w.choice("Send it home", func() -> void: send(game, war.find(id), {"kind": "return"}))
+	w.choice("Close", Callable())
+	return game.hud.popup(w)
+
+## Sets what each wing does when the army next fights in the open.
+static func battle_plan(game: TerrainGame, chosen: Dictionary) -> EventWindow:
+	var w := EventWindow.new("Battle plan", "war")
+	w.kind = "formation"
+	w.key = str(chosen.id)
+	_fill_plan(game, w, int(chosen.id))
+	return game.hud.popup(w)
+
+## Fills the battle plan window.
+static func _fill_plan(game: TerrainGame, w: EventWindow, id: int) -> void:
+	var found := game.war.find(id)
+	w.clear()
+	if found.is_empty():
+		return
+	var again := func() -> void: _fill_plan.call_deferred(game, w, id)
+	var plan := Tactics.plan_of(found)
+	var orders: Array = Tactics.ORDERS.keys()
+	var said := PackedStringArray()
+	for order: String in orders:
+		said.append("%s: %s" % [order.capitalize(), Tactics.ORDERS[order]])
+	w.text("\n".join(said))
+	for wing: String in Tactics.WINGS:
+		var list := orders.filter(func(o: String) -> bool: return wing != "centre" or o != "outflank")
+		w.option("%s wing" % wing.capitalize() if wing != "centre" else "Centre",
+			list.map(func(o: String) -> Array: return [o.capitalize(), o]), maxi(list.find(plan[wing]), 0),
+			func(i: int) -> void:
+				var set_plan := Tactics.plan_of(game.war.find(id))
+				set_plan[wing] = list[i]
+				game.war.find(id).formation = set_plan
+				again.call())
+	var back := CheckBox.new()
+	back.text = "Keep a reserve"
+	back.focus_mode = Control.FOCUS_NONE
+	back.button_pressed = plan.reserve
+	back.toggled.connect(func(on: bool) -> void:
+		var set_plan := Tactics.plan_of(game.war.find(id))
+		set_plan.reserve = on
+		game.war.find(id).formation = set_plan)
+	w.add(back)
+	if found.has("formation"):
+		w.choice("Leave it to the commander", func() -> void: game.war.find(id).erase("formation"))
+	w.choice("Done", Callable())
+
+## Foreign bands that can be signed on to an army.
+static func hire(game: TerrainGame, chosen: Dictionary) -> EventWindow:
+	var id := int(chosen.id)
+	var w := EventWindow.new("Mercenaries", "war")
+	w.kind = "mercenaries"
+	w.key = str(id)
+	var payer := "your house" if Mercenaries.house_pays(game, chosen) else "the city"
+	w.text("A band serves one season and is paid every week by %s. Unpaid, they walk off." % payer)
+	for i in Mercenaries.BANDS.size():
+		var band: Array = Mercenaries.BANDS[i]
+		w.choice("%s, %d men: %d dr., then %d a week" % [Mercenaries.title(i), band[3], ceili(band[3] * band[4]), ceili(band[3] * band[5])],
+			func() -> void:
+				Mercenaries.hire(game, game.war.find(id), i)
+				game.hud.redraw(),
+			Mercenaries.problem(game, chosen, i))
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 

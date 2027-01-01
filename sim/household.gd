@@ -12,6 +12,8 @@ var treasury := 300.0
 var favour := 20.0          ## standing in the city, 0 to 100
 var log: Array = []         ## newest first: {day, text}
 var orders: Array = []      ## plain data, so they save as they are
+var duty := {}             ## a public duty or levy awaiting your answer (see Taxes)
+var levied := -100         ## the week of the last war levy
 var ledger: Array = []      ## your own spending, newest first: {day, amount, what}
 var last_change := 0        ## what last week brought in or took, orders aside
 var offices := {}           ## office -> index of the house holding it
@@ -819,7 +821,8 @@ func position_of(order: Dictionary) -> Vector2:
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause, "quiet": quiet,
-		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "retinue_type": retinue_type, "arms": arms, "taken": taken, "larder": larder}
+		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "retinue_type": retinue_type, "arms": arms, "taken": taken, "larder": larder,
+		"duty": duty, "levied": levied}
 
 ## Restores the house from saved data.
 func from_data(data: Dictionary) -> void:
@@ -830,6 +833,8 @@ func from_data(data: Dictionary) -> void:
 	retinue = int(data.get("retinue", 0))
 	retinue_type = data.get("retinue_type", "Medium retainers")
 	arms = int(data.get("arms", 0))
+	duty = data.get("duty", {})
+	levied = int(data.get("levied", -100))
 	larder = data.get("larder", -1.0)
 	treasury = data.treasury
 	favour = data.favour

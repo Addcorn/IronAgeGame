@@ -397,6 +397,10 @@ func _abroad(week: int) -> void:
 			s.goods[Goods.MONEY] = s.goods.get(Goods.MONEY, 0.0) + coins
 			abroad_coin += coins
 			Purse.note("foreign ships buy", coins)
+			var duty := floorf(coins * Taxes.HARBOUR_DUTY)  # the port takes its share of them too
+			s.goods[Goods.MONEY] += duty
+			Purse.note("harbour duty", duty)
+			abroad_coin += duty
 			s.deals.append({"text": "Sold %d %s to foreign ships for %d drachmae" % [units, good.to_lower(), coins]})
 		for good: String in Config.ABROAD_GOODS:
 			var short: float = need(s, good) * Config.RESERVE_WEEKS - s.goods.get(good, 0.0)

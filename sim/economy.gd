@@ -83,6 +83,8 @@ func tick(week: int) -> void:
 		herds = minf(herds, s.population * 60.0) / 52000.0 * (1.2 if season < 2 else 0.8)
 		s.produced = (crop + herds) * s.work_factor()
 		s.food += s.produced
+		if s.coastal and not s.blockaded:  # the boats go out all year
+			s.food += s.food_need() * (Config.FISH_AT_DOCKS if s.harbour else Config.FISH_FROM_SHORE)
 	_trade_over_land()
 	_trade_between_towns()
 	_trade_by_sea()

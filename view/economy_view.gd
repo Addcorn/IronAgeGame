@@ -106,6 +106,9 @@ static func _controls(screen: Screens, game: TerrainGame, card: VBoxContainer) -
 	var house := game.household
 	_words(card, "Retainers: %d %s (%d dr. to arm one, %.2f a week)." % [house.retinue,
 		house.retinue_type.to_lower(), house.retinue_price(), house.retinue_upkeep()])
+	if house.duty.has("kind"):
+		_button(screen, card, "Answer the war levy..." if house.duty.kind == "levy" else "Answer the public duty...", "",
+			func() -> void: Taxes.open(game))
 	_button(screen, card, "Raise retainers...", "", func() -> void: Actions.retainers(game))
 	_button(screen, card, "Change how they are armed...", "", func() -> void: Actions.retainer_kind(game))
 	_button(screen, card, "Send 10 retainers home", "" if house.retinue_free() > 0 else "None are at home.",

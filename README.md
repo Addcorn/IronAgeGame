@@ -96,8 +96,17 @@ Eight kinds of foot and horse and three of retainers each have attack, defence, 
 counters between them (`sim/units.gd`). Hungry armies fight worse. Click your army to see its units.
 Arms given to your city come from your house's store first; any shortfall is bought on the market.
 
+## Battles, mercenaries and taxes
+
+Field battles run as a skirmish, up to three clashes and a pursuit. Each wing is told to hold, press,
+feign or outflank, with an optional reserve (`sim/tactics.gd`). Ground, weariness, season and the
+commander count, some wounded return, runaways are ransomed and winners gain seasoning. Foreign bands
+can be hired for a season (`sim/mercenaries.gd`). Your house may be set a public duty or a war levy,
+ports take 2% from foreign ships and resident foreigners pay a small poll tax (`sim/taxes.gd`).
+
 ## Economy
 
+- Coastal towns fish all year, more with a harbour; short towns call on subjects and allies for food.
 - Food sent beyond a town's own zone is paid for in coin; a buyer with none gets less.
 - Towns close workshops that stand idle for two years, set up ones for what is dear, and
   improve busy ones with tools. Buildings use timber and stone.

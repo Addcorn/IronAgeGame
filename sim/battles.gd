@@ -14,7 +14,17 @@ const SCOUT_DAYS := 1.0
 ## Days each round of fighting in the open takes.
 const ROUND_DAYS := 1.0
 ## Rounds before night and exhaustion end a battle that neither side can win.
-const ROUNDS := 3
+const ROUNDS := 4  ## the first of them is the skirmish
+## How much blood and nerve a skirmish costs beside a clash.
+const SKIRMISH_COST := 0.4
+## Shares of the fallen who were only hurt and rejoin: the winner's, the loser's.
+const WOUNDED := [0.3, 0.1]
+## Of those run down in flight, the share taken alive, and their ransom.
+const TAKEN_ALIVE := 0.5
+const RANSOM := 2.0
+## What each victory in the field adds to a veteran army, and how often.
+const VETERAN := 0.03
+const MOST_VICTORIES := 3
 ## A side whose spirit falls to this breaks and runs.
 const BREAKS := 0.45
 ## Below this share of the enemy's strength an army would rather not fight.
@@ -606,18 +616,43 @@ static func _end_field(war: War, a: Dictionary, day: float) -> void:
 	var pair := [a, b]
 	if int(state.round) == 0 and _slips_away(war, a, b, day):
 		return
+	if int(state.round) == 0 or not state.has("plans"):
+		_draw_up(war, a, b, state)
 	state.round = int(state.round) + 1
-	var mine: Dictionary = a.get("kinds", {})
-	var theirs: Dictionary = b.get("kinds", {})
-	var out := war._battle(war.fighting(a) * state.spirit[0] * Units.matchup(mine, theirs),
-		war.fighting(b) * state.spirit[1] * Units.matchup(theirs, mine))
-	var shares := [out.attacker_lost * 0.5, out.defender_lost * 0.5]
+	var phase := "skirmish" if int(state.round) == 1 else "clash"
+	var parts: Array = []
+	var orders: Array = []
 	for i in 2:
-		_add(state.dead[i], war._bury(pair[i], shares[i]))
+		var foe: Dictionary = pair[1 - i]
+		var plans := [state.plans[i], state.plans[1 - i]]
+		parts.append(Tactics.factors(war, pair[i], foe, plans, state.land, state.defending[i], phase, state.traits[i]))
+		orders.append(Tactics.line(pair[i].get("kinds", {}), plans[0], foe.get("kinds", {}), plans[1], state.traits[i]))
+		if state.committed[i] == false and state.plans[i].reserve:
+			parts[i]["Reserve held back"] = 1.0 - Tactics.RESERVE
+	state.why = parts
+	var out := war._battle(Tactics.product(parts[0]) * state.spirit[0], Tactics.product(parts[1]) * state.spirit[1])
+	var shares := [out.attacker_lost * 0.5, out.defender_lost * 0.5]
+	var cost := SKIRMISH_COST if phase == "skirmish" else 1.0
+	for i in 2:
+		_add(state.dead[i], war._bury(pair[i], shares[i] * cost * orders[i].losses))
 	var best := 0 if out.won else 1
-	state.spirit[best] -= war._rng.randf_range(0.05, 0.15) / Units.factor(pair[best].get("kinds", {}), "nerve")
-	state.spirit[1 - best] -= war._rng.randf_range(0.2, 0.4) / Units.factor(pair[1 - best].get("kinds", {}), "nerve")
-	state.lines.append("Round %d: the army of %s gets the better of it." % [int(state.round), war.town(pair[best].home).title])
+	var falls := [0.0, 0.0]
+	falls[best] = war._rng.randf_range(0.05, 0.15)
+	falls[1 - best] = war._rng.randf_range(0.2, 0.4)
+	for i in 2:
+		state.spirit[i] -= falls[i] * cost / (Units.factor(pair[i].get("kinds", {}), "nerve") * orders[i].nerve)
+	if phase == "skirmish":
+		state.lines.append("Skirmish: the light troops of %s get the better of it." % war.town(pair[best].home).title)
+	else:
+		state.lines.append("Clash %d: the army of %s gets the better of it." % [int(state.round) - 1, war.town(pair[best].home).title])
+		var worst := _giving_way(orders[1 - best])
+		if worst != "":
+			state.lines.append("The %s of %s is hard pressed." % [worst, war.town(pair[1 - best].home).title])
+	for i in 2:
+		if state.plans[i].reserve and not state.committed[i] and state.spirit[i] < Tactics.COMMIT_AT and state.spirit[i] > BREAKS:
+			state.committed[i] = true
+			state.spirit[i] += Tactics.COMMIT_LIFT
+			state.lines.append("%s sends in its reserve." % war.town(pair[i].home).title)
 	var broke: bool = minf(state.spirit[0], state.spirit[1]) <= BREAKS or a.men < 1 or b.men < 1
 	if not broke and int(state.round) < ROUNDS:
 		a.from = day
@@ -626,6 +661,54 @@ static func _end_field(war: War, a: Dictionary, day: float) -> void:
 		return
 	var w := 0 if state.spirit[0] >= state.spirit[1] else 1
 	_field_over(war, pair[w], pair[1 - w], w, broke, state, day)
+
+## Settles what holds for the whole battle: plans, ground, who stood to meet
+## whom, and the commanders.
+static func _draw_up(war: War, a: Dictionary, b: Dictionary, state: Dictionary) -> void:
+	var still := [a.get("before", "hold") == "hold", b.get("before", "hold") == "hold"]
+	state.plans = [Tactics.choose(war, a, b), Tactics.choose(war, b, a)]
+	state.land = Tactics.ground(war._game, war.position_of(a, war._game.clock.day()))
+	state.defending = [0, 0] if still[0] == still[1] else ([1, -1] if still[0] else [-1, 1])
+	state.traits = [Tactics.traits_of(war._game, a.get("leader", "")), Tactics.traits_of(war._game, b.get("leader", ""))]
+	state.committed = [false, false]
+	state.lines.append("The ground is %s%s." % [state.land.name, ", with a river across it" if state.land.river else ""])
+	for i in 2:
+		var army: Dictionary = [a, b][i]
+		state.lines.append("%s draws up: %s." % [war.town(army.home).title, Tactics.plan_words(state.plans[i])])
+
+## The wing worst matched, if one is badly so.
+static func _giving_way(order: Dictionary) -> String:
+	var worst := ""
+	var least := 0.8
+	for wing: String in order.wings:
+		if order.wings[wing] < least:
+			least = order.wings[wing]
+			worst = wing
+	return worst
+
+## After a fight some of the fallen get up again, some of the runaways are taken
+## and ransomed, and the winners are the better for it.
+static func _aftermath(war: War, winner: Dictionary, loser: Dictionary, dead: Array, ridden: Dictionary,
+		found: Dictionary) -> void:
+	var pair := [winner, loser]
+	for i in 2:
+		var back := war.recover(pair[i], dead[i], WOUNDED[i])
+		if back > 0:
+			found.lines.append("%d wounded of %s return to the ranks." % [back, war.town(pair[i].home).title])
+	var taken := 0
+	for kind: String in ridden:
+		taken += int(ridden[kind] * TAKEN_ALIVE)
+	if taken > 0:
+		var home := war.town(loser.home)
+		var coins := floorf(minf(taken * RANSOM, home.goods.get(Goods.MONEY, 0.0)))
+		home.goods[Goods.MONEY] = home.goods.get(Goods.MONEY, 0.0) - coins
+		winner.loot += int(coins)
+		war._game.manager.set_population(home, home.population + taken)
+		found.lines.append("%d prisoners are ransomed for %d drachmae." % [taken, coins])
+	if int(winner.get("victories", 0)) < MOST_VICTORIES and winner.men > 0:
+		winner.victories = int(winner.get("victories", 0)) + 1
+		winner.edge *= 1.0 + VETERAN
+		found.lines.append("The army of %s comes away the more seasoned." % war.town(winner.home).title)
 
 ## Before the lines meet, a much weaker side may get away. True if it did.
 static func _slips_away(war: War, a: Dictionary, b: Dictionary, day: float) -> bool:
@@ -661,6 +744,7 @@ static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int,
 	found.mine = mine or war._concerns_me(loser) or war._concerns_me(winner)
 	found.title = ("Victory in the field" if war._mine(winner) else "Defeat in the field") if mine else "Battle in the field"
 	found.lines = state.lines
+	var ridden := {}
 	# Spartans do not chase a beaten enemy, unless their commander orders it.
 	var spartan := holds_ranks(war.town(winner.home))
 	var chase: bool = not spartan or winner.get("pursue", false)
@@ -668,13 +752,16 @@ static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int,
 		found.lines.append("The army of %s breaks. The Spartans keep their ranks and let it go." % war.town(loser.home).title)
 	elif broke:
 		var share := clampf(0.04 + mounted(winner) * 0.3 - mounted(loser) * 0.15, 0.02, 0.25)
-		var ridden := war._bury(loser, share)
+		ridden = war._bury(loser, share)
 		_add(state.dead[1 - w], ridden)
 		found.lines.append("The army of %s breaks and is run down as it flees." % war.town(loser.home).title)
 		if spartan:
 			war._game.repute.deed(war.town(winner.home), "pursue", war.town(loser.home))
 	else:
 		found.lines.append("Night falls on an undecided field, and the army of %s draws off." % war.town(loser.home).title)
+	if state.has("why"):
+		found.lines.append(Tactics.why(state.why[w], state.why[1 - w]))
+	_aftermath(war, winner, loser, [state.dead[w], state.dead[1 - w]], ridden, found)
 	for i in [w, 1 - w]:
 		var army: Dictionary = winner if i == w else loser
 		side(found, "Army of %s" % war.town(army.home).title, int(state.men[i]), state.dead[i])

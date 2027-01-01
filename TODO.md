@@ -11,6 +11,13 @@ Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is 
 
 ## Things to double check
 
+**Battles, mercenaries, taxes and food (0.9901A), all figures are the game's own**
+- [ ] Order bonuses, ground effects, fatigue, commander traits, wounded and ransom
+- [ ] Mercenary prices and bands
+- [ ] Liturgy and levy costs, 2% harbour duty, foreigners' poll tax
+- [ ] Fish: 18% of a town's food with a harbour, 7% without
+- [ ] The Plague of Athens now takes half what it did (about an eighth of the city, history says a quarter or more)
+
 **Units and arms (0.9900A), all figures are the game's own**
 - [ ] Attack, defence, assault and nerve for each unit, who beats whom (25% edge), and hunger taking a quarter
 - [ ] Light, medium and heavy retainers: 1, 2 and 4 drachmae to arm, 0.07, 0.1 and 0.17 a week
@@ -151,13 +158,13 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] Watch how the full map performs on the PC
 
 ## Combat: ideas to choose from
-- [ ] Battles in phases: skirmish, clash, then break and pursuit, with each unit type mattering in its own.
-- [ ] Left, centre and right wings, with a reserve, and a plan for each (hold, press, feign, outflank).
-- [ ] Ground: hills help defence, plains help horse, passes limit how many can fight, river crossings hurt.
-- [ ] Fatigue from forced marches, and weather by season.
-- [ ] Commanders' traits acting in the phase they suit.
-- [ ] Aftermath: wounded who return, prisoners to ransom, trophies and honour, survivors gaining quality.
-- [ ] A battle report that says why it was won.
+- [x] Battles in phases: skirmish, clash, then break and pursuit, with each unit type mattering in its own.
+- [x] Left, centre and right wings, with a reserve, and a plan for each (hold, press, feign, outflank).
+- [x] Ground: hills help defence, plains help horse, passes limit how many can fight, river crossings hurt.
+- [x] Fatigue from forced marches, and weather by season.
+- [x] Commanders' traits acting in the phase they suit.
+- [x] Aftermath: wounded who return, prisoners to ransom, trophies and honour, survivors gaining quality.
+- [x] A battle report that says why it was won.
 
 ## Next up
 1. Play a few years on the PC and note what is confusing, too harsh or too rare.
@@ -415,8 +422,8 @@ Waiting on a decision:
 - [ ] Wars between computer cities almost never end (14 running at year 10, 46 at year 100). Give them a way to make peace.
 - [x] Coin in the world grew about sixfold in a century: cities now have bills, and foreign trade adds or removes coin.
 - [ ] Stored goods pile up over a century (capped per town).
-- [ ] Should your family be taxed (a wealth levy in war, and costly public duties like paying for a warship)?
-- [ ] Hired foreign soldiers, as another place for coin to go.
+- [x] Should your family be taxed (a wealth levy in war, and costly public duties like paying for a warship)?
+- [x] Hired foreign soldiers, as another place for coin to go.
 - [ ] Population groups split ever finer (6,500 to 9,400), which slows each week a little. Merge very small ones?
 - [ ] People fall from 1.91M to 1.55M over the century. Is that wanted?
 - [ ] Honour and favour records are kept for the dead (2,300 by year 100).
