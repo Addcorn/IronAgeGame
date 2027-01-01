@@ -47,7 +47,6 @@ const MOTIONS := {
 
 ## The motion a town's government is weighing, or empty.
 static func motion(s: Settlement) -> Dictionary:
-	var _p := Profiler.fn("Politics.motion")
 	return s.government.get("motion", {})
 
 ## Name of the body that decides.

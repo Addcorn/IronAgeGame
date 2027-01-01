@@ -19,6 +19,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.01B - 2 January 2027
+- Faster: league checks and trade checks cost about half as much, and trade links ask about each pair of towns once
+
 ## 0.100.01A - 2 January 2027
 - The clock stops for an attack on a friend only if it is your lord, your vassal or an ally within 100 km; a flag shows the rest
 - A city that broke away and is retaken by the same lord stays bound for ten years

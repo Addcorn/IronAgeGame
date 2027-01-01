@@ -557,7 +557,7 @@ func _links(network: TradeNetwork) -> Dictionary:
 			others = others.duplicate()
 			others.append_array(far[s])
 		for other: Settlement in others:
-			if not other.gone and Diplomacy.will_trade(s, other):
+			if not other.gone and not sets[s].has(other) and Diplomacy.will_trade(s, other):  # not twice
 				sets[s][other] = true
 				sets[other][s] = true
 	var links := {}

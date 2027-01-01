@@ -47,6 +47,10 @@ var version := 0
 var _game: TerrainGame
 ## Settlement -> its number, for those already looked up.
 var _numbers := {}
+## A signer's number -> the member lists it is on (see _signers).
+var _signed := {}
+var _signed_version := -1
+var _signed_count := -1
 
 ## Starts with no leagues and no wars.
 func _init(game: TerrainGame) -> void:
@@ -67,14 +71,25 @@ func _index(s: Settlement) -> int:
 func town(i: Variant) -> Settlement:
 	return _game.settlements[int(i)]
 
+## Who has signed what. Worked out again only when a league changes: looking
+## through every member list for every question was slow.
+func _signers() -> Dictionary:
+	if version != _signed_version or list.size() != _signed_count:
+		_signed_version = version
+		_signed_count = list.size()
+		_signed.clear()
+		for e: Dictionary in list:
+			for i: int in e.members:
+				if not _signed.has(i):
+					_signed[i] = []
+				_signed[i].append(e.members)
+	return _signed
+
 ## Whom a place counts as for leagues and wars: itself if it signed, else the
 ## city whose land it is, else its overlord by vassalage.
 func nation(s: Settlement) -> Settlement:
 	var i := _index(s)
-	for e: Dictionary in list:
-		if i in e.members:
-			return s
-	if _in_war(i):
+	if _signers().has(i) or _in_war(i):
 		return s
 	if s.overlord != null:
 		return nation(s.overlord)
@@ -107,11 +122,14 @@ func members(entry: Dictionary) -> Array[Settlement]:
 ## Whether two places have signed the same league or pact.
 func bound(a: Settlement, b: Settlement) -> bool:
 	var x := _index(nation(a))
+	var ties: Variant = _signers().get(x)
+	if ties == null:
+		return false
 	var y := _index(nation(b))
 	if x == y:
 		return false
-	for e: Dictionary in list:  # plain loops here and below: these are asked constantly
-		if x in e.members and y in e.members:
+	for members_of: Array in ties:
+		if y in members_of:
 			return true
 	return false
 

@@ -51,6 +51,9 @@ func key(who: Variant) -> String:
 		return "h:%d:%s" % [_number(who.home), who.name]
 	return "p:%s|%d" % [who.name, who.born]
 
+## Settlement -> its key (see _town_key).
+var _keys := {}
+
 ## A settlement's place in the list.
 func _number(town: Settlement) -> int:
 	if not _numbers.has(town):
@@ -62,6 +65,7 @@ func _number(town: Settlement) -> int:
 ## Drops what was worked out from the world, after loading a save.
 func forget() -> void:
 	_numbers.clear()
+	_keys.clear()
 	_ruled_week = -1
 
 ## What "holder" thinks of "subject".
@@ -163,9 +167,21 @@ func _town_of(who: Variant) -> Settlement:
 func ill_will(a: Settlement, b: Settlement) -> float:
 	if held.is_empty():
 		return 0.0
-	var from_a: float = held.get(key(a), {}).get(key(b), 0.0)
-	var from_b: float = held.get(key(b), {}).get(key(a), 0.0)
-	return minf(from_a, 0.0) + minf(from_b, 0.0)
+	var ka := _town_key(a)
+	var kb := _town_key(b)
+	var from_a: Variant = held.get(ka)
+	var from_b: Variant = held.get(kb)
+	return (0.0 if from_a == null else minf(from_a.get(kb, 0.0), 0.0)) \
+		+ (0.0 if from_b == null else minf(from_b.get(ka, 0.0), 0.0))
+
+## A town's key, kept: writing it out afresh was most of the cost of asking
+## whether two towns would trade.
+func _town_key(town: Settlement) -> String:
+	var found: Variant = _keys.get(town)
+	if found == null:
+		found = key(town)
+		_keys[town] = found
+	return found
 
 ## Time heals: stored feelings weaken, and allies who have come to dislike each
 ## other part. Call once a week.

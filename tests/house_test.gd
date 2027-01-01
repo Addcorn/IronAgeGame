@@ -2198,6 +2198,15 @@ func _units_and_building() -> void:
 
 ## Plans, ground, phases, aftermath, hired bands, duties and levies.
 func _war_and_taxes() -> void:
+	var leagues := game.leagues
+	var wrong := 0
+	for a: Settlement in game.settlements:
+		for b: Settlement in game.settlements:
+			var x := game.settlements.find(leagues.nation(a))
+			var y := game.settlements.find(leagues.nation(b))
+			var slow := x != y and leagues.list.any(func(e: Dictionary) -> bool: return x in e.members and y in e.members)
+			wrong += int(slow != leagues.bound(a, b))
+	check(wrong == 0, "the league shortcut is wrong for %d pairs" % wrong)
 	var towns: Array = game.towns().filter(func(t: Settlement) -> bool:
 		return t != game.family.home and not t.gone and not t.government.is_empty() and t.type >= 2)
 	var rebel: Settlement = towns[0]
