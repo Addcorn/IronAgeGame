@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9201A - 1 January 2027
+- Leave a war or a league, if your city neither leads it nor is anyone's vassal.
+- A disloyal vassal can go over to its lord's enemy, as a vassal or a free city, with new rulers.
+- New terms: post bans, forced law changes, broken alliances, ceding a region, enslaving a city into a serf
+  town, and razing it with its people scattered. Conquerors can also enslave or raze a taken city.
+
 ## 0.9200A - 1 January 2027 (**major**)
 - The game no longer stops each time an army is raised, arrives or joins the main force.
 - A warning banner while your city is under siege. Click it for the enemy's numbers and yours, city and family

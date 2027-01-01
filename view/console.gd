@@ -5,7 +5,7 @@ extends CanvasLayer
 ## command, what follows it, what it does
 const COMMANDS := [
 	["help", "", "List all commands"],
-	["classes", "town usual|spartan|perioikic|serf|helot_land", "Change how a town's people are divided"],
+	["classes", "town usual|spartan|perioikic|serf|helot_land|bound", "Change how a town's people are divided"],
 	["observe", "[weeks]", "Watch the computer play and measure where time goes"],
 	["money", "X", "Add X drachmae to your treasury (a minus takes it away)"],
 	["yesman", "[on|off]", "The computer always says yes to your requests"],
@@ -350,11 +350,12 @@ static func add_population_window(game: TerrainGame, chosen: Settlement) -> Even
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
-## "classes <town> <usual | spartan | perioikic | serf | helot_land>"
+## "classes <town> <usual | spartan | perioikic | serf | helot_land | bound>"
 func _classes(rest: Array) -> String:
-	var systems := {"usual": "", "spartan": "spartan", "perioikic": "perioikic", "serf": "serf", "helot_land": "helot_land"}
+	var systems := {"usual": "", "spartan": "spartan", "perioikic": "perioikic", "serf": "serf", "helot_land": "helot_land",
+		"bound": "bound"}
 	if rest.size() < 2 or not systems.has(str(rest[-1]).to_lower()):
-		return "Use: classes <town> <usual|spartan|perioikic|serf|helot_land>"
+		return "Use: classes <town> <usual|spartan|perioikic|serf|helot_land|bound>"
 	var town := _town(rest.slice(0, -1))
 	if town == null:
 		return "No such town."

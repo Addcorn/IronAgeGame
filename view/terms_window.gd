@@ -74,6 +74,7 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 	var list := VBoxContainer.new()
 	var boxes := {}   # clause -> tick box
 	var choices := {} # clause -> its drop-down
+	var offices := {} # clause -> the drop-down of posts, for a ban
 	var likely := Label.new()
 	var deal := func() -> Array:
 		var found: Array = []
@@ -83,12 +84,17 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 				if choices.has(clause):
 					var box: OptionButton = choices[clause]
 					pick = box.get_item_metadata(box.selected)
-				found.append({"k": clause, "pick": pick})
+				var term := {"k": clause, "pick": pick}
+				if offices.has(clause):
+					var box: OptionButton = offices[clause]
+					term.post = box.get_item_metadata(box.selected)
+				found.append(term)
 		return found
 	var show_chance := func() -> void:
 		var chosen: Array = deal.call()
 		var chance := Terms.giver_chance(war, army, chosen, day) if asking else Terms.taker_chance(war, army, chosen, day)
-		likely.text = "%s: chance they agree %d%%" % [Scenario.made_up("Their answer"), roundi(chance * 100.0)]
+		likely.text = "Nothing is ticked yet." if chosen.is_empty() \
+			else "%s: chance they agree %d%%" % [Scenario.made_up("Their answer"), roundi(chance * 100.0)]
 	for clause: String in Terms.CLAUSES:
 		if Terms.problem(war, taker, giver, clause) != "":
 			continue
@@ -97,19 +103,25 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 		var picks := Terms.picks(war, giver, clause)
 		box.text = Terms.words(war, giver, {"k": clause, "pick": null}) if picks.is_empty() else Terms.CLAUSES[clause][0]
 		box.focus_mode = Control.FOCUS_NONE
+		box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # long terms take two lines
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boxes[clause] = box
 		row.add_child(box)
 		if not picks.is_empty():
 			var options := OptionButton.new()
-			options.focus_mode = Control.FOCUS_NONE
-			for pick: Array in picks:
-				options.add_item(pick[0])
-				options.set_item_metadata(options.item_count - 1, pick[1])
+			_fill(options, picks)
 			choices[clause] = options
 			row.add_child(options)
+		if clause == "bar":
+			var posts := OptionButton.new()
+			_fill(posts, Terms.posts(giver))
+			offices[clause] = posts
+			row.add_child(posts)
 		list.add_child(row)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(520, 360)
+	scroll.custom_minimum_size = Vector2(620, 360)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	w.add(scroll)
 	for clause: String in boxes:
@@ -126,12 +138,22 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
+## Fills a drop-down from [[words, value]].
+static func _fill(box: OptionButton, picks: Array) -> void:
+	box.focus_mode = Control.FOCUS_NONE
+	box.fit_to_longest_item = false
+	box.custom_minimum_size.x = 260
+	box.clip_text = true
+	for pick: Array in picks:
+		box.add_item(pick[0])
+		box.set_item_metadata(box.item_count - 1, pick[1])
+
 ## Puts a deal to the other side and reports the answer.
 static func _send(game: TerrainGame, id: int, deal: Array, asking: bool) -> void:
 	var war := game.war
 	var day := game.clock.day()
 	var army := war.find(id)
-	if army.is_empty() or army.phase != "siege":
+	if army.is_empty() or army.phase != "siege" or deal.is_empty():
 		return
 	var giver := war.town(army.target)
 	var chance := Terms.giver_chance(war, army, deal, day) if asking else Terms.taker_chance(war, army, deal, day)

@@ -190,7 +190,7 @@ func food_need() -> float:
 ## people, or of everyone in helot country, where the bound folk are the people
 ## of the land.
 func main_culture() -> String:
-	if class_system in [ClassSystems.SERF, ClassSystems.HELOT_LAND]:
+	if class_system in [ClassSystems.SERF, ClassSystems.HELOT_LAND, ClassSystems.BOUND]:
 		return _largest(breakdown("culture"))
 	return citizen_culture()
 

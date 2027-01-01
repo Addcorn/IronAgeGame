@@ -179,6 +179,8 @@ func vote(entry: Dictionary, proposer: Settlement, rng: RandomNumberGenerator) -
 func propose(entry: Dictionary, key: String, value: String) -> String:
 	if change_problem(entry) != "" or entry.policy.get(key, "") == value:
 		return ""
+	if entry.get("locked", {}).has(key):
+		return "A treaty holds that rule in place."
 	var home := _game.family.home
 	var said := "%s: %s." % [POLICIES[key][0], policy_words(key, value)]
 	if entry.policy.changes != "leader":

@@ -71,9 +71,9 @@ static func possible(s: Settlement, kind: String) -> bool:
 		"harbour": return Walls.can_harbour(s)
 		"granary": return s.type >= 2 and s.granaries < Config.GRANARIES_MOST
 		"market": return s.type >= 2 and not s.market_hall
-		"tolls_up": return s.type >= Config.TOWN_TYPE and s.toll < Caravans.TOLLS.size() - 1
-		"tolls_down": return s.type >= Config.TOWN_TYPE and s.toll > 0
-		"helot_arms": return s.class_system == ClassSystems.SPARTAN and s.helot_arms < 2
+		"tolls_up": return s.type >= Config.TOWN_TYPE and s.toll < Caravans.TOLLS.size() - 1 and not Laws.locked(s, "toll")
+		"tolls_down": return s.type >= Config.TOWN_TYPE and s.toll > 0 and not Laws.locked(s, "toll")
+		"helot_arms": return s.class_system == ClassSystems.SPARTAN and s.helot_arms < 2 and not Laws.locked(s, "helots")
 	return true
 
 ## What the government would think of putting forward now.

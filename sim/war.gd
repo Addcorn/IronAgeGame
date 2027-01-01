@@ -1012,7 +1012,8 @@ func _sorties(day: float) -> void:
 		if int(foe.target) in met or Household._km(at, Vector2(t.pos)) > SORTIE_KM:
 			continue
 		if _game.family == null or t != _game.family.home:  # others call out all they can
-			t.service_law = maxi(t.service_law, Military.ALL_FREE)
+			if not Laws.locked(t, "service"):
+				t.service_law = maxi(t.service_law, Military.ALL_FREE)
 		var edge := edge_of(t) * HOME_GROUND
 		var theirs: float = foe.men * foe.edge
 		var men := mini(int(available(t) * SORTIE_SHARE), ceili(theirs * 1.3 / edge))

@@ -446,7 +446,7 @@ func _soldiers(city: Settlement) -> void:
 	law.text = "Women may be called up"
 	law.focus_mode = Control.FOCUS_NONE
 	law.button_pressed = city.women_fight
-	law.disabled = not "female" in Races.named(city.race).sexes
+	law.disabled = not "female" in Races.named(city.race).sexes or Laws.locked(city, "women")
 	law.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	law.toggled.connect(func(on: bool) -> void:
 		city.women_fight = on
@@ -458,8 +458,9 @@ func _soldiers(city: Settlement) -> void:
 	who.selected = city.service_law
 	who.focus_mode = Control.FOCUS_NONE
 	who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	who.disabled = not (_game.family != null and city == _game.family.home and _game.household.commands_city())
-	who.tooltip_text = "Who is called up. Only your city's strategos or head may change it." if who.disabled \
+	who.disabled = not (_game.family != null and city == _game.family.home and _game.household.commands_city()) \
+		or Laws.locked(city, "service")
+	who.tooltip_text = "Who is called up. Only your city's strategos or head may change it, and not against a treaty." if who.disabled \
 		else "Who is called up."
 	who.item_selected.connect(func(i: int) -> void:
 		city.service_law = i

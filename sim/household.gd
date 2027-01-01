@@ -253,6 +253,8 @@ func why_not(office: String, person: Person) -> String:
 	for bid: Dictionary in campaigns:
 		if bid.office == office:
 			return "%s is already standing for it." % bid.person
+	if Terms.barred(home(), person.name, _game.family.name, office):
+		return "A treaty bars them from it."
 	var bar := Offices.bar(office, home(), person, _game.clock.week, favour)
 	if bar == "" and treasury < Offices.cost(office, home()):
 		return "Your house cannot afford it."

@@ -309,11 +309,13 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 		var master: Settlement = s.overlord if s.overlord != null else s
 		if master == home:
 			out.append(_act("Stop calling up helots" if home.helot_arms > 0 else "Call up helots to war",
-				func() -> void: home.helot_arms = 0 if home.helot_arms > 0 else 1, only))
+				func() -> void: home.helot_arms = 0 if home.helot_arms > 0 else 1,
+				"A treaty holds this law in place." if Laws.locked(home, "helots") else only))
 			if home.helot_arms < 2 and home.class_system == ClassSystems.SPARTAN:
 				out.append(_act("Propose arming helots as light infantry",
 					func() -> void: Politics.propose(house, "helot_arms"), Politics.why_not_propose(house)))
 	if s == home:
+		out.append_array(_walking_away(game, home, only))
 		out.append(_event(game, "feast", "Hold a public feast"))
 		out.append(_event(game, "festival", "Sponsor a festival"))
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))
@@ -377,6 +379,29 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 			out.append(_raise(game, "Raise an army to defend it...", {"aim": "defend", "target": s}))
 		else:
 			out.append(_raise(game, "Raise an army against it...", {"target": s}, no_war))
+	return out
+
+## Leaving a war or a league, or for a vassal going over to its lord's enemy.
+static func _walking_away(game: TerrainGame, home: Settlement, only: String) -> Array:
+	var out := []
+	if Secession.war_problem(game, home) == "":
+		out.append(_act("Leave the war...", func() -> void:
+			game.hud.confirm("Leave the war", "Take %s out of the war? Those left fighting will not forget it." \
+				% home.title, "war", "Leave", func() -> void: Secession.leave_war(game, home)), only))
+	if not Secession.leagues_to_leave(game, home).is_empty():
+		out.append(_act("Leave the league...", func() -> void:
+			game.hud.confirm("Leave the league", "Take %s out of every league it does not lead?" % home.title,
+				"council", "Leave", func() -> void: Secession.leave_league(game, home)), only))
+	for foe: Settlement in Secession.enemies_of_lord(game, home):
+		var why := Secession.defect_problem(game, home, foe)
+		for free: bool in [false, true]:
+			for from_them: bool in [false, true]:
+				var what := "Go over to %s %s, with rulers %s" % [foe.title, "as a free city" if free else "as its vassal",
+					"sent from there" if from_them else "from our own city"]
+				out.append(_act(what + "...", func() -> void:
+					game.hud.confirm("Break free", "%s? The ruling family of %s will be replaced." % [what, home.title],
+						"war", "Break free", func() -> void: Secession.defect(game, home, foe, free, from_them)),
+					why if why != "" else only))
 	return out
 
 ## Entries for a house.

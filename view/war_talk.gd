@@ -98,6 +98,14 @@ static func conquered(game: TerrainGame, army: Dictionary) -> void:
 		+ "Driving out %d%% leaves their goods for your men. Both will be remembered." % roundi(Conquest.EXPELLED * 100.0))
 	for fate: String in Conquest.FATES:
 		window.choice(Conquest.FATES[fate], func() -> void: Conquest.apply(war, army, target, fate))
+	window.choice("Enslave the whole city...", func() -> void:
+		game.hud.confirm("A serf town", "Bind the people of %s to the land under masters from %s? It cannot be undone." \
+			% [target.title, home.title], "war", "Enslave them", func() -> void: Ruin.enslave(war, target, home)),
+		"" if Terms.problem(war, home, target, "enslave") == "" else Terms.problem(war, home, target, "enslave"), true)
+	window.choice("Raze it and scatter its people...", func() -> void:
+		game.hud.confirm("Destroy the city", "Raze %s and scatter its people to the winds? It cannot be undone." \
+			% target.title, "war", "Destroy it", func() -> void: Ruin.destroy(war, target, home)),
+		Terms.problem(war, home, target, "destroy"), true)
 	game.hud.popup(window)
 
 ## A declaration of war has reached your city: time to arm and call your friends.

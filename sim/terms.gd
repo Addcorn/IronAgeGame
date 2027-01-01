@@ -27,12 +27,25 @@ const CLAUSES := {
 	"occupy_war": ["The city is held until the war ends", 12.0],
 	"vassal": ["The city becomes a vassal", 14.0],
 	"occupy_ever": ["The city is held for good", 22.0],
+	"leave_war": ["The city leaves the war", 7.0],
+	"leave_league": ["The city quits its league", 9.0],
+	"defect_vassal": ["The city breaks from its lord and becomes the besieger's vassal", 10.0],
+	"defect_free": ["The city breaks from its lord and joins the besieger as a free city", 8.0],
+	"alliances": ["An alliance is broken", 4.0],
+	"bar": ["A house or a person is barred from office", 5.0],
+	"law": ["A law is changed and may not be changed back", 4.0],
+	"cede_region": ["Every town the city holds in a region passes to the besieger", 14.0],
+	"enslave": ["The city is enslaved and made a serf town", 30.0],
+	"destroy": ["The city is razed and its people scattered to the winds", 40.0],
 }
 ## Clauses of which only one can be agreed.
 const ONE_OF := [["money_some", "money_most"], ["tribute_5", "tribute_10"], ["vassal", "occupy_war", "occupy_ever"],
-	["alliance", "occupy_ever"]]
+	["alliance", "occupy_ever"], ["defect_vassal", "defect_free", "vassal", "occupy_war", "occupy_ever", "enslave"],
+	["enslave", "alliance"], ["cede", "cede_region"]]
 const NO_BUILD_WEEKS := 520  ## how long walls or ships are forbidden
 const ASK_AGAIN := 7.0       ## days before envoys will be heard again
+const LOYAL_DEFECTION := 18.0  ## what it costs a loyal vassal to turn its coat
+const WILLING := 3.0         ## and a disloyal one
 
 ## The towns under a city that a treaty can take from it.
 static func under(war: War, giver: Settlement) -> Array:
@@ -45,10 +58,68 @@ static func picks(war: War, giver: Settlement, clause: String) -> Array:
 	match clause:
 		"release", "cede":
 			return under(war, giver).map(func(s: Settlement) -> Array: return [s.title, war._index(s)])
+		"defect_vassal", "defect_free":
+			return [["Rulers: its own people", "own"], ["Rulers: sent by the victor", "theirs"]]
+		"alliances":
+			var found: Array = [["Every alliance", -1]]
+			for friend in Alliances.of(war._game, giver):
+				found.append(["With " + friend.title, war._index(friend)])
+			return found
+		"bar":
+			return _bar_subjects(war, giver)
+		"law":
+			return Laws.changes(war._game, giver)
+		"cede_region":
+			var lands := war._game.territories
+			var regions := {}  # region -> towns of the city's there
+			for s: Settlement in under(war, giver):
+				var r := lands.region_of(s)
+				if r >= 0:
+					regions[r] = regions.get(r, 0) + 1
+			return regions.keys().map(func(r: int) -> Array:
+				return ["%s (%d towns)" % [lands.regions[r].name, regions[r]], r])
 		"industry":
 			return giver.buildings.keys().filter(func(n: String) -> bool: return giver.buildings[n] > 0).map(
 				func(n: String) -> Array: return ["%s (%d)" % [n, giver.buildings[n]], n])
 	return []
+
+## Who could be shut out of office: [[words, {name, house}]].
+static func _bar_subjects(war: War, giver: Settlement) -> Array:
+	var game := war._game
+	var found: Array = []
+	var houses: Array = []
+	var people: Array = []
+	if game.family != null and giver == game.family.home:
+		found.append(["Your house, the " + game.family.name, {"name": game.family.name, "house": true}])
+		houses.append(game.family.name)
+		for p: Person in game.family.members():
+			people.append(p.name)
+	for data: Array in giver.government.get("rulers", []):
+		var ruler := Person.from_data(data)
+		if not ruler.parents.is_empty() and ruler.parents[0] not in houses:
+			houses.append(ruler.parents[0])
+			found.append(["The house of " + ruler.parents[0], {"name": ruler.parents[0], "house": true}])
+		if ruler.name not in people:
+			people.append(ruler.name)
+	for name: String in people:
+		found.append([name, {"name": name, "house": false}])
+	return found
+
+## The posts someone can be barred from: [[words, office or ""]].
+static func posts(giver: Settlement) -> Array:
+	var found: Array = [["from every office", ""]]
+	for office: String in Offices.open_in(giver):
+		found.append(["from " + Offices.title(office, giver, false), office])
+	return found
+
+## Whether a member of a house may not hold this office in a city.
+static func barred(city: Settlement, person: String, house: String, office: String) -> bool:
+	for ban: Dictionary in city.government.get("barred", []):
+		if ban.post != "" and ban.post != office:
+			continue
+		if ban.name == (house if ban.house else person):
+			return true
+	return false
 
 ## Why a clause can't be part of this deal, or "".
 static func problem(war: War, taker: Settlement, giver: Settlement, clause: String) -> String:
@@ -81,7 +152,36 @@ static func problem(war: War, taker: Settlement, giver: Settlement, clause: Stri
 		"alliance":
 			if Alliances.allied(game, taker, giver):
 				return "They are allies already."
+		"leave_war":
+			return Secession.war_problem(game, giver)
+		"leave_league":
+			if Secession.leagues_to_leave(game, giver).is_empty():
+				return "It is in no league it could leave."
+		"defect_vassal", "defect_free":
+			if giver.suzerain == null or giver.suzerain == taker or giver.deme_of != null \
+					or not Secession.free_agent(taker):
+				return "Only a vassal of another can break free."
+		"alliances":
+			if Alliances.of(game, giver).is_empty():
+				return "It has no alliances."
+		"bar":
+			if picks(war, giver, clause).is_empty():
+				return "There is no one to bar."
+		"law":
+			if picks(war, giver, clause).is_empty():
+				return "There is no law to change."
+		"cede_region":
+			if picks(war, giver, clause).is_empty():
+				return "It holds no towns elsewhere."
+		"enslave":
+			if giver.class_system in [ClassSystems.SERF, ClassSystems.BOUND]:
+				return "It is a serf town already."
+		"destroy":
+			if game.family != null and giver == game.family.home:
+				return "Your house's own city can't be razed."
 		"vassal":
+			if giver.suzerain != null:
+				return "A vassal must first break from its lord."
 			if giver.suzerain == taker or giver.overlord != null or taker.overlord != null or taker.suzerain != null:
 				return "That tie can't be made."
 		"occupy_war":
@@ -112,6 +212,19 @@ static func words(war: War, giver: Settlement, term: Dictionary) -> String:
 			text += " (%d drachmae a year)" % yearly(giver)
 		"release", "cede":
 			text += " (%s)" % war.town(term.pick).title
+		"defect_vassal", "defect_free":
+			text += " (new rulers %s)" % ("from its own people" if term.pick == "own" else "sent by the besieger")
+		"alliances":
+			text = "Every alliance is broken" if int(term.pick) < 0 \
+				else "The alliance with %s is broken" % war.town(term.pick).title
+		"bar":
+			var who: String = "The house of " + term.pick.name if term.pick.house else term.pick.name
+			var where: String = posts(giver).filter(func(p: Array) -> bool: return p[1] == term.get("post", ""))[0][0]
+			text = "%s is barred %s for ten years" % [who, where]
+		"law":
+			text = "By treaty: " + Laws.words(war._game, term.pick)
+		"cede_region":
+			text += " (%s)" % war._game.territories.regions[int(term.pick)].name
 		"industry":
 			text += " (%s)" % str(term.pick).to_lower()
 	return text
@@ -158,7 +271,16 @@ static func giver_chance(war: War, army: Dictionary, deal: Array, day: float) ->
 	if Cheats.yes_man:
 		return 1.0
 	var most := budget(war, army, day)
-	return clampf(0.5 + (most - weight(deal)) / maxf(most, 4.0) * 1.2, 0.02, 0.97)
+	return clampf(0.5 + (most - cost(war.town(army.target), deal)) / maxf(most, 4.0) * 1.2, 0.02, 0.97)
+
+## What a deal costs the city. A disloyal vassal is glad of the chance to turn;
+## a loyal one hates it.
+static func cost(giver: Settlement, deal: Array) -> float:
+	var total := weight(deal)
+	for term: Dictionary in deal:
+		if term.k.begins_with("defect"):
+			total += (WILLING if Secession.disloyal(giver) else LOYAL_DEFECTION) - CLAUSES[term.k][1]
+	return total
 
 ## Chance the besieger agrees to take this.
 static func taker_chance(war: War, army: Dictionary, deal: Array, day: float) -> float:
@@ -171,7 +293,17 @@ static func taker_chance(war: War, army: Dictionary, deal: Array, day: float) ->
 
 ## Whether two clauses can't both stand.
 static func clash(a: String, b: String) -> bool:
+	if a != b and "destroy" in [a, b]:
+		return true  # nothing is left to agree
 	return a != b and ONE_OF.any(func(group: Array) -> bool: return a in group and b in group)
+
+## A clause with the first of its choices.
+static func first(war: War, giver: Settlement, clause: String) -> Dictionary:
+	var choice := picks(war, giver, clause)
+	var term := {"k": clause, "pick": null if choice.is_empty() else choice[0][1]}
+	if clause == "bar":
+		term.post = ""
+	return term
 
 ## Builds a deal from clauses in a given order until it is worth enough.
 static func _fill(war: War, army: Dictionary, order: Array, enough: float, most: float) -> Array:
@@ -184,22 +316,30 @@ static func _fill(war: War, army: Dictionary, order: Array, enough: float, most:
 		if weight(deal) + CLAUSES[clause][1] > most or problem(war, taker, giver, clause) != "" \
 				or deal.any(func(t: Dictionary) -> bool: return clash(t.k, clause)):
 			continue
-		var choice := picks(war, giver, clause)
-		deal.append({"k": clause, "pick": null if choice.is_empty() else choice[0][1]})
+		deal.append(first(war, giver, clause))
 	return deal
 
 ## What a computer besieger asks: a little more than the city will bear.
 static func demand(war: War, army: Dictionary, day: float) -> Array:
 	var most := budget(war, army, day)
-	var deal := _fill(war, army, ["occupy_ever", "vassal", "walls", "fleet", "tribute_10", "money_most",
-		"tribute_5", "hostages", "grain", "money_some", "goods", "industry", "prisoners"], most * 1.25, most * 1.4)
+	var order := ["occupy_ever", "vassal", "defect_vassal", "walls", "cede_region", "fleet", "leave_league",
+		"tribute_10", "leave_war", "money_most", "tribute_5", "bar", "hostages", "alliances", "law", "grain",
+		"money_some", "goods", "industry", "prisoners"]
+	var rulers := Opinions.rulers(war.town(army.home))
+	if not rulers.is_empty() and rulers[0].has_trait("Cruel"):
+		order = ["destroy", "enslave"] + order
+	var deal := _fill(war, army, order, most * 1.25, most * 1.4)
 	return deal if not deal.is_empty() else [{"k": "money_some", "pick": null}]
 
 ## What a computer city offers instead: the cheapest deal the besieger might take.
 static func counter(war: War, army: Dictionary, day: float) -> Array:
 	var order: Array = CLAUSES.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return CLAUSES[a][1] < CLAUSES[b][1])
-	order.erase("end_war")
+	for never: String in ["end_war", "enslave", "destroy"]:
+		order.erase(never)
+	if not Secession.disloyal(war.town(army.target)):
+		order.erase("defect_vassal")
+		order.erase("defect_free")
 	return _fill(war, army, order, floor_price(war, army, day), budget(war, army, day))
 
 ## Carries out an agreed deal, lifts the siege and makes a truce. Returns what
@@ -212,6 +352,7 @@ static func apply(war: War, army: Dictionary, deal: Array, day: float) -> Packed
 	var g := war._index(giver)
 	var done := PackedStringArray()
 	var general := {}  # the war to be ended, if that was agreed
+	var razed := false
 	for term: Dictionary in deal:
 		if problem(war, taker, giver, term.k) != "":
 			continue
@@ -271,12 +412,66 @@ static func apply(war: War, army: Dictionary, deal: Array, day: float) -> Packed
 				_hold(giver, taker)
 			"vassal":
 				Peace._bend(war, giver, taker)
+			"leave_war":
+				Secession.leave_war(game, giver)
+			"leave_league":
+				Secession.leave_league(game, giver)
+			"defect_vassal", "defect_free":
+				Secession.defect(game, giver, taker, term.k == "defect_free", term.pick == "theirs")
+			"alliances":
+				for friend in Alliances.of(game, giver):
+					if int(term.pick) < 0 or war._index(friend) == int(term.pick):
+						Alliances.leave(game, giver, friend)
+			"bar":
+				_bar(war, giver, term)
+			"law":
+				Laws.impose(game, term.pick)
+			"cede_region":
+				for town: Settlement in under(war, giver):
+					if game.territories.region_of(town) == int(term.pick):
+						_loosen(war, town)
+						_hold(town, taker)
+			"enslave":
+				Ruin.enslave(war, giver, taker)
+			"destroy":
+				razed = true
 	_end_siege(war, army, t, g, day)
+	if razed:
+		Ruin.destroy(war, giver, taker)
 	if not general.is_empty():
 		_end_war(war, general, day)
 	war.news.emit("Terms are agreed at %s: %s." % [giver.title, "; ".join(done) if not done.is_empty()
 		else "the siege is lifted"], true)
 	return done
+
+## Shuts someone out of office, and turns them out if they hold it.
+static func _bar(war: War, giver: Settlement, term: Dictionary) -> void:
+	var game := war._game
+	var ban := {"name": term.pick.name, "house": term.pick.house, "post": term.get("post", ""),
+		"weeks": NO_BUILD_WEEKS}
+	var bans: Array = giver.government.get("barred", [])
+	bans.append(ban)
+	giver.government["barred"] = bans
+	if game.family != null and giver == game.family.home:
+		var house := game.household
+		for office: String in house.posts.keys():
+			if barred(giver, house.posts[office].person, game.family.name, office):
+				house.posts.erase(office)
+				house.offices.erase(office)
+		house.campaigns = house.campaigns.filter(func(bid: Dictionary) -> bool:
+			return not barred(giver, bid.person, game.family.name, bid.office))
+	if ban.post != "" and ban.post != Offices.HEAD:
+		return
+	var rulers: Array = giver.government.get("rulers", [])
+	for n in rulers.size():
+		var ruler := Person.from_data(rulers[n])
+		var family: String = "" if ruler.parents.is_empty() else ruler.parents[0]
+		if not barred(giver, ruler.name, family, Offices.HEAD):
+			continue
+		var chosen := Government._someone(giver, war._rng, game.clock.week, "", [ruler.name])
+		while barred(giver, chosen.name, chosen.parents[0], Offices.HEAD):
+			chosen = Government._someone(giver, war._rng, game.clock.week, "", [ruler.name, chosen.name])
+		rulers[n] = chosen.to_data()
 
 ## A town is taken out from under whoever held it.
 static func _loosen(war: War, s: Settlement) -> void:
@@ -311,18 +506,11 @@ static func _hostage(war: War, giver: Settlement, taker: int, home: int) -> void
 ## New rulers, who owe their seats to the besieger.
 static func _replace_rulers(war: War, giver: Settlement, taker: Settlement) -> void:
 	var game := war._game
-	var rulers: Array = giver.government.get("rulers", [])
-	var used: Array = []
-	for i in rulers.size():
-		var chosen := Government._someone(giver, war._rng, game.clock.week, "", used)
-		used.append(chosen.name)
-		rulers[i] = chosen.to_data()
-	giver.government.erase("grudge")
-	giver.government.erase("aim")
+	Secession.new_rulers(game, giver, giver)
 	game.opinions.change(giver, taker, 40.0)
 	if game.family != null and giver == game.family.home:
-		game.household.posts.clear()
-		game.household.favour = maxf(game.household.favour - 20.0, 0.0)
+		game.household.posts.clear()  # the new men are the besieger's, not yours
+		game.household.offices.clear()
 
 ## The siege breaks up, and the two cities stop fighting.
 static func _end_siege(war: War, army: Dictionary, taker: int, giver: int, day: float) -> void:
@@ -349,7 +537,13 @@ static func _end_war(war: War, found: Dictionary, day: float) -> void:
 ## Weekly: bans run down, and cities held "for the war" go free when it is over.
 static func week(war: War) -> void:
 	var game := war._game
+	Secession.week(game)
+	Laws.week(game)
 	for s: Settlement in game.settlements:
+		if s.government.has("barred"):
+			for ban: Dictionary in s.government.barred:
+				ban.weeks = int(ban.weeks) - 1
+			s.government.barred = s.government.barred.filter(func(b: Dictionary) -> bool: return b.weeks > 0)
 		for ban: String in ["no_walls", "no_fleet"]:
 			if s.government.has(ban):
 				s.government[ban] = int(s.government[ban]) - 1

@@ -127,6 +127,14 @@ of terms can be agreed at once: money, grain, stores, hostages, tribute, vassala
 the war, a town ceded or freed, walls pulled down, fleet or industry broken up, new rulers, an alliance, or (if
 both cities lead their side) the end of the whole war. When you are the besieger, use "Name your terms".
 
+**Harsher terms.** A treaty can also take a city out of its war or league, turn a vassal to the besieger's side
+(as vassal or free city, with new rulers), break alliances, bar a house or person from office, force a change of
+law, cede every town held in a region, enslave the city as a serf town, or raze it and scatter its people. A
+conqueror can also enslave or raze a city he has taken.
+
+**Walking away.** From your city's actions: leave a war or league (if you neither lead it nor serve anyone), or,
+as a disloyal vassal, go over to your lord's enemy.
+
 **Supply.** An army carries up to 21 days' bread. A line from home, or the nearest friendly town, keeps it
 topped up, by land or overland to a friendly port and on by sea. Enemy towns, forts and armies cut it. Cut off,
 an army eats what it has, plus what it forages, raids or has looted, and then men begin to leave. The

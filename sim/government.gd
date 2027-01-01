@@ -108,6 +108,11 @@ static func tick(week: int, s: Settlement, rng: RandomNumberGenerator, news: Pac
 			continue
 		var heir_of: String = person.parents[0] if s.government.form == "Monarchy" and not person.parents.is_empty() else ""
 		var next := _someone(s, rng, week, heir_of, [person.name])
+		var tries := 0  # a treaty may keep a house or a man from power
+		while tries < 30 and not next.parents.is_empty() \
+				and Terms.barred(s, next.name, next.parents[0], Offices.HEAD):
+			next = _someone(s, rng, week, "", [person.name, next.name])
+			tries += 1
 		s.government.rulers[i] = next.to_data()
 		s.government.regard = 0.0
 		var how := "has died" if died else ("has been overthrown" if overthrown else "has stepped down")

@@ -10,6 +10,7 @@ const SPARTAN := "spartan"    ## Sparta itself
 const PERIOIKIC := "perioikic"  ## a free town of Sparta's neighbours
 const SERF := "serf"          ## a helot town under a few Spartan families
 const HELOT_LAND := "helot_land"  ## ordinary classes, but the slaves are helots
+const BOUND := "bound"        ## a conquered city made into a serf town
 
 ## Share of helot men who go to war when helots are called.
 const HELOT_SHARE := 0.2
@@ -25,6 +26,7 @@ const SYSTEMS := {
 	SPARTAN: {"name": "Spartan", "classes": ["Kings and nobles", "Spartiates", "Hypomeiones", "Helots", "Refugee"]},
 	PERIOIKIC: {"name": "perioikic", "classes": ["High", "Perioikoi", "Poor", "Slave", "Refugee"]},
 	SERF: {"name": "helot town", "classes": ["Spartan families", "Overseers", "Freedmen", "Helots", "Refugee"]},
+	BOUND: {"name": "serf town", "classes": ["Masters", "Overseers", "Freedmen", "Serfs", "Refugee"]},
 	HELOT_LAND: {"name": "helot country", "classes": ["High", "Middle", "Low", "Helots", "Refugee"]},
 }
 ## Who fights as what where it differs from Config.CLASS_TROOPS.
@@ -36,6 +38,9 @@ const TROOPS := {
 		Pop.SocialClass.MIDDLE: {"Heavy infantry": 1.0},
 		Pop.SocialClass.LOW: {"Skirmishers": 1.0}},
 	SERF: {Pop.SocialClass.HIGH: {"Heavy infantry": 1.0},
+		Pop.SocialClass.MIDDLE: {"Medium infantry": 1.0},
+		Pop.SocialClass.LOW: {"Skirmishers": 1.0}},
+	BOUND: {Pop.SocialClass.HIGH: {"Heavy infantry": 1.0},
 		Pop.SocialClass.MIDDLE: {"Medium infantry": 1.0},
 		Pop.SocialClass.LOW: {"Skirmishers": 1.0}},
 }
@@ -50,6 +55,8 @@ const SHAPES := {
 	PERIOIKIC: [[Pop.SocialClass.HIGH, "", 0.03], [Pop.SocialClass.MIDDLE, "", 0.55],
 		[Pop.SocialClass.LOW, "", 0.24], [Pop.SocialClass.SLAVE, "", 0.18]],
 	SERF: [[Pop.SocialClass.HIGH, "", 0.015], [Pop.SocialClass.MIDDLE, "", 0.005],
+		[Pop.SocialClass.SLAVE, "", 0.98]],
+	BOUND: [[Pop.SocialClass.HIGH, "", 0.015], [Pop.SocialClass.MIDDLE, "", 0.005],
 		[Pop.SocialClass.SLAVE, "", 0.98]],
 }
 

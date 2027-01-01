@@ -1441,6 +1441,7 @@ func run() -> void:
 	_conquests()
 	_sieges()
 	_terms()
+	_harsh_terms()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
 
@@ -1651,3 +1652,63 @@ func _terms() -> void:
 		Terms.week(war)
 	war.reparations.clear()
 	war.captives.clear()
+
+## Leaving wars and leagues, defecting, bans, laws, serfdom and razing.
+func _harsh_terms() -> void:
+	var war := game.war
+	war.armies.clear()
+	var home := game.family.home
+	var day := game.clock.day()
+	var free: Array = game.towns().filter(func(t: Settlement) -> bool:
+		return t != home and t.type >= 2 and not t.gone and Secession.free_agent(t) \
+			and game.leagues.entries_of(t).is_empty() and game.leagues.enemies(t).is_empty())
+	check(free.size() >= 6, "too few towns for the test: %d" % free.size())
+	var head: Settlement = free[0]
+	var member: Settlement = free[1]
+	var foe: Settlement = free[2]
+	var vassal: Settlement = free[3]
+	var serf: Settlement = free[4]
+	var doomed: Settlement = free[5]
+
+	var league := game.leagues.found_one("Test league", "league", [head, member, serf], "ffffff")
+	game.leagues.open_war([head, member], [foe], day)
+	check(Secession.war_problem(game, head) != "", "a leader may leave its own war")
+	check(Secession.war_problem(game, member) == "", "a follower can't leave: %s" % Secession.war_problem(game, member))
+	Secession.leave_war(game, member)
+	check(not game.leagues.hostile(member, foe), "still at war after leaving")
+	check(Secession.leagues_to_leave(game, head).is_empty(), "the head may leave its league")
+	Secession.leave_league(game, member)
+	check(game.leagues.entries_of(member).is_empty(), "still in the league")
+
+	vassal.suzerain = head
+	vassal.vassal_since = -999
+	vassal.loyalty = 90.0
+	check(Secession.war_problem(game, vassal) != "", "a vassal may leave a war")
+	check(Secession.defect_problem(game, vassal, foe) != "", "a loyal vassal defects willingly")
+	var deal := [{"k": "defect_free", "pick": "theirs"}]
+	var dear := Terms.cost(vassal, deal)
+	vassal.loyalty = 10.0
+	check(Terms.cost(vassal, deal) < dear, "disloyalty makes it no easier")
+	check(Secession.defect_problem(game, vassal, foe) == "", "a disloyal vassal can't go: %s" % Secession.defect_problem(game, vassal, foe))
+	var before: String = vassal.government.rulers[0][0]
+	Secession.defect(game, vassal, foe, true, true)
+	check(vassal.suzerain == null and game.leagues.hostile(vassal, head), "did not join the other side")
+	check(vassal.government.rulers[0][0] != before, "the same family rules")
+
+	game.leagues.depart(league, serf)
+	Laws.impose(game, "toll:%d:0" % game.settlements.find(serf))
+	check(serf.toll == 0 and not Politics.possible(serf, "tolls_up"), "law not held")
+	var ruler := Person.from_data(serf.government.rulers[0])
+	Terms._bar(war, serf, {"k": "bar", "pick": {"name": ruler.parents[0], "house": true}, "post": ""})
+	check(Person.from_data(serf.government.rulers[0]).parents[0] != ruler.parents[0], "barred house still rules")
+
+	Ruin.enslave(war, serf, foe)
+	check(serf.class_system == ClassSystems.BOUND and serf.holder == foe, "not enslaved")
+	var people := doomed.population
+	Ruin.destroy(war, doomed, foe)
+	check(doomed.gone and doomed.population == 0 and people > 0, "not destroyed")
+	for clause: String in Terms.CLAUSES:
+		Terms.problem(war, foe, home, clause)
+	check(Terms.problem(war, foe, home, "destroy") != "", "your own city can be razed")
+	for i in 3:
+		Terms.week(war)
