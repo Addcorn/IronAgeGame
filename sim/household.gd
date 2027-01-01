@@ -21,6 +21,7 @@ var heir := ""              ## name of the child chosen to follow the head
 var last_held := {}         ## event kind -> week you last held one
 var taken: Array = []        ## people married into or out of the world, by Matches.key
 var retinue := 0            ## armed men your house keeps
+var larder := -1.0          ## tonnes of your own grain (see Larder); -1 not yet stocked
 var renown := {}            ## rival house index (as text) -> fame from their own events
 var intrigue := {}          ## glory, wounds and quarrels (see Intrigue)
 var auto_pause := true      ## stop the clock when a report comes in
@@ -128,6 +129,7 @@ func week_passed(week: int) -> void:
 	if week % 4 == 0:
 		_rivalry()
 	Intrigue.week(_game, _rng)
+	Larder.week(_game)
 	part = Profiler.lap("    your house and intrigue", part)
 	for i in _game.families.size():
 		var house: Family = _game.families[i]
@@ -781,7 +783,7 @@ func position_of(order: Dictionary) -> Vector2:
 func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause, "quiet": quiet,
-		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "taken": taken}
+		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "taken": taken, "larder": larder}
 
 ## Restores the house from saved data.
 func from_data(data: Dictionary) -> void:
@@ -790,6 +792,7 @@ func from_data(data: Dictionary) -> void:
 	intrigue = data.get("intrigue", {})
 	taken = data.get("taken", [])
 	retinue = int(data.get("retinue", 0))
+	larder = data.get("larder", -1.0)
 	treasury = data.treasury
 	favour = data.favour
 	log = data.log

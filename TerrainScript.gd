@@ -330,6 +330,13 @@ func start_household() -> void:
 			household.note(text, true, "war")
 		else:
 			GameLog.write("WAR", text))
+	war.mentioned.connect(func(text: String) -> void:
+		household.note(text, false, "war")
+		if toolbar != null:
+			toolbar.say(text))
+	war.terms_asked.connect(func(army: Dictionary) -> void:
+		clock.set_speed(0)
+		TermsWindow.demanded(self, army))
 	war.intruder.connect(_on_intruder)
 	war.conquered.connect(func(army: Dictionary) -> void: WarTalk.conquered(self, army))
 	war.peace_offered.connect(func(from: int, coin: int) -> void: WarTalk.sued(self, from, coin))

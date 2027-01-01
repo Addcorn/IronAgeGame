@@ -143,8 +143,7 @@ static func _army(game: TerrainGame, id: int) -> Array:
 		var day := game.clock.day()
 		out.append(_act("Assault the walls",
 			func() -> void: Battles.storm(war, war.find(id), game.clock.day()), Siege.storm_problem(war, army, day)))
-		out.append(_act("Offer terms (about %d%% to be taken)" % roundi(Battles.terms_chance(war, army, day) * 100.0),
-			func() -> void: Battles.offer_terms(war, war.find(id), game.clock.day()),
+		out.append(_act("Name your terms...", func() -> void: TermsWindow.propose(game, war.find(id)),
 			"" if day >= army.get("terms_after", 0.0) else "They refused not long ago."))
 	if why == "" and army.phase == "hold":
 		out.append(_act("Stop foraging" if army.get("forage", false) else "Forage the country here",
@@ -244,6 +243,10 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 				func() -> void: Armoury.buy(game, men, true), Armoury.problem(game, men, true)))
 			out.append(_act("Have the city buy arms for %d men (%d drachmae)" % [men, men * Armoury.PRICE],
 				func() -> void: Armoury.buy(game, men, false), Armoury.problem(game, men, false)))
+		if not Siege.besiegers(game.war, s).is_empty():
+			out.append(_act("The siege...", func() -> void: SiegeWindow.open(game)))
+		out.append(_act("Lay in a year's grain for your family (%d drachmae)" % Larder.lay_in_cost(game),
+			func() -> void: Larder.lay_in(game), Larder.lay_in_problem(game)))
 		out.append(_act("Open the gates to traders" if closed else "Shut the gates against sickness",
 			func() -> void: game.nature.set_gates(s, not closed),
 			"" if house.commands_city() else "Only the city's leader or general may order it."))

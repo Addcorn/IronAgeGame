@@ -249,7 +249,7 @@ static func outside(s: Settlement) -> int:
 
 ## Whether building walls (again) would be worth it.
 static func wants_walls(s: Settlement) -> bool:
-	if s.type < MIN_TYPE or _building(s, "walls"):
+	if s.type < MIN_TYPE or _building(s, "walls") or s.government.has("no_walls"):
 		return false
 	return s.walled.is_empty() or outside(s) > s.cells.size() * OUTGROWN
 

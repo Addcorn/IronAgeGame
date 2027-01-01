@@ -346,8 +346,7 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 			var day := game.clock.day()
 			w.choice("Assault the walls",
 				func() -> void: Battles.storm(war, war.find(id), game.clock.day()), Siege.storm_problem(war, chosen, day))
-			w.choice("Offer terms (about %d%% to be taken)" % roundi(Battles.terms_chance(war, chosen, day) * 100.0),
-				func() -> void: Battles.offer_terms(war, war.find(id), game.clock.day()),
+			w.choice("Name your terms...", func() -> void: TermsWindow.propose(game, war.find(id)),
 				"" if day >= chosen.get("terms_after", 0.0) else "They refused not long ago.")
 		if chosen.phase == "hold" and not war.at_home(chosen):
 			w.choice("Stop foraging" if chosen.get("forage", false) else "Forage the country here",

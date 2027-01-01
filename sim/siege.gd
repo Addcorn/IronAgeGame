@@ -25,6 +25,11 @@ const CAMP_FEVER := 0.015    ## share of a besieging army lost each week
 const INSIDE_EARLY := 0.002  ## share of the city lost each week while food lasts
 const INSIDE_HUNGRY := 0.02  ## and once it is gone
 const TERMS_AFTER := 56.0    ## days before a city will talk
+const BATTER := 0.03         ## share of the wall broken each week by a siege train
+const MEND := 0.02           ## share repaired each week once the enemy has gone
+const BREACH_EASES := 0.3    ## how much a wholly broken wall lowers the odds needed to storm
+const ASKS_AFTER := 14.0     ## days before a besieger of your city names his price
+const ASKS_EVERY := 56.0     ## and before he names it again
 
 ## How well a town is fortified, 0 (bare walls) to MOST_LEVEL.
 static func level(s: Settlement) -> int:
@@ -36,7 +41,9 @@ static func level(s: Settlement) -> int:
 
 ## Attackers needed for each defender to go over the walls.
 static func storm_ratio(s: Settlement) -> float:
-	return lerpf(STORM_LEAST, STORM_MOST, level(s) / float(MOST_LEVEL))
+	var whole := lerpf(STORM_LEAST, STORM_MOST, level(s) / float(MOST_LEVEL))
+	# Battered walls ask less, but never less than bare ones.
+	return maxf(whole * (1.0 - float(s.government.get("breach", 0.0)) * BREACH_EASES), STORM_LEAST)
 
 ## Attackers needed for each defender to close a ring round the town.
 static func ring_ratio(s: Settlement) -> float:
@@ -157,6 +164,18 @@ static func week(war: War, army: Dictionary, day: float) -> void:
 		dead[kind] = dead.get(kind, 0) + fell[kind]
 	army.siege_dead = dead
 	var spent: float = day - army.get("siege_start", day)
+	if Battles.engines_ready(army, day):
+		var press := clampf(ratio(war, army) / ring_ratio(target), 0.5, 2.0)
+		target.government["breach"] = minf(float(target.government.get("breach", 0.0)) + BATTER * press, 1.0)
+	var home_town := game.family != null and target == game.family.home
+	if home_town and spent >= ASKS_AFTER and day >= army.get("asks_after", 0.0):
+		army.asks_after = day + ASKS_EVERY
+		war.terms_asked.emit(army)
+		if army.phase != "siege":
+			return  # the rulers gave way on the spot
+	# The starving may open the gates themselves, the sooner the angrier they are.
+	var desperate: bool = int(army.get("starved", 0)) > 0 and spent >= LEAST_DAYS \
+		and war._rng.randf() < (1.0 - target.satisfaction() / 100.0) * int(army.starved) / float(STARVE_WEEKS) * 0.2
 	var thin := ratio(war, army) < ring_ratio(target) * 0.75 and not Cheats.yes_man
 	if army.men < 20 or thin or (fed and spent >= SEA_GIVES_UP and army.command in ["", "auto"]):
 		if fed and not thin:
@@ -166,7 +185,7 @@ static func week(war: War, army: Dictionary, day: float) -> void:
 		war._say(army, "The siege of %s is given up." % target.title)
 		Battles.siege_over(war, army, day, false)
 		war.recall(army, day)
-	elif int(army.get("starved", 0)) >= STARVE_WEEKS and spent >= LEAST_DAYS:
+	elif desperate or (int(army.get("starved", 0)) >= STARVE_WEEKS and spent >= LEAST_DAYS):
 		war._say(army, "Starved, %s opens its gates." % target.title)
 		Battles.siege_over(war, army, day, true)
 		war._subdue(army)
@@ -201,6 +220,12 @@ static func fortify_start(game: TerrainGame) -> void:
 
 ## Now and then a great city at war adds to its defences.
 static func build_week(game: TerrainGame, week_number: int) -> void:
+	Terms.week(game.war)
+	for s: Settlement in game.settlements:
+		if s.government.has("breach") and besiegers(game.war, s).is_empty():
+			s.government.breach = float(s.government.breach) - MEND
+			if s.government.breach <= 0.0:
+				s.government.erase("breach")
 	if week_number % 26 != 0 or game.leagues == null:
 		return
 	for s: Settlement in game.settlements:
@@ -214,3 +239,68 @@ static func build_week(game: TerrainGame, week_number: int) -> void:
 				s.goods[Goods.MONEY] -= WORKS[kind].price
 				Walls.begin(s, kind, week_number)
 			break
+
+## The armies sitting round a town, and those fighting there that mean to again.
+static func besiegers(war: War, s: Settlement) -> Array:
+	var i := war._index(s)
+	return war.armies.filter(func(a: Dictionary) -> bool:
+		return int(a.target) == i and (a.phase == "siege" or (a.phase == "battle" and a.get("before", "") == "siege")))
+
+## Forces on their way to help a besieged town: [{name, men, days}]. "days" is
+## an estimate. A call not yet answered has no men to show.
+static func relief(war: War, s: Settlement, day: float) -> Array:
+	var i := war._index(s)
+	var camps := besiegers(war, s)
+	var ids := camps.map(func(a: Dictionary) -> int: return int(a.id))
+	var found: Array = []
+	for army: Dictionary in war.armies:
+		if army in camps or army.phase == "return" or (army.has("sortie") and int(army.home) == i):
+			continue
+		var told: Dictionary = army.get("objective", {})
+		var coming: bool = int(army.get("relief", -1)) == i \
+			or (told.get("kind", "") == "defend" and int(told.get("town", -1)) == i) \
+			or (told.get("kind", "") == "destroy" and int(told.get("army", -1)) in ids)
+		if not coming:
+			continue
+		var days: float = army.until - day if army.phase == "march" \
+			else Household._km(war.position_of(army, day), Vector2(s.pos)) / War.KM_PER_DAY
+		found.append({"name": war.town(army.home).title, "men": int(army.men), "days": maxi(ceili(days), 1)})
+	for entry: Dictionary in war._game.dispatches.list:
+		if entry.kind == "join" and int(entry.get("from", -1)) == i and entry.get("side", "") == "defenders":
+			var friend := war.town(entry.to)
+			var days: float = entry.due - day + Household._km(Vector2(friend.pos), Vector2(s.pos)) / War.KM_PER_DAY
+			found.append({"name": friend.title, "men": 0, "days": maxi(ceili(days), 1)})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.days < b.days)
+	return found
+
+## Why your city can't attack the army outside, or "".
+static func sally_problem(war: War) -> String:
+	var home := war._game.family.home
+	if besiegers(war, home).is_empty():
+		return "No one is outside the walls."
+	if not war._game.household.commands_city():
+		return "Only the city's leader or general may order it."
+	if war.armies.any(func(a: Dictionary) -> bool: return a.has("sortie") and int(a.home) == war._index(home)):
+		return "Your men are already out."
+	return "" if int(war.available(home) * War.SORTIE_SHARE) >= War.SORTIE_FEWEST else "There are too few men."
+
+## The city's men go out against the largest army before the walls.
+static func sally(war: War, day: float) -> Dictionary:
+	if sally_problem(war) != "":
+		return {}
+	var home := war._game.family.home
+	var camps := besiegers(war, home)
+	camps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.men > b.men)
+	var men := int(war.available(home) * War.SORTIE_SHARE)
+	var army := war._new(home, War.CITY, men, war.edge_of(home) * War.HOME_GROUND, day)
+	army.sortie = int(camps[0].id)
+	army.command = "auto"
+	army.mine = true
+	if not war._set_objective(army, {"kind": "destroy", "army": int(camps[0].id)}, day):
+		war.armies.erase(army)
+		return {}
+	war._game.manager.set_population(home, home.population - men)
+	war._equip(army, home)
+	army.repath = day + 1.0
+	war._say(army, "%d men of %s sally out against the besiegers." % [men, home.title])
+	return army

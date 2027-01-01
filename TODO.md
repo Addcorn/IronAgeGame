@@ -8,6 +8,15 @@ Last tidied 31 December 2026. Ticked items are in the game; "partly" says what i
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
+**Siege terms and your family's grain (0.9200A), all figures are the game's own**
+- [ ] What each term is worth, and how badly a city needs the siege over (sim/terms.gd)
+- [ ] Bans on walls and warships last ten years; tribute runs five or ten years
+- [ ] A household eats 7 kg of grain a head each week and has 12 servants; 12 weeks is laid by without asking,
+  a year can be bought at 20 drachmae a tonne; 5% a week that one of the family starves once all food is gone
+- [ ] A siege train breaks about 3% of the walls a week, repaired at 2% a week; a ruined wall asks 30% lower
+  odds to storm
+- [ ] A starving city may open its gates early, the likelier the angrier it is
+
 **Sieges, supply and arms (0.9100A), all figures are the game's own**
 - [ ] A siege needs 2 to 4 to 1 and a storm 5 to 8 to 1, against every man of the city who can bear arms
 - [ ] No starving a walled city in under 12 weeks, and 8 weeks more once the food is gone

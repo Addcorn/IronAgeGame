@@ -1440,6 +1440,7 @@ func run() -> void:
 	_fog()
 	_conquests()
 	_sieges()
+	_terms()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
 
@@ -1555,3 +1556,98 @@ func _sieges() -> void:
 		check(armed > plain and war.edge_of(home) > was, "arms did not raise readiness")
 	Armoury.week(game)
 	check(home.armoury < 500.0, "arms never wear")
+
+## A besieged city's banner, window and larder, and the terms that end a siege.
+func _terms() -> void:
+	var war := game.war
+	war.armies.clear()
+	war.calls.clear()
+	var home := game.family.home
+	var foe: Settlement = game.towns().filter(func(s: Settlement) -> bool:
+		return s != home and s.type >= 4 and not war.welcome(home, s))[0]
+	home.walled = home.cells.duplicate() if home.walled.is_empty() else home.walled
+	home.harbour = false
+	game.walls_changed()
+	var day := game.clock.day()
+	var camp := war._new(foe, War.CITY, 50000, 1.0, day)
+	camp.target = game.settlements.find(home)
+	camp.phase = "siege"
+	camp.at = [home.pos.x + 30, home.pos.y]
+	camp.path = [camp.at, camp.at]
+	camp.until = 1.0e9
+	camp.siege_start = day - 100.0
+	camp.city_food = home.food_need() * 10.0
+	check(Siege.besiegers(war, home) == [camp], "no besieger seen")
+	var window := SiegeWindow.open(game)
+	check(window != null and SiegeWindow.lines(game, [camp], day).size() > 8, "siege window says too little")
+	window.close()
+
+	# The hungrier the city, the more it gives.
+	var fat := Terms.budget(war, camp, day)
+	camp.city_food = 0.0
+	camp.starved = 6
+	check(Terms.budget(war, camp, day) > fat, "hunger changes nothing")
+	var asked := Terms.demand(war, camp, day)
+	check(asked.size() >= 2, "a besieger asks too little")
+	for one: Dictionary in asked:
+		check(Terms.problem(war, foe, home, one.k) == "", "asks the impossible: %s" % one.k)
+		check(asked.all(func(other: Dictionary) -> bool: return not Terms.clash(one.k, other.k)), "clashing demands")
+	var lower := Terms.counter(war, camp, day)
+	check(Terms.weight(lower) <= Terms.weight(asked), "the counter offer is dearer")
+	check(Terms.giver_chance(war, camp, [], day) > Terms.giver_chance(war, camp, asked, day), "giving more is no harder")
+	TermsWindow.answer(game, camp).close()
+	TermsWindow.propose(game, camp).close()
+
+	# An empty larder starves the house; a siege shuts the market.
+	game.household.larder = 0.0
+	var favour := game.household.favour
+	check(Larder.lay_in_problem(game) != "", "grain bought through the siege lines")
+	Larder.week(game)
+	check(game.household.favour < favour or favour == 0.0, "an empty larder costs nothing")
+
+	# Sally forth.
+	var held: Dictionary = game.household.posts.duplicate()
+	game.household.posts["Strategos"] = {"person": game.family.head.name, "born": game.family.head.born, "until": 0}
+	check(Siege.sally_problem(war) == "", "cannot sally: %s" % Siege.sally_problem(war))
+	var out := Siege.sally(war, day)
+	check(not out.is_empty() and out.has("sortie"), "no sally")
+	if not out.is_empty():
+		war.disband(out)
+	game.household.posts = held
+
+	# Several clauses at once: tribute, the walls, and the siege is lifted.
+	home.government.erase("no_walls")
+	var before := war.reparations.size()
+	var done := Terms.apply(war, camp, [{"k": "tribute_5", "pick": null}, {"k": "walls", "pick": null}], day)
+	check(done.size() == 2 and war.reparations.size() == before + 1, "terms not carried out")
+	check(home.walled.is_empty() and not Walls.wants_walls(home), "walls still stand")
+	check(Peace.truce(war, game.settlements.find(foe), game.settlements.find(home)), "no truce")
+	check(Siege.besiegers(war, home).is_empty(), "the siege goes on")
+	war.armies.clear()
+	war.reparations.clear()
+
+	# Every clause can be carried out without falling over.
+	var cities: Array = game.towns().filter(func(t: Settlement) -> bool:
+		return t != home and t != foe and t.type >= 4 and t.suzerain == null and t.holder == null)
+	var carried := 0
+	var n := 0
+	for clause: String in Terms.CLAUSES:
+		var city: Settlement = cities[n % cities.size()]
+		n += 1
+		city.goods[Goods.MONEY] = 500.0
+		var force := war._new(foe, War.CITY, 5000, 1.0, day)
+		force.target = game.settlements.find(city)
+		force.phase = "siege"
+		force.at = [city.pos.x, city.pos.y]
+		force.path = [force.at, force.at]
+		force.siege_start = day
+		var options := Terms.picks(war, city, clause)
+		var deal := [{"k": clause, "pick": null if options.is_empty() else options[0][1]}]
+		if Terms.problem(war, foe, city, clause) == "":
+			carried += Terms.apply(war, force, deal, day).size()
+		war.armies.clear()
+	print("terms carried out: %d of %d" % [carried, Terms.CLAUSES.size()])
+	for i in 3:
+		Terms.week(war)
+	war.reparations.clear()
+	war.captives.clear()

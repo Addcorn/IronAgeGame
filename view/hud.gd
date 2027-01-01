@@ -51,6 +51,8 @@ var events := EventLog.new()
 var army_list := ArmyList.new()
 ## Warning flags under the top bar.
 var alerts := AlertBar.new()
+## The warning shown while your city is besieged.
+var siege_banner := SiegeBanner.new()
 var _fort_hits: Array = []       ## [area, fort id] on the main view
 ## Where each fleet is drawn, on the map and on the world map: [area, id].
 var _fleet_hits: Array = []
@@ -113,6 +115,8 @@ func setup(p_game: TerrainGame, overview_texture: Texture2D) -> void:
 	army_list.setup(game)
 	add_child(alerts)
 	alerts.setup(game)
+	add_child(siege_banner)
+	siege_banner.setup(game)
 	add_child(events)
 	events.setup(game)
 	add_child(objectives)
@@ -555,8 +559,10 @@ func refresh() -> void:
 		army_list.refresh()
 		events.refresh()
 		alerts.refresh()
+		siege_banner.refresh()
 	else:
 		alerts.visible = false
+		siege_banner.visible = false
 	_markers.visible = not world_map.visible
 	_legend.visible = game.renderer.mode == 7 and not covered() \
 		and not panel.visible and not _list.visible \

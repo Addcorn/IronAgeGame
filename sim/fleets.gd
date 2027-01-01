@@ -139,6 +139,8 @@ func build_problem() -> String:
 		return "Only the city's leader or general may build ships."
 	if port_of(home) == null:
 		return "Your city has no harbour."
+	if home.government.has("no_fleet"):
+		return "The treaty forbids it."
 	var have := 0
 	for f: Dictionary in mine():
 		have += int(f.ships)
@@ -230,7 +232,8 @@ func _rebuild() -> void:
 		return
 	var athens := SeaWar._named(_game, "Athens")
 	var port := SeaWar._named(_game, "Piraeus")
-	if athens == null or port == null or athens.holder != null or port.holder != null or port.blockaded:
+	if athens == null or port == null or athens.holder != null or port.holder != null or port.blockaded \
+			or athens.government.has("no_fleet"):
 		return
 	var short := SeaWar.ATHENS_SHIPS - SeaWar.ships(_game, "Athens")
 	if short > 0:

@@ -117,6 +117,16 @@ A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be
 the walls. A siege lasts months. A port that isn't blockaded feeds its city, so it can't be starved. The camp
 loses men to fever each week; a cut-off city loses a few while food lasts and many more after.
 
+**Your city under siege.** A red banner shows while the enemy is outside. Click it for their numbers and yours,
+the city's food and your family's, what each class thinks, damage to the walls, the port, and any relief on the
+way with an estimate of when it arrives. From there you can sally forth, call on allies, share your grain or
+seek terms.
+
+**Terms.** The besieger names a price; the city's leader accepts, refuses or offers something else. Any number
+of terms can be agreed at once: money, grain, stores, hostages, tribute, vassalage, occupation for good or for
+the war, a town ceded or freed, walls pulled down, fleet or industry broken up, new rulers, an alliance, or (if
+both cities lead their side) the end of the whole war. When you are the besieger, use "Name your terms".
+
 **Supply.** An army carries up to 21 days' bread. A line from home, or the nearest friendly town, keeps it
 topped up, by land or overland to a friendly port and on by sea. Enemy towns, forts and armies cut it. Cut off,
 an army eats what it has, plus what it forages, raids or has looted, and then men begin to leave. The

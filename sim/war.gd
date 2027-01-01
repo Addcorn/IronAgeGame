@@ -9,6 +9,10 @@ signal news(text: String, mine: bool)
 @warning_ignore("unused_signal")  # emitted by Conquest
 signal conquered(army: Dictionary)  ## Your army has taken a town and you may decide its fate.
 signal intruder(army: Dictionary)  ## a stranger has come into your city's zone
+@warning_ignore("unused_signal")  # emitted by Siege
+signal terms_asked(army: Dictionary)  ## A besieger of your city names his price.
+## News of your armies worth showing but not worth stopping the clock for.
+signal mentioned(text: String)
 @warning_ignore("unused_signal")  # emitted by Battles
 signal reported(report: Dictionary)  ## A battle, raid or siege has ended (see Battles for what a report holds).
 @warning_ignore("unused_signal")  # emitted by Battles
@@ -595,7 +599,7 @@ func relieve(from: Settlement, to: Settlement, day: float) -> Dictionary:
 	_game.manager.set_population(from, from.population - men)
 	_equip(army, from)
 	_feed(army, from, men, army.march_days)
-	_say(army, "%s sends %d men to help %s." % [from.title, men, to.title])
+	_say(army, "%s sends %d men to help %s." % [from.title, men, to.title], false)
 	return army
 
 ## Whether anyone is still marching on or besieging a town.
@@ -730,6 +734,8 @@ func _say(army: Dictionary, text: String, halt := true) -> void:
 	army.history = history
 	_game.chronicle.add("war", text, town(army.target))
 	news.emit(text, halt and _concerns_me(army))  # only halting news stops the clock
+	if not halt and _concerns_me(army):
+		mentioned.emit(text)
 
 ## Both sides lose men; returns true if the attacker wins.
 func _battle(attack: float, defence: float) -> Dictionary:
@@ -770,9 +776,9 @@ func _arrive(army: Dictionary, day: float) -> void:
 	if told.kind not in ["take", "raid", "pillage"]:
 		_halt(army, day)
 		if told.kind == "move":
-			_say(army, "The army of %s has arrived." % town(army.home).title)
+			_say(army, "The army of %s has arrived." % town(army.home).title, false)
 		elif told.kind == "defend":
-			_say(army, "The army of %s stands guard at %s." % [town(army.home).title, town(told.town).title])
+			_say(army, "The army of %s stands guard at %s." % [town(army.home).title, town(told.town).title], false)
 		return
 	var target := town(army.target)
 	if _index(target) == int(army.home) or target.suzerain == town(army.home):
@@ -1024,7 +1030,7 @@ func _sorties(day: float) -> void:
 		_game.manager.set_population(t, t.population - men)
 		_equip(army, t)
 		_feed(army, t, men, army.march_days)
-		_say(army, "%s raises %d men to drive off the army of %s." % [t.title, men, town(foe.home).title])
+		_say(army, "%s raises %d men to drive off the army of %s." % [t.title, men, town(foe.home).title], false)
 
 # ---------- Raising and mustering ----------
 
@@ -1153,7 +1159,7 @@ func _answer(summons: Dictionary, day: float) -> void:
 		return
 	var from := town(summons.town)
 	if _rng.randf() >= summons.chance and not Cheats.yes_man:
-		_say(host, "%s will send no men." % summons.name)
+		_say(host, "%s will send no men." % summons.name, false)
 		return
 	var men := int(summons.men)
 	var lord := "ally"  # a house's own followers leave no city short
@@ -1161,7 +1167,7 @@ func _answer(summons: Dictionary, day: float) -> void:
 		lord = CITY
 		men = mini(men, available(from))
 		if men < 10:
-			_say(host, "%s has no men to send." % summons.name)
+			_say(host, "%s has no men to send." % summons.name, false)
 			return
 		_game.manager.set_population(from, from.population - men)
 	var army := _new(from, lord, men, edge_of(from), day)
@@ -1233,7 +1239,7 @@ func raise(plan: Dictionary, day: float) -> Dictionary:
 	if plan.command == "auto" and plan.objective.kind != "hold":
 		army.then = plan.objective
 		army.wait_until = day + MUSTER_WAIT
-	_say(army, "%s raises %d men at %s." % [plan.leader, army.men, home.title])
+	_say(army, "%s raises %d men at %s." % [plan.leader, army.men, home.title], false)
 	return army
 
 ## Contingents that have reached their host fold into it.
@@ -1260,7 +1266,7 @@ func _merge(day: float) -> void:
 			for kind: String in army.get("kinds", {}):
 				host.kinds[kind] = host.get("kinds", {}).get(kind, 0) + army.kinds[kind]
 			armies.erase(army)
-			_say(host, "%d men of %s join the host, now %d strong." % [army.men, town(army.home).title, host.men])
+			_say(host, "%d men of %s join the host, now %d strong." % [army.men, town(army.home).title, host.men], false)
 		elif army.phase == "hold" or day >= army.get("repath", 0.0):
 			# Make for where the host is going to stop, or where it is now.
 			var goal := position_of(host, day)
@@ -1303,7 +1309,7 @@ func _wait(army: Dictionary, day: float) -> void:
 				told = {"kind": "raid", "town": told.town}
 			if _set_objective(army, told, day) and int(told.get("town", -1)) >= 0 and told.kind in ["take", "raid", "pillage"]:
 				town(told.town).government["grudge"] = int(army.home)
-				_say(army, "%d men of %s march on %s." % [army.men, town(army.home).title, town(told.town).title])
+				_say(army, "%d men of %s march on %s." % [army.men, town(army.home).title, town(told.town).title], false)
 	elif not army.get("queue", []).is_empty():
 		var next: Dictionary = army.queue[0]
 		if not next.has("due"):

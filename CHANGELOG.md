@@ -17,6 +17,16 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9200A - 1 January 2027 (**major**)
+- The game no longer stops each time an army is raised, arrives or joins the main force.
+- A warning banner while your city is under siege. Click it for the enemy's numbers and yours, city and family
+  food and how many weeks are left, each class's opinion, wall damage, the port, and a timer for any relief.
+- Sally forth, call on allies, or share your family's grain from the siege window.
+- Your family now has its own larder; you can lay in a year's grain before trouble comes.
+- Besiegers batter the walls, and a starving, unhappy city may open its gates early.
+- Terms: demand and counter-offer with many clauses at once, from money and hostages to vassalage, occupation,
+  ceded towns, walls, fleet, industry, new rulers and the end of the war.
+
 ## 0.9100A - 1 January 2027 (**major**)
 - Arms for your city: give them from your house or have the city buy them, to raise readiness. Trading partners' supplies now count in battle, as the screens already showed.
 - Walled cities can't be rushed. A siege needs 2 to 4 men to each defender and a storm 5 to 8, rising with towers, ditch and citadel, which can now be built.
