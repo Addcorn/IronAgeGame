@@ -19,6 +19,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.00B - 2 January 2027
+- Fixed: long games stalled for up to 2.4 s when many towns were short of food at once
+
 ## 0.100.00A - 2 January 2027 (**major**)
 - Version numbers now read 0.AAA.BBx
 - The clock no longer stops for an eclipse, the season's weather signs or a neighbour ploughing sacred land

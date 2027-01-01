@@ -66,22 +66,62 @@ const ENOUGH := 10.0        ## weeks of food it asks to be brought up to
 const KEEP_VASSAL := 16.0   ## weeks a subject keeps back for itself
 const KEEP_FRIEND := 26.0   ## weeks an ally keeps back
 
+## Who owes whom, and who counts as which nation. Made once for all the towns
+## that are short: asking every town about every other took seconds.
+static func _kin(game: TerrainGame) -> Dictionary:
+	var subjects := {}  # lord -> its subjects
+	var peoples := {}   # a nation's number -> the numbers of its towns
+	var nation_of := {}
+	for i in game.settlements.size():
+		var s: Settlement = game.settlements[i]
+		if s.gone:
+			continue
+		var lord := Market.lord_of(s)
+		if lord != null:
+			if not subjects.has(lord):
+				subjects[lord] = []
+			subjects[lord].append(s)
+		var x := game.settlements.find(game.leagues.nation(s))
+		nation_of[s] = x
+		if not peoples.has(x):
+			peoples[x] = []
+		peoples[x].append(i)
+	return {"subjects": subjects, "peoples": peoples, "nation_of": nation_of}
+
+## The towns of every nation that has signed a league or pact with this one's.
+static func _friends(game: TerrainGame, s: Settlement, kin: Dictionary) -> Array:
+	var x: int = kin.nation_of.get(s, -1)
+	var nations := {}
+	for entry: Dictionary in game.leagues.list:
+		if x in entry.members:
+			for y: int in entry.members:
+				if y != x:
+					nations[y] = true
+	var numbers: Array = []
+	for y: int in nations:
+		numbers.append_array(kin.peoples.get(y, []))
+	numbers.sort()
+	return numbers.map(func(i: int) -> Settlement: return game.settlements[i])
+
 ## A town running short asks its subjects for food before anything else, then
-## the friends bound to it. Returns the tonnes brought in.
-static func call_for_food(game: TerrainGame, s: Settlement) -> float:
+## the friends bound to it. Returns the tonnes brought in. "kin" saves working
+## out the ties again for each town (see _kin).
+static func call_for_food(game: TerrainGame, s: Settlement, kin := {}) -> float:
 	var need := s.food_need()
 	if need <= 0.0 or s.food >= need * SHORT_FOOD:
 		return 0.0
+	if kin.is_empty():
+		kin = _kin(game)
 	var wanted := need * ENOUGH - s.food
 	var brought := 0.0
 	for friends in [false, true]:
-		for other: Settlement in game.settlements:
+		if brought >= wanted:
+			break
+		var others: Array = _friends(game, s, kin) if friends else kin.subjects.get(s, [])
+		for other: Settlement in others:
 			if brought >= wanted:
 				break
-			if other == s or other.gone or other.blockaded:
-				continue
-			var subject := Market.lord_of(other) == s
-			if subject == friends or (friends and not game.leagues.bound(s, other)):
+			if other == s or other.gone or other.blockaded or (friends and Market.lord_of(other) == s):
 				continue
 			var spare := other.food - other.food_need() * (KEEP_FRIEND if friends else KEEP_VASSAL)
 			var sent := minf(spare, wanted - brought)
@@ -96,10 +136,13 @@ static func call_for_food(game: TerrainGame, s: Settlement) -> float:
 static func _hunger(game: TerrainGame, week_number: int) -> void:
 	if week_number % 4 != 1 or game.leagues == null:
 		return
+	var kin := {}
 	for s: Settlement in game.settlements:
-		if s.gone or s.type < Config.TOWN_TYPE or s.blockaded:
+		if s.gone or s.type < Config.TOWN_TYPE or s.blockaded or s.food >= s.food_need() * SHORT_FOOD:
 			continue
-		var got := call_for_food(game, s)
+		if kin.is_empty():
+			kin = _kin(game)
+		var got := call_for_food(game, s, kin)
 		if got >= 1.0 and game.household != null and game.family != null and s == game.family.home:
 			game.household.note("%s was running short and called in %d t of food from its subjects and friends." % [s.title, roundi(got)], false, "city")
 

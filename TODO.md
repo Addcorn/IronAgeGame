@@ -436,3 +436,10 @@ Playing comfort:
 - [ ] The right-click list for your own city is long and scrolls: group it.
 
 Speed still to be had: army routes round walls, mustering (worked out many times a week), feeding and growing every town.
+
+## Found by the second 100-year runs (2 January 2027)
+- [ ] The clock stops every time anyone marches on an ally, however far off (the most common pause by far)
+- [ ] Some towns swap sides over and over (Phoenice 20 times, Uscudama 19 in a century): retaken, then gone again when the oath runs out
+- [ ] A disloyal computer vassal goes over to its lord's enemy without asking whether it is afraid or strong enough, unlike a plain revolt
+- [ ] War is the heaviest part of a late-game week (about 100 ms), much of it looting raids and storming walls
+- [ ] Army strength, alliances and "will they trade" are asked millions of times a century
