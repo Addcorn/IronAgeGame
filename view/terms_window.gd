@@ -56,7 +56,8 @@ static func answer(game: TerrainGame, army: Dictionary) -> EventWindow:
 	w.choice("Refuse", Callable())
 	return game.hud.popup(w)
 
-## Draws up a deal to send: as besieger, what you ask; as the city, what you offer.
+## Draws up a deal to send: as besieger, what you ask; as the city, what you
+## offer. Terms are added to a list, each with its price.
 static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 	if army.is_empty():
 		return null
@@ -66,75 +67,108 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 	var giver := war.town(army.target)
 	var asking := not (game.family != null and giver == game.family.home)  # you are the besieger
 	var id := int(army.id)
-	var w := EventWindow.new("Terms at %s" % giver.title, "war")
+	var w := EventWindow.new("Terms at %s" % giver.title)
 	w.kind = "terms_draft"
 	w.key = str(id)
-	w.text(("Tick everything you will have from %s in return for lifting the siege." % giver.title) if asking
-		else "Tick what %s will give %s to go away. A truce comes with any agreement." % [giver.title, taker.title])
-	var list := VBoxContainer.new()
-	var boxes := {}   # clause -> tick box
-	var choices := {} # clause -> its drop-down
-	var offices := {} # clause -> the drop-down of posts, for a ban
+	w.text(("Add everything you will have from %s in return for lifting the siege." % giver.title) if asking
+		else "Add what %s will give %s to go away. A truce comes with any agreement." % [giver.title, taker.title])
+	var deal: Array = []
+	var offer := VBoxContainer.new()   # what can be added
+	var chosen := VBoxContainer.new()  # what has been
+	var total := Label.new()
 	var likely := Label.new()
-	var deal := func() -> Array:
-		var found: Array = []
-		for clause: String in boxes:
-			if boxes[clause].button_pressed:
-				var pick: Variant = null
-				if choices.has(clause):
-					var box: OptionButton = choices[clause]
-					pick = box.get_item_metadata(box.selected)
-				var term := {"k": clause, "pick": pick}
-				if offices.has(clause):
-					var box: OptionButton = offices[clause]
-					term.post = box.get_item_metadata(box.selected)
-				found.append(term)
-		return found
-	var show_chance := func() -> void:
-		var chosen: Array = deal.call()
-		var chance := Terms.giver_chance(war, army, chosen, day) if asking else Terms.taker_chance(war, army, chosen, day)
-		likely.text = "Nothing is ticked yet." if chosen.is_empty() \
-			else "%s: chance they agree %d%%" % [Scenario.made_up("Their answer"), roundi(chance * 100.0)]
+	var adders := {}  # clause -> [button, how to read its term]
+	var refresh := [Callable()]  # in an array so the rows can call it
 	for clause: String in Terms.CLAUSES:
 		if Terms.problem(war, taker, giver, clause) != "":
 			continue
 		var row := HBoxContainer.new()
-		var box := CheckBox.new()
+		var label := Label.new()
 		var picks := Terms.picks(war, giver, clause)
-		box.text = Terms.words(war, giver, {"k": clause, "pick": null}) if picks.is_empty() else Terms.CLAUSES[clause][0]
-		box.focus_mode = Control.FOCUS_NONE
-		box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # long terms take two lines
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boxes[clause] = box
-		row.add_child(box)
+		label.text = Terms.words(war, giver, {"k": clause, "pick": null}) if picks.is_empty() else Terms.CLAUSES[clause][0]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var options: OptionButton = null
+		var posts: OptionButton = null
 		if not picks.is_empty():
-			var options := OptionButton.new()
+			options = OptionButton.new()
 			_fill(options, picks)
-			choices[clause] = options
 			row.add_child(options)
 		if clause == "bar":
-			var posts := OptionButton.new()
+			posts = OptionButton.new()
 			_fill(posts, Terms.posts(giver))
-			offices[clause] = posts
 			row.add_child(posts)
-		list.add_child(row)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(620, 360)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	w.add(scroll)
-	for clause: String in boxes:
-		boxes[clause].toggled.connect(func(on: bool) -> void:
-			if on:
-				for other: String in boxes:
-					if Terms.clash(clause, other):
-						boxes[other].set_pressed_no_signal(false)
-			show_chance.call())
+		var price := Label.new()
+		price.text = "cost %d" % Terms.price({"k": clause})
+		price.custom_minimum_size.x = 60.0
+		row.add_child(price)
+		var add := Button.new()
+		add.text = "Add"
+		add.focus_mode = Control.FOCUS_NONE
+		row.add_child(add)
+		offer.add_child(row)
+		var read := func() -> Dictionary:
+			var term := {"k": clause, "pick": null}
+			if options != null:
+				term.pick = options.get_item_metadata(options.selected)
+			if posts != null:
+				term.post = posts.get_item_metadata(posts.selected)
+			return term
+		adders[clause] = [add, read]
+		add.pressed.connect(func() -> void:
+			var term: Dictionary = read.call()
+			if Terms.add_problem(war, giver, deal, term) == "":
+				deal.append(term)
+				refresh[0].call())
+		for box: OptionButton in [options, posts]:
+			if box != null:
+				box.item_selected.connect(func(_i: int) -> void: refresh[0].call())
+	refresh[0] = func() -> void:
+		for clause: String in adders:
+			var why := Terms.add_problem(war, giver, deal, adders[clause][1].call())
+			adders[clause][0].disabled = why != ""
+			adders[clause][0].tooltip_text = why
+		for old in chosen.get_children():
+			chosen.remove_child(old)
+			old.queue_free()
+		for term: Dictionary in deal:
+			var row := HBoxContainer.new()
+			var label := Label.new()
+			label.text = Terms.words(war, giver, term)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(label)
+			var price := Label.new()
+			price.text = "cost %d" % Terms.price(term)
+			price.custom_minimum_size.x = 60.0
+			row.add_child(price)
+			var take := Button.new()
+			take.text = "Remove"
+			take.focus_mode = Control.FOCUS_NONE
+			take.pressed.connect(func() -> void:
+				deal.erase(term)
+				refresh[0].call())
+			row.add_child(take)
+			chosen.add_child(row)
+		total.text = "%s: %d" % [Scenario.made_up("Total cost"), roundi(Terms.weight(deal))]
+		var chance := Terms.giver_chance(war, army, deal, day) if asking else Terms.taker_chance(war, army, deal, day)
+		likely.text = "Nothing is on the list yet." if deal.is_empty() \
+			else "Chance they agree: %d%%" % roundi(chance * 100.0)
+	for part: Array in [[offer, 220.0], [null, 0.0], [chosen, 120.0]]:
+		if part[0] == null:
+			w.add(total)
+			continue
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(680, part[1])
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		part[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(part[0])
+		w.add(scroll)
 	w.add(likely)
-	show_chance.call()
+	refresh[0].call()
 	var wait := "" if day >= army.get("terms_after", 0.0) else "They will not hear more for a few days."
-	w.choice("Send the envoys", func() -> void: _send(game, id, deal.call(), asking), wait)
+	w.choice("Send the envoys", func() -> void: _send(game, id, deal.duplicate(true), asking), wait)
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
 
@@ -142,7 +176,7 @@ static func propose(game: TerrainGame, army: Dictionary) -> EventWindow:
 static func _fill(box: OptionButton, picks: Array) -> void:
 	box.focus_mode = Control.FOCUS_NONE
 	box.fit_to_longest_item = false
-	box.custom_minimum_size.x = 260
+	box.custom_minimum_size.x = 210
 	box.clip_text = true
 	for pick: Array in picks:
 		box.add_item(pick[0])

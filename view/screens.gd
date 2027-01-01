@@ -4,7 +4,7 @@ extends PanelContainer
 ## each one is a few headed blocks of text, ready to be built out.
 
 ## The screens.
-enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY, ORDERS }
+enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY, ORDERS, STANDING }
 
 signal changed(screen: int)  ## -1 when closed
 ## Emitted to show a settlement on the map.
@@ -125,6 +125,7 @@ func refresh() -> void:
 		FINANCES: _finances()
 		DIPLOMACY: _diplomacy(home)
 		ORDERS: _orders()
+		STANDING: _standing()
 	var about: Variant = {FAMILY: _game.family, CITY: home}.get(current)
 	if about != null:
 		var actions := Actions.box(_game, about, refresh)
@@ -150,6 +151,9 @@ func _section(heading: String, lines: Array) -> VBoxContainer:
 		else:
 			var body := Label.new()
 			body.text = line
+			if str(line).length() > 60:
+				body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				body.custom_minimum_size.x = 420.0
 			column.add_child(body)
 	_sections.add_child(box)
 	return column
@@ -160,6 +164,36 @@ func _named(person: Person, family: Family) -> Array:
 	return ["%s, %s%s" % [person.name, "infant" if age < 1 else str(age),
 		"" if person.traits.is_empty() else " - " + ", ".join(PackedStringArray(person.traits)).to_lower()],
 		[person, family]]
+
+## Honour, the gods and overreach: where you stand and what moves each.
+func _standing() -> void:
+	_title.text = "Standing"
+	var house := _game.household
+	var home := _game.family.home
+	var repute := _game.repute
+	_section("Your city, " + home.title, Standing.lines(_game, home))
+	_section("Your house", Standing.lines(_game, _game.family))
+	_section(_game.family.head.name + ", head of the house", Standing.lines(_game, _game.family.head))
+	for entry: Dictionary in _game.leagues.entries_of(home):
+		_section(entry.name, Standing.lines(_game, entry))
+	var box := _section("Justifications held", Standing.held(_game))
+	var look := Button.new()
+	look.text = "Seek a justification..."
+	look.focus_mode = Control.FOCUS_NONE
+	look.disabled = not house.commands_city()
+	look.tooltip_text = "Only the city's leader or general can." if look.disabled else ""
+	look.pressed.connect(func() -> void:
+		close()
+		Standing.seek(_game))
+	box.add_child(look)
+	_section("What lowers honour", Standing.costs())
+	_section("What raises honour", Standing.gains())
+	_section("Justifications", Standing.grades())
+	_section("Favour of the gods", Standing.gods_help())
+	_section("Overreach", ["Grows when you take a town: as vassal, by occupation, by treaty or by razing it.",
+		"Fades by %s a week. Your allies bear %d%% of yours; vassals none." % [String.num(Repute.FADE, 2),
+			roundi(Repute.ALLY_SHARE * 100.0)], "It does not limit you yet."])
+	_section("Lately", repute.log.slice(0, 12).map(func(entry: Array) -> String: return entry[1]))
 
 ## The family screen.
 func _family(family: Family) -> void:

@@ -237,6 +237,45 @@ static func _coin(giver: Settlement, clause: String) -> int:
 static func yearly(giver: Settlement) -> int:
 	return maxi(giver.population / 200, 20)
 
+## What one term costs. The same for everyone for now; later it can depend on
+## the city and the war.
+static func price(term: Dictionary) -> int:
+	return int(CLAUSES[term.k][1])
+
+## Why this term can't be added to a list that already holds "deal", or "".
+static func add_problem(war: War, _giver: Settlement, deal: Array, term: Dictionary) -> String:
+	for other: Dictionary in deal:
+		if clash(term.k, other.k):
+			return "It can't stand beside: %s." % CLAUSES[other.k][0].to_lower()
+		var same: bool = other.k == term.k
+		match term.k:
+			"industry", "release", "cede_region":
+				if same and str(other.pick) == str(term.pick):
+					return "That is on the list."
+			"alliances":
+				if same and (int(other.pick) < 0 or int(term.pick) < 0 or int(other.pick) == int(term.pick)):
+					return "That is on the list."
+			"bar":
+				if same and other.pick.name == term.pick.name \
+						and (other.post == "" or term.post == "" or other.post == term.post):
+					return "That ban is on the list."
+			"law":
+				if same and str(other.pick).rsplit(":", true, 1)[0] == str(term.pick).rsplit(":", true, 1)[0]:
+					return "That law is already being changed."
+			"cede":
+				pass
+			_:
+				if same:
+					return "That is on the list."
+		# One town can only go one way.
+		if term.k in ["release", "cede"] and other.k in ["release", "cede"] and int(term.pick) == int(other.pick):
+			return "That town is on the list."
+		for pair: Array in [[term, other], [other, term]]:
+			if pair[0].k == "release" and pair[1].k == "cede_region" \
+					and war._game.territories.region_of(war.town(pair[0].pick)) == int(pair[1].pick):
+				return "That town lies in a region on the list."
+	return ""
+
 ## What a deal is worth.
 static func weight(deal: Array) -> float:
 	var total := 0.0
@@ -389,7 +428,7 @@ static func apply(war: War, army: Dictionary, deal: Array, day: float) -> Packed
 			"cede":
 				var town := war.town(term.pick)
 				_loosen(war, town)
-				_hold(town, taker)
+				_hold(war, town, taker)
 			"alliance":
 				Alliances.join(game, taker, giver)
 			"fleet":
@@ -399,6 +438,7 @@ static func apply(war: War, army: Dictionary, deal: Array, day: float) -> Packed
 				giver.government["no_fleet"] = NO_BUILD_WEEKS
 			"rulers":
 				_replace_rulers(war, giver, taker)
+				game.repute.deed(taker, "usurp", giver)
 			"walls":
 				giver.walled = PackedInt32Array()
 				giver.defences = []
@@ -406,31 +446,34 @@ static func apply(war: War, army: Dictionary, deal: Array, day: float) -> Packed
 				giver.government.erase("breach")
 				game.walls_changed()
 			"occupy_war":
-				_hold(giver, taker)
+				_hold(war, giver, taker)
 				giver.government["wartime"] = t
 			"occupy_ever":
-				_hold(giver, taker)
+				_hold(war, giver, taker)
 			"vassal":
 				Peace._bend(war, giver, taker)
 			"leave_war":
-				Secession.leave_war(game, giver)
+				Secession.leave_war(game, giver, true)
 			"leave_league":
-				Secession.leave_league(game, giver)
+				Secession.leave_league(game, giver, true)
 			"defect_vassal", "defect_free":
-				Secession.defect(game, giver, taker, term.k == "defect_free", term.pick == "theirs")
+				Secession.defect(game, giver, taker, term.k == "defect_free", term.pick == "theirs", true)
+				if term.pick == "theirs":
+					game.repute.deed(taker, "usurp", giver)
 			"alliances":
 				for friend in Alliances.of(game, giver):
 					if int(term.pick) < 0 or war._index(friend) == int(term.pick):
 						Alliances.leave(game, giver, friend)
 			"bar":
 				_bar(war, giver, term)
+				game.repute.deed(taker, "proscribe", giver, "n" + str(term.pick.name))
 			"law":
 				Laws.impose(game, term.pick)
 			"cede_region":
 				for town: Settlement in under(war, giver):
 					if game.territories.region_of(town) == int(term.pick):
 						_loosen(war, town)
-						_hold(town, taker)
+						_hold(war, town, taker)
 			"enslave":
 				Ruin.enslave(war, giver, taker)
 			"destroy":
@@ -483,7 +526,9 @@ static func _loosen(war: War, s: Settlement) -> void:
 	Peace._free(s)
 
 ## One town takes another into its hand.
-static func _hold(town: Settlement, by: Settlement) -> void:
+static func _hold(war: War, town: Settlement, by: Settlement) -> void:
+	if town.holder != by:
+		war._game.repute.took(by, Repute.size_of(town))
 	Conquest.throw_off(by, town)
 	town.holder = by
 	town.status = Settlement.Status.OCCUPIED_COLONY if town.parent != null \

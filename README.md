@@ -126,6 +126,7 @@ seek terms.
 of terms can be agreed at once: money, grain, stores, hostages, tribute, vassalage, occupation for good or for
 the war, a town ceded or freed, walls pulled down, fleet or industry broken up, new rulers, an alliance, or (if
 both cities lead their side) the end of the whole war. When you are the besieger, use "Name your terms".
+Each term is added to a list with its cost; several industries can be named, and nothing twice.
 
 **Harsher terms.** A treaty can also take a city out of its war or league, turn a vassal to the besieger's side
 (as vassal or free city, with new rulers), break alliances, bar a house or person from office, force a change of
@@ -150,6 +151,19 @@ unrest, prisoners and unmarried grown children; click to go there, right-click t
 Rival houses that dislike you may bring charges, and may marry into one another. Right-click a house to
 spread stories or buy votes against it. Victories and defeats by your own leaders raise or lower your
 standing, leaders can be wounded, and a new head of the house may be challenged by a sibling.
+
+**Honour, the gods and overreach.** The **Standing** button on the top bar shows all three for your city, house,
+head of house and leagues, and they also appear on every city, house and person page.
+
+- **Honour** starts at 5 of 10. Each dishonourable deed has a level: it costs honour only while yours is at that
+  level or above, and never takes you more than one below it.
+- **Justifications** excuse one kind of deed against one target, once. *Bare* is accepted by allies but saves no
+  honour; *weak* also softens neutrals and enemies a little; *strong* persuades nearly everyone. Seek one from an
+  oracle, the council or a forger, earn one by being wronged, or get one when someone commits a crime.
+- **Favour of the gods** rises with temple gifts, new temples and festivals, and falls when you plunder a temple
+  or raze a city. It is kept god by god.
+- **Overreach** grows as you take towns and fades with time. Allies bear a little of yours; vassals none. It
+  limits nothing yet.
 
 ## Conquest and service
 When a town gives in, the winner chooses mercy, enslavement or expulsion; refugees flee to nearby

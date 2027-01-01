@@ -59,6 +59,7 @@ static func share(game: TerrainGame) -> void:
 	camps[0].city_food = camps[0].get("city_food", game.family.home.food) + given
 	game.family.home.food += given
 	game.household.favour = minf(game.household.favour + minf(given * 10.0, 15.0), 100.0)
+	game.repute.good(game.family.home, "grain")
 	game.household.note("Your house opens its stores: %.1f tonnes of grain for the city." % given, true, "city")
 
 ## A week's eating.

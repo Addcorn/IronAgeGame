@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9300A - 1 January 2027 (**major**)
+- Siege terms are now added to a list, each with its cost. Several industries can be named; nothing twice.
+- Honour, favour of the gods and overreach for families, people, cities and leagues, on a new Standing screen.
+- Justifications (bare, weak, strong) from oracles, decrees, forgery, wrongs done to you and others' crimes.
+- Give to temples, build them, or plunder a conquered city's.
+
 ## 0.9201A - 1 January 2027
 - Leave a war or a league, if your city neither leads it nor is anyone's vassal.
 - A disloyal vassal can go over to its lord's enemy, as a vassal or a free city, with new rulers.

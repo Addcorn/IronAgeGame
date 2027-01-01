@@ -133,13 +133,19 @@ static func temples(city: Settlement) -> Array[Dictionary]:
 	cults.sort_custom(func(a: String, b: String) -> bool: return followers[a] > followers[b])
 	cults.erase(city.religion)
 	cults.push_front(city.religion)
+	var built: Array = city.government.get("temples", [])
+	for cult: String in built:
+		if cult not in cults:
+			cults.append(cult)
 	var found: Array[Dictionary] = []
 	for cult: String in cults:
 		var people: int = followers.get(cult, 0)
-		if people < 100 and cult != city.religion:
+		if people < 100 and cult != city.religion and cult not in built:
 			continue
 		var rank := "Great temple" if people >= 20000 else ("Temple" if people >= 4000 else
 			("Shrine" if people >= 500 else "Altar"))
+		if cult in built and rank in ["Shrine", "Altar"]:
+			rank = "Temple"  # raised by a great house, whatever the flock
 		var name := "%s of %s" % [rank, cult]
 		if cult.ends_with("Mysteries") or cult.ends_with("Rites"):
 			name = "%s of the %s" % [rank, cult]

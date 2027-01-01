@@ -174,6 +174,7 @@ static func answer(game: TerrainGame, friend: Settlement, target: Settlement, at
 				leave(game, target, friend)
 		return
 	game.war.relieve(friend, target, day)
+	game.repute.good(friend, "aid")
 
 ## Adds the nearest few members of a town's leagues and pacts to those called.
 static func _league_friends(game: TerrainGame, target: Settlement, friends: Dictionary) -> void:

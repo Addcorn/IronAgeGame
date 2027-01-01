@@ -8,6 +8,17 @@ Last tidied 31 December 2026. Ticked items are in the game; "partly" says what i
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
+**Honour, favour and overreach (0.9300A), all figures are the game's own** (sim/repute.gd unless said)
+- [ ] The name "Overreach" (Greek *pleonexia*) for aggressive expansion
+- [ ] Which deeds exist, each one's level and honour cost; what earns honour back
+- [ ] Honour is judged by how neutrals see a justification: weak saves a quarter, strong nine tenths, bare none
+- [ ] Justifications last two years; oracle 80, council decree 50, forgery 60 drachmae with a 30% chance of
+      being found out; 2% a week that a ruler of your city commits a crime
+- [ ] Gifts of 50 or 200 drachmae for 2 or 8 favour; a temple costs 300; favour and honour fade slowly
+- [ ] Overreach: 6 to 25 for a town by size, allies bear 15%, fades 0.25 a week, and limits nothing yet
+- [ ] A city forced by treaty to leave or change sides loses no honour
+- [ ] What each term on the list "costs" is its weight in the bargaining (sim/terms.gd); not yet dynamic
+
 **Harsh terms and walking away (0.9201A), all figures are the game's own**
 - [ ] What each new term is worth (sim/terms.gd); a loyal vassal prices defecting at 18, a disloyal one at 3
 - [ ] "Disloyal" means loyalty under 45; a disloyal computer vassal has a 2% chance a week to go over to its

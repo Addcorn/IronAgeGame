@@ -1442,6 +1442,8 @@ func run() -> void:
 	_sieges()
 	_terms()
 	_harsh_terms()
+	_standing_scores()
+	_standing_scores()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
 
@@ -1712,3 +1714,82 @@ func _harsh_terms() -> void:
 	check(Terms.problem(war, foe, home, "destroy") != "", "your own city can be razed")
 	for i in 3:
 		Terms.week(war)
+
+## The term list, honour and its justifications, the gods and overreach.
+func _standing_scores() -> void:
+	var war := game.war
+	var home := game.family.home
+	var repute := game.repute
+	repute.from_data({})
+	var others: Array = game.towns().filter(func(t: Settlement) -> bool:
+		return t != home and t.type >= 2 and not t.gone and Secession.free_agent(t))
+	var a: Settlement = others[0]
+	var b: Settlement = others[1]
+
+	var one := {"k": "industry", "pick": "Wine press"}
+	var two := {"k": "industry", "pick": "Smithy"}
+	check(Terms.add_problem(war, a, [one], two) == "", "can't pull down two industries")
+	check(Terms.add_problem(war, a, [one], one.duplicate()) != "", "the same industry twice")
+	check(Terms.add_problem(war, a, [{"k": "money_some", "pick": null}], {"k": "money_most", "pick": null}) != "", "two sums")
+	check(Terms.add_problem(war, a, [{"k": "alliances", "pick": -1}], {"k": "alliances", "pick": 3}) != "", "all and one")
+	check(Terms.price(one) > 0, "no price")
+
+	check(repute.honour(a) == 5.0, "honour does not start at 5")
+	repute.deed(a, "leave")
+	check(repute.honour(a) == 5.0, "a small sin marks a man of middling honour")
+	repute.deed(a, "slaves", b)
+	check(repute.honour(a) == 4.0, "slaving costs nothing: %.2f" % repute.honour(a))
+	check(repute.grounds_for(b, "slaves", repute.key(a)) == "strong", "the wronged get no grounds")
+	for i in 6:
+		repute.deed(a, "slaves", b)
+	check(repute.honour(a) == 2.0, "a deed takes a man more than one under its level: %.2f" % repute.honour(a))
+
+	repute.justify(b, "enslave", repute.key(a), "strong", "test")
+	repute.deed(b, "enslave", a)
+	check(repute.honour(b) >= 4.5 and repute.grounds_for(b, "enslave", repute.key(a)) == "", "a strong excuse saves little: %.2f" % repute.honour(b))
+	var now := repute.honour(b)
+	repute.justify(b, "truce", repute.key(a), "bare", "test")
+	repute.deed(b, "truce", a)
+	check(repute.honour(b) <= now - 1.4, "a bare excuse saves honour: %.2f to %.2f" % [now, repute.honour(b)])
+	now = repute.honour(b)
+	repute.good(b, "mercy")
+	check(repute.honour(b) > now, "mercy earns nothing")
+
+	var ally: Settlement = others[2]
+	var vassal: Settlement = others[3]
+	Alliances.join(game, a, ally)
+	vassal.suzerain = a
+	repute.took(a, 20.0)
+	check(repute.overreach(a) == 20.0 and absf(repute.overreach(ally) - 3.0) < 0.01, "allies' share wrong")
+	check(repute.overreach(vassal) == 0.0, "vassals share the blame")
+	repute.week()
+	check(repute.overreach(a) < 20.0, "overreach does not fade")
+	vassal.suzerain = null
+	Alliances.leave(game, a, ally)
+
+	var god := home.religion
+	home.government.erase("temples")
+	game.household.treasury = 5000
+	repute.give(god, 50)
+	repute.build_temple(god)
+	check(repute.favour(game.family) >= 22.0 and repute.favour(home) >= 11.0, "the gods take no notice")
+	check(repute.temple_problem(god) != "", "two temples to one god")
+	repute.bless(a, god, 30.0)
+	var before := repute.favour(a)
+	repute.offend(a, 10.0)
+	check(repute.favour(a) < before, "sacrilege costs no favour")
+
+	var held: Dictionary = game.household.posts.duplicate()
+	game.household.posts["Strategos"] = {"person": game.family.head.name, "born": game.family.head.born, "until": 0}
+	for how: String in ["oracle", "decree", "forge"]:
+		check(repute.seek(how, "raid", repute.key(a)) != "", "no answer from %s" % how)
+	Standing.seek(game).close()
+	game.hud.show_screen(Screens.STANDING)
+	game.hud.screens.close()
+	game.household.posts = held
+	repute._crime()
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(repute.to_data()))
+	var was := repute.honour(a)
+	repute.from_data(copy)
+	repute.week()
+	check(absf(repute.honour(a) - was) < 0.5, "scores lost in saving")

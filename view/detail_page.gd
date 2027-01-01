@@ -646,6 +646,9 @@ func _religion(city: Settlement) -> void:
 			roundi(100.0 * followers[cult] / maxf(city.population, 1.0))], {"faith": cult}]))
 	_section("Temples and shrines", Religion.temples(city).map(func(t: Dictionary) -> Array:
 		return [t.name + (" (official)" if t.official else ""), {"temple": t, "city": city}]))
+	_section("Standing with gods and men: " + city.title, Standing.lines(_game, city))
+	if _game.family != null and city == _game.family.home:
+		_section("Standing of your house", Standing.lines(_game, _game.family))
 	_record(city)
 
 ## What the research workbook records of a city's worship.
@@ -1029,6 +1032,7 @@ func _yours(party: Variant) -> Array:
 ## A city, house or character's approval of your house, its head and your city,
 ## then what else it thinks of others, and others of it.
 func _opinions(who: Variant) -> void:
+	_section("Standing with gods and men", Standing.lines(_game, who))
 	var book := _game.opinions
 	if book == null or _game.family == null:
 		return

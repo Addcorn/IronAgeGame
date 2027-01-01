@@ -49,6 +49,7 @@ static func _fill(w: EventWindow, game: TerrainGame, entry: Dictionary, said: St
 	w.clear()
 	var leagues := game.leagues
 	w.text("%s Head: %s." % [Leagues.KINDS[entry.kind][1], leagues.town(entry.leader).title])
+	w.text(game.repute.words(entry))
 	var why := leagues.change_problem(entry)
 	if said != "":
 		w.text(said)

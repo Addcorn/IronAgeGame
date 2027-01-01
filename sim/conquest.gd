@@ -97,6 +97,7 @@ static func apply(war: War, army: Dictionary, target: Settlement, fate: String) 
 	var text := ""
 	match fate:
 		"mercy":
+			game.repute.good(from, "mercy")
 			game.opinions.change(target, from, 15.0)
 			if target.government.has("regard") and war._mine(army):
 				target.government.regard = minf(target.government.regard + 20.0, 100.0)
@@ -113,6 +114,7 @@ static func apply(war: War, army: Dictionary, target: Settlement, fate: String) 
 				from.goods[Goods.MONEY] -= share
 				game.household._spend(share, "your share of the captives")
 			game.opinions.change(target, from, -25.0)
+			game.repute.deed(from, "slaves", target)
 			if target.government.has("regard") and war._mine(army):
 				target.government.regard = maxf(target.government.regard - 25.0, -100.0)
 			text = "%s people of %s are carried off as slaves to %s." % [Settlement.commas(moved), target.title, from.title]
@@ -120,6 +122,7 @@ static func apply(war: War, army: Dictionary, target: Settlement, fate: String) 
 			var moved := flee(game, target, int(free_people(target) * EXPELLED), from)
 			Battles.sack(war, army, target, EXTRA_LOOT, {"coin": 0.0, "food": 0.0, "goods": {}})
 			game.opinions.change(target, from, -15.0)
+			game.repute.deed(from, "slaves", target)
 			text = "%s people are driven out of %s." % [Settlement.commas(moved), target.title]
 	war._say(army, text)
 	return text

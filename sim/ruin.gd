@@ -11,6 +11,7 @@ const EVERYWHERE := 5      ## the fewest free people worth recording as arriving
 ## masters sent by the victor rule them.
 static func enslave(war: War, s: Settlement, master: Settlement) -> void:
 	var game := war._game
+	game.repute.deed(master, "enslave", s)
 	for entry: Dictionary in game.leagues.entries_of(s):
 		game.leagues.depart(entry, s)
 	for friend in Alliances.of(game, s):
@@ -27,7 +28,7 @@ static func enslave(war: War, s: Settlement, master: Settlement) -> void:
 	s.government["senate"] = {}
 	s.government.erase("motion")
 	Terms._loosen(war, s)
-	Terms._hold(s, master)
+	Terms._hold(war, s, master)
 	game.opinions.change(s, master, -80.0)
 	if game.family != null and s == game.family.home:
 		game.household.posts.clear()
@@ -40,6 +41,9 @@ static func enslave(war: War, s: Settlement, master: Settlement) -> void:
 static func destroy(war: War, s: Settlement, victor: Settlement) -> void:
 	var game := war._game
 	game.economy.market.flush()
+	game.repute.deed(victor, "raze", s)
+	game.repute.took(victor, Repute.size_of(s))
+	game.repute.offend(victor, 10.0)  # her temples burn with her
 	var sold := Conquest.take_free(game, s, int(Conquest.free_people(s) * CARRIED_OFF))
 	Conquest.settle(game, victor, sold, s.title, Pop.SocialClass.SLAVE)
 	var havens: Array = game.settlements.filter(func(o: Settlement) -> bool:

@@ -278,6 +278,8 @@ static func _free(s: Settlement) -> void:
 ## One town becomes another's vassal by treaty. It can keep none of its own.
 static func _bend(war: War, small: Settlement, big: Settlement) -> void:
 	Conquest.throw_off(big, small)
+	if small.suzerain != big:
+		war._game.repute.took(big, Repute.size_of(small))
 	for s: Settlement in war._game.settlements:
 		if s.suzerain == small or (s == big and big.suzerain != null):
 			s.suzerain = null
@@ -391,6 +393,8 @@ static func release(war: War, name: String, for_ransom: bool) -> void:
 			continue
 		war.captives.erase(c)
 		var theirs := war.town(c.home)
+		if not for_ransom and war._game.family != null:
+			war._game.repute.good(war._game.family.home, "release")
 		if for_ransom:
 			war._game.household._spend(int(c.price), "ransom paid for %s" % name)
 			war.news.emit("%s of %s is ransomed for %d drachmae." % [name, theirs.title, int(c.price)], true)

@@ -228,7 +228,11 @@ static func assault(war: War, army: Dictionary, day: float) -> void:
 		Siege.invest(war, army, day)
 		return
 	engage(war, army, day, ASSAULT_DAYS, "assault")
-	_resent(war, army, target, army.get("objective", {}).get("kind", "take" if army.aim == "subdue" else "raid"))
+	var kind: String = army.get("objective", {}).get("kind", "take" if army.aim == "subdue" else "raid")
+	_resent(war, army, target, kind)
+	if kind in ["raid", "pillage"] and int(army.get("blamed", -1)) != int(army.target):
+		army.blamed = int(army.target)
+		war._game.repute.deed(war.town(army.home), "raid", target)
 	war._say(army, "The men of %s fall upon %s." % [war.town(army.home).title, target.title])
 
 ## The wronged remember who did it: once for each place and kind of attack

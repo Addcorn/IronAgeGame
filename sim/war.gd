@@ -568,6 +568,7 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 		if _mine(army):
 			_game.household.favour = maxf(_game.household.favour - 8.0, 0.0)
 		_say(army, "%s breaks its truce with %s." % [town(army.home).title, wronged.title])
+		_game.repute.deed(town(army.home), "truce", wronged)
 	if objective.kind == "take" and _game.dispatches != null:  # taking a town means war
 		_game.dispatches.declare(town(army.home), town(army.target), day)
 	if objective.kind in ["take", "raid", "pillage"] and int(army.get("rallied", -1)) != int(army.target):
@@ -576,6 +577,7 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 		var against := town(army.target)
 		if Alliances.allied(_game, from, against):
 			Alliances.leave(_game, from, against)
+			_game.repute.deed(from, "alliance", against)
 			if against.government.has("regard"):
 				against.government.regard = maxf(against.government.regard - Alliances.BETRAYAL, -100.0)
 		Alliances.rally(_game, against, from, day)
@@ -778,6 +780,11 @@ func _arrive(army: Dictionary, day: float) -> void:
 		if told.kind == "move":
 			_say(army, "The army of %s has arrived." % town(army.home).title, false)
 		elif told.kind == "defend":
+			var guarded := town(told.town)
+			if guarded != town(army.home) and Alliances.allied(_game, town(army.home), guarded) \
+					and not army.get("aided", false):
+				army.aided = true
+				_game.repute.good(town(army.home), "aid")
 			_say(army, "The army of %s stands guard at %s." % [town(army.home).title, town(told.town).title], false)
 		return
 	var target := town(army.target)
@@ -794,6 +801,7 @@ func _subdue(army: Dictionary) -> void:
 	if target == lord or target.suzerain == lord:
 		return
 	Conquest.throw_off(lord, target)
+	_game.repute.took(lord, Repute.size_of(target))
 	if target.overlord == null:
 		for s: Settlement in _game.settlements:  # it can't keep vassals of its own
 			if s.suzerain == target:

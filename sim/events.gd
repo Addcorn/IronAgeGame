@@ -56,6 +56,7 @@ static func hold(house: Household, game: TerrainGame, kind: String, guest: int) 
 	house.favour = minf(house.favour + favour, 100.0)
 	_cheer(city, mood)
 	if kind == "festival":
+		game.repute.bless_house(city.religion, 6.0 * share)
 		city.government.regard = minf(city.government.regard + 8.0 * share * priest, 100.0)
 	else:
 		for other: Family in game.families:
@@ -74,6 +75,8 @@ static func _recorded(game: TerrainGame, s: Settlement, week_number: int) -> voi
 			continue
 		var well := _provide(s, 0.3 / maxf(all.size(), 2.0))
 		_cheer(s, clampf(12.0 / all.size(), 1.0, 6.0) * (1.0 if well else -0.5))
+		if well:
+			game.repute.bless(s, str(f.get("god", s.religion)), 2.0 / maxf(all.size(), 1.0))
 		var house := game.household
 		if house != null and s == house.home():
 			var name: String = Lore.marked(f.name, f)
@@ -94,6 +97,8 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 			continue
 		var well := _provide(s, 0.15)
 		_cheer(s, 6.0 if well else -3.0)
+		if well:
+			game.repute.bless(s, s.religion, 2.0)
 		if house != null and s == house.home():
 			var feast: String = Religion.INFO[s.religion][2].get_slice(",", 0)
 			house.note("%s keeps %s %s." % [s.title, feast,
@@ -108,6 +113,8 @@ static func week(game: TerrainGame, week_number: int, rng: RandomNumberGenerator
 			continue
 		house.renown[str(i)] = minf(house.renown.get(str(i), 0.0) + 6.0, 20.0)
 		var what: String = ["a public feast", "a banquet", "rites at the temple"][rng.randi() % 3]
+		if what == "rites at the temple":
+			game.repute.bless(other, house.home().religion, 3.0)
 		if other.opinion >= 0.0:
 			other.opinion = minf(other.opinion + 2.0, 100.0)
 			house.note("%s held %s, and your house was among the guests." % [other.title(), what], false, "city")

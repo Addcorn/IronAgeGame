@@ -27,7 +27,7 @@ static func war_problem(game: TerrainGame, s: Settlement) -> String:
 	return "" if found else "It is in no war."
 
 ## The city drops out of every war it follows another into.
-static func leave_war(game: TerrainGame, s: Settlement) -> void:
+static func leave_war(game: TerrainGame, s: Settlement, forced := false) -> void:
 	if war_problem(game, s) != "":
 		return
 	var leagues := game.leagues
@@ -44,6 +44,8 @@ static func leave_war(game: TerrainGame, s: Settlement) -> void:
 			Peace.make(game.war, i, foe, day)
 			game.opinions.change(leagues.town(friend), s, -25.0)
 	_tell(game, "%s leaves the war." % s.title, s)
+	if not forced:  # no shame in what a siege wrings from you
+		game.repute.deed(s, "leave")
 
 ## The leagues and pacts this city belongs to without leading them.
 static func leagues_to_leave(game: TerrainGame, s: Settlement) -> Array:
@@ -53,7 +55,7 @@ static func leagues_to_leave(game: TerrainGame, s: Settlement) -> Array:
 	return game.leagues.entries_of(s).filter(func(e: Dictionary) -> bool: return int(e.leader) != i)
 
 ## The city quits every league and pact it does not lead.
-static func leave_league(game: TerrainGame, s: Settlement) -> void:
+static func leave_league(game: TerrainGame, s: Settlement, forced := false) -> void:
 	for entry: Dictionary in leagues_to_leave(game, s):
 		var others := game.leagues.members(entry)
 		game.leagues.depart(entry, s)
@@ -61,6 +63,8 @@ static func leave_league(game: TerrainGame, s: Settlement) -> void:
 			if other != s:
 				game.opinions.change(other, s, -15.0)
 		_tell(game, "%s leaves the %s." % [s.title, entry.name], s)
+		if not forced:
+			game.repute.deed(s, "leave", game.leagues.town(entry.leader))
 
 ## Whether a vassal's heart has left its lord.
 static func disloyal(s: Settlement) -> bool:
@@ -85,7 +89,8 @@ static func enemies_of_lord(game: TerrainGame, s: Settlement) -> Array:
 
 ## A vassal throws off its lord and joins "to". "free" makes it a city of its
 ## own, otherwise it serves "to". "from_attacker" sends it rulers from there.
-static func defect(game: TerrainGame, s: Settlement, to: Settlement, free: bool, from_attacker: bool) -> void:
+static func defect(game: TerrainGame, s: Settlement, to: Settlement, free: bool, from_attacker: bool,
+		forced := false) -> void:
 	var lord := s.suzerain
 	if lord == null:
 		return
@@ -121,6 +126,8 @@ static func defect(game: TerrainGame, s: Settlement, to: Settlement, free: bool,
 	game.opinions.change(lord, s, -50.0)
 	lord.government["grudge"] = i
 	game.mark_zones_dirty()
+	if not forced:
+		game.repute.deed(s, "turncoat", lord)
 	_tell(game, "%s breaks from %s and goes over to %s as %s." % [s.title, lord.title, to.title,
 		"a free city" if free else "its vassal"], s)
 

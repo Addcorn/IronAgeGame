@@ -316,6 +316,15 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 					func() -> void: Politics.propose(house, "helot_arms"), Politics.why_not_propose(house)))
 	if s == home:
 		out.append_array(_walking_away(game, home, only))
+		var cults: Array = home.breakdown("religion").keys()
+		cults.sort_custom(func(a: String, b: String) -> bool:
+			return home.breakdown("religion")[a] > home.breakdown("religion")[b])
+		cults.erase(home.religion)
+		cults.push_front(home.religion)
+		for cult: String in cults.slice(0, 3):
+			if cult not in home.government.get("temples", []):
+				out.append(_act("Raise a temple to %s (%d drachmae)" % [cult, Repute.TEMPLE_PRICE],
+					func() -> void: game.repute.build_temple(cult), game.repute.temple_problem(cult)))
 		out.append(_event(game, "feast", "Hold a public feast"))
 		out.append(_event(game, "festival", "Sponsor a festival"))
 		out.append(_act("Stand for office...", func() -> void: game.hud.show_screen(Screens.HOLDINGS)))
@@ -516,6 +525,9 @@ static func _cult(game: TerrainGame, cult: String) -> Array:
 	var city := game.household.home()
 	var ours := city.religion == cult
 	var out := []
+	for gift: int in Repute.GIFTS:
+		out.append(_act("Give %d drachmae to the temple of %s" % [gift, cult],
+			func() -> void: game.repute.give(cult, gift), game.repute.gift_problem(gift)))
 	var festival := _event(game, "festival", "Sponsor a festival in its honour")
 	if not ours:
 		festival.ok = false
