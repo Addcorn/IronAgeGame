@@ -79,7 +79,7 @@ static func seek(game: TerrainGame, said := "", deed := "raid", target := "") ->
 	var aim: String = targets[chosen][1] if not targets.is_empty() else ""
 	if said != "":
 		w.text(said)
-	var ids: Array = Repute.DEEDS.keys().filter(func(id: String) -> bool: return id != "leave" and id != "refuse")
+	var ids: Array = Repute.DEEDS.keys().filter(func(id: String) -> bool: return id not in ["leave", "refuse", "pursue"])
 	var again := func(new_deed: String, new_target: String, words: String) -> void:
 		w.close()
 		seek(game, words, new_deed, new_target)

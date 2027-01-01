@@ -126,6 +126,9 @@ or 125%. Spartan heavy infantry are 5 and Athenian crews 5; in the sandbox each 
 Spartans also fight 20% better until they lose a battle (or surrender, as on Sphacteria); once lost it does not
 come back.
 
+**No pursuit.** Spartan armies keep their ranks after a victory in the field and let the beaten go. If you lead one,
+its window offers an order to pursue, marked with a red skull: each enemy it then runs down costs the city honour.
+
 **Sieges.** Walls can't be rushed. To ring a walled city you need 2 to 4 men for each of hers, and to storm it
 5 to 8, rising with her towers, ditch and citadel (cities can raise these). Every man who can bear arms mans
 the walls. A siege lasts months. A port that isn't blockaded feeds its city, so it can't be starved. The camp

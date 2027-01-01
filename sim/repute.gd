@@ -33,6 +33,7 @@ const DEEDS := {
 	"refuse": ["Refusing a call to war", 6, 1.0, 6.0],
 	"festival": ["Marching on a town at its holy time", 5, 0.5, 5.0],
 	"suppliants": ["Dragging suppliants from a sanctuary", 2, 2.0, 15.0],
+	"pursue": ["Running down a beaten enemy, against Spartan custom", 3, 1.0, 3.0],
 }
 ## deed -> [words, honour gained]
 const GOOD := {

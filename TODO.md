@@ -14,6 +14,7 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 
 **Troop quality and the town (0.9800A), all figures are the game's own**
 - [ ] Every troop and navy tier, by town and by people (sim/tiers.gd), and what each tier is worth
+- [ ] Honour lost (1) for a Spartan pursuit, and 30 days for which Spartans leave a beaten army be
 - [ ] The unbeaten Spartan bonus of 20%, and that it never returns once lost
 - [ ] Sparta's home-ground bonus eased from 60% to 30% so it does not stack too high with tiers and the bonus
 - [ ] How often things happen in your town, their prices and effects (sim/happenings.gd)

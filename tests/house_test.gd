@@ -1978,6 +1978,24 @@ func _tiers() -> void:
 	check(not Tiers.unbeaten(home), "still unbeaten after a defeat")
 	check(is_equal_approx(war.fighting(army), 1000.0 * army.edge), "the bonus outlived a defeat")
 	war.armies.erase(army)
+	# Spartans let the beaten go; a pursuit costs honour.
+	var foe: Settlement = game.settlements.filter(
+		func(s: Settlement) -> bool: return s != home and not s.gone and s.type >= Config.TOWN_TYPE)[0]
+	for chase: bool in [false, true]:
+		var x := war._new(home, War.CITY, 2000, 1.0, 0.0)
+		var y := war._new(foe, War.CITY, 2000, 1.0, 0.0)
+		x.pursue = chase
+		var honour := game.repute.honour(home)
+		var before := int(y.men)
+		Battles._field_over(war, x, y, 0, true, {"lines": [], "dead": [{}, {}], "men": [2000, 2000]}, 0.0)
+		if chase:
+			check(y.men < before, "no men run down in a pursuit")
+			check(game.repute.honour(home) < honour or honour < 3.0, "a pursuit cost Sparta no honour")
+		else:
+			check(y.men >= before - 5, "Spartans pursued unbidden")
+			check(is_equal_approx(game.repute.honour(home), honour), "honour lost for holding the ranks")
+		war.armies.erase(x)
+		war.armies.erase(y)
 	home.class_system = system
 	home.government = held
 

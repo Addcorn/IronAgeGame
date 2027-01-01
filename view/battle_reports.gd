@@ -79,6 +79,9 @@ static func army_lines(army: Dictionary, home: Settlement = null) -> PackedStrin
 				func(kind: String) -> String: return "%s %d" % [kind.to_lower(), Tiers.of(home, kind)])))])
 			if Tiers.unbeaten(home):
 				lines.append("Spartans who have never been beaten: they fight %d%% better." % roundi((Tiers.UNBEATEN - 1.0) * 100.0))
+	if home != null and Battles.holds_ranks(home):
+		lines.append("Ordered to pursue a beaten enemy." if army.get("pursue", false)
+			else "They keep their ranks after a victory and do not pursue.")
 	lines.append("Carrying: %s" % loot_of(army.get("loot", 0), army.get("food", 0.0), army.get("spoils", {})))
 	var history: Array = army.get("history", [])
 	if not history.is_empty():

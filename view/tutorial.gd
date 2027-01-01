@@ -37,7 +37,7 @@ const STEPS := [
 	["Next level", "Allies and leagues",
 		"Diplomacy shows allies, leagues, vassals and wars. Right-click a town to offer an alliance, send a gift or declare war. A declaration travels by herald.\n\nWhen an ally calls you to war you may join, refuse, or, with an omen, delay or refuse with less blame.", "screen:Diplomacy", "screen:Diplomacy"],
 	["Next level", "Raising and moving armies",
-		"Right-click your city or a target and choose Raise an army. Pick the men, commander, muster point and aim, and how much you command: the army can act alone, follow legs you set, or wait for your orders.\n\nEach part of an army has a quality from 1 to 5. Spartans fight better until they lose a battle.\n\nSelect an army from the list on the right, then right-click the map to send it.", "", ""],
+		"Right-click your city or a target and choose Raise an army. Pick the men, commander, muster point and aim, and how much you command: the army can act alone, follow legs you set, or wait for your orders.\n\nEach part of an army has a quality from 1 to 5. Spartans fight better until they lose a battle, and do not pursue a beaten enemy.\n\nSelect an army from the list on the right, then right-click the map to send it.", "", ""],
 	["Next level", "Supply and sieges",
 		"Armies eat. They are supplied from home or an ally, by road or through a port; forts and enemies can cut the line. Raiding the countryside refills the stores. The supply map mode shows the lines.\n\nWalls cannot simply be stormed. A siege takes months and works best with the port blockaded, and the besiegers suffer too. A banner appears when your own city is besieged.", "", ""],
 	["Next level", "Making terms",

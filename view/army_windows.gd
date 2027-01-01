@@ -352,6 +352,8 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 		if chosen.command == "semi":
 			w.choice("Add a leg to its orders...", func() -> void: leg(game, war.find(id)))
 		w.choice("Call others to join it...", func() -> void: summons(game, war.find(id)))
+		if Battles.holds_ranks(war.town(chosen.home)):
+			_pursuit(game, w, chosen)
 		if chosen.phase == "siege":
 			var day := game.clock.day()
 			w.choice("Assault the walls",
@@ -369,6 +371,25 @@ static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 			w.choice("Send it home", func() -> void: send(game, war.find(id), {"kind": "return"}))
 	w.choice("Close", Callable())
 	return game.hud.popup(w)
+
+## The order Spartans do not give lightly: to chase a beaten enemy.
+static func _pursuit(game: TerrainGame, w: EventWindow, chosen: Dictionary) -> void:
+	var id := int(chosen.id)
+	if chosen.get("pursue", false):
+		w.choice("Hold the ranks after a victory", func() -> void:
+			game.war.find(id).erase("pursue")
+			game.hud.redraw())
+		return
+	var deeds := [["pursue", "", false]]
+	var button := w.choice("Order a pursuit of beaten enemies...", func() -> void:
+		game.hud.confirm("Pursue the beaten?", "Spartans do not chase a beaten enemy. With this order they will run one down after each victory in the field.%s" % Shame.warning(game, deeds), "war",
+			"Order the pursuit", func() -> void:
+				var force := game.war.find(id)
+				if not force.is_empty():
+					force.pursue = true
+					force.erase("let_go")
+				game.hud.redraw()))
+	Shame.mark(game, button, deeds)
 
 ## Opens the window for a fleet.
 static func fleet(game: TerrainGame, id: int) -> EventWindow:

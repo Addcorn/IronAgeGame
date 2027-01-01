@@ -1040,13 +1040,18 @@ func _hostile(a: Dictionary, b: Dictionary) -> bool:
 	# Your armies bar the way of anyone coming for your city.
 	return _game.family != null and not _mine(a) and _mine(b) and town(a.target) == _game.family.home
 
+## Whether "a" beat "b" lately, would not chase it, and "b" is still making off.
+func _spared(a: Dictionary, b: Dictionary, day: float) -> bool:
+	return day < float(a.get("let_go", {}).get(str(int(b.id)), 0.0)) and b.phase in ["hold", "return"] \
+		and not a.get("pursue", false)
+
 ## Armies that meet in the open and mean harm join battle.
 func _clashes(day: float) -> void:
 	var _p := Profiler.fn("War._clashes")
 	for a: Dictionary in armies:
 		for b: Dictionary in armies:
 			if a == b or a.get("avoid", 0.0) > day or b.get("avoid", 0.0) > day or not _hostile(a, b) \
-					or afloat(a, day) != afloat(b, day):
+					or afloat(a, day) != afloat(b, day) or _spared(a, b, day) or _spared(b, a, day):
 				continue
 			var at_a := position_of(a, day)
 			var at_b := position_of(b, day)

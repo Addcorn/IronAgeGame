@@ -6,6 +6,7 @@ extends RefCounted
 ## {kind, title, day, ids, mine, sides: [{name, men, lost, types}], names, loot:
 ## {coin, food, goods}, lines}.
 
+const SPARED_DAYS := 30.0   ## how long a victor who will not chase leaves the beaten be
 ## Days an assault on a town takes.
 const ASSAULT_DAYS := 3.0
 ## Days two armies spend finding each other's line before they can fight.
@@ -656,11 +657,18 @@ static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int,
 	found.mine = mine or war._concerns_me(loser) or war._concerns_me(winner)
 	found.title = ("Victory in the field" if war._mine(winner) else "Defeat in the field") if mine else "Battle in the field"
 	found.lines = state.lines
-	if broke:
+	# Spartans do not chase a beaten enemy, unless their commander orders it.
+	var spartan := holds_ranks(war.town(winner.home))
+	var chase: bool = not spartan or winner.get("pursue", false)
+	if broke and not chase:
+		found.lines.append("The army of %s breaks. The Spartans keep their ranks and let it go." % war.town(loser.home).title)
+	elif broke:
 		var share := clampf(0.04 + mounted(winner) * 0.3 - mounted(loser) * 0.15, 0.02, 0.25)
 		var ridden := war._bury(loser, share)
 		_add(state.dead[1 - w], ridden)
 		found.lines.append("The army of %s breaks and is run down as it flees." % war.town(loser.home).title)
+		if spartan:
+			war._game.repute.deed(war.town(winner.home), "pursue", war.town(loser.home))
 	else:
 		found.lines.append("Night falls on an undecided field, and the army of %s draws off." % war.town(loser.home).title)
 	for i in [w, 1 - w]:
@@ -691,7 +699,28 @@ static func _field_over(war: War, winner: Dictionary, loser: Dictionary, w: int,
 	loser.phase = "hold"
 	loser.erase("stops")
 	war.recall(loser, day)
+	if not chase:
+		let_go(war, winner, loser, day)
+	else:
+		resume(war, winner, day)
+
+## Whether this town's armies stand fast after a victory instead of chasing.
+static func holds_ranks(home: Settlement) -> bool:
+	return home.class_system == ClassSystems.SPARTAN
+
+## A victor who will not chase: it leaves the beaten army be while that army
+## makes off, and drops any order to destroy it.
+static func let_go(war: War, winner: Dictionary, loser: Dictionary, day: float) -> void:
+	var spared: Dictionary = winner.get_or_add("let_go", {})
+	spared[str(int(loser.id))] = day + SPARED_DAYS
+	var told: Dictionary = winner.get("objective", {})
+	var hunting: bool = told.get("kind", "") == "destroy" and int(told.get("army", -1)) == int(loser.id)
+	if hunting:
+		winner.objective = {"kind": "hold"}
+		winner.erase("before")
 	resume(war, winner, day)
+	if hunting and not war._mine(winner):  # nothing left to do out there
+		war._go_home(winner, day)
 
 ## Adds one tally to another.
 static func _add(to: Dictionary, more: Dictionary) -> void:
