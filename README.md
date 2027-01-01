@@ -165,6 +165,18 @@ head of house and leagues, and they also appear on every city, house and person 
 - **Overreach** grows as you take towns and fades with time. Allies bear a little of yours; vassals none. It
   limits nothing yet.
 
+**Boons.** Spend 15 favour with a god and 30 drachmae of beasts, from a temple's page or the Standing screen.
+The beasts are the ones the research workbook names; what each god grants is the game's own.
+
+**Signs.** An earthquake, eclipse, plague or dark oracle is an omen. While you hold one you can refuse a call to
+war because of it, or put the call off for six weeks. After a shock, Spartan armies turn back and stay home for
+six weeks, and computer cities near it for two. An eclipse also saps your men's heart unless the head of your
+house is a sceptic.
+
+**Holy quarrels.** Marching on a town during its festival, and dragging suppliants out of a conquered city's
+sanctuaries, cost honour. A neighbour ploughing sacred land gives you grounds to raid; you can also demand a town
+expel a cursed house, and gain grounds if it refuses.
+
 ## Conquest and service
 When a town gives in, the winner chooses mercy, enslavement or expulsion; refugees flee to nearby
 towns. Armies draw arms and armour from their city's stores and hand back what survives. The Military

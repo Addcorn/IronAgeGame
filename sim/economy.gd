@@ -15,6 +15,7 @@ var _rng := RandomNumberGenerator.new()
 var sea_lanes: SeaLanes
 ## The weather, once a game is under way.
 var nature: Nature
+var omens: Omens  ## boons that fatten a harvest
 ## Trading partners.
 var network: TradeNetwork
 ## The goods market.
@@ -71,6 +72,8 @@ func tick(week: int) -> void:
 			crop = hectares * Config.FARM_TONNES_PER_HECTARE * s.fertility * produced * _luck(week / 52, n)
 			if nature != null:
 				crop *= nature.harvest(s, week / 52)
+			if omens != null:
+				crop *= omens.factor(s.overlord if s.overlord != null else s, "harvest")
 			if week < s.blighted_until:
 				crop *= 0.1
 		var herds := 0.0

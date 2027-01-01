@@ -39,7 +39,8 @@ static func grades() -> Array:
 ## What raises the gods' favour and what loses it.
 static func gods_help() -> Array:
 	return ["A gift to a temple, from its page.", "Raising a temple in your city, from your city's actions.",
-		"Sponsoring or keeping a festival.", "Plundering a temple or razing a city loses it."]
+		"Sponsoring or keeping a festival.", "Plundering a temple or razing a city loses it.",
+		"An earthquake, eclipse, plague or dark oracle lets you refuse or delay a call to war."]
 
 ## The grounds your city holds, in words.
 static func held(game: TerrainGame) -> Array:
@@ -48,8 +49,9 @@ static func held(game: TerrainGame) -> Array:
 	var found: Array = []
 	for g: Dictionary in repute.grounds:
 		if int(g.holder) == home:
-			found.append("%s against %s: %s, from %s (%d weeks)" % [Repute.DEEDS[g.deed][0],
-				repute.target_words(g.target), g.strength, g.source, int(g.until) - game.clock.week])
+			var against := "" if g.target == "any" else " against " + repute.target_words(g.target)
+			found.append("%s%s: %s, from %s (%d weeks)" % [Repute.DEEDS[g.deed][0], against, g.strength, g.source,
+				int(g.until) - game.clock.week])
 	return found if not found.is_empty() else ["None."]
 
 ## The window for looking for grounds: choose the deed, the target and the way.
@@ -77,7 +79,7 @@ static func seek(game: TerrainGame, said := "", deed := "raid", target := "") ->
 	var aim: String = targets[chosen][1] if not targets.is_empty() else ""
 	if said != "":
 		w.text(said)
-	var ids: Array = Repute.DEEDS.keys().filter(func(id: String) -> bool: return id != "leave")
+	var ids: Array = Repute.DEEDS.keys().filter(func(id: String) -> bool: return id != "leave" and id != "refuse")
 	var again := func(new_deed: String, new_target: String, words: String) -> void:
 		w.close()
 		seek(game, words, new_deed, new_target)

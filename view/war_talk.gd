@@ -101,6 +101,10 @@ static func conquered(game: TerrainGame, army: Dictionary) -> void:
 	window.choice("Plunder its temples (%d drachmae)..." % int(target.population * Repute.PLUNDER_PER_HEAD), func() -> void:
 		game.hud.confirm("Sacrilege", "Strip the temples of %s? Gods and men will remember it." % target.title, "war",
 			"Plunder them", func() -> void: game.repute.plunder(home, target)), "", true)
+	window.choice("Drag suppliants from the sanctuaries (%d drachmae)..." % int(target.population * Repute.PLUNDER_PER_HEAD / 2.0),
+		func() -> void:
+			game.hud.confirm("Suppliants", "Drag those sheltering in the temples of %s out and hold them to ransom?" % target.title,
+				"war", "Drag them out", func() -> void: game.repute.drag_out(home, target)), "", true)
 	window.choice("Enslave the whole city...", func() -> void:
 		game.hud.confirm("A serf town", "Bind the people of %s to the land under masters from %s? It cannot be undone." \
 			% [target.title, home.title], "war", "Enslave them", func() -> void: Ruin.enslave(war, target, home)),
@@ -153,7 +157,15 @@ static func called(game: TerrainGame, entry: Dictionary) -> EventWindow:
 		game.dispatches.join(entry, game.clock.day())
 		ArmyWindows.raise(game, {"aim": "defend" if entry.side == "defenders" else "take",
 			"target": from if entry.side == "defenders" else foe}))
+	var sign := game.omens.held()
 	w.choice("Refuse", func() -> void:
+		game.repute.use(game.family.home, "refuse", "any")  # refusing outright wastes any sign
+		game.repute.deed(game.family.home, "refuse", from)
 		game.opinions.change(from, game.family.home, -20.0)
 		Alliances.leave(game, game.family.home, from))
+	if sign != "":
+		w.choice("Refuse: the omens forbid it (%s)" % sign, func() -> void:
+			game.repute.deed(game.family.home, "refuse", from)
+			game.opinions.change(from, game.family.home, -20.0 * (1.0 - Repute.RELIEF[sign].ally)))
+		w.choice("Delay: the omens say wait (%d weeks)" % Omens.DELAY_WEEKS, func() -> void: game.omens.delay(entry))
 	return game.hud.popup(w)

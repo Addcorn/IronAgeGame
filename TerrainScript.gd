@@ -70,6 +70,7 @@ var fleets: Fleets                 ## ships of war and pirates
 var caravans: Caravans             ## merchants carrying goods between towns
 var chronicle: Chronicle          ## what has happened, for the event log
 var repute: Repute                ## honour, overreach, the gods' favour and justifications
+var omens: Omens  ## boons, signs and holy quarrels
 var console: Console              ## testing commands, on the ~ key
 ## The screen for picking a home city and family.
 var chooser: StartChooser
@@ -312,6 +313,8 @@ func start_household() -> void:
 	Diplomacy.book = opinions
 	leagues = Leagues.new(self)
 	repute = Repute.new(self)
+	omens = Omens.new(self)
+	economy.omens = omens
 	dispatches = Dispatches.new(self)
 	dispatches.warned.connect(func(entry: Dictionary) -> void: WarTalk.warned(self, entry))
 	dispatches.called.connect(func(entry: Dictionary) -> void: WarTalk.called(self, entry))
@@ -568,6 +571,7 @@ func _on_week() -> void:
 		leagues.week(clock.week)
 		war_story.week(clock.week)
 		repute.week()
+		omens.week()
 		objectives.week(clock.week)
 	Walls.week(self, clock.week)
 	Armoury.week(self)

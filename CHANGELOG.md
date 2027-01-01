@@ -17,6 +17,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9400A - 1 January 2027 (**major**)
+- Boons: spend a god's favour and a sacrifice for help in war, harvests, health and more.
+- Omens from earthquakes, eclipses, plague and the oracle let you refuse or delay a call to war.
+- Spartans will not campaign after an earthquake.
+- Marching at a holy time and dragging out suppliants cost honour; sacred land and cursed houses give grounds.
+
 ## 0.9300A - 1 January 2027 (**major**)
 - Siege terms are now added to a list, each with its cost. Several industries can be named; nothing twice.
 - Honour, favour of the gods and overreach for families, people, cities and leagues, on a new Standing screen.

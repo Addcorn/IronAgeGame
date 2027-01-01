@@ -391,8 +391,8 @@ func campaign(lord: String, share: float, target: Settlement, aim: String) -> St
 		return "A retinue can raid, but it can't hold a town."
 	if men < 10:
 		return "There are too few men."
-	if Sacred.holy_month(city, _game.clock.week):
-		return "It is the month of the Karneia: no Spartan marches to attack."
+	if _game.omens.forbidden(city) != "":
+		return _game.omens.forbidden(city)
 	var army := war.march(city, lord, men, target, aim, _game.clock.day(), 1.0 if lord == War.HOUSE else -1.0)
 	if army.is_empty():
 		return "There is no way there."

@@ -30,6 +30,9 @@ const DEEDS := {
 	"enslave": ["Enslaving a whole city", 2, 2.0, 20.0],
 	"sacrilege": ["Plundering a temple", 1, 2.0, 15.0],
 	"raze": ["Razing a city", 1, 2.0, 30.0],
+	"refuse": ["Refusing a call to war", 6, 1.0, 6.0],
+	"festival": ["Marching on a town at its holy time", 5, 0.5, 5.0],
+	"suppliants": ["Dragging suppliants from a sanctuary", 2, 2.0, 15.0],
 }
 ## deed -> [words, honour gained]
 const GOOD := {
@@ -57,6 +60,8 @@ const REDRESS := {
 	"enslave": {"enslave": "strong", "raze": "weak", "truce": "weak"},
 	"sacrilege": {"sacrilege": "strong", "truce": "strong", "raid": "strong"},
 	"raze": {"raze": "strong", "enslave": "strong", "truce": "strong"},
+	"festival": {"raid": "strong", "alliance": "weak"},
+	"suppliants": {"sacrilege": "strong", "truce": "weak"},
 }
 ## Crimes a person might be guilty of, which justify putting him out of office.
 const CRIMES := ["taking bribes", "robbing the treasury", "murdering a rival", "selling the city's grain abroad",
@@ -242,7 +247,7 @@ func grounds_for(city: Settlement, id: String, target: String) -> String:
 func _find(city: Settlement, id: String, target: String) -> Dictionary:
 	var holder := _game.settlements.find(city)
 	for g: Dictionary in grounds:
-		if int(g.holder) == holder and g.deed == id and g.target == target:
+		if int(g.holder) == holder and g.deed == id and (g.target == target or g.target == "any"):
 			return g
 	return {}
 
@@ -258,7 +263,7 @@ func use(city: Settlement, id: String, target: String) -> String:
 func target_words(target: String) -> String:
 	if target.begins_with("c"):
 		return _game.settlements[int(target.substr(1))].title
-	return target.trim_prefix("n")
+	return "any call" if target == "any" else target.trim_prefix("n")
 
 ## Why your city can't seek a justification this way, or "". "how" is "oracle",
 ## "decree" or "forge".
@@ -281,8 +286,13 @@ func seek(how: String, id: String, target: String) -> String:
 		"oracle":
 			house._spend(-ORACLE_PRICE, "consulting an oracle")
 			var pleased := favour(_game.family)
-			if not Cheats.yes_man and _rng.randf() >= 0.35 + pleased / 200.0:
-				return "The oracle's answer can be read either way."
+			var clear := _game.omens.take(home, "oracle")
+			if not clear and not Cheats.yes_man and _rng.randf() >= 0.35 + pleased / 200.0:
+				if _rng.randf() < 0.5:
+					return "The oracle's answer can be read either way."
+				_game.omens.omen("weak", "an ill answer at the oracle")
+				Events._cheer(home, -2.0)
+				return "The oracle's answer is dark. It would excuse you from a war."
 			var strength := "strong" if pleased >= 60.0 and _rng.randf() < 0.5 else "weak"
 			justify(home, id, target, strength, "the gods")
 			return "The oracle gives %s grounds for %s." % [strength, for_what]
@@ -357,6 +367,15 @@ func build_temple(god: String) -> void:
 	bless_house(god, 20.0)
 	_game.household.favour = minf(_game.household.favour + 5.0, 100.0)
 	_game.household.note("A new temple to %s rises in %s, at your house's charge." % [god, home.title], true, "city")
+
+## The conqueror drags out those who fled to a taken city's sanctuaries and
+## holds them to ransom. Returns the drachmae.
+func drag_out(city: Settlement, victim: Settlement) -> int:
+	var coin := int(victim.population * PLUNDER_PER_HEAD / 2.0)
+	city.goods[Goods.MONEY] = city.goods.get(Goods.MONEY, 0.0) + coin
+	offend(city, 10.0)
+	deed(city, "suppliants", victim)
+	return coin
 
 ## The conqueror strips a taken city's temples.
 func plunder(city: Settlement, victim: Settlement) -> int:

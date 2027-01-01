@@ -1443,6 +1443,7 @@ func run() -> void:
 	_terms()
 	_harsh_terms()
 	_standing_scores()
+	_omens()
 	_standing_scores()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
@@ -1793,3 +1794,73 @@ func _standing_scores() -> void:
 	repute.from_data(copy)
 	repute.week()
 	check(absf(repute.honour(a) - was) < 0.5, "scores lost in saving")
+
+## Boons, signs, holy quarrels and calls to war put off.
+func _omens() -> void:
+	var home := game.family.home
+	var repute := game.repute
+	var omens := game.omens
+	repute.from_data({})
+	omens.from_data({})
+	game.household.treasury = 5000
+	var held: Dictionary = game.household.posts.duplicate()
+	game.household.posts["Strategos"] = {"person": game.family.head.name, "born": game.family.head.born, "until": 0}
+
+	check(omens.boon_problem("Athena Polias") != "", "a boon with no favour")
+	repute.bless(game.family, "Athena Polias", 40.0)
+	var before := game.war.edge_of(home)
+	omens.ask("Athena Polias")
+	check(absf(game.war.edge_of(home) / before - 1.1) < 0.01, "Athena's boon does nothing")
+	check(float(repute.gods(game.family)["Athena Polias"]) == 25.0, "a boon spends no favour")
+	check(Omens.offering("Athena Polias") == "Cows, ewes", "the wrong beasts")
+	for boon: Array in Omens.BOONS:
+		var god: String = boon[0]
+		repute.bless(game.family, god, 20.0)
+		omens.ask(god)
+		check(Omens.offering(god) != "", "no beasts for %s" % god)
+
+	repute.from_data({})
+	check(omens.held() == "", "a sign from nowhere")
+	omens.quake(home)
+	check(omens.held() == "strong", "an earthquake is no sign")
+	var others: Array = game.towns().filter(func(t: Settlement) -> bool:
+		return t != home and t.type >= 2 and not t.gone and Secession.free_agent(t))
+	var friend: Settlement = others[0]
+	var honour := repute.honour(home)
+	repute.deed(home, "refuse", friend)
+	check(repute.honour(home) == honour, "refusing costs a man of middling honour")
+	check(omens.held() == "", "the sign is not spent")
+	omens.omen("weak", "an eclipse")
+	omens.delay({"from": game.settlements.find(friend), "to": game.settlements.find(home),
+		"about": game.settlements.find(others[1]), "side": "attackers"})
+	check(omens.held() == "" and omens.waiting.size() == 1, "not put off")
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(omens.to_data()))
+	omens.from_data(copy)
+	check(omens.waiting.size() == 1 and typeof(omens.waiting[0].entry.from) == TYPE_INT, "delay lost in saving")
+	omens.waiting.clear()
+
+	omens.stayed[str(game.settlements.find(home))] = game.clock.week + 3
+	check(omens.forbidden(home) != "", "they march under a shaken sky")
+	check(game.war.march(home, War.CITY, 100, friend, "raid", game.clock.day()).is_empty(), "an army marched anyway")
+	omens.stayed.clear()
+
+	omens.sacred_land(friend)
+	check(repute.grounds_for(home, "raid", repute.key(friend)) == "weak", "sacred land gives no grounds")
+	for i in 20:
+		omens.demanded.clear()
+		omens.demand(friend)
+		if repute.grounds_for(home, "truce", repute.key(friend)) != "":
+			break
+	check(repute.grounds_for(home, "truce", repute.key(friend)) == "weak", "a refused demand gives no grounds")
+	check(omens.demand_problem(friend) != "", "pressed twice in a week")
+	omens.eclipse()
+	check(omens.held() != "", "an eclipse is no sign")
+	repute.drag_out(home, friend)
+	check(repute.honour(home) < honour, "suppliants cost nothing")
+	var w := WarTalk.called(game, {"from": game.settlements.find(friend), "to": game.settlements.find(home),
+		"about": game.settlements.find(others[1]), "side": "attackers"})
+	check(w != null, "no window for a call")
+	if w != null:
+		w.close()
+	game.household.posts = held
+	omens.from_data({})

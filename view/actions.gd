@@ -355,6 +355,10 @@ static func _town(game: TerrainGame, s: Settlement) -> Array:
 						s.government.regard = maxf(s.government.get("regard", 0.0) - Alliances.BETRAYAL, -100.0)),
 				"" if game.household.commands_city() else "Only the city's leader or general can."))
 		elif s.type >= Config.TOWN_TYPE:
+			out.append(_act("Demand they expel a cursed house...", func() -> void:
+				game.hud.confirm("A curse on their house", "Tell %s to drive out a house that lies under a curse?\nChance they give way: %d%%. If they refuse, you have grounds against them." % [
+					s.title, roundi(game.omens.demand_chance(s) * 100.0)], "order", "Send the demand",
+					func() -> void: game.omens.demand(s)), game.omens.demand_problem(s)))
 			out.append(_act("Offer an alliance...", func() -> void:
 				game.hud.confirm("Offer an alliance", "Send an envoy to %s?\nChance they accept: %d%%." % [
 					s.title, roundi(Alliances.chance(game, s) * 100.0)], "war", "Send the envoy",
@@ -525,6 +529,7 @@ static func _cult(game: TerrainGame, cult: String) -> Array:
 	var city := game.household.home()
 	var ours := city.religion == cult
 	var out := []
+	out.append(_act(Omens.boon_words(cult), func() -> void: game.omens.ask(cult), game.omens.boon_problem(cult)))
 	for gift: int in Repute.GIFTS:
 		out.append(_act("Give %d drachmae to the temple of %s" % [gift, cult],
 			func() -> void: game.repute.give(cult, gift), game.repute.gift_problem(gift)))

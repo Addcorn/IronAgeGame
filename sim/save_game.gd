@@ -158,6 +158,7 @@ static func save(game: TerrainGame, to := "") -> bool:
 			data["works"] = game.works.to_data()
 			data["war_story"] = game.war_story.to_data()
 			data["repute"] = game.repute.to_data()
+			data["omens"] = game.omens.to_data()
 			data["objectives"] = game.objectives.to_data()
 			data["territories"] = game.territories.to_data()
 			data["fleets"] = game.fleets.to_data()
@@ -287,6 +288,7 @@ static func apply(game: TerrainGame, data: Dictionary) -> bool:
 		game.works.from_data(data.get("works", {}))
 		game.war_story.from_data(data.get("war_story", {}))
 		game.repute.from_data(data.get("repute", {}))
+		game.omens.from_data(data.get("omens", {}))
 		if data.has("objectives"):
 			game.objectives.from_data(data.objectives)
 		else:  # an older save: what is so already earns nothing

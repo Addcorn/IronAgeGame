@@ -132,7 +132,7 @@ func available(s: Settlement) -> int:
 ## How well armed a town's soldiers are, as a multiplier.
 func edge_of(s: Settlement) -> float:
 	var muster := Military.muster(s, _game.settlements, _game.world.deposits, _partners(s))
-	return (0.6 + 0.4 * float(muster.overall)) * float(muster.quality)
+	return (0.6 + 0.4 * float(muster.overall)) * float(muster.quality) * _game.omens.factor(s, "war")
 
 ## The towns a place trades with, whose stores help to arm it. Kept for a week.
 func _partners(s: Settlement) -> Array:
@@ -154,7 +154,7 @@ func garrison(s: Settlement) -> float:
 		total += army.men * army.edge
 	if _game.household != null and _game.family != null and s == _game.family.home:
 		total += _game.household.retinue_free()  # your people stand with the city
-	return total * wall_factor(s) * (SPARTA_AT_HOME if homeland(s) else 1.0) + 1.0
+	return total * wall_factor(s) * (SPARTA_AT_HOME if homeland(s) else 1.0) * _game.omens.factor(s, "defence") + 1.0
 
 ## Whether this is Sparta in the historical game: no walls, and the best army
 ## of the age living in it.
@@ -444,8 +444,10 @@ func _feed(army: Dictionary, home: Settlement, men: int, days: float) -> void:
 func march(home: Settlement, lord: String, men: int, target: Settlement, aim: String, day: float,
 		edge := -1.0) -> Dictionary:
 	var _p := Profiler.fn("War.march")
-	if men < 1 or home == target or march_problem(home, target) or Sacred.holy_month(home, _game.clock.week):
+	if men < 1 or home == target or march_problem(home, target) or _game.omens.forbidden(home) != "":
 		return {}
+	if not welcome(home, target) and Lore.next_festival(target.title, _game.clock.week).get("weeks", -1) == 0:
+		_game.repute.deed(home, "festival", target)
 	var strength := edge if edge > 0.0 else edge_of(home)
 	if lord == CITY:
 		_game.manager.set_population(home, home.population - men)
@@ -524,10 +526,11 @@ func _set_objective(army: Dictionary, objective: Dictionary, day: float) -> bool
 			and welcome(town(army.home), town(objective.town)):
 		enter = town(objective.town)
 	var attacking: bool = objective.kind in ["take", "raid", "pillage"] and int(objective.get("town", -1)) >= 0
-	if attacking and Sacred.holy_month(town(army.home), _game.clock.week):
+	var barred: String = _game.omens.forbidden(town(army.home)) if attacking else ""
+	if barred != "":
 		army.objective = {"kind": "hold"}
 		if _mine(army):
-			_say(army, "It is the month of the Karneia: the men of %s will not march to attack." % town(army.home).title)
+			_say(army, barred)
 		return false
 	var way: Dictionary
 	if objective.get("sea", false) or int(army.get("ships", 0)) > 0:  # once aboard, they stay with the ships

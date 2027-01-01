@@ -186,6 +186,21 @@ func _standing() -> void:
 		close()
 		Standing.seek(_game))
 	box.add_child(look)
+	var boons := _section("Boons of the gods", ["A boon spends %d favour with that god and %d drachmae of beasts." % [
+		int(Omens.FAVOUR_COST), Omens.SACRIFICE_PRICE]])
+	var gods := repute.gods(_game.family)
+	for god: String in gods:
+		var ask := Button.new()
+		ask.text = Omens.boon_words(god)
+		ask.focus_mode = Control.FOCUS_NONE
+		ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ask.custom_minimum_size.x = 420.0
+		ask.disabled = _game.omens.boon_problem(god) != ""
+		ask.tooltip_text = _game.omens.boon_problem(god)
+		ask.pressed.connect(func() -> void:
+			_game.omens.ask(god)
+			refresh.call_deferred())
+		boons.add_child(ask)
 	_section("What lowers honour", Standing.costs())
 	_section("What raises honour", Standing.gains())
 	_section("Justifications", Standing.grades())

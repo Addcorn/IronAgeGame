@@ -156,6 +156,12 @@ func set_gates(s: Settlement, closed: bool) -> void:
 		shut.erase(key)
 		Diplomacy.closed.erase(s)
 
+## Ends a town's sickness at once.
+func cure(s: Settlement) -> void:
+	var key := str(_game.settlements.find(s))
+	if sick.erase(key):
+		immune[key] = _game.clock.week + IMMUNE_WEEKS
+
 ## Sickness takes hold of a town.
 func infect(s: Settlement) -> void:
 	var key := str(_game.settlements.find(s))
@@ -163,6 +169,8 @@ func infect(s: Settlement) -> void:
 		return
 	sick[key] = {"left": _rng.randi_range(7, 14), "week": 0}
 	_tell(s, "Sickness breaks out in %s." % s.title)
+	if _game.omens != null:
+		_game.omens.plague(s)
 
 ## A week of every outbreak.
 func _fever(week_number: int) -> void:

@@ -19,6 +19,17 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] A city forced by treaty to leave or change sides loses no honour
 - [ ] What each term on the list "costs" is its weight in the bargaining (sim/terms.gd); not yet dynamic
 
+**Boons, signs and holy quarrels (0.9400A), all figures are the game's own** (sim/omens.gd)
+- [ ] What each god grants; only the sacrificial beasts come from the workbook
+- [ ] Chances each week: earthquake 0.5% (somewhere on the map), eclipse 0.6%, sacred land ploughed 0.8%; all are
+      random, not the historical dates
+- [ ] Sparta's lands stay home 6 weeks after a shock within 220 km, computer cities within 60 km for 2
+- [ ] An omen lasts 8 weeks and puts a call off for 6; earthquake strong, eclipse, plague and oracle weak
+- [ ] The cursed-house demand can be made of any town once a year
+- [ ] Festival dates that make marching a sin come from the workbook, and many are guesses; computer armies do not
+      avoid them, and you are not warned before you march
+- [ ] Still unused from the workbook: group strengths and the "Other eras" tab
+
 **Harsh terms and walking away (0.9201A), all figures are the game's own**
 - [ ] What each new term is worth (sim/terms.gd); a loyal vassal prices defecting at 18, a disloyal one at 3
 - [ ] "Disloyal" means loyalty under 45; a disloyal computer vassal has a 2% chance a week to go over to its
