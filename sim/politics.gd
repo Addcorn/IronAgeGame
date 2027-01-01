@@ -149,6 +149,7 @@ static func chance(s: Settlement, m: Dictionary, house: Household = null) -> flo
 static func _carry(s: Settlement, m: Dictionary, house: Household, week_number: int) -> String:
 	var kind: String = m.kind
 	var coin := _coin(s) - minf(price(s, kind), _coin(s))
+	Purse.note("motions carried out", coin - _coin(s))
 	match kind:
 		"walls", "harbour":
 			Walls.begin(s, kind, week_number)
@@ -170,6 +171,7 @@ static func _carry(s: Settlement, m: Dictionary, house: Household, week_number: 
 			Events._cheer(s, 5.0)
 		"tax":
 			coin += ceilf(s.population / 1000.0 * 15.0)
+			Purse.note("city taxes", ceilf(s.population / 1000.0 * 15.0))
 			Events._cheer(s, -5.0)
 		"helot_arms":
 			s.helot_arms = 2

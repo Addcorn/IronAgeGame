@@ -108,6 +108,7 @@ static func apply(war: War, army: Dictionary, target: Settlement, fate: String) 
 			settle(game, from, people, target.title, Pop.SocialClass.SLAVE)
 			var moved: int = people.reduce(func(sum: int, g: Array) -> int: return sum + g[3], 0)
 			var coin := moved * SLAVE_PRICE
+			Purse.note("captives sold", coin)
 			from.goods[Goods.MONEY] = from.goods.get(Goods.MONEY, 0.0) + coin
 			if war._mine(army) and game.household != null:
 				var share := int(coin * War.HOUSE_SHARE)

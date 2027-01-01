@@ -370,6 +370,14 @@ static func is_port(s: Settlement) -> bool:
 ## Now and then foreign ships put into a port. They sell what is scarce there,
 ## dearly, and buy what it has too much of, cheaply.
 func _abroad(week: int) -> void:
+	# Foreign ships pay well when coin is scarce here, and poorly when it is not.
+	var held := 0.0
+	var people := 0
+	for s in _list:
+		if not s.gone:
+			held += s.goods.get(Goods.MONEY, 0.0)
+			people += s.population
+	var pays := Config.ABROAD_PAYS * Bills.foreign_price(held / maxi(people, 1))
 	for n in _list.size():
 		if (n + week) % Config.ABROAD_EVERY != 0:
 			continue
@@ -382,12 +390,13 @@ func _abroad(week: int) -> void:
 		spare.sort_custom(func(a: String, b: String) -> bool: return surplus(s, a) > surplus(s, b))
 		for good: String in spare.slice(0, 2):
 			var units := floorf(minf(surplus(s, good), holds))
-			var coins := floorf(units * Goods.info(good).value * Config.ABROAD_PAYS)
+			var coins := floorf(units * Goods.info(good).value * pays)
 			if coins < 1.0:
 				continue
 			s.goods[good] -= units
 			s.goods[Goods.MONEY] = s.goods.get(Goods.MONEY, 0.0) + coins
 			abroad_coin += coins
+			Purse.note("foreign ships buy", coins)
 			s.deals.append({"text": "Sold %d %s to foreign ships for %d drachmae" % [units, good.to_lower(), coins]})
 		for good: String in Config.ABROAD_GOODS:
 			var short: float = need(s, good) * Config.RESERVE_WEEKS - s.goods.get(good, 0.0)
@@ -399,6 +408,7 @@ func _abroad(week: int) -> void:
 			s.goods[good] = s.goods.get(good, 0.0) + units
 			s.goods[Goods.MONEY] -= coins
 			abroad_coin -= coins
+			Purse.note("foreign ships sell", -coins)
 			s.deals.append({"text": "Bought %d %s from foreign ships for %d drachmae" % [units, good.to_lower(), coins]})
 
 # ---------- What moves where ----------
@@ -612,6 +622,7 @@ func _mint(s: Settlement) -> void:
 		if used >= 1.0:
 			s.goods[name] -= used
 			s.goods[Goods.MONEY] = coins + used * info.mint_yield
+			Purse.note("new coin struck", used * info.mint_yield)
 			s.deals.append({"text": "Struck %d drachmas from silver" % int(used * info.mint_yield)})
 
 ## Buys what it can of one resource: first by swapping goods the seller is short

@@ -19,7 +19,7 @@ const STEPS := [
 	["Basics", "Your family",
 		"The Family screen (F) shows your house: the head, their partner and children, their traits, who inherits, and the other great houses of the city.\n\nMarriages are arranged from here. Right-click a person to see what they can do.", "screen:Family", "screen:Family"],
 	["Basics", "Money",
-		"Drachmae are at the top right, with last week's change in brackets. Point at them to see why they changed.\n\nFinances lists every source of income and every cost: offices pay stipends, and each family member and retainer must be kept.", "screen:Finances", "screen:Finances"],
+		"Drachmae are at the top right, with last week's change in brackets. Point at them to see why they changed.\n\nFinances lists every source of income and every cost: offices pay stipends, and each family member and retainer must be kept. Cities have bills too: soldiers in the field, ships at sea, walls, temples and festivals. An unpaid army drifts home.", "screen:Finances", "screen:Finances"],
 	["Basics", "Giving orders",
 		"Orders sends your people to build, buy, give gifts, hold feasts and seek matches. The order travels by rider or ship, is carried out, and the news travels back.\n\nYou can choose there which reports pause the game.", "screen:Orders", "screen:Orders"],
 	["Basics", "Offices",

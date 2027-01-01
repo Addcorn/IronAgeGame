@@ -12,6 +12,11 @@ Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is 
 ## Things to double check
 Anything made up, or without a clear source, is marked with a † in debug mode and listed here.
 
+**City bills (0.9804A), all figures are the game's own**
+- [ ] Army pay 0.1 drachma a man a week and ship pay 0.5, far below real wages because coin is scarce here (sim/bills.gd)
+- [ ] Upkeep of walls, temples and festivals; 5% of an unpaid army goes home each week
+- [ ] Rich towns spending abroad (0.4% a week of coin above 0.5 a head), and foreign ships paying less when coin is plentiful
+
 **Troop quality and the town (0.9800A), all figures are the game's own**
 - [ ] Every troop and navy tier, by town and by people (sim/tiers.gd), and what each tier is worth
 - [ ] Honour lost (1) for a Spartan pursuit, and 30 days for which Spartans leave a beaten army be
@@ -394,7 +399,10 @@ change can say why on hover.
 ## Found by the 100-year run (January 2027)
 Waiting on a decision:
 - [ ] Wars between computer cities almost never end (14 running at year 10, 46 at year 100). Give them a way to make peace.
-- [ ] Coin in the world grows about sixfold in a century (0.64M to 3.9M), and stored goods pile up. Needs somewhere to go.
+- [x] Coin in the world grew about sixfold in a century: cities now have bills, and foreign trade adds or removes coin.
+- [ ] Stored goods pile up over a century (capped per town).
+- [ ] Should your family be taxed (a wealth levy in war, and costly public duties like paying for a warship)?
+- [ ] Hired foreign soldiers, as another place for coin to go.
 - [ ] Population groups split ever finer (6,500 to 9,400), which slows each week a little. Merge very small ones?
 - [ ] People fall from 1.91M to 1.55M over the century. Is that wanted?
 - [ ] Honour and favour records are kept for the dead (2,300 by year 100).

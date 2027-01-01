@@ -609,6 +609,9 @@ func _on_week() -> void:
 		_vassals_changed()
 		_zones_dirty = true  # gaps between allies may open or close
 	part = Time.get_ticks_usec()
+	if war != null and fleets != null:
+		Bills.week(self, clock.week)
+		part = Profiler.lap("  city bills", part)
 	if opinions != null:
 		opinions.week(clock.week)
 		part = Profiler.lap("  opinions", part)

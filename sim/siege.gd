@@ -241,6 +241,7 @@ static func build_week(game: TerrainGame, week_number: int) -> void:
 				continue
 			if s.goods.get(Goods.MONEY, 0.0) >= WORKS[kind].price:
 				s.goods[Goods.MONEY] -= WORKS[kind].price
+				Purse.note("defences built", -WORKS[kind].price)
 				Walls.begin(s, kind, week_number)
 			break
 

@@ -414,6 +414,7 @@ func build_temple(god: String) -> void:
 func drag_out(city: Settlement, victim: Settlement) -> int:
 	var coin := int(victim.population * PLUNDER_PER_HEAD / 2.0)
 	city.goods[Goods.MONEY] = city.goods.get(Goods.MONEY, 0.0) + coin
+	Purse.note("ransoms", coin)
 	offend(city, 10.0)
 	deed(city, "suppliants", victim)
 	return coin
@@ -422,6 +423,7 @@ func drag_out(city: Settlement, victim: Settlement) -> int:
 func plunder(city: Settlement, victim: Settlement) -> int:
 	var coin := int(victim.population * PLUNDER_PER_HEAD)
 	city.goods[Goods.MONEY] = city.goods.get(Goods.MONEY, 0.0) + coin
+	Purse.note("temples stripped", coin)
 	victim.government.erase("temples")
 	offend(city, 15.0)
 	deed(city, "sacrilege", victim)

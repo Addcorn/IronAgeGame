@@ -377,6 +377,12 @@ holds, uses, can store and has spare. Each week towns buy what they are short of
 neighbours and trade partners, by swapping goods or for Silver Drachmas, and strike
 new coin from silver when low. Women can be called up per city on the Military tab.
 
+Cities have bills (`sim/bills.gd`): pay for armies in the field and ships at sea, and
+upkeep of walls, temples and festivals. An unpaid army drifts home and unpaid ships
+return to harbour. Rich towns spend some of their coin abroad, and foreign ships pay
+more when coin is scarce, less when it is plentiful. The yearly log line lists where
+coin came from and went.
+
 ## Workshops, tribute and religion
 
 `goods/industries.json` lists the buildings: what each makes and uses, its workers

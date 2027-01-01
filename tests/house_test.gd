@@ -1451,6 +1451,7 @@ func run() -> void:
 	_happenings()
 	_play_log()
 	_wall_cache()
+	_bills()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -2106,6 +2107,34 @@ func _play_log() -> void:
 	check(SaveGame.path == held[0] and SaveGame.folder == held[1], "leaving test mode does not give the saves back")
 
 ## Wall lines kept from one change to the next must match lines worked out afresh.
+## City bills: pay is taken, the unpaid drift home, and trade pays less when
+## coin is plentiful.
+func _bills() -> void:
+	check(Bills.foreign_price(0.1) > Bills.foreign_price(1.0), "foreign ships pay more when coin is scarce")
+	check(Bills._whole(0.25, 0, 0) + Bills._whole(0.25, 1, 0) + Bills._whole(0.25, 2, 0) + Bills._whole(0.25, 3, 0) == 1.0,
+		"small bills add up to whole coins over the weeks")
+	var s: Settlement = null
+	for o: Settlement in game.settlements:
+		if not o.gone and o != game.family.home and o.population > 2000:
+			s = o
+			break
+	var kept: Array = game.war.armies
+	var men := 200
+	game.war.armies = [{"lord": War.CITY, "men": men, "home": game.settlements.find(s), "parts": [
+		{"home": game.settlements.find(s), "lord": War.CITY, "men": men}], "phase": "march",
+		"at": [s.pos.x + 40, s.pos.y + 40]}]
+	var army: Dictionary = game.war.armies[0]
+	var people := s.population
+	var coin: float = s.goods.get(Goods.MONEY, 0.0)
+	s.goods[Goods.MONEY] = 1000.0
+	Bills._armies(game)
+	check(s.goods[Goods.MONEY] == 1000.0 - ceilf(men * Bills.SOLDIER) and army.men == men, "a city pays its army in the field")
+	s.goods[Goods.MONEY] = 0.0
+	Bills._armies(game)
+	check(army.men < men and s.population == people + (men - army.men), "an unpaid army drifts home")
+	s.goods[Goods.MONEY] = coin
+	game.war.armies = kept
+
 func _wall_cache() -> void:
 	var walled := game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s.walled.size() > 1)
 	if walled.is_empty():

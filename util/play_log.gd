@@ -107,6 +107,7 @@ static func year(game: TerrainGame, week_ms: PackedFloat32Array) -> void:
 			towns += 1
 	GameLog.write("YEAR", "  %d people in %d places; %d armies, %d fleets; your house has %d drachmae" % [people, towns,
 		game.war.armies.size(), game.fleets.list.size(), game.household.treasury])
+	GameLog.write("YEAR", "  coin %.2f a head; this year: %s" % [Bills.per_head(game), Purse.take()])
 	var great := game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s.type >= 4)
 	great.sort_custom(func(a: Settlement, b: Settlement) -> bool: return a.population > b.population)
 	for s: Settlement in great.slice(0, CITIES):

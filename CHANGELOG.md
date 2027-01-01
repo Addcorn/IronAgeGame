@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9804A - 1 January 2027
+- Cities now pay their armies and ships, and keep up walls, temples and festivals; unpaid men drift home
+- Rich towns spend abroad and foreign trade prices follow how much coin there is
+- Yearly log shows where coin came from and went
+
 ## 0.9803A - 1 January 2027
 - Faster weeks with the same results: army routes only ask about the walls they meet, raids check a way exists without working it all out, computer cities look at near neighbours first, the chronicle only writes on changes, food needs are remembered
 - City walls are redrawn only where they changed

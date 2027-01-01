@@ -806,6 +806,10 @@ func _battle(attack: float, defence: float) -> Dictionary:
 	return {"won": won, "attacker_lost": (_rng.randf_range(0.03, 0.08) if won else _rng.randf_range(0.1, 0.25)) * against_a,
 		"defender_lost": (_rng.randf_range(0.1, 0.25) if won else _rng.randf_range(0.03, 0.08)) * against_d}
 
+## Takes some men out of an army who have walked away unpaid.
+func desert(army: Dictionary, men: int) -> void:
+	_bury(army, men / maxf(army.men, 1.0))
+
 ## Removes a share of an army's men as dead; returns how many of each kind.
 func _bury(army: Dictionary, share: float) -> Dictionary:
 	var dead := mini(ceili(army.men * share), int(army.men))

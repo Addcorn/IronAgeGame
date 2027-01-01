@@ -1,0 +1,100 @@
+class_name Bills
+extends RefCounted
+## What a city must pay for week by week: soldiers in the field, ships at sea,
+## and the upkeep of walls, temples and festivals. A city that can't pay loses
+## men and its ships come home. Rich towns also spend abroad, on foreign goods
+## and hired hands, so coin doesn't pile up for ever.
+## The sums are made up for play (far below real wages, as coin is scarce here).
+
+const SOLDIER := 0.1        ## drachmae a man a week in the field
+const SHIP := 0.5           ## a ship a week (as for your own fleet)
+const DESERT := 0.05        ## share of an unpaid army that goes home each week
+const WALLS := 0.002        ## a week for each stretch (cell) of wall
+const TEMPLE := 1.0         ## a week for each temple the city has raised
+const FESTIVALS := 0.03     ## a week for each thousand people, from town size up
+const PLENTY := 0.5         ## drachmae a head a town can hold before it spends freely
+const SPENDS := 0.004       ## share of the coin above that which goes abroad each week
+const WORLD_LEVEL := 0.35   ## drachmae a head, all towns together, that trade steers towards
+
+## Drachmae a head held by all the towns together.
+static func per_head(game: TerrainGame) -> float:
+	var coin := 0.0
+	var people := 0
+	for s: Settlement in game.settlements:
+		if not s.gone:
+			coin += s.goods.get(Goods.MONEY, 0.0)
+			people += s.population
+	return coin / maxi(people, 1)
+
+## Takes up to "due" from a town's coin and says how much was found.
+static func _pay(s: Settlement, due: float, reason: String) -> float:
+	var coin: float = s.goods.get(Goods.MONEY, 0.0)
+	var paid := minf(floorf(due), floorf(coin))
+	if paid <= 0.0:
+		return 0.0
+	s.goods[Goods.MONEY] = coin - paid
+	Purse.note(reason, -paid)
+	return paid
+
+## Small sums are only asked for once they come to a whole coin: "due" is the
+## weekly rate, and over many weeks the whole of it is collected.
+static func _whole(due: float, at: int, who: int) -> float:
+	return floorf((at + who) * due) - floorf((at + who - 1) * due)
+
+## One week of bills, for every town.
+static func week(game: TerrainGame, week_number: int) -> void:
+	var _p := Profiler.fn("Bills.week")
+	_armies(game)
+	_fleets(game)
+	for n in game.settlements.size():
+		var s: Settlement = game.settlements[n]
+		if s.gone:
+			continue
+		var upkeep: float = s.walled.size() * WALLS + s.government.get("temples", []).size() * TEMPLE
+		if s.type >= Config.TOWN_TYPE:
+			upkeep += s.population / 1000.0 * FESTIVALS
+		_pay(s, _whole(upkeep, week_number, n), "walls, temples and festivals")
+		var spare: float = s.goods.get(Goods.MONEY, 0.0) - s.population * PLENTY
+		if spare > 0.0:
+			_pay(s, _whole(spare * SPENDS, week_number, n), "spent abroad")
+
+## City armies are paid from their own city; the unpaid drift home.
+static func _armies(game: TerrainGame) -> void:
+	for army: Dictionary in game.war.armies:
+		if army.lord != War.CITY or army.men < 1:
+			continue
+		var home: Settlement = game.war.town(army.home)
+		if home.gone or game.war.at_home(army):
+			continue
+		var due := ceilf(army.men * SOLDIER)
+		var paid := _pay(home, due, "soldiers' pay")
+		if paid >= due:
+			army.erase("unpaid")
+			continue
+		var gone := mini(ceili(army.men * DESERT * (1.0 - paid / due)), int(army.men) - 1)
+		if gone <= 0:
+			continue
+		var before := int(army.men)
+		game.war.desert(army, gone)
+		gone = before - int(army.men)
+		game.manager.set_population(home, home.population + gone)  # they walk home
+		if army.get("mine", false) and not army.get("unpaid", false):
+			game.household.note("%s cannot pay its army in the field: men are drifting home." % home.title, true, "war")
+		army.unpaid = true
+
+## Ships away from home are paid for by their city, or come back to harbour.
+## Your own city's ships are on your family's account already (see Fleets.upkeep).
+static func _fleets(game: TerrainGame) -> void:
+	var mine: Array = game.fleets.mine()
+	for f: Dictionary in game.fleets.list:
+		if int(f.home) < 0 or f in mine or f.order in ["idle", "return"]:
+			continue
+		var home: Settlement = game.war.town(f.home)
+		var due := ceilf(maxi(int(f.ships) - int(f.get("free", 0)), 0) * SHIP)
+		if due > 0.0 and _pay(home, due, "ships' pay") < due:
+			game.fleets.order(f, "return", game.clock.day())
+
+## How good a price foreign ships give, next to the usual: more when coin is
+## scarce in the world, less when there is plenty.
+static func foreign_price(level: float) -> float:
+	return clampf(WORLD_LEVEL / maxf(level, 0.001), 0.25, 1.25)
