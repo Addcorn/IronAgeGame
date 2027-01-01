@@ -1444,6 +1444,7 @@ func run() -> void:
 	_harsh_terms()
 	_standing_scores()
 	_omens()
+	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
 	quit(1 if fails > 0 else 0)
@@ -1864,3 +1865,63 @@ func _omens() -> void:
 		w.close()
 	game.household.posts = held
 	omens.from_data({})
+
+## Bodies within the town, patronage and quarrels.
+func _institutions() -> void:
+	var home := game.family.home
+	var ties := game.institutions
+	var house := game.household
+	var me := house.player_index()
+	ties.from_data({})
+	house.treasury = 5000
+	var bodies := Institutions.of(home)
+	check(bodies.size() >= 4, "a town with no bodies")
+	for b: Dictionary in Institutions.all():
+		check(DistrictMap.DISTRICTS.has(b.district) and Institutions.GIVES.has(b.gives), "bad body " + b.id)
+		for issue: String in b.stance:
+			check(Institutions.ISSUES.has(issue), "bad issue in " + b.id)
+	var id: String = bodies[0].id
+	for i in game.families.size():
+		ties.regards(id)[i] = 0.0
+	check(ties.call_problem(id) != "", "a stranger's call answered")
+	var chance := house.chance("Treasurer", game.family.head)
+	for i in 6:
+		ties.rested.clear()
+		ties.do_favour(id, "work")
+	check(ties.patron(id) == me, "no patron after six favours")
+	check(ties.favour_problem(id, "work") != "", "the same favour twice")
+	check(house.chance("Treasurer", game.family.head) > chance or chance >= 0.95, "clients win no votes")
+	var owed := int(ties.obligations[id])
+	var said := ties.call_in(id)
+	check(int(ties.obligations[id]) == owed - Institutions.CALL_COST, "nothing repaid: " + said)
+	for b: Dictionary in Institutions.all():
+		ties.regard[b.id] = []
+		for i in game.families.size():
+			ties.regard[b.id].append(90.0 if i == me else 0.0)
+		ties.obligations[b.id] = 5
+		ties.call_in(b.id)
+	ties.regard.clear()
+	var found := ties.quarrel()
+	check(not found.is_empty(), "nothing to quarrel over")
+	var before := ties.yours(found[1])
+	var w := ties.ask(found)
+	check(w != null, "no quarrel window")
+	if w != null:
+		w.close()
+	ties.side(found[1], found[2])
+	check(ties.yours(found[1]) > before, "backing wins nothing")
+	var subject := {"institution": id, "city": home}
+	game.hud.show_page(subject)
+	game.hud.quick_view(subject)
+	check(Actions.of(game, subject).size() == 4, "no actions on a body")
+	game.hud.page.close()
+	game.hud.show_screen(Screens.TOWN)
+	game.hud.screens.close()
+	for i in 60:
+		ties.week()
+	var copy: Dictionary = JSON.parse_string(JSON.stringify(ties.to_data()))
+	var kept := ties.yours(id)
+	ties.from_data(copy)
+	check(absf(ties.yours(id) - kept) < 0.01, "ties lost in saving")
+	check(ties.leader(home, id).name != "", "no leader")
+	ties.from_data({})

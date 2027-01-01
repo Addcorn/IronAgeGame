@@ -19,6 +19,14 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] A city forced by treaty to leave or change sides loses no honour
 - [ ] What each term on the list "costs" is its weight in the bargaining (sim/terms.gd); not yet dynamic
 
+**Bodies of the town (0.9500A)** (data/institutions.json, sim/institutions.gd)
+- [ ] Which bodies each city has, their sizes, wants and districts are a game reading, not researched one by one.
+      "Brotherhoods" stand in for guilds, which classical Greece did not really have; the Night Boys are invented
+- [ ] Favour prices and regard (patron at 30), obligations (2 a call), 4% of office chance a client up to 20%
+- [ ] Quarrels (3% a week) only change how the two bodies see your house; backing "war" does not yet start or stop one
+- [ ] Only your own city's bodies have patrons; computer cities' houses don't play this
+- [ ] The district plan is a diagram, the same shape for every town, with no buildings yet
+
 **Boons, signs and holy quarrels (0.9400A), all figures are the game's own** (sim/omens.gd)
 - [ ] What each god grants; only the sacrificial beasts come from the workbook
 - [ ] Chances each week: earthquake 0.5% (somewhere on the map), eclipse 0.6%, sacred land ploughed 0.8%; all are

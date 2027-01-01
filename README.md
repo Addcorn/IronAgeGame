@@ -177,6 +177,13 @@ house is a sceptic.
 sanctuaries, cost honour. A neighbour ploughing sacred land gives you grounds to raid; you can also demand a town
 expel a cursed house, and gain grounds if it refuses.
 
+**Bodies of the town and patronage.** The **Town** button shows your city as a plan of districts, with the bodies
+that live in each: rowers, horsemen, clubs, potters, priests and so on (`data/institutions.json`). Athens, Sparta,
+Corinth and Corcyra have their own in the scenario; other towns share a common set. Do a body favours from its
+page; with enough regard, more than any rival house, you are its patron. Clients help you to office and repay what
+they owe when you call. Rival houses court them too, neglect lets them drift, and now and then two of them quarrel
+and you must choose.
+
 ## Conquest and service
 When a town gives in, the winner chooses mercy, enslavement or expulsion; refugees flee to nearby
 towns. Armies draw arms and armour from their city's stores and hand back what survives. The Military

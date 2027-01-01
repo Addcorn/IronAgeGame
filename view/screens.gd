@@ -4,7 +4,7 @@ extends PanelContainer
 ## each one is a few headed blocks of text, ready to be built out.
 
 ## The screens.
-enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY, ORDERS, STANDING }
+enum { FAMILY, CITY, HOLDINGS, FINANCES, DIPLOMACY, ORDERS, STANDING, TOWN }
 
 signal changed(screen: int)  ## -1 when closed
 ## Emitted to show a settlement on the map.
@@ -22,6 +22,7 @@ var _sections := HFlowContainer.new()
 ## Jumps to the city on the map.
 var _locate := Button.new()
 var _pick := {}      ## what is chosen in each list on the Orders screen
+var _district := ""  ## the district chosen on the Town screen
 ## Drop-down lists on the screen, so it isn't redrawn while one is open.
 var _lists: Array[OptionButton] = []
 var _want := {}       ## values to choose in lists when next drawn
@@ -126,6 +127,7 @@ func refresh() -> void:
 		DIPLOMACY: _diplomacy(home)
 		ORDERS: _orders()
 		STANDING: _standing()
+		TOWN: _town_plan()
 	var about: Variant = {FAMILY: _game.family, CITY: home}.get(current)
 	if about != null:
 		var actions := Actions.box(_game, about, refresh)
@@ -164,6 +166,34 @@ func _named(person: Person, family: Family) -> Array:
 	return ["%s, %s%s" % [person.name, "infant" if age < 1 else str(age),
 		"" if person.traits.is_empty() else " - " + ", ".join(PackedStringArray(person.traits)).to_lower()],
 		[person, family]]
+
+## Your city's districts, the bodies in them and who is their patron.
+func _town_plan() -> void:
+	var city := _game.family.home
+	var ties := _game.institutions
+	var me := _game.household.player_index()
+	_title.text = "The town of " + city.title
+	var plan := _section("Districts", ["Gold: your clients. Red: a rival's. Press a district to see who is there."])
+	var map := DistrictMap.new()
+	map.setup(_game, city, _district)
+	map.picked.connect(func(district: String) -> void:
+		_district = district
+		refresh.call_deferred())
+	plan.add_child(map)
+	var lines: Array = []
+	for b: Dictionary in Institutions.of(city):
+		if _district != "" and b.district != _district:
+			continue
+		var who := ties.patron(b.id)
+		lines.append([b.name, {"institution": b.id, "city": city}])
+		lines.append("    %s, your regard %d, owes you %d" % [
+			"No patron" if who < 0 else ("Your client" if who == me else "Client of " + _game.families[who].name),
+			roundi(ties.yours(b.id)), int(ties.obligations.get(b.id, 0))])
+	_section("Bodies of the town" if _district == "" else DistrictMap.DISTRICTS[_district][0],
+		lines if not lines.is_empty() else ["Nobody of note."])
+	_section("Patronage", ["Do a body favours from its page. With %d regard, and more than any rival, you are its patron." % int(Institutions.PATRON),
+		"Each client helps you to office, and will repay what it owes when you call.",
+		"Your chance of office from patronage: %+d%%" % roundi(ties.vote_bonus() * 100.0)])
 
 ## Honour, the gods and overreach: where you stand and what moves each.
 func _standing() -> void:

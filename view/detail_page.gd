@@ -172,6 +172,8 @@ func refresh() -> void:
 		_ruler(subject)
 	elif subject is Dictionary and subject.has("good"):
 		_good(subject.good)
+	elif subject is Dictionary and subject.has("institution"):
+		_institution(subject.institution, subject.city)
 	elif subject is Dictionary:
 		_workshop(subject.industry, subject.get("city"))
 	else:
@@ -179,6 +181,31 @@ func refresh() -> void:
 	_title.text = Ours.mark(_title.text, subject)
 	if not (subject is Settlement and _tab not in [0, 4]):
 		_actions(subject)
+
+## A body of a town: who it is, what it wants and whose client it is.
+func _institution(id: String, city: Settlement) -> void:
+	var b := Institutions.body(id)
+	var ties := _game.institutions
+	_title.text = "%s of %s" % [b.name, city.title]
+	_locate.visible = false
+	var wants: Array = []
+	for issue: String in b.stance:
+		wants.append("On %s: %s" % [Institutions.ISSUES[issue][0], Institutions.ISSUES[issue][1 if int(b.stance[issue]) > 0 else 2]])
+	var chief := ties.leader(city, id)
+	_section(Scenario.made_up("About"), [b.about, "About %s strong" % Settlement.commas(Institutions.members(city, b)),
+		"%s: %s, %s" % [b.leader, chief.name, ", ".join(PackedStringArray(chief.traits)).to_lower()],
+		"Found in: " + DistrictMap.DISTRICTS[b.district][0]])
+	_section("What they want", wants)
+	_section("What a patron gets", [Institutions.GIVES[b.gives]])
+	if _game.family == null or city != _game.family.home:
+		return
+	var houses: Array = []
+	for i in _game.families.size():
+		var house: Family = _game.families[i]
+		houses.append(["%s%s" % [house.title(), " (patron)" if ties.patron(id) == i else ""], house])
+		houses.append("    regard %d" % roundi(float(ties.regards(id)[i])))
+	_section("The houses", houses)
+	_section("Your ties", ["They owe you %d." % int(ties.obligations.get(id, 0))])
 
 ## What your house can do about the page's subject, as buttons.
 func _actions(subject: Variant) -> void:
@@ -746,6 +773,11 @@ func brief(subject: Variant) -> Array:
 	if subject is Race:
 		lines = PackedStringArray(_wrapped(subject.description, 46))
 		return [subject.plural, lines]
+	if subject is Dictionary and subject.has("institution"):
+		var b := Institutions.body(subject.institution)
+		lines = PackedStringArray(_wrapped(b.about, 46))
+		lines.append("About %s strong" % Settlement.commas(Institutions.members(subject.city, b)))
+		return [b.name, lines]
 	if subject is Dictionary and subject.has("culture"):
 		return [subject.culture, PackedStringArray([" > ".join(PackedStringArray(Cultures.line(subject.culture)))])]
 	if subject is Dictionary and subject.has("peoples"):

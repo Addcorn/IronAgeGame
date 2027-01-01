@@ -244,6 +244,7 @@ func chance(office: String, person: Person) -> float:
 		"ruler":
 			if not Offices.is_claim(office, city):
 				total += city.government.regard / 150.0
+	total += _game.institutions.vote_bonus()
 	return 1.0 if Cheats.yes_man else clampf(total, 0.02, 0.95)
 
 ## Why they can't stand, or "".

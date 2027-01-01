@@ -1,0 +1,388 @@
+[
+ {
+  "id": "rowers",
+  "name": "The Rowers",
+  "towns": [
+   "Athens"
+  ],
+  "district": "harbour",
+  "social_class": 2,
+  "share": 0.5,
+  "leader": "Boatswain",
+  "gives": "muster",
+  "stance": {
+   "war": 1,
+   "pay": 1,
+   "outsiders": 1
+  },
+  "about": "The poorer citizens who pull the oars of the fleet. Many, loud in the assembly, and paid only when ships are at sea."
+ },
+ {
+  "id": "horsemen",
+  "name": "The Horsemen",
+  "towns": [
+   "Athens"
+  ],
+  "district": "great_houses",
+  "social_class": 0,
+  "share": 0.6,
+  "leader": "Cavalry commander",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "pay": -1,
+   "tradition": 1
+  },
+  "about": "Landed families rich enough to keep a horse. Their farms burn first when war comes."
+ },
+ {
+  "id": "clubs",
+  "name": "The Dining Clubs",
+  "towns": [
+   "Athens"
+  ],
+  "district": "great_houses",
+  "social_class": 0,
+  "share": 0.3,
+  "leader": "Host",
+  "gives": "muscle",
+  "stance": {
+   "war": -1,
+   "tradition": 1,
+   "pay": -1
+  },
+  "about": "Private clubs of well-born men who drink together, swear to one another and are not above night work."
+ },
+ {
+  "id": "potters",
+  "name": "The Potters of Kerameikos",
+  "towns": [
+   "Athens"
+  ],
+  "district": "craft",
+  "social_class": 2,
+  "share": 0.15,
+  "leader": "Master potter",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "outsiders": 1,
+   "pay": 1
+  },
+  "about": "Workshop owners and hands whose wares go wherever Athenian ships do."
+ },
+ {
+  "id": "metics",
+  "name": "The Foreigners of Piraeus",
+  "towns": [
+   "Athens"
+  ],
+  "district": "harbour",
+  "social_class": 1,
+  "share": 0.15,
+  "leader": "Spokesman",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "outsiders": 1,
+   "tradition": -1
+  },
+  "about": "Resident foreigners: traders, lenders and shield makers. They have money and no vote."
+ },
+ {
+  "id": "eleusis",
+  "name": "The Eleusinian Priestly Families",
+  "towns": [
+   "Athens"
+  ],
+  "district": "sanctuary",
+  "social_class": 0,
+  "share": 0.1,
+  "leader": "Hierophant",
+  "gives": "votes",
+  "stance": {
+   "tradition": 1,
+   "outsiders": -1
+  },
+  "about": "The families who hold the rites of Demeter and Kore by birth."
+ },
+ {
+  "id": "messes",
+  "name": "The Common Messes",
+  "towns": [
+   "Sparta"
+  ],
+  "district": "agora",
+  "social_class": 1,
+  "share": 0.6,
+  "leader": "Mess elder",
+  "gives": "muster",
+  "stance": {
+   "war": -1,
+   "tradition": 1,
+   "outsiders": -1
+  },
+  "about": "The dining companies every Spartiate belongs to, and fights beside."
+ },
+ {
+  "id": "ephors",
+  "name": "The Ephors' Circle",
+  "towns": [
+   "Sparta"
+  ],
+  "district": "agora",
+  "social_class": 0,
+  "share": 0.3,
+  "leader": "Senior ephor",
+  "gives": "votes",
+  "stance": {
+   "war": 1,
+   "tradition": 1,
+   "pay": -1
+  },
+  "about": "The men around the five yearly overseers, who can call even a king to account."
+ },
+ {
+  "id": "elders",
+  "name": "The Council of Elders",
+  "towns": [
+   "Sparta"
+  ],
+  "district": "acropolis",
+  "social_class": 0,
+  "share": 0.2,
+  "leader": "Eldest",
+  "gives": "votes",
+  "stance": {
+   "war": -1,
+   "tradition": 1
+  },
+  "about": "Old men of great families, chosen for life."
+ },
+ {
+  "id": "perioikoi",
+  "name": "The Craftsmen of the Perioikoi",
+  "towns": [
+   "Sparta"
+  ],
+  "district": "craft",
+  "social_class": 2,
+  "share": 0.3,
+  "leader": "Guild elder",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "outsiders": 1,
+   "pay": 1
+  },
+  "about": "Free neighbours without a voice in Sparta, who forge its iron and trade for it."
+ },
+ {
+  "id": "helots",
+  "name": "The Helot Whisperers",
+  "towns": [
+   "Sparta"
+  ],
+  "district": "fields",
+  "social_class": 3,
+  "share": 0.05,
+  "leader": "Nameless one",
+  "gives": "rumour",
+  "stance": {
+   "war": 1,
+   "tradition": -1,
+   "pay": 1
+  },
+  "about": "A quiet web among the helots. Dangerous to know, and knows everything."
+ },
+ {
+  "id": "shipwrights",
+  "name": "The Shipwrights",
+  "towns": [
+   "Corinth"
+  ],
+  "district": "harbour",
+  "social_class": 2,
+  "share": 0.2,
+  "leader": "Master shipwright",
+  "gives": "muster",
+  "stance": {
+   "war": 1,
+   "pay": 1
+  },
+  "about": "The yards that built the first triremes, as Corinthians tell it."
+ },
+ {
+  "id": "bronzesmiths",
+  "name": "The Bronzesmiths",
+  "towns": [
+   "Corinth"
+  ],
+  "district": "craft",
+  "social_class": 2,
+  "share": 0.15,
+  "leader": "Master smith",
+  "gives": "coin",
+  "stance": {
+   "war": 1,
+   "outsiders": -1
+  },
+  "about": "Makers of the bronze Corinth is known for."
+ },
+ {
+  "id": "traders",
+  "name": "The Isthmus Traders",
+  "towns": [
+   "Corinth"
+  ],
+  "district": "agora",
+  "social_class": 1,
+  "share": 0.3,
+  "leader": "Harbour master",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "outsiders": 1
+  },
+  "about": "Merchants who haul goods and ships across the neck of land between two seas."
+ },
+ {
+  "id": "aphrodite",
+  "name": "The Sanctuary of Aphrodite",
+  "towns": [
+   "Corinth"
+  ],
+  "district": "acropolis",
+  "social_class": 1,
+  "share": 0.05,
+  "leader": "Priestess",
+  "gives": "rumour",
+  "stance": {
+   "war": -1,
+   "tradition": 1,
+   "outsiders": 1
+  },
+  "about": "The temple on the high rock, where every visitor talks."
+ },
+ {
+  "id": "democrats",
+  "name": "The People's Faction",
+  "towns": [
+   "Corcyra"
+  ],
+  "district": "agora",
+  "social_class": 2,
+  "share": 0.4,
+  "leader": "Demagogue",
+  "gives": "votes",
+  "stance": {
+   "war": 1,
+   "pay": 1,
+   "tradition": -1
+  },
+  "about": "Those who would have the assembly rule, and lean to Athens."
+ },
+ {
+  "id": "oligarchs",
+  "name": "The Few",
+  "towns": [
+   "Corcyra"
+  ],
+  "district": "great_houses",
+  "social_class": 0,
+  "share": 0.6,
+  "leader": "First man",
+  "gives": "muscle",
+  "stance": {
+   "war": -1,
+   "pay": -1,
+   "tradition": 1
+  },
+  "about": "Those who would have the best men rule, and lean to Corinth."
+ },
+ {
+  "id": "temple",
+  "name": "The Temple Wardens",
+  "towns": [
+   "any"
+  ],
+  "district": "sanctuary",
+  "social_class": 1,
+  "share": 0.05,
+  "leader": "Warden",
+  "gives": "votes",
+  "stance": {
+   "tradition": 1,
+   "outsiders": -1
+  },
+  "about": "Priests, wardens and the families who look after the city's god."
+ },
+ {
+  "id": "craft",
+  "name": "The Craftsmen's Brotherhood",
+  "towns": [
+   "any"
+  ],
+  "district": "craft",
+  "social_class": 2,
+  "share": 0.25,
+  "leader": "Elder",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "pay": 1
+  },
+  "about": "Workers of a trade who feast together, bury one another and speak as one."
+ },
+ {
+  "id": "veterans",
+  "name": "The Old Soldiers",
+  "towns": [
+   "any"
+  ],
+  "district": "agora",
+  "social_class": 1,
+  "share": 0.15,
+  "leader": "File leader",
+  "gives": "muster",
+  "stance": {
+   "war": 1,
+   "pay": 1
+  },
+  "about": "Men who have stood in the line and remember who stood by them."
+ },
+ {
+  "id": "gang",
+  "name": "The Night Boys",
+  "towns": [
+   "any"
+  ],
+  "district": "harbour",
+  "social_class": 2,
+  "share": 0.04,
+  "leader": "Boss",
+  "gives": "muscle",
+  "stance": {
+   "tradition": -1,
+   "outsiders": 1
+  },
+  "about": "Young men with cudgels who find that trouble pays."
+ },
+ {
+  "id": "merchants",
+  "name": "The Merchants' Table",
+  "towns": [
+   "any"
+  ],
+  "district": "agora",
+  "social_class": 1,
+  "share": 0.15,
+  "leader": "First merchant",
+  "gives": "coin",
+  "stance": {
+   "war": -1,
+   "outsiders": 1
+  },
+  "about": "Traders and money changers who share risks and news."
+ }
+]

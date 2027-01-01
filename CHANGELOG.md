@@ -17,6 +17,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9500A - 1 January 2027 (**major**)
+- Bodies within the town: rowers, clubs, craftsmen, priests and factions, with a district plan.
+- Patronage: do favours, become patron, win votes and call in what is owed. Rival houses court them too.
+- Quarrels between bodies that want opposite things.
+
 ## 0.9400A - 1 January 2027 (**major**)
 - Boons: spend a god's favour and a sacrifice for help in war, harvests, health and more.
 - Omens from earthquakes, eclipses, plague and the oracle let you refuse or delay a call to war.

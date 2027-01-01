@@ -26,7 +26,23 @@ static func of(game: TerrainGame, subject: Variant) -> Array:
 		return _cult(game, subject.temple.cult)
 	if subject is Dictionary and subject.has("person"):
 		return _ruler(game, subject.city)
+	if subject is Dictionary and subject.has("institution"):
+		return _body(game, subject.institution, subject.city)
 	return []
+
+## What your house can do with a body of your own city.
+static func _body(game: TerrainGame, id: String, city: Settlement) -> Array:
+	if city != game.family.home:
+		return []
+	var ties := game.institutions
+	var out := []
+	for kind: String in Institutions.FAVOURS:
+		var what: Array = Institutions.FAVOURS[kind]
+		var price := " (%d drachmae)" % what[1] if what[1] > 0 else ""
+		out.append(_act(what[0] + price, func() -> void: ties.do_favour(id, kind), ties.favour_problem(id, kind)))
+	var gives: String = Institutions.GIVES[Institutions.body(id).gives]
+	out.append(_act("Call in what they owe. " + gives, func() -> void: ties.call_in(id), ties.call_problem(id)))
+	return out
 
 ## The same list as a panel of buttons, or null if there is nothing to do.
 static func box(game: TerrainGame, subject: Variant, after: Callable) -> PanelContainer:

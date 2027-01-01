@@ -5,7 +5,7 @@ extends PanelContainer
 ## Height in pixels.
 const HEIGHT := 52.0
 ## Names of the screen buttons.
-const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy", "Orders", "Standing"]
+const SCREENS := ["Family", "City", "Holdings", "Finances", "Diplomacy", "Orders", "Standing", "Town"]
 
 ## Emitted when a screen button is pressed.
 signal screen_pressed(screen: int)
