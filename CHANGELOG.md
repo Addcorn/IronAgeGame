@@ -17,6 +17,10 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9803A - 1 January 2027
+- Faster weeks with the same results: army routes only ask about the walls they meet, raids check a way exists without working it all out, computer cities look at near neighbours first, the chronicle only writes on changes, food needs are remembered
+- City walls are redrawn only where they changed
+
 ## 0.9802A - 1 January 2027
 - Fuller logging: set-up at the top of each log, a line for every battle, changes of honour, and a yearly line on the great cities and how heavy the game has grown
 - Debug and test mode also log every button press and why computer cities march or hold back

@@ -49,10 +49,11 @@ static func _related(a: Settlement, b: Settlement) -> bool:
 ## Unrelated towns within reach on the same landmass.
 static func _neighbours(game: TerrainGame, s: Settlement) -> Array:
 	return game.settlements.filter(func(o: Settlement) -> bool:
-		return not o.gone and o.type >= 2 and o.island == s.island and not _related(s, o) \
-			and not Alliances.allied(game, s, o) \
-			and not Peace.truce(game.war, game.settlements.find(s), game.settlements.find(o)) \
-			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES)
+		# The cheap tests first: most places are simply too far off.
+		return not o.gone and o.type >= 2 and o.island == s.island \
+			and o.pos.distance_to(s.pos) * Config.TILE_METRES < REACH_METRES \
+			and not _related(s, o) and not Alliances.allied(game, s, o) \
+			and not Peace.truce(game.war, game.settlements.find(s), game.settlements.find(o)))
 
 ## The neighbour it would be surest of beating, or -1.
 static func _prey(game: TerrainGame, s: Settlement, week_number: int) -> int:

@@ -82,6 +82,7 @@ func lay(path: Array) -> void:
 	roads.append(path)
 	_game.renderer.built(cells)
 	_game.influence.pave(cells)  # carts go further on it
+	_game.walls.forget()  # a road through a wall opens a gate
 
 ## Why your city can't build a road to a town, or "".
 func road_problem(to: Settlement) -> String:

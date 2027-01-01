@@ -85,6 +85,10 @@ func watch() -> void:
 	for i in _places.size():
 		var s: Settlement = _game.settlements[i]
 		var was: Array = _places[i]
+		# Nothing is put into words, or copied, unless something has changed.
+		if s.overlord == was[0] and s.suzerain == was[1] and s.holder == was[2] and s.buildings == was[3] \
+				and s.warehouses == was[4] and s.granaries == was[5] and s.market_hall == was[6]:
+			continue
 		var what := "%s of %s" % [s.type_name(), s.title]
 		what = what.substr(0, 1).to_upper() + what.substr(1).to_lower().replace(s.title.to_lower(), s.title)
 		if s.suzerain != was[1]:

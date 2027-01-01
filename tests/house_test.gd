@@ -1450,6 +1450,7 @@ func run() -> void:
 	_tiers()
 	_happenings()
 	_play_log()
+	_wall_cache()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -2103,3 +2104,30 @@ func _play_log() -> void:
 	check(SaveGame.mark_path().begins_with(SaveGame.folder), "a mark is kept with the player's saves")
 	PlayLog.set_test_mode(false)
 	check(SaveGame.path == held[0] and SaveGame.folder == held[1], "leaving test mode does not give the saves back")
+
+## Wall lines kept from one change to the next must match lines worked out afresh.
+func _wall_cache() -> void:
+	var walled := game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s.walled.size() > 1)
+	if walled.is_empty():
+		return
+	var layer := game.walls
+	var make := func() -> void:
+		for s: Settlement in walled:
+			if not layer._made.has(s):
+				layer._made[s] = layer._make(s)
+	layer.forget()
+	game.walls_changed()
+	make.call()
+	var changed: Settlement = walled[0]
+	var before := changed.walled.duplicate()
+	changed.walled = changed.walled.slice(1)
+	game.walls_changed()
+	check(not layer._made.has(changed), "a town whose wall changed keeps its old lines")
+	make.call()
+	var wrong := 0
+	for s: Settlement in walled:
+		if layer._made[s].lines != layer._make(s).lines:
+			wrong += 1
+	check(wrong == 0, "%d towns have stale wall lines" % wrong)
+	changed.walled = before
+	game.walls_changed()

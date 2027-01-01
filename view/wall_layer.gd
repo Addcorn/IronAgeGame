@@ -7,7 +7,8 @@ const HIDE_ZOOM := 0.025
 
 ## The running game.
 var _game: TerrainGame
-## Settlement -> {lines, box, piers}, in map pixels; rebuilt when walls change.
+## Settlement -> {lines, piers, walled, harbour, cells}, in map pixels. A town is
+## worked out again only when something about its own stretch has changed.
 var _made := {}
 var _inside := {}  ## every walled cell, so joined towns share one circuit
 ## The camera zoom last drawn at, which sets the line width.
@@ -18,12 +19,36 @@ func setup(game: TerrainGame) -> void:
 	_game = game
 	z_index = 1
 
-## Walls or harbours have changed: work them out again.
+## Walls or harbours have changed somewhere: forget the towns that it touches.
 func refresh() -> void:
 	var _p := Profiler.fn("WallLayer.refresh")
-	_made.clear()
-	_inside = {}
+	if _game == null:  # tools that run the world without a screen never set this up
+		return
+	var now := Walls.all_walled(_game)
+	var near := {}  # cells that changed, and those beside them
+	var w := Config.COARSE_SIZE.x
+	for both: Array in [[now, _inside], [_inside, now]]:
+		for i: int in both[0]:
+			if not both[1].has(i):
+				for n: int in [i, i - 1, i + 1, i - w, i + w]:
+					near[n] = true
+	_inside = now
+	for s: Settlement in _made.keys():
+		var made: Dictionary = _made[s]
+		var same: bool = made.walled == s.walled and made.harbour == s.harbour and (not s.harbour or made.cells == s.cells)
+		if same:
+			for i in s.walled:
+				if near.has(i):
+					same = false
+					break
+		if not same:
+			_made.erase(s)
 	queue_redraw()
+
+## The ground has changed (a new road opens a gate): work every town out afresh
+## at the next redraw.
+func forget() -> void:
+	_made.clear()
 
 ## Redraws when the zoom changes enough to matter.
 func _process(_delta: float) -> void:
@@ -45,7 +70,8 @@ func _make(s: Settlement) -> Dictionary:
 	var piers := PackedVector2Array()
 	if s.harbour:
 		piers = _piers(s)
-	return {"lines": lines, "piers": piers}
+	return {"lines": lines, "piers": piers, "walled": s.walled.duplicate(), "harbour": s.harbour,
+		"cells": s.cells.duplicate()}
 
 ## Up to three piers running from the town's shore into the sea.
 func _piers(s: Settlement) -> PackedVector2Array:

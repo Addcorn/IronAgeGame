@@ -79,11 +79,15 @@ var _sheet_tried := false
 
 ## Food eaten by one of them each week, in kg (wine isn't counted).
 func food_kg() -> float:
-	var kg := 0.0
-	for item in diet:
-		if item != "Wine":
-			kg += diet[item]
-	return kg
+	if _kg < 0.0:  # asked for every group of people every week
+		_kg = 0.0
+		for item in diet:
+			if item != "Wine":
+				_kg += diet[item]
+	return _kg
+
+## Worked out the first time food_kg() is asked for; -1 until then.
+var _kg := -1.0
 
 ## Net growth a year, per 1000 people, when well fed.
 func growth_per_1000() -> float:

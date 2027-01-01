@@ -390,3 +390,20 @@ change can say why on hover.
 - [ ] Events left out because they depend on battles going as they did: Delion, the Hera temple from Plataea, Mytilene's appeal and Athens' raid on it, Brasidas as hero and at Lekythos, the eclipse and seers after Syracuse, Alcibiades' return, Aigospotamoi, Lysander's worship.
 - [ ] Not used yet: the "Other eras" tab, the gods' offerings, the game ideas for single customs (oracles, taboos, beliefs are shown but do nothing).
 
+
+## Found by the 100-year run (January 2027)
+Waiting on a decision:
+- [ ] Wars between computer cities almost never end (14 running at year 10, 46 at year 100). Give them a way to make peace.
+- [ ] Coin in the world grows about sixfold in a century (0.64M to 3.9M), and stored goods pile up. Needs somewhere to go.
+- [ ] Population groups split ever finer (6,500 to 9,400), which slows each week a little. Merge very small ones?
+- [ ] People fall from 1.91M to 1.55M over the century. Is that wanted?
+- [ ] Honour and favour records are kept for the dead (2,300 by year 100).
+
+Playing comfort:
+- [ ] A gift takes about nine clicks through Orders. Offer it from the person or town with the value picked once.
+- [ ] Building several things means filling the Orders form again each time: add "build again" or a queue.
+- [ ] Fog of war and shortage settings are at the bottom of Orders: move them to a settings window.
+- [ ] Hide Test FPS, Test units and Observe unless in debug or test mode.
+- [ ] The right-click list for your own city is long and scrolls: group it.
+
+Speed still to be had: army routes round walls, mustering (worked out many times a week), feeding and growing every town.

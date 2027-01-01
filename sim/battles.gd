@@ -486,7 +486,7 @@ static func start_raid(war: War, army: Dictionary, day: float, visits: int) -> v
 			var reach: float = target.radius + war._rng.randf_range(20.0, 70.0)
 			var spot := Vector2i(Vector2(target.pos) + Vector2.from_angle(war._rng.randf() * TAU) * reach)
 			if game.map.has_cell(spot) and not game.is_sea(spot) and WallWays.town_at(war.wall_cells(), Vector2(spot)) < 0 and game.map.get_terrain(spot) != TerrainData.LAKE \
-					and not war.route(Vector2(army.at[0], army.at[1]), Vector2(spot)).is_empty():
+					and war.reaches(Vector2(army.at[0], army.at[1]), Vector2(spot)):
 				stops.append({"at": [spot.x, spot.y], "town": -1})
 				break
 	army.stops = stops

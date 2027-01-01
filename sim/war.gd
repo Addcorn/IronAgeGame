@@ -235,8 +235,6 @@ var _partners_week := -1
 
 ## Coarse cell -> walled town, worked out when first needed (see WallWays).
 var _walls: Variant = null
-## Numbers of the towns that have walls, worked out along with _walls.
-var _walled: Array = []
 
 ## Walls have been built or lost: armies must look again.
 func walls_changed() -> void:
@@ -248,10 +246,6 @@ func wall_cells() -> Dictionary:
 	var _p := Profiler.fn("War.wall_cells")
 	if _walls == null:
 		_walls = WallWays.cells_of(_game.settlements)
-		var seen := {}
-		for t: int in _walls.values():
-			seen[t] = true
-		_walled = seen.keys()
 	return _walls
 
 ## Whether the gates of "t" are open to the men of "home".
@@ -273,26 +267,33 @@ func route(a: Vector2, b: Vector2, home: Settlement = null, enter: Settlement = 
 		shut: Settlement = null) -> Dictionary:
 	var _p := Profiler.fn("War.route")
 	prepare()
+	var part := Time.get_ticks_usec()
 	var course := way_over(_land, _game.sea_lanes, a, b)
+	part = Profiler.lap("  route: way over land or sea", part)
 	if course.is_empty():
 		return {}
 	var found: Array = course.path
 	var km: float = course.km
 	var days: float = course.days
 	if home != null:
-		var open := [_index(home)]
-		wall_cells()
-		for t: int in _walled:
-			if town(t) != shut and welcome(home, town(t)):
-				open.append(t)
-		if enter != null:
-			open.append(_index(enter))
+		var own := _index(home)
+		var also := _index(enter) if enter != null else -1
+		# Asked only of the walls the road actually meets, not of every town.
+		var open := func(t: int) -> bool:
+			return t == own or t == also or (town(t) != shut and welcome(home, town(t)))
 		found = WallWays.keep_out(_game.overview, wall_cells(), found, open)
+		Profiler.lap("  route: keeping out of walls", part)
 		var walked := 0.0
 		for i in found.size() - 1:
 			walked += Household._km(found[i], found[i + 1])
 		days += maxf(walked - km, 0.0) / KM_PER_DAY
 	return {"days": maxf(days, 0.05), "path": found.map(func(p: Vector2) -> Array: return [p.x, p.y])}
+
+## Whether there is any way at all from one point to another. Much cheaper than
+## working out the whole route round the walls.
+func reaches(a: Vector2, b: Vector2) -> bool:
+	prepare()
+	return not way_over(_land, _game.sea_lanes, a, b).is_empty()
 
 ## The way over land, or failing that by sea, with no thought for walls:
 ## {days, km, path (points)}, or {}. Static, so merchants' routes can be worked
