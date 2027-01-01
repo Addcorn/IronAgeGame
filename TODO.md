@@ -29,7 +29,13 @@ Anything made up, or without a clear source, is marked with a † in debug mode 
 - [ ] Favour prices and regard (patron at 30), obligations (2 a call), 4% of office chance a client up to 20%
 - [ ] Quarrels (3% a week) only change how the two bodies see your house; backing "war" does not yet start or stop one
 - [ ] Only your own city's bodies have patrons; computer cities' houses don't play this
-- [ ] The district plan is a diagram, the same shape for every town, with no buildings yet
+- [ ] The town map's building styles, which style a foreign temple takes and where each district falls are the
+      game's own, not researched city by city
+- [ ] Town damage: 1.2% a fire and repaired at 1.2% a week of peace; an earthquake does up to 12%
+
+**Town map, later**
+- [ ] Racial building styles (fill in `TownStyle.RACES`)
+- [ ] Maps for towns other than your own city (the drawing already works for any town)
 
 **Boons, signs and holy quarrels (0.9400A), all figures are the game's own** (sim/omens.gd)
 - [ ] What each god grants; only the sacrificial beasts come from the workbook

@@ -17,6 +17,13 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.0700A`).
 
+## 0.9700A - 1 January 2027 (**major**)
+- The Town screen is now a map of your city, drawn from its real footprint, coast, rivers and walls, in place of the block plan
+- Districts (acropolis, agora, temple district, craft quarter, great houses, slums, lower town, docks) light up when pointed at and can be clicked
+- Warehouses, granaries, workshops, market, walls, towers, ditch and citadel appear as built; work under way stands in scaffolding
+- Sieges, blockades, breaches, fires and damage show; damage is now repaired over time
+- Each culture has its own building style, and temples of other peoples stand out
+
 ## 0.9600A - 1 January 2027 (**major**)
 - A guided tour of the game (F1 or Help): the basics, then the next level, with Show me buttons.
 - The game no longer stops when allies join or refuse your war.

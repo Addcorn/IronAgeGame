@@ -30,6 +30,10 @@ const STORM_COST := 0.08
 const TERMS_WAIT := 14.0
 ## Days raiders spend at each place they plunder.
 const BURN_DAYS := 2.0
+## Share of a town ruined by each fire.
+const DAMAGE_A_FIRE := 0.012
+## Share of a town rebuilt in a week of peace.
+const MEND_DAMAGE := 0.012
 ## Days a looted place shows its fires.
 const SMOKE_DAYS := 56.0
 ## Most fires shown in one town.
@@ -409,6 +413,9 @@ static func burn(war: War, tile: Vector2, town: int, day: float, fires: int) -> 
 			spot = Vector2(Vector2i(i % w, i / w) * Config.DETAIL) + Vector2.ONE
 		spots.append([spot.x, spot.y])
 	war.burns.append({"at": [tile.x, tile.y], "town": town, "spots": spots, "until": day + SMOKE_DAYS})
+	if town >= 0:  # it takes far longer to rebuild than to burn
+		var hit := war.town(town)
+		hit.government["damage"] = minf(float(hit.government.get("damage", 0.0)) + fires * DAMAGE_A_FIRE, 1.0)
 
 ## The open villages round a town that raiders from "home" could reach, nearest first.
 static func _villages(war: War, target: Settlement, home: Settlement) -> Array:

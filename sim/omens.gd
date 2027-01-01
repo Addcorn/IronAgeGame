@@ -192,6 +192,8 @@ func quake(at: Settlement) -> void:
 		var safe := factor(s, "quake") > 0.5 and _has(s, "quake")
 		if km <= FELT_KM and not safe:
 			_game.manager.set_population(s, s.population - int(s.population * 0.005))
+			if s.type >= Config.TOWN_TYPE:  # fallen houses, rebuilt in time
+				s.government["damage"] = minf(float(s.government.get("damage", 0.0)) + 0.12 * (1.0 - km / FELT_KM), 1.0)
 			Events._cheer(s, -5.0)
 		var weeks := 0
 		if shaken and spartan(s):

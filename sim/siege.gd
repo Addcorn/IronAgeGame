@@ -222,6 +222,10 @@ static func fortify_start(game: TerrainGame) -> void:
 static func build_week(game: TerrainGame, week_number: int) -> void:
 	Terms.week(game.war)
 	for s: Settlement in game.settlements:
+		if s.government.has("damage") and besiegers(game.war, s).is_empty():
+			s.government.damage = float(s.government.damage) - Battles.MEND_DAMAGE
+			if s.government.damage <= 0.0:
+				s.government.erase("damage")
 		if s.government.has("breach") and besiegers(game.war, s).is_empty():
 			s.government.breach = float(s.government.breach) - MEND
 			if s.government.breach <= 0.0:

@@ -189,7 +189,16 @@ house is a sceptic.
 sanctuaries, cost honour. A neighbour ploughing sacred land gives you grounds to raid; you can also demand a town
 expel a cursed house, and gain grounds if it refuses.
 
-**Bodies of the town and patronage.** The **Town** button shows your city as a plan of districts, with the bodies
+**Your town.** The **Town** button shows your city as it stands, worked out from its footprint, coast, rivers and
+walls on the world map: the acropolis, agora, temple district, craft quarter, great houses, slums, lower town and
+docks (villages have only some of these, and inland towns no docks). Point at a district or building to see what it
+is; click a district to see who is there. Warehouses, granaries, workshops, the market, walls, towers, ditch and
+citadel appear as they are built, and work under way stands in scaffolding. Sieges show the enemy's camps and any
+blockading ships; breaches, fires and burnt houses show too, and damage is repaired slowly once the enemy has gone
+(`sim/battles.gd`). Each culture builds in its own manner, and a temple raised by another people keeps theirs and
+stands on marked ground (`view/town/town_style.gd`).
+
+**Bodies of the town and patronage.** The districts hold the bodies
 that live in each: rowers, horsemen, clubs, potters, priests and so on (`data/institutions.json`). Athens, Sparta,
 Corinth and Corcyra have their own in the scenario; other towns share a common set. Do a body favours from its
 page; with enough regard, more than any rival house, you are its patron. Clients help you to office and repay what

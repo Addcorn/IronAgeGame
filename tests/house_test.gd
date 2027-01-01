@@ -1445,6 +1445,7 @@ func run() -> void:
 	_shame_and_pauses()
 	_standing_scores()
 	_omens()
+	_town_map()
 	_institutions()
 	_standing_scores()
 	print("FAILS ", fails)
@@ -1905,6 +1906,41 @@ func _omens() -> void:
 	game.household.posts = held
 	omens.from_data({})
 
+## The town map: districts follow the ground, and what is built or burnt shows.
+func _town_map() -> void:
+	var home := game.family.home
+	var town := TownLayout.build(game, home)
+	check(town.seeds.has("agora") and town.seeds.has("homes"), "a town with no market or houses")
+	check(not town.seeds.has("harbour") or home.coastal or home.harbour, "docks inland")
+	var covered := {}
+	for i in town.region.size():
+		if town.region[i] > 0:
+			covered[TownLayout.ORDER[town.region[i] - 1]] = true
+	check(covered.size() >= 2, "districts not drawn")
+	for id: String in covered:
+		check(town.seeds.has(id), "land in a district the town lacks: " + id)
+	var stores := home.warehouses
+	var count := func(layout: Dictionary, kind: String) -> int:
+		return layout.landmarks.filter(func(m: Dictionary) -> bool: return m.kind == kind).size()
+	home.warehouses = 3
+	check(count.call(TownLayout.build(game, home), "warehouse") == 3, "warehouses not on the map")
+	home.warehouses = stores
+	var held: Dictionary = home.government.duplicate(true)
+	home.government["works"] = {"towers": game.clock.week + 5}
+	home.government["damage"] = 0.4
+	town = TownLayout.build(game, home)
+	check(count.call(town, "site") >= 1, "building work not shown")
+	check(is_equal_approx(town.damage, 0.4), "damage not shown")
+	home.government = held
+	var map := TownMap.new()
+	map.setup(game, home, "agora")
+	check(not map.contents("agora").is_empty(), "nothing said of the market")
+	map.free()
+	for key: String in TownStyle.OF.values():
+		check(TownStyle.STYLES.has(key), "no such building style: " + key)
+	for key: String in TownStyle.CULT_HOMES.values() + TownStyle.PEOPLE_WORDS.values():
+		check(TownStyle.STYLES.has(TownStyle.key_of(key)) or TownStyle.STYLES.has(key), "no style for " + key)
+
 ## Bodies within the town, patronage and quarrels.
 func _institutions() -> void:
 	var home := game.family.home
@@ -1916,7 +1952,7 @@ func _institutions() -> void:
 	var bodies := Institutions.of(home)
 	check(bodies.size() >= 4, "a town with no bodies")
 	for b: Dictionary in Institutions.all():
-		check(DistrictMap.DISTRICTS.has(b.district) and Institutions.GIVES.has(b.gives), "bad body " + b.id)
+		check(TownLayout.DISTRICTS.has(b.district) and Institutions.GIVES.has(b.gives), "bad body " + b.id)
 		for issue: String in b.stance:
 			check(Institutions.ISSUES.has(issue), "bad issue in " + b.id)
 	var id: String = bodies[0].id

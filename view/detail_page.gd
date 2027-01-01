@@ -194,7 +194,7 @@ func _institution(id: String, city: Settlement) -> void:
 	var chief := ties.leader(city, id)
 	_section(Scenario.made_up("About"), [b.about, "About %s strong" % Settlement.commas(Institutions.members(city, b)),
 		"%s: %s, %s" % [b.leader, chief.name, ", ".join(PackedStringArray(chief.traits)).to_lower()],
-		"Found in: " + DistrictMap.DISTRICTS[b.district][0]])
+		"Found in: " + TownLayout.DISTRICTS[b.district][0]])
 	_section("What they want", wants)
 	_section("What a patron gets", [Institutions.GIVES[b.gives]])
 	if _game.family == null or city != _game.family.home:

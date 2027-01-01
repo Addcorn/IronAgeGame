@@ -83,10 +83,6 @@ const BUTTONS := {
 	"Justifications": "The excuses you hold for hard deeds, and how to get more.",
 	"Gods": "Your favour god by god, and the boons it buys.",
 	"How it works": "What raises and lowers honour, and what has happened lately.",
-	"High town": "The citadel and what is held there.", "Great houses": "Where the leading families live.",
-	"Sanctuaries": "Temples and the people who serve them.", "Agora": "The market and meeting place.",
-	"Craft quarter": "Workshops and their people.", "Fields": "The farms round the town.",
-	"Harbour and lower town": "The waterfront and the poorer streets.",
 }
 
 ## The hover text for any button by its words, or "".

@@ -167,29 +167,35 @@ func _named(person: Person, family: Family) -> Array:
 		"" if person.traits.is_empty() else " - " + ", ".join(PackedStringArray(person.traits)).to_lower()],
 		[person, family]]
 
-## Your city's districts, the bodies in them and who is their patron.
+## Your city as it stands (see TownMap), its districts and the bodies in them.
 func _town_plan() -> void:
 	var city := _game.family.home
 	var ties := _game.institutions
 	var me := _game.household.player_index()
 	_title.text = "The town of " + city.title
-	var plan := _section("Districts", ["Gold: your clients. Red: a rival's. Press a district to see who is there."])
-	var map := DistrictMap.new()
+	var plan := _section("The town", ["Point at a district or a building. Click a district to see who is there."])
+	var map := TownMap.new()
 	map.setup(_game, city, _district)
 	map.picked.connect(func(district: String) -> void:
-		_district = district
+		_district = "" if district == _district else district
 		refresh.call_deferred())
 	plan.add_child(map)
+	var town := TownLayout.build(_game, city)
+	if _district != "" and not town.seeds.has(_district):
+		_district = ""
 	var lines: Array = []
+	if _district != "":  # what stands there, above who meets there
+		lines.append(TownLayout.DISTRICTS[_district][1])
+		lines.append_array(Array(map.contents(_district, false)))
 	for b: Dictionary in Institutions.of(city):
-		if _district != "" and b.district != _district:
+		if _district != "" and TownLayout.place(town, b.district) != _district:
 			continue
 		var who := ties.patron(b.id)
 		lines.append([b.name, {"institution": b.id, "city": city}])
 		lines.append("    %s, your regard %d, owes you %d" % [
 			"No patron" if who < 0 else ("Your client" if who == me else "Client of " + _game.families[who].name),
 			roundi(ties.yours(b.id)), int(ties.obligations.get(b.id, 0))])
-	_section("Bodies of the town" if _district == "" else DistrictMap.DISTRICTS[_district][0],
+	_section("Bodies of the town" if _district == "" else TownLayout.DISTRICTS[_district][0],
 		lines if not lines.is_empty() else ["Nobody of note."])
 	_section("Patronage", ["Do a body favours from its page. With %d regard, and more than any rival, you are its patron." % int(Institutions.PATRON),
 		"Each client helps you to office, and will repay what it owes when you call.",

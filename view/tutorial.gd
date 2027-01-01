@@ -29,7 +29,7 @@ const STEPS := [
 	["Next level", "Your city",
 		"The City screen shows people, mood, stores and defences. The city can buy arms, raise walls and towers, shut its gates against sickness and build.\n\nHungry or angry people cause trouble. A year's grain laid in feeds your family through a siege.", "screen:City", "screen:City"],
 	["Next level", "Institutions and patrons",
-		"The Town screen maps your city's districts and the bodies in them: rowers, horsemen, messes, guilds, gangs, temples.\n\nRaise a body's regard for you with favours. At 30, and ahead of the other houses, you are its patron: its members vote your way, and you can call in what they owe. Clients quarrel, and you must take a side or stay out.", "screen:Town", "screen:Town"],
+		"The Town screen shows your city as it stands: docks, agora, high town, slums and the rest, with its warehouses, temples, walls and any damage or siege. Point at anything to see what it is, and click a district to meet its bodies: rowers, horsemen, messes, guilds, gangs, temples.\n\nRaise a body's regard for you with favours. At 30, and ahead of the other houses, you are its patron: its members vote your way, and you can call in what they owe. Clients quarrel, and you must take a side or stay out.", "screen:Town", "screen:Town"],
 	["Next level", "Honour, gods and overreach",
 		"Honour (0 to 10) falls with hard deeds. A red skull on a button shows what you would lose before you do it. A justification softens the blow: bare ones move only allies, strong ones move everyone.\n\nFavour of the gods buys boons with a sacrifice. Overreach grows as you take towns.", "screen:Standing", "screen:Standing"],
 	["Next level", "Allies and leagues",
