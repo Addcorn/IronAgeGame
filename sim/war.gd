@@ -905,6 +905,7 @@ func _subdue(army: Dictionary) -> void:
 				s.suzerain = null
 		target.suzerain = lord
 		target.vassal_since = _game.clock.week
+		Diplomacy.forced_under(target, _index(lord), _game.clock.week)
 		target.loyalty = 30.0
 		news.emit("%s is now a vassal of %s." % [target.title, lord.title], _concerns_me(army))
 	else:

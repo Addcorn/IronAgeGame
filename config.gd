@@ -225,6 +225,7 @@ const TRIBUTE_LUXURY_SHARE := 0.02  ## of its luxury goods, each month
 const REVOLT_BELOW := 35.0        ## loyalty under this makes a vassal want out...
 const REVOLT_CHANCE := 0.25       ## ...and, if it also dares and can, it goes this often each month (0 = never)
 const VASSAL_BOUND_WEEKS := 156   ## no vassal may break away sooner than this
+const RETAKEN_BOUND_WEEKS := 520  ## and one retaken after breaking away, sooner than this
 const FACTION_JOIN := 45.0        ## loyalty under this joins fellow vassals against the lord
 const FACTION_LEAVE := 55.0       ## loyalty over this leaves them again
 const BREAK_STRENGTH := 0.5       ## rebels need this share of their lord's fighting strength

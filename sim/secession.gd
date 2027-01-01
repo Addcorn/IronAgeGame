@@ -104,6 +104,9 @@ static func defect(game: TerrainGame, s: Settlement, to: Settlement, free: bool,
 		if war.attackers.is_empty() or war.defenders.is_empty():
 			leagues.wars.erase(war)
 	s.suzerain = null
+	if not s.government.is_empty():
+		s.government.broke_from = game.settlements.find(lord)
+		s.government.erase("held_until")
 	s.faction = false
 	s.tribute = 0.0
 	s.loyalty = 0.0
@@ -166,6 +169,15 @@ static func _tell(game: TerrainGame, text: String, s: Settlement) -> void:
 	if game.family != null and s == game.family.home:
 		game.war.news.emit(text, true)
 
+## Whether a vassal, with "to" behind it, is strong enough to stand up to its
+## lord and afraid of no one else nearby: what a plain revolt asks too.
+static func dares(game: TerrainGame, s: Settlement, to: Settlement) -> bool:
+	var diplomacy := game.diplomacy
+	var alone: Array[Settlement] = [s]
+	var force := diplomacy.force_of(alone, s.suzerain) + diplomacy.strength_of(to) * Alliances.CONTINGENT
+	return force >= diplomacy.needed_against(s.suzerain, alone) \
+		and diplomacy.feared_by(alone, s.suzerain, force, to) == null
+
 ## Weekly: a disloyal computer vassal may go over while its lord is at war.
 static func week(game: TerrainGame) -> void:
 	for s: Settlement in game.settlements:
@@ -176,6 +188,12 @@ static func week(game: TerrainGame) -> void:
 		var takers := enemies_of_lord(game, s)
 		if takers.is_empty() or game.war._rng.randf() >= AI_CHANCE:
 			continue
-		var to: Settlement = takers[0]
+		var to: Settlement = null
+		for taker: Settlement in takers:
+			if dares(game, s, taker):
+				to = taker
+				break
+		if to == null:
+			continue
 		var free := s.loyalty < Config.REVOLT_BELOW
 		defect(game, s, to, free, game.war._rng.randf() < 0.3)

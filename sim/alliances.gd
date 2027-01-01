@@ -153,6 +153,13 @@ static func rally(game: TerrainGame, target: Settlement, attacker: Settlement, d
 			continue
 		game.dispatches.send("help", target, friend, attacker, day, {"tie": friends[friend][1]})
 
+const NEAR_KM := 100.0  ## an ally this close is worth stopping the clock for
+
+## Whether a plea to your city should stop the clock: you owe it as lord or
+## vassal, or the trouble is close to home. Otherwise a flag says so.
+static func must_answer(home: Settlement, target: Settlement, tie: String) -> bool:
+	return tie != "ally" or Household._km(Vector2(home.pos), Vector2(target.pos)) <= NEAR_KM
+
 ## A plea for help arrives: "friend" decides whether to march to "target".
 static func answer(game: TerrainGame, friend: Settlement, target: Settlement, attacker: Settlement,
 		tie: String, day: float) -> void:
@@ -160,8 +167,9 @@ static func answer(game: TerrainGame, friend: Settlement, target: Settlement, at
 	if not game.war.threatened(game.settlements.find(target)):
 		return  # the danger has passed
 	if game.family != null and friend == game.family.home:  # your men march only on your word
-		game.war.news.emit("%s is marching on %s, your %s. Raise an army if you mean to help." % [
-			attacker.title, target.title, {"ally": "ally", "vassal": "lord", "lord": "vassal"}[tie]], true)
+		var words := "%s is marching on %s, your %s. Raise an army if you mean to help." % [
+			attacker.title, target.title, {"ally": "ally", "vassal": "lord", "lord": "vassal"}[tie]]
+		game.household.note(words, true, "war", must_answer(friend, target, tie))
 		return
 	var odds: float = 0.8 if tie != "vassal" else clampf(friend.loyalty / 100.0 + 0.3, 0.1, 0.95)
 	if game.war._rng.randf() >= odds + game.opinions.of(friend, target) / 200.0 \

@@ -287,6 +287,7 @@ static func _bend(war: War, small: Settlement, big: Settlement) -> void:
 	small.suzerain = big
 	small.faction = false
 	small.vassal_since = war._game.clock.week
+	Diplomacy.forced_under(small, war._game.settlements.find(big), war._game.clock.week)
 	small.loyalty = 30.0
 
 ## Takes the yearly payments that have fallen due. A new war ends them.

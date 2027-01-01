@@ -131,13 +131,17 @@ rest is fought in rounds of a day until a side breaks and is run down, or night 
 fields, villages and hamlets, leaving fires behind. What they take travels with the army until it is
 home, and can be seized on the road. Armies go round city walls and stop outside a town that is shut
 to them. A town run by the computer marches out against an enemy that comes near, if it has a fair
-chance; otherwise it stays behind its walls. A report pops up for your own battles and those of the army you
+chance; otherwise it stays behind its walls. The clock stops for a
+plea from your lord or vassal, or from an ally within 100 km; farther attacks only raise a flag.
+A report pops up for your own battles and those of the army you
 have selected. Click an army (your own: click it again once selected) for its units, what it is carrying
 and what has happened to it.
 
 Right-click a town you are fighting to make peace. A treaty is built from clauses: tribute, yearly reparations,
 grain, freeing occupied places or vassals, vassalage either way, freeing prisoners, a five-year truce or an alliance.
-A truce lasts two years. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
+A truce lasts two years. A city that broke away and is forced back under the same lord
+stays bound for ten years instead of three. Computer vassals go over to their lord's enemy only if
+they are strong enough and fear no one nearby. A losing enemy may ask you first. Beaten leaders can be captured and ransomed.
 
 **Quality.** Each part of a town's army and navy has a tier from 1 (levy) to 5 (elite), shown on the city's
 Military page and in the army and fleet windows (`sim/tiers.gd`). A man or ship counts for 80%, 90%, 100%, 112%

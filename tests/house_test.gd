@@ -2198,6 +2198,25 @@ func _units_and_building() -> void:
 
 ## Plans, ground, phases, aftermath, hired bands, duties and levies.
 func _war_and_taxes() -> void:
+	var towns: Array = game.towns().filter(func(t: Settlement) -> bool:
+		return t != game.family.home and not t.gone and not t.government.is_empty() and t.type >= 2)
+	var rebel: Settlement = towns[0]
+	var master: Settlement = towns[1]
+	var kept := [rebel.vassal_since, rebel.government.duplicate()]
+	rebel.vassal_since = 0
+	rebel.government.broke_from = game.settlements.find(master)
+	Diplomacy.forced_under(rebel, game.settlements.find(master), 1000)
+	check(Diplomacy.bound_weeks(rebel, 1000) == Config.RETAKEN_BOUND_WEEKS, "a retaken city is not held longer")
+	Diplomacy.forced_under(rebel, game.settlements.find(towns[2]), 1000)
+	check(Diplomacy.bound_weeks(rebel, 1000) == 0, "a new lord inherits the old grudge")
+	rebel.vassal_since = kept[0]
+	rebel.government = kept[1]
+	check(Alliances.must_answer(rebel, master, "lord") and Alliances.must_answer(rebel, rebel, "ally"),
+		"an oath or a near ally does not stop the clock")
+	var was: Vector2i = master.pos  # the test's land is small, so move the ally away
+	master.pos = rebel.pos + Vector2i(100000, 0)
+	check(not Alliances.must_answer(rebel, master, "ally"), "a far ally stops the clock")
+	master.pos = was
 	var foot := {"Heavy infantry": 600, "Skirmishers": 200, "Light cavalry": 200}
 	var wings := Tactics.wings(foot)
 	var sum := 0.0

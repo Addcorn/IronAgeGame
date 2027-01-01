@@ -68,6 +68,29 @@ func _threats(found: Array) -> void:
 		lines.append("%s men of %s" % [Settlement.commas(int(army.men)), war.town(army.home).title])
 	var ids := foes.map(func(a: Dictionary) -> int: return int(a.id))
 	_flag(found, "threat", "shield", lines, func() -> void: _game.hud.army_list.go_to(ids[_turn % ids.size()]), str(ids))
+	_friends(found)
+
+const MOST_NAMED := 8  ## attacks listed on the allies' flag
+
+## Armies on their way to your allies, lord or vassals.
+func _friends(found: Array) -> void:
+	var war := _game.war
+	var home := _game.family.home
+	var foes := war.armies.filter(func(a: Dictionary) -> bool:
+		if war.is_mine(a) or a.has("relief") or a.phase == "return" \
+				or a.get("objective", {}).get("kind", "") not in ["take", "raid", "pillage"]:
+			return false
+		var aim := war.town(a.target)
+		return aim != home and war.town(a.home) != home \
+			and (aim.suzerain == home or home.suzerain == aim or Alliances.allied(_game, home, aim)) \
+			and _game.scouting.army_seen(a))
+	var lines := PackedStringArray(["Your friends are attacked:"])
+	for army: Dictionary in foes.slice(0, MOST_NAMED):
+		lines.append("%s on %s" % [war.town(army.home).title, war.town(army.target).title])
+	if foes.size() > MOST_NAMED:
+		lines.append("and %d more" % (foes.size() - MOST_NAMED))
+	var ids := foes.map(func(a: Dictionary) -> int: return int(a.id))
+	_flag(found, "friends", "spear", lines, func() -> void: _game.hud.army_list.go_to(ids[_turn % ids.size()]), str(ids))
 
 ## Hunger, anger and disloyalty.
 func _city(found: Array) -> void:

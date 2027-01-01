@@ -169,6 +169,9 @@ func _break(s: Settlement, week: int) -> void:
 	var lord := s.suzerain
 	s.free_after = week + Config.REVOLT_PEACE_WEEKS
 	_release(s)
+	if not s.government.is_empty():
+		s.government.broke_from = _list.find(lord)
+		s.government.erase("held_until")
 	if not lord.government.is_empty():
 		lord.government["grudge"] = _list.find(s)
 	if book != null:
@@ -202,7 +205,17 @@ func faction_of(lord: Settlement) -> Array[Settlement]:
 
 ## Weeks before a vassal is free to think of leaving.
 static func bound_weeks(s: Settlement, week: int) -> int:
-	return maxi(s.vassal_since + Config.VASSAL_BOUND_WEEKS - week, 0)
+	var held := int(s.government.get("held_until", 0))  # longer for a city retaken
+	return maxi(maxi(s.vassal_since + Config.VASSAL_BOUND_WEEKS, held) - week, 0)
+
+## Call when a city is forced under a lord. One that had broken from this same
+## lord is watched closely, and stays bound far longer.
+static func forced_under(s: Settlement, lord_number: int, week: int) -> void:
+	if s.government.is_empty():
+		return
+	s.government.erase("held_until")
+	if int(s.government.get("broke_from", -1)) == lord_number:
+		s.government.held_until = week + Config.RETAKEN_BOUND_WEEKS
 
 ## The fighting men a town can put in the field.
 func strength_of(s: Settlement) -> float:
@@ -242,11 +255,12 @@ func needed_against(lord: Settlement, rebels: Array[Settlement]) -> float:
 
 ## The strongest unfriendly power near the rebels that they would not dare face
 ## without their lord's protection, or null.
-func feared_by(rebels: Array[Settlement], lord: Settlement, force: float) -> Settlement:
+func feared_by(rebels: Array[Settlement], lord: Settlement, force: float,
+		besides: Settlement = null) -> Settlement:
 	var worst: Settlement = null
 	var most := force * Config.FEARED_RATIO
 	for o in _list:
-		if o.gone or o == lord or o in rebels or o.type < Config.TOWN_TYPE \
+		if o.gone or o == lord or o == besides or o in rebels or o.type < Config.TOWN_TYPE \
 				or o.overlord != null or o.suzerain != null:
 			continue
 		for s in rebels:
