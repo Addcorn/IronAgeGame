@@ -55,6 +55,8 @@ func setup(game: TerrainGame) -> void:
 		_game.clock.advance_weeks(MONTH if Input.is_key_pressed(KEY_CTRL) else 1))
 	_advance.custom_minimum_size.x = 160.0  # so the bar doesn't shift with Ctrl
 	_advance.tooltip_text = "Run one week, then pause. Ctrl+click runs a month."
+	_menu(row, "Run until...", "Run time at 8x until what you pick happens.", RunUntil.KINDS.keys().map(
+		func(k: String) -> Array: return [RunUntil.KINDS[k], func() -> void: _game.run_until.start(k)]))
 	row.add_child(VSeparator.new())
 	_button(row, "Save (F5)", func() -> void: SaveWindows.save(_game)).tooltip_text = "Save under a name. F5 saves straight to the quick slot."
 	_button(row, "Load (F9)", func() -> void: SaveWindows.load_list(_game)).tooltip_text = "Choose a save to load. F9 loads the quick slot."
@@ -63,22 +65,25 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Map modes", func() -> void: MapModes.open(_game)).tooltip_text = "Colour the map by height, climate, culture, control, supply and more."
 	_button(row, "Build (B)", func() -> void: QuickBuild.open(_game)).tooltip_text = "Quick build: pick a building, then click cities to order it."
 	_button(row, "Records", func() -> void: RecordsWindow.open(_game)).tooltip_text = "Graphs of your money, city, food, mood and vassals, and why they changed."
-	_button(row, "Advisor (I)", _game.toggle_advisor).tooltip_text = "Write the state of your game out for an AI advisor, and read its advice."
-	_button(row, "Help (F1)", func() -> void: Tutorial.open(_game)).tooltip_text = "A guided tour: the basics, then the next level."
-	_button(row, "Log (F3)", LogConsole.toggle).tooltip_text = "The running log of what the game is doing, for bug reports."
-	row.add_child(VSeparator.new())
-	var testing := MenuButton.new()
-	testing.text = "Testing"
-	testing.flat = false
-	testing.focus_mode = Control.FOCUS_NONE
-	testing.tooltip_text = "Tools for testing the game."
-	var tools := [["Fast forward...", func() -> void: ObserverTest.ask_forward(_game)],
+	_button(row, "Find", func() -> void: FindWindow.open(_game)).tooltip_text = "Find a town, family or person. Ctrl+F. H goes home."
+	_button(row, "Steward", func() -> void: StandingOrders.open(_game)).tooltip_text = "Standing orders your steward carries out without asking."
+	_menu(row, "More", "Advisor, help, the log and testing tools.", [
+		["Advisor (I)", _game.toggle_advisor], ["Help (F1)", func() -> void: Tutorial.open(_game)],
+		["Log (F3)", LogConsole.toggle], ["Fast forward...", func() -> void: ObserverTest.ask_forward(_game)],
 		["Observe...", func() -> void: ObserverTest.ask(_game)],
-		["Test FPS (P)", _game.run_performance_test], ["Test units (U)", _game.run_unit_test]]
-	for tool: Array in tools:
-		testing.get_popup().add_item(tool[0])
-	testing.get_popup().index_pressed.connect(func(i: int) -> void: tools[i][1].call())
-	row.add_child(testing)
+		["Test FPS (P)", _game.run_performance_test], ["Test units (U)", _game.run_unit_test]])
+
+## Adds a button that opens a list. "entries" are [words, what to do].
+func _menu(row: HBoxContainer, text: String, tip: String, entries: Array) -> void:
+	var button := MenuButton.new()
+	button.text = text
+	button.flat = false
+	button.focus_mode = Control.FOCUS_NONE
+	button.tooltip_text = tip
+	for entry: Array in entries:
+		button.get_popup().add_item(entry[0])
+	button.get_popup().index_pressed.connect(func(i: int) -> void: entries[i][1].call())
+	row.add_child(button)
 
 ## Adds a button.
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:

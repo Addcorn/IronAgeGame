@@ -344,7 +344,7 @@ func start_household() -> void:
 		if toolbar != null:
 			toolbar.say(text))
 	war.terms_asked.connect(func(army: Dictionary) -> void:
-		clock.stop_for("%s demands terms of %s." % [war.town(army.home).title, war.town(army.target).title])
+		household.stop("%s demands terms of %s." % [war.town(army.home).title, war.town(army.target).title], "war")
 		TermsWindow.demanded(self, army))
 	war.intruder.connect(_on_intruder)
 	war.conquered.connect(func(army: Dictionary) -> void: WarTalk.conquered(self, army))
@@ -368,7 +368,7 @@ func start_household() -> void:
 ## Stops the clock and says who has crossed into your lands.
 func _on_intruder(army: Dictionary) -> void:
 	var from := war.town(army.home)
-	clock.stop_for("An army of %s has entered your lands." % from.title)
+	household.stop("An army of %s has entered your lands." % from.title, "war")
 	var aim := war.town(army.target)
 	var window := EventWindow.new("Enemy in your lands", "war")
 	window.kind = "intruder"
@@ -569,6 +569,8 @@ const WEEK_BUDGET_MS := 8.0
 var _week_jobs: Array = []
 ## Milliseconds spent on the current week so far.
 var _week_ms := 0.0
+## Watches for what "Run until" is waiting on.
+var run_until := RunUntil.new(self)
 
 ## Runs everything that happens once a week. While the game is playing it is
 ## done a part a frame, so no single frame carries the whole week; paused, in a
@@ -704,6 +706,7 @@ func _end_week(week: int) -> void:
 		if hud.page.visible:
 			hud.page.refresh()
 	_last_view = []  # names and numbers on the map may have changed
+	SeasonSummary.week(self, week)
 	var ms := _week_ms
 	perf.add_time("Whole weekly update", ms)
 	_week_costs.append(ms)
@@ -999,6 +1002,16 @@ func set_mode(new_mode: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
 		hud.toggle_world_map()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F and event.ctrl_pressed:
+		FindWindow.open(self)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 \
+			and event.physical_keycode <= KEY_9 and (event.ctrl_pressed or event.alt_pressed):
+		if event.ctrl_pressed:
+			FindWindow.mark(self, event.physical_keycode - KEY_0)
+		else:
+			FindWindow.recall(self, event.physical_keycode - KEY_0)
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_H, KEY_HOME]:
+		FindWindow.go_home(self)
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_L:
 		hud.toggle_list()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
@@ -1159,6 +1172,7 @@ func _process(delta: float) -> void:
 	if territories != null and territories.poll() and renderer.mode == 10:
 		set_mode(10)  # borders spread in the background are now in place
 	t = perf.lap("Regions", t)
+	run_until.check()
 	toolbar.refresh(delta)
 	renderer.update_chunks()
 	t = perf.lap("Map chunks", t)

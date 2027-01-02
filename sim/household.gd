@@ -30,6 +30,10 @@ var renown := {}            ## rival house index (as text) -> fame from their ow
 var intrigue := {}          ## glory, wounds and quarrels (see Intrigue)
 var auto_pause := true      ## stop the clock when a report comes in
 var quiet: Array = []       ## kinds of report that don't stop it (see PAUSE_KINDS)
+var standing := {}          ## standing orders (see StandingOrders)
+var bookmarks := {}         ## "1".."9" -> [x, y, zoom] of a kept view
+var summary := true         ## show the account at the end of each season
+var stock := {}             ## how things stood when the season began
 ## The running game.
 var _game: TerrainGame
 ## Random numbers for the house's fortunes.
@@ -67,8 +71,14 @@ func note(text: String, important := false, kind := "house", stops := true) -> v
 	GameLog.write("HOUSE", text)
 	if important:
 		if stops and auto_pause and ("house" if kind == "" else kind) not in quiet:
-			_game.clock.stop_for(text)
+			_game.clock.stop_for(text, "house" if kind == "" else kind)
 		reported.emit(text)
+
+## Stops the clock for something that has come to your door, unless you have
+## said not to for its kind.
+func stop(why: String, kind: String) -> void:
+	if kind not in quiet:
+		_game.clock.stop_for(why, kind)
 
 # ---------- Money and standing ----------
 
@@ -149,6 +159,7 @@ func _computer_cities(week: int) -> void:
 func _own_week(week: int) -> void:
 	var part := Time.get_ticks_usec()
 	_check_posts(week)
+	StandingOrders.week(_game)
 	last_change = balance()
 	treasury = maxf(treasury + last_change, 0.0)
 	if week % 4 == 0:
@@ -749,7 +760,8 @@ func _report(order: Dictionary) -> void:
 				_spend(order.cost, "dowry returned")
 	var kind := "family" if order.kind == "marry" else ("city" if order.kind in Events.KINDS else
 		("" if order.kind == "build" else "house"))  # new buildings are spotted anyway
-	note("Report: %s. %s" % [order.title.substr(0, 1).to_upper() + order.title.substr(1), order.result], true, kind)
+	note("Report: %s. %s" % [order.title.substr(0, 1).to_upper() + order.title.substr(1), order.result], true, kind,
+		not order.get("standing", false))  # what your steward does never stops the clock
 
 ## A husband or wife joins the house, or one of the daughters leaves it.
 func _wed(order: Dictionary) -> void:
@@ -843,7 +855,7 @@ func to_data() -> Dictionary:
 	return {"treasury": treasury, "favour": favour, "log": log, "orders": orders,
 		"offices": offices, "posts": posts, "campaigns": campaigns, "ledger": ledger, "last_change": last_change, "heir": heir, "auto_pause": auto_pause, "quiet": quiet,
 		"last_held": last_held, "renown": renown, "intrigue": intrigue, "retinue": retinue, "retinue_type": retinue_type, "arms": arms, "taken": taken, "larder": larder,
-		"duty": duty, "levied": levied}
+		"duty": duty, "levied": levied, "standing": standing, "bookmarks": bookmarks, "summary": summary, "stock": stock}
 
 ## Restores the house from saved data.
 func from_data(data: Dictionary) -> void:
@@ -881,3 +893,7 @@ func from_data(data: Dictionary) -> void:
 	last_change = int(data.get("last_change", balance()))
 	auto_pause = data.auto_pause
 	quiet = data.get("quiet", [])
+	standing = data.get("standing", {})
+	bookmarks = data.get("bookmarks", {})
+	summary = data.get("summary", true)
+	stock = data.get("stock", {})

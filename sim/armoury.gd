@@ -136,6 +136,10 @@ static func _stock_plan(game: TerrainGame, men: int) -> Dictionary:
 	game.household.arms = kept
 	return p
 
+## What that would cost.
+static func stock_cost(game: TerrainGame, men: int) -> int:
+	return _stock_plan(game, men).cost
+
 ## Buys arms to keep in your own storerooms.
 static func stock_house(game: TerrainGame, men: int) -> void:
 	if stock_problem(game, men) != "":

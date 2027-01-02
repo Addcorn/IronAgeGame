@@ -3,6 +3,11 @@
 Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is still missing.
 
 
+## Quality of life (2 January 2027)
+Added: don't-pause-again box, Find (Ctrl+F), home and bookmarks, Run until, standing orders, season summary.
+- Check on screen that the bottom bar fits, and that the summary window sits clear of the army list.
+- Possible later: more standing orders (repair works, keep the larder stocked), a choice of what the summary shows.
+
 ## Smoothness (2 January 2027)
 - [x] Done less often: town shopping (fortnightly), computer cities (every 10 weeks), town spreading
   (each season), supply checks (weekly), merchants (fewer, larger).

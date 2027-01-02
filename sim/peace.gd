@@ -377,13 +377,16 @@ static func take(war: War, name: String, holder: int, home: int) -> Dictionary:
 	return found
 
 ## Buys back one of your own. False if you can't pay.
-static func pay_ransom(war: War, name: String) -> bool:
+static func pay_ransom(war: War, name: String, stops := true) -> bool:
 	var house := war._game.household
 	for c: Dictionary in war.captives:
 		if c.name == name and c.ours and house.treasury >= int(c.price):
 			house._spend(-int(c.price), "ransom for %s" % name)
 			war.captives.erase(c)
-			war.news.emit("%s is ransomed and comes home." % name, true)
+			if stops:
+				war.news.emit("%s is ransomed and comes home." % name, true)
+			else:
+				war.mentioned.emit("%s is ransomed and comes home." % name)
 			return true
 	return false
 

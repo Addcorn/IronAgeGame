@@ -342,8 +342,11 @@ func popup(window: EventWindow) -> EventWindow:
 		place = other.position
 		other.close()
 	var step := 28.0 * (_windows.get_child_count() % 6)
+	_offer_quiet.call_deferred(window)  # once we know whether an event brought it
 	window.opened = EventWindow.answering if EventWindow.answering >= 0 else Engine.get_process_frames()
 	window.closed.connect(func() -> void:
+		if window.passive:
+			return
 		# Looked at once the answer has done its work, which may open another window.
 		_answered.call_deferred(window.opened, _ctrl_held()))
 	_windows.add_child(window)
@@ -353,6 +356,24 @@ func popup(window: EventWindow) -> EventWindow:
 		Vector2(room.x * 0.5 - EventWindow.WIDTH * 0.5 + step, TopBar.HEIGHT + 24.0 + step)
 	return window
 
+## On a window an event brought, a box to stop that kind pausing the game.
+func _offer_quiet(window: EventWindow) -> void:
+	if not is_instance_valid(window) or window.passive or not _of_event(window.opened):
+		return
+	var kind: String = game.clock.stop_kinds.get(window.opened, "")
+	if not Household.PAUSE_KINDS.has(kind):
+		return
+	var tick := CheckBox.new()
+	tick.text = "Don't pause for %s again" % String(Household.PAUSE_KINDS[kind]).to_lower()
+	tick.tooltip_text = "Turn it back on in the Family screen, under Event log."
+	tick.focus_mode = Control.FOCUS_NONE
+	tick.add_theme_font_size_override("font_size", 13)
+	tick.toggled.connect(func(on: bool) -> void:
+		game.household.quiet.erase(kind)
+		if on:
+			game.household.quiet.append(kind))
+	window.add_footer(tick)
+
 ## Whether a window belongs to the event now holding the clock.
 func _of_event(opened: int) -> bool:
 	return game.clock.stop_frames.has(opened)
@@ -360,7 +381,7 @@ func _of_event(opened: int) -> bool:
 ## Whether any of that event's windows is still waiting for an answer.
 func event_waiting() -> bool:
 	return _windows.get_children().any(func(w: EventWindow) -> bool:
-		return not w.is_queued_for_deletion() and _of_event(w.opened))
+		return not w.is_queued_for_deletion() and not w.passive and _of_event(w.opened))
 
 ## When the last of an event's windows is answered time runs again, unless
 ## Ctrl was held, which leaves it paused.

@@ -20,6 +20,7 @@ const MOST_HEIGHT := 620.0  ## beyond this, or on a small screen, the contents s
 
 var kind := ""  ## only one window of a kind is open at a time
 var key := ""   ## what this one is about
+var passive := false  ## only information: never counts as answering an event
 ## The frame it was shown in, or for a window opened by another's choice, the
 ## frame that one was: so a follow-up belongs to the same event.
 var opened := -1
@@ -154,6 +155,10 @@ func choice(words: String, run: Callable, why := "", stay := false) -> Button:
 		answering = -1)
 	_choices.add_child(button)
 	return button
+
+## Adds a control below the choices.
+func add_footer(control: Control) -> void:
+	_choices.add_child(control)
 
 ## Closes and frees the window.
 func close() -> void:

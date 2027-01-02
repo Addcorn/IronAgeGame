@@ -72,6 +72,9 @@ The research is in `reference/` (the original workbook). The game reads `data/re
 | Click a settlement | Full page with its picture, people, houses, ties and trade |
 | Ctrl + click | Small panel over the map (its buildings count too) |
 | Space | Pause or resume time |
+| Ctrl + F | Find a town, family or person |
+| H or Home | Centre on your own city |
+| Ctrl + 1 to 9, Alt + 1 to 9 | Bookmark the view, go back to it |
 | ~ | Testing console |
 | + and - | Faster or slower |
 | F5 / F9 | Quick save / quick load |
@@ -85,6 +88,12 @@ The research is in `reference/` (the original workbook). The game reads `data/re
 The bar along the top opens eight screens: Family, City, Holdings, Finances, Diplomacy, Orders, Standing and Town.
 Finances is an account book: balance, income against spending, what you can change, your city's books and
 a graph. Diplomacy sums up wars, vassals, allies and leagues, with long lists folded away.
+
+**Saving time.** **Run until...** runs at 8x until an army arrives, something is finished, the next festival or
+season, or any of these, and says why it stopped (given up after two years). **Steward** sets standing orders, all
+off at first: a festival in your city every year, arms kept in your house, and your own family always ransomed;
+none spends below the reserve you set. A short summary comes at the end of each season (not during fast forward;
+it can be turned off). A window brought by an event has a box to stop that kind pausing the game again.
 
 **Quick build.** Build (B) opens a list of buildings; pick one, then click ringed towns on the map (right
 click stops). The Town screen's Build button lights the district that takes the building.
@@ -343,13 +352,13 @@ A second window, the log console, opens beside the game and shows the log as it 
 (listed in Load game as "Marked moment"). The start screen's **Test mode** box keeps saves in their own folder,
 turns autosave off and logs every button press and the computer cities' reasons (as debug mode also does). The
 log always records the set-up, every battle, changes of honour and, once a year, the great cities and how heavy
-the game has grown. **Testing > Fast forward...** runs from 2 months to 100 years without drawing the map and writes a
+the game has grown. **More > Fast forward...** runs from 2 months to 100 years without drawing the map and writes a
 report (`century_...log`). The game as it was is kept first, as "Before fast forward" in the load window.
 
 Run from the editor, the game writes to the `logs/` folder (not kept in Git), holding the last ten files of each kind:
 
 - `session_...log`: your PC's details, loading times, the frame rate every 10 seconds, stutters, weekly update times, saves, news and any errors.
-- `performance_...log`: made by the performance test (**P**, or Testing on the bottom bar). It takes about a minute: it moves the camera through a set of views, with V-Sync off, and records the frame rate of each. Weeks pass during the test, so load your save afterwards if that matters.
+- `performance_...log`: made by the performance test (**P**, or More on the bottom bar). It takes about a minute: it moves the camera through a set of views, with V-Sync off, and records the frame rate of each. Weeks pass during the test, so load your save afterwards if that matters.
 - `units_...log`: made by the unit test (**U**). It sends 1 to 100 units between settlements, orders 20 at once, then moves crowds of 500 and 2000. It reports frame rate, how long an order holds the game up and how long units wait before setting off. It takes a few minutes.
 
 ## How the world works

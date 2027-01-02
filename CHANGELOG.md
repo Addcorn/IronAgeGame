@@ -19,6 +19,15 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.05A - 2 January 2027
+- Windows brought by an event can be told not to pause for that kind again
+- Find (Ctrl+F): any town, family or person; H goes home; Ctrl+1-9 bookmarks a view, Alt+1-9 returns
+- Run until...: runs fast until an army arrives, something is finished, a festival or a season, then says why
+- Standing orders (off by default): yearly festival, keep arms stocked, always ransom family
+- A short summary at the end of each season, which can be turned off
+- Advisor, help, log and testing tools moved under More on the bottom bar
+- Fixed: the flashing "Paused" box did not show the reason
+
 ## 0.100.04A - 2 January 2027
 - When an event stops the clock the event log flashes, stays lit and says why.
 - Answering the event starts time again; Ctrl+click the answer to stay paused.

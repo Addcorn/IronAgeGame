@@ -95,6 +95,7 @@ func _light() -> void:
 			_title.text = "Event log"
 			_latest.autowrap_mode = TextServer.AUTOWRAP_OFF
 			_latest.clip_text = true
+			_latest.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			remove_theme_stylebox_override("panel")
 			_seen = -1  # put the newest entry back
 			reset_size()
@@ -113,6 +114,7 @@ func _light() -> void:
 		add_theme_stylebox_override("panel", _frame)
 		_title.text = "Paused: something has happened"
 		_latest.clip_text = false
+		_latest.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING  # or it takes no height
 		_latest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _latest.text != words:
 		_latest.text = words

@@ -2236,6 +2236,7 @@ func _war_and_taxes() -> void:
 	host.objective = {"kind": "raid", "town": game.settlements.find(quarry)}
 	check(ArmySides.words(game.war, host, game.clock.day()) == "against " + quarry.title, "who an army fights is not said")
 	game.war.armies.erase(host)
+	_conveniences()
 	var road := [Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(9, 0), Vector2(9.5, 0)]
 	check(SupplyView._thin(road, 5.0) == [Vector2(0, 0), Vector2(9, 0), Vector2(9.5, 0)], "a thinned line loses its ends")
 	var leagues := game.leagues
@@ -2343,6 +2344,43 @@ func _war_and_taxes() -> void:
 	house.treasury = held.treasury
 	house.favour = held.favour
 	home.goods[Goods.MONEY] = held.money
+
+## Find, bookmarks, standing orders and run until.
+func _conveniences() -> void:
+	var home := game.family.home
+	var found := FindWindow.matches(game, home.title)
+	check(not found.is_empty() and found[0][1] == home, "Find does not find your own city")
+	check(FindWindow.matches(game, "  ").is_empty(), "Find matches nothing typed")
+	var house := game.household
+	var was := [house.standing, house.treasury, house.arms, house.quiet.duplicate()]
+	house.standing = {"arms": StandingOrders.ARMS_LOT, "reserve": 0}
+	house.treasury = 100000.0
+	house.arms = 0
+	if Armoury.stock_problem(game, StandingOrders.ARMS_LOT) == "":
+		StandingOrders.week(game)
+		check(house.arms >= StandingOrders.ARMS_LOT, "the steward does not keep arms")
+	house.standing = {"festival": true, "arms": 500, "reserve": 1000}
+	house.treasury = 500.0
+	var orders := house.orders.size()
+	var arms := house.arms
+	StandingOrders.week(game)
+	check(house.orders.size() == orders and house.arms == arms, "the steward spends the reserve")
+	var speed := game.clock.speed
+	house.quiet.clear()
+	game.clock.set_speed(GameClock.NORMAL)
+	game.run_until.start("season")
+	game.clock.stop_for("a herald", "war")
+	game.run_until.check()
+	game.clock.carry_on()
+	check(game.run_until.kind == "" and game.clock.speed == GameClock.NORMAL, "after an event run-until stays fast")
+	house.quiet.append("war")
+	house.stop("a muted herald", "war")
+	check(game.clock.speed == GameClock.NORMAL, "a muted kind still stops the clock")
+	game.clock.set_speed(speed)
+	house.standing = was[0]
+	house.treasury = was[1]
+	house.arms = was[2]
+	house.quiet = was[3]
 
 func _wall_cache() -> void:
 	var walled := game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s.walled.size() > 1)
