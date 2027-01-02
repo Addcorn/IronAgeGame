@@ -19,6 +19,9 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.01C - 2 January 2027
+- Much smoother at speed during big wars: checking whether two towns are at war no longer builds a list of enemies each time
+
 ## 0.100.01B - 2 January 2027
 - Faster: league checks and trade checks cost about half as much, and trade links ask about each pair of towns once
 

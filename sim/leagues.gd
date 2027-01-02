@@ -291,8 +291,24 @@ func _side_of(s: Settlement, own: bool) -> Array[Settlement]:
 	return found
 
 ## Whether two places are on opposite sides of a war.
+## Asked for every pair of fleets and armies every frame, so no list of enemies
+## is built: doing that took most of a frame once whole leagues were at war.
 func hostile(a: Settlement, b: Settlement) -> bool:
-	return nation(b) in enemies(a)
+	if wars.is_empty():
+		return false
+	var them := nation(b)
+	var me := nation(a)
+	if them == me or them.gone:
+		return false
+	var i := _index(me)
+	var j := _index(them)
+	for war: Dictionary in wars:
+		if i in war.attackers:
+			if j in war.defenders:
+				return true
+		elif i in war.defenders and j in war.attackers:
+			return true
+	return false
 
 ## Records a war between two sides, and returns it.
 func open_war(attackers: Array, defenders: Array, day: float) -> Dictionary:

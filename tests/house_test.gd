@@ -2199,6 +2199,17 @@ func _units_and_building() -> void:
 ## Plans, ground, phases, aftermath, hired bands, duties and levies.
 func _war_and_taxes() -> void:
 	var leagues := game.leagues
+	var third: Array = game.towns().filter(func(t: Settlement) -> bool: return not t.gone)
+	var wars := leagues.wars.duplicate(true)
+	leagues.open_war([third[0], third[1]], [third[2], third[3]], 0.0)
+	leagues.open_war([third[3]], [third[4]], 0.0)
+	var differ := 0
+	for a: Settlement in game.settlements:
+		for b: Settlement in game.settlements:
+			differ += int(leagues.hostile(a, b) != (leagues.nation(b) in leagues.enemies(a)))
+	check(differ == 0, "the quick war check is wrong for %d pairs" % differ)
+	leagues.wars = wars
+	leagues.version += 1
 	var wrong := 0
 	for a: Settlement in game.settlements:
 		for b: Settlement in game.settlements:
