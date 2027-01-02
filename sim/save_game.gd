@@ -50,6 +50,10 @@ static func mark_path() -> String:
 static func century_path() -> String:
 	return folder.path_join("century.json")
 
+## Where the game is kept as it was before the last fast forward.
+static func before_forward_path() -> String:
+	return folder.path_join("before_forward.json")
+
 ## Removes a saved game. Its kept world goes at the next save, if unused.
 static func delete(file: String) -> void:
 	if FileAccess.file_exists(file):
@@ -80,7 +84,8 @@ static func all() -> Array:
 	for n in range(1, AUTOSAVES + 1):
 		places.append([auto_path(n), "Autosave %d" % n])
 		places.append([folder.path_join("mark%d.json" % n), "Marked moment %d" % n])
-	places.append([century_path(), "After the long run"])
+	places.append([century_path(), "After fast forward"])
+	places.append([before_forward_path(), "Before fast forward"])
 	var found := []
 	for place: Array in places:
 		if FileAccess.file_exists(place[0]):
@@ -110,7 +115,7 @@ static func _prune(keep: String) -> void:
 	if spare.is_empty():
 		return  # the usual case, and no need to open any save
 	var used := {keep: true}
-	var files := [path, century_path()]
+	var files := [path, century_path(), before_forward_path()]
 	for n in range(1, SLOTS + 1):
 		files.append(slot_path(n))
 	for n in range(1, AUTOSAVES + 1):

@@ -19,6 +19,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.03A - 2 January 2027
+- 8x and 16x speeds.
+- Advance a week button: runs one week and pauses. Ctrl+click advances a month.
+- Fast forward (under Testing): run 2 months to 100 years as fast as the PC can go, with the usual report. It replaces the 100-year test and keeps the game as it was first.
+- The testing buttons are gathered under Testing.
+
 ## 0.100.02A - 2 January 2027
 - Quicker weeks: towns shop around every other week, computer cities think again every 10 weeks, new streets are laid out each season and supply lines are checked weekly.
 - Merchants set out far less often (a shut road, a sudden glut, or a long quiet) and carry much more each trip.

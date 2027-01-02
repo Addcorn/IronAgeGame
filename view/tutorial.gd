@@ -13,7 +13,7 @@ const STEPS := [
 	["Basics", "Moving about",
 		"Move with W, A, S and D or the arrow keys; hold Shift to go faster. The mouse wheel zooms. M opens the world map and L lists settlements. Escape closes whatever is on top.\n\nTry moving the map now.", "", "move"],
 	["Basics", "Time",
-		"The game starts paused. Space pauses and resumes; + and - change the speed, as do the buttons below. Messengers, builders and armies only move while time runs.\n\nPoint at the date to see your next holy day and anything pending. Orders can be given while paused.\n\nStart the clock now.", "", "time"],
+		"The game starts paused. Space pauses and resumes; + and - change the speed (up to 16x), as do the buttons below. \"Advance a week\" runs one week and pauses; hold Ctrl for a month. Messengers, builders and armies only move while time runs.\n\nPoint at the date to see your next holy day and anything pending. Orders can be given while paused.\n\nStart the clock now.", "", "time"],
 	["Basics", "Names and right-click",
 		"Click a town or any blue name to open its full page. Ctrl+click gives a quick view.\n\nRight-click a person, family, town, army or god to see everything you can do with it. An entry in grey says why when you point at it.", "", ""],
 	["Basics", "Your family",

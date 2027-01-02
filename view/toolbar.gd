@@ -2,6 +2,9 @@ class_name Toolbar
 extends CanvasLayer
 ## The date and the buttons along the bottom of the screen.
 
+## Weeks "advance a month" runs.
+const MONTH := 4
+
 ## The running game.
 var _game: TerrainGame
 ## The date.
@@ -10,6 +13,8 @@ var _date := Label.new()
 var _note := Label.new()
 ## The speed buttons.
 var _speeds: Array[Button] = []
+## "Advance a week", or a month while Ctrl is held.
+var _advance: Button
 ## Seconds the message has left.
 var _note_time := 0.0
 
@@ -46,6 +51,10 @@ func setup(game: TerrainGame) -> void:
 			else "Run time at %s. Orders and armies only move while it runs." % names[i]
 		button.toggle_mode = true
 		_speeds.append(button)
+	_advance = _button(row, "Advance a week", func() -> void:
+		_game.clock.advance_weeks(MONTH if Input.is_key_pressed(KEY_CTRL) else 1))
+	_advance.custom_minimum_size.x = 160.0  # so the bar doesn't shift with Ctrl
+	_advance.tooltip_text = "Run one week, then pause. Ctrl+click runs a month."
 	row.add_child(VSeparator.new())
 	_button(row, "Save (F5)", func() -> void: SaveWindows.save(_game)).tooltip_text = "Save under a name. F5 saves straight to the quick slot."
 	_button(row, "Load (F9)", func() -> void: SaveWindows.load_list(_game)).tooltip_text = "Choose a save to load. F9 loads the quick slot."
@@ -58,9 +67,18 @@ func setup(game: TerrainGame) -> void:
 	_button(row, "Help (F1)", func() -> void: Tutorial.open(_game)).tooltip_text = "A guided tour: the basics, then the next level."
 	_button(row, "Log (F3)", LogConsole.toggle).tooltip_text = "The running log of what the game is doing, for bug reports."
 	row.add_child(VSeparator.new())
-	_button(row, "Test FPS (P)", _game.run_performance_test).tooltip_text = "Measure how smoothly the game runs. For testing."
-	_button(row, "Test units (U)", _game.run_unit_test).tooltip_text = "Fill the map with test units to measure speed. For testing."
-	_button(row, "Observe...", func() -> void: ObserverTest.ask(_game)).tooltip_text = "Let the game play itself and write a report. For testing."
+	var testing := MenuButton.new()
+	testing.text = "Testing"
+	testing.flat = false
+	testing.focus_mode = Control.FOCUS_NONE
+	testing.tooltip_text = "Tools for testing the game."
+	var tools := [["Fast forward...", func() -> void: ObserverTest.ask_forward(_game)],
+		["Observe...", func() -> void: ObserverTest.ask(_game)],
+		["Test FPS (P)", _game.run_performance_test], ["Test units (U)", _game.run_unit_test]]
+	for tool: Array in tools:
+		testing.get_popup().add_item(tool[0])
+	testing.get_popup().index_pressed.connect(func(i: int) -> void: tools[i][1].call())
+	row.add_child(testing)
 
 ## Adds a button.
 func _button(row: HBoxContainer, text: String, action: Callable) -> Button:
@@ -107,6 +125,7 @@ func refresh(delta: float) -> void:
 	_date.tooltip_text = _ahead()
 	for i in _speeds.size():
 		_speeds[i].set_pressed_no_signal(i == _game.clock.speed)
+	_advance.text = "Advance a month" if Input.is_key_pressed(KEY_CTRL) else "Advance a week"
 	if _note_time > 0.0:
 		_note_time -= delta
 		if _note_time <= 0.0:

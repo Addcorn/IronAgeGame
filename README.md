@@ -18,8 +18,9 @@ and tick themselves off. Nearly every button explains itself when you point at i
 - **Demes** are districts of a greater city: they sit in its assembly, send no tribute, never revolt and share its culture. The city either sends their head or lets them choose one. Right-click a same-culture town in your land to make it one.
 - **Cultures** run family > group > branch > culture (Hellenes > Ionians > Attic > Athenian). Click a culture on a city page, or use map mode "Cultures".
 - **Spartan society:** Sparta has Spartiates, perioikoi, Hypomeiones and helots; perioikic towns field hoplites and skirmishers. Helots can be called to war. Change any town's ordering with `classes <town> <usual|spartan|perioikic|serf|helot_land>` in the console.
-- **Observe...** on the bottom bar runs the world at 4x through every map mode and graphs where the time goes,
-  by part of the game and by function.
+- **Time** runs at ¼x to 16x. **Advance a week** runs one week and pauses; with Ctrl held it advances a month.
+- **Testing** on the bottom bar holds **Fast forward...** (2 months to 100 years, as fast as the PC can go) and
+  **Observe...** (watches at 4x through every map mode). Both graph where the time goes.
 - **City sprawl** is a choice on both start screens. Sprawled towns spread across the map (15% narrower than before); compact towns show only the built-up core, at the size real cities were for their surroundings. Populations are the same either way. Sandbox starts sprawled; a Historical scenario starts compact and a Fantasy one sprawled, and you can change either.
 - **Sandbox or Scenario** is the first screen. The one scenario so far is the Peloponnesian War (431 BC): choose the world size (Large is recommended), Historical (humans only) or Fantasy peoples, then your city and house. A debug tick box marks made-up details with a †.
 - **Leagues and pacts** are on the Diplomacy screen. A league has a head, a treasury and rules (wars of attack, who may change the rules, ties among allies, dues, where the treasury is kept).
@@ -336,13 +337,13 @@ A second window, the log console, opens beside the game and shows the log as it 
 (listed in Load game as "Marked moment"). The start screen's **Test mode** box keeps saves in their own folder,
 turns autosave off and logs every button press and the computer cities' reasons (as debug mode also does). The
 log always records the set-up, every battle, changes of honour and, once a year, the great cities and how heavy
-the game has grown. **Observe... > 100 years, fast** runs a century at 20x and writes a report
-(`century_...log`).
+the game has grown. **Testing > Fast forward...** runs from 2 months to 100 years without drawing the map and writes a
+report (`century_...log`). The game as it was is kept first, as "Before fast forward" in the load window.
 
 Run from the editor, the game writes to the `logs/` folder (not kept in Git), holding the last ten files of each kind:
 
 - `session_...log`: your PC's details, loading times, the frame rate every 10 seconds, stutters, weekly update times, saves, news and any errors.
-- `performance_...log`: made by the performance test (**P**, or the button on the bottom bar). It takes about a minute: it moves the camera through a set of views, with V-Sync off, and records the frame rate of each. Weeks pass during the test, so load your save afterwards if that matters.
+- `performance_...log`: made by the performance test (**P**, or Testing on the bottom bar). It takes about a minute: it moves the camera through a set of views, with V-Sync off, and records the frame rate of each. Weeks pass during the test, so load your save afterwards if that matters.
 - `units_...log`: made by the unit test (**U**). It sends 1 to 100 units between settlements, orders 20 at once, then moves crowds of 500 and 2000. It reports frame rate, how long an order holds the game up and how long units wait before setting off. It takes a few minutes.
 
 ## How the world works

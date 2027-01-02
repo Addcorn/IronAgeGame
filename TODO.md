@@ -6,7 +6,8 @@ Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is 
 ## Smoothness (2 January 2027)
 - [x] Done less often: town shopping (fortnightly), computer cities (every 10 weeks), town spreading
   (each season), supply checks (weekly), merchants (fewer, larger).
-- [ ] If years still pass too slowly: heavy parts in C++ or on a second core, a faster speed setting,
+- [x] 8x and 16x speeds, advance a week or month, fast forward (replaces the 100-year test).
+- [ ] If years still pass too slowly: heavy parts in C++ or on a second core,
   or a turn-a-month mode (as in Civilization V).
 - [x] The weekly update is done a part a frame while time runs.
 - [x] War spikes: filling the walled ground for route searches is about three times quicker.

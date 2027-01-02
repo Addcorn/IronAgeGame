@@ -697,11 +697,12 @@ func _tell_week(week: int, news: Array) -> void:
 
 ## Redraws what shows the week's changes, and closes the books on it.
 func _end_week(week: int) -> void:
-	paint_blocs()
-	hud.panel.refresh_if_open(week)
-	hud.screens.refresh()
-	if hud.page.visible:
-		hud.page.refresh()
+	if clock.fast <= 0.0:  # nobody is looking during a fast forward
+		paint_blocs()
+		hud.panel.refresh_if_open(week)
+		hud.screens.refresh()
+		if hud.page.visible:
+			hud.page.refresh()
 	_last_view = []  # names and numbers on the map may have changed
 	var ms := _week_ms
 	perf.add_time("Whole weekly update", ms)
@@ -899,10 +900,10 @@ func run_unit_test() -> void:
 	_run_test(UnitTest.new())
 
 ## Watches the world run for this many weeks, measuring as it goes.
-func run_observer(weeks: int, fast := 0.0) -> void:
+func run_observer(weeks: int, forward := false) -> void:
 	var test := ObserverTest.new()
 	test.weeks = weeks
-	test.fast = fast
+	test.forward = forward
 	_run_test(test)
 
 ## Adds a test and lets it run, unless one is already running.
@@ -1140,18 +1141,14 @@ func _process(delta: float) -> void:
 		_autosave_due = false
 		SaveGame.autosave(self)
 	_pan_camera(delta)
-	clock.advance(delta)
+	# At the fast speeds a frame can cover several days, so it is cut into steps
+	# of about a day each, and armies and messengers don't skip any.
+	var steps := clampi(ceili(delta * GameClock.SPEEDS[clock.speed] * 7.0 / Config.SECONDS_PER_WEEK), 1, MOST_STEPS)
 	var t := Time.get_ticks_usec()  # each part is timed, to explain stutters
+	for step in steps:
+		clock.advance(delta / steps)
+		t = _advance_world(perf)
 	if household != null:
-		household.advance(clock.day())
-		t = perf.lap("Household", t)
-		war.advance(clock.day())
-		t = perf.lap("War", t)
-		works.advance(clock.day())
-		caravans.advance(clock.day())
-		t = perf.lap("Merchants", t)
-		fleets.advance(clock.day())
-		t = perf.lap("Fleets", t)
 		var merchants_seen: bool = not caravans.list.is_empty() and _camera.zoom.x >= Caravans.SEEN_ZOOM and clock.speed > 0
 		if not household.orders.is_empty() or not war.armies.is_empty() or not fleets.list.is_empty() or merchants_seen:
 			hud.redraw()  # messengers and armies on the move
@@ -1178,6 +1175,43 @@ func _process(delta: float) -> void:
 		_overlay.queue_redraw()  # the armies are moving
 	router.update()
 	perf.lap("Routes", t)
+
+## Most steps one frame's time is cut into.
+const MOST_STEPS := 4
+
+## Moves messengers, armies, builders, merchants and fleets on to the present
+## moment. Returns the time the last part finished, for the timings.
+func _advance_world(monitor: PerfMonitor) -> int:
+	var t := Time.get_ticks_usec()
+	if household == null:
+		return t
+	household.advance(clock.day())
+	t = monitor.lap("Household", t)
+	war.advance(clock.day())
+	t = monitor.lap("War", t)
+	works.advance(clock.day())
+	caravans.advance(clock.day())
+	t = monitor.lap("Merchants", t)
+	fleets.advance(clock.day())
+	return monitor.lap("Fleets", t)
+
+## Runs one whole week there and then, a day at a time, drawing nothing. The
+## fast forward uses this, with the game's own frame work switched off.
+func run_week_unseen() -> void:
+	for d in 7:
+		clock.set_part(d / 7.0)
+		_advance_world(perf)
+	clock.set_part(0.0)
+	clock.step()  # with clock.fast set, the whole week's work is done at once
+	economy.market.flush()
+
+## The zones, regions and routes that are otherwise kept up frame by frame.
+func catch_up_unseen() -> void:
+	_autosave_due = false
+	_update_zones()
+	if territories != null:
+		territories.poll()
+	router.update()
 
 ## When the supply lines were last redrawn for moving armies.
 var _supply_drawn := 0

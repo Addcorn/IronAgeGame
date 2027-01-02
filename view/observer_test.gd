@@ -4,10 +4,12 @@ extends GameTest
 ## going through the map modes, and reports where the processing time went and
 ## what happened most. Esc stops it. The world really does move on.
 
-const FAST := 20.0         ## how many times normal speed a long run goes
-const CENTURY := 5200      ## weeks in a hundred years
+const BATCH_MS := 150      ## a fast forward runs weeks this long, then shows the progress
+## What the fast forward offers: [words, weeks].
+const SPANS := [["2 months", 8], ["6 months", 26], ["1 year", 52], ["5 years", 260], ["10 years", 520],
+	["50 years", 2600], ["100 years", 5200]]
 
-var fast := 0.0            ## speed of a long run, or 0 to watch at 4x through the map modes
+var forward := false       ## run the weeks as fast as the PC can, instead of watching at 4x
 var weeks := 52            ## how long to watch
 var _start_week := 0       ## the week it began
 var _start_day := 0.0      ## the same, in days
@@ -30,21 +32,37 @@ static func ask(game: TerrainGame) -> void:
 	for choice: Array in [["3 months", 13], ["1 year", 52], ["2 years", 104], ["5 years", 260]]:
 		w.choice("%s (about %d minutes or more)" % [choice[0], ceili(choice[1] * Config.SECONDS_PER_WEEK / 4.0 / 60.0)],
 			func() -> void: game.run_observer(choice[1]))
-	w.choice("100 years, fast (at least %d minutes)" % ceili(CENTURY * Config.SECONDS_PER_WEEK / FAST / 60.0),
-		func() -> void: game.run_observer(CENTURY, FAST))
+	w.choice("Not now", Callable())
+	game.hud.popup(w)
+
+## Asks how far to fast forward, then does it. For testing.
+static func ask_forward(game: TerrainGame) -> void:
+	if game.testing or game.household == null:
+		return
+	var w := EventWindow.new("Fast forward")
+	w.kind = "observer"
+	w.text("The weeks are run as fast as your PC can go, without drawing the map, and then a report is shown. The world really does move on: the game as it is now is kept first, as \"Before fast forward\" in the load window. Esc stops it early.")
+	for span: Array in SPANS:
+		w.choice(span[0], func() -> void: game.run_observer(span[1], true))
 	w.choice("Not now", Callable())
 	game.hud.popup(w)
 
 ## Takes over the screen and starts gathering.
 func setup(game: TerrainGame) -> void:
-	_title = "Observer run"
+	_title = "Fast forward" if forward else "Observer run"
 	super.setup(game)
 	_start_week = game.clock.week
 	_start_day = game.clock.day()
 	_began = Time.get_ticks_msec()
 	_clear_windows()
-	Profiler.start()
 	game.set_mode(0)
+	if forward:
+		game.finish_week()
+		SaveGame.save(game, SaveGame.before_forward_path())
+		game.set_process(false)
+		game.clock.fast = 1.0  # tells the week to be done at once, and unseen
+		say("starting")
+	Profiler.start()
 
 ## Closes anything that has popped up, so nothing waits on the player.
 func _clear_windows() -> void:
@@ -53,8 +71,27 @@ func _clear_windows() -> void:
 	_game.hud.page.close()
 	_game.hud.screens.close()
 
+## Runs weeks for a moment, then lets the screen show how far it has got.
+func _run_ahead() -> void:
+	var until := Time.get_ticks_msec() + BATCH_MS
+	while _game.clock.week - _start_week < weeks and Time.get_ticks_msec() < until:
+		var started := Time.get_ticks_usec()
+		_game.run_week_unseen()
+		_week_ms.append((Time.get_ticks_usec() - started) / 1000.0)
+		_clear_windows()
+	_game.catch_up_unseen()
+	var done := _game.clock.week - _start_week
+	var left := (Time.get_ticks_msec() - _began) / 1000.0 / maxi(done, 1) * (weeks - done)
+	say("%s, week %d of %d, about %d s to go" % [_game.clock.date_text(), done, weeks, ceili(left)])
+	_game.toolbar.refresh(0.0)
+	if done >= weeks:
+		finish(true)
+
 ## Keeps time running, changes map modes and records each frame.
 func _process(_delta: float) -> void:
+	if forward:
+		_run_ahead()
+		return
 	var now := Time.get_ticks_usec()
 	if _last > 0:
 		var ms := (now - _last) / 1000.0
@@ -68,14 +105,13 @@ func _process(_delta: float) -> void:
 			_seen_week_total = total
 	_last = now
 	_clear_windows()
-	_game.clock.fast = fast
-	if _game.clock.speed != GameClock.SPEEDS.size() - 1:
-		_game.clock.set_speed(GameClock.SPEEDS.size() - 1)
+	if _game.clock.speed != GameClock.FOUR:
+		_game.clock.set_speed(GameClock.FOUR)
 	# every mode gets an equal share of the run, going round once a year watched
 	var modes := MapRenderer.MODE_NAMES.size()
 	var rounds := maxi(1, roundi(weeks / 52.0))
 	var share := (_game.clock.day() - _start_day) / (weeks * 7.0)
-	var wanted := int(share * rounds * modes) % modes if fast == 0.0 else 0
+	var wanted := int(share * rounds * modes) % modes
 	if wanted != _mode:
 		_mode = wanted
 		var started := Time.get_ticks_usec()
@@ -93,7 +129,11 @@ func finish(complete: bool) -> void:
 	_results = _gather(complete)
 	var game := _game
 	super.finish(complete)
-	if fast > 0.0 and game.family != null:  # keep the world a century on, to play from
+	if forward:
+		game.catch_up_unseen()
+		game.set_process(true)
+		game.paint_blocs(true)
+	if forward and game.family != null:  # keep where it got to, to play from
 		var kept := SaveGame.save(game, SaveGame.century_path())
 		GameLog.write("TEST", "Game after %d weeks %s" % [game.clock.week - _start_week, "kept" if kept else "could not be kept"])
 	game.clock.set_speed(0)
@@ -101,7 +141,7 @@ func finish(complete: bool) -> void:
 
 ## Start of the report's file name.
 func report_name() -> String:
-	return "century_" if fast > 0.0 else "observer_"
+	return "century_" if forward else "observer_"
 
 ## Everything measured, as plain data.
 func _gather(complete: bool) -> Dictionary:

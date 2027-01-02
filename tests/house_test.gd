@@ -2202,6 +2202,18 @@ func _units_and_building() -> void:
 
 ## Plans, ground, phases, aftermath, hired bands, duties and levies.
 func _war_and_taxes() -> void:
+	var clock := GameClock.new()
+	clock.speed = 0
+	clock._timer = 0.7
+	var start := clock.week
+	clock.advance_weeks(1)
+	for i in 100:
+		clock.advance(0.013)
+	check(clock.week == start + 1 and clock.speed == 0 and is_equal_approx(clock._timer, 0.7), "advance a week")
+	clock.advance_weeks(4)
+	for i in 400:
+		clock.advance(0.013)
+	check(clock.week == start + 5 and clock.speed == 0, "advance a month")
 	game.clock.week += 1
 	game._queue_week()
 	check(game._week_jobs.size() >= 12, "the week is not cut into parts")
