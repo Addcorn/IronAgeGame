@@ -20,6 +20,11 @@ const MOST_HEIGHT := 620.0  ## beyond this, or on a small screen, the contents s
 
 var kind := ""  ## only one window of a kind is open at a time
 var key := ""   ## what this one is about
+## The frame it was shown in, or for a window opened by another's choice, the
+## frame that one was: so a follow-up belongs to the same event.
+var opened := -1
+## "opened" of the window whose choice is being acted on, or -1.
+static var answering := -1
 ## Heading.
 var _title := Label.new()
 ## Holds the picture.
@@ -141,10 +146,12 @@ func choice(words: String, run: Callable, why := "", stay := false) -> Button:
 	button.disabled = why != ""
 	button.tooltip_text = why
 	button.pressed.connect(func() -> void:
+		answering = opened
 		if not stay:
 			close()
 		if run.is_valid():
-			run.call())
+			run.call()
+		answering = -1)
 	_choices.add_child(button)
 	return button
 

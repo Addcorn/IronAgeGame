@@ -2220,6 +2220,22 @@ func _war_and_taxes() -> void:
 	game._run_week_job()
 	check(SaveGame.save(game, SaveGame.folder.path_join("mid_week.json")) and game._week_jobs.is_empty(),
 		"saving left half a week undone")
+	var ticking := GameClock.new()
+	ticking.set_speed(5)
+	ticking.stop_for("a herald")
+	check(ticking.speed == 0 and ticking.stopped_by.size() == 1, "an event does not stop the clock")
+	ticking.carry_on()
+	check(ticking.speed == 5 and ticking.stopped_by.is_empty(), "time does not carry on")
+	ticking.set_speed(0)
+	ticking.stop_for("another")
+	ticking.carry_on()
+	check(ticking.speed == 0, "an event restarts time you stopped yourself")
+	var host: Dictionary = game.war._new(game.family.home, War.CITY, 100, 1.0, game.clock.day())
+	check(ArmySides.foe(game.war, host, game.clock.day()) == null, "an idle army has a foe")
+	var quarry: Settlement = game.settlements.filter(func(s: Settlement) -> bool: return not s.gone and s != game.family.home)[0]
+	host.objective = {"kind": "raid", "town": game.settlements.find(quarry)}
+	check(ArmySides.words(game.war, host, game.clock.day()) == "against " + quarry.title, "who an army fights is not said")
+	game.war.armies.erase(host)
 	var road := [Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(9, 0), Vector2(9.5, 0)]
 	check(SupplyView._thin(road, 5.0) == [Vector2(0, 0), Vector2(9, 0), Vector2(9.5, 0)], "a thinned line loses its ends")
 	var leagues := game.leagues

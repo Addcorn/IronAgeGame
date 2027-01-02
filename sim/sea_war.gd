@@ -122,7 +122,7 @@ static func sybota(game: TerrainGame) -> void:
 	if side == "" or (side == "Athens" and ships(game, "Athens") <= 0):
 		resolve(game, "", [])
 		return
-	game.clock.set_speed(0)
+	game.clock.stop_for("The fleets meet at Sybota.")
 	var w := EventWindow.new("The battle of Sybota", "war")
 	w.kind = "sybota"
 	w.custom_minimum_size.x = 460.0

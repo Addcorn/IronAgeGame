@@ -67,7 +67,7 @@ func note(text: String, important := false, kind := "house", stops := true) -> v
 	GameLog.write("HOUSE", text)
 	if important:
 		if stops and auto_pause and ("house" if kind == "" else kind) not in quiet:
-			_game.clock.set_speed(0)
+			_game.clock.stop_for(text)
 		reported.emit(text)
 
 # ---------- Money and standing ----------

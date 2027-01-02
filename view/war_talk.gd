@@ -132,8 +132,8 @@ static func conquered(game: TerrainGame, army: Dictionary) -> void:
 
 ## A declaration of war has reached your city: time to arm and call your friends.
 static func warned(game: TerrainGame, entry: Dictionary) -> EventWindow:
-	game.clock.set_speed(0)
 	var from := game.war.town(entry.from)
+	game.clock.stop_for("%s has declared war on %s." % [from.title, game.family.home.title])
 	var w := EventWindow.new("War is declared", "war")
 	w.kind = "warned"
 	w.key = str(entry.from)
@@ -163,7 +163,7 @@ static func called(game: TerrainGame, entry: Dictionary) -> EventWindow:
 	if not game.household.commands_city():  # the choice isn't yours
 		game.dispatches.join(entry, game.clock.day())
 		return null
-	game.clock.set_speed(0)
+	game.clock.stop_for("%s calls %s to war against %s." % [from.title, game.family.home.title, foe.title])
 	var w := EventWindow.new("A call to arms", "war")
 	w.kind = "called"
 	w.key = "%d %d" % [entry.from, entry.about]

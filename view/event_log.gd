@@ -7,6 +7,7 @@ const SMALL := Vector2(280, 0)
 ## Size when opened.
 const BIG := Vector2(470, 460)
 const MOST := 80  ## lines listed
+const FLASH_SECONDS := 3.0  ## how long it flashes after an event stops the clock
 
 ## Kinds of event filtered out.
 var hidden_kinds: Array = []
@@ -26,6 +27,12 @@ var _full := VBoxContainer.new()
 var _lines := VBoxContainer.new()
 ## Chronicle change count last drawn.
 var _seen := -1
+## Whether it is lit up because an event has stopped the clock.
+var _lit := false
+## When it lit, in milliseconds.
+var _lit_at := 0
+## The frame round it while lit.
+var _frame: StyleBoxFlat
 
 ## Builds the log.
 func setup(game: TerrainGame) -> void:
@@ -79,8 +86,45 @@ func _toggle(text: String, on: bool) -> Button:
 	button.add_theme_font_size_override("font_size", 12)
 	return button
 
+## While an event holds the clock, says why, flashing at first and then lit.
+func _light() -> void:
+	var why: PackedStringArray = _game.clock.stopped_by
+	if why.is_empty():
+		if _lit:
+			_lit = false
+			_title.text = "Event log"
+			_latest.autowrap_mode = TextServer.AUTOWRAP_OFF
+			_latest.clip_text = true
+			remove_theme_stylebox_override("panel")
+			_seen = -1  # put the newest entry back
+			reset_size()
+		return
+	var hint := "Answer to carry on; Ctrl+click to stay paused." if _game.hud.event_waiting() \
+		else "Press Space to carry on."
+	var more := "" if why.size() == 1 else "  (and %d more)" % (why.size() - 1)
+	var words := "%s%s\n%s" % [why[0], more, hint]
+	if not _lit:
+		_lit = true
+		_lit_at = Time.get_ticks_msec()
+		_frame = StyleBoxFlat.new()
+		_frame.set_border_width_all(4)
+		_frame.set_corner_radius_all(6)
+		_frame.set_content_margin_all(10)
+		add_theme_stylebox_override("panel", _frame)
+		_title.text = "Paused: something has happened"
+		_latest.clip_text = false
+		_latest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _latest.text != words:
+		_latest.text = words
+		reset_size()
+	var age := (Time.get_ticks_msec() - _lit_at) / 1000.0
+	var glow := 0.5 + 0.5 * cos(age * TAU * 2.0) if age < FLASH_SECONDS else 1.0
+	_frame.border_color = UiTheme.GOLD.lerp(Color("ff3b2f"), glow)
+	_frame.bg_color = UiTheme.INK.lerp(Color("7a1f18"), glow)
+
 ## Called every frame: opens under the mouse and keeps to its corner.
 func refresh() -> void:
+	_light()
 	var mouse := get_viewport().get_mouse_position()
 	var over := get_global_rect().grow(6.0).has_point(mouse)
 	if over != expanded:
@@ -95,7 +139,7 @@ func refresh() -> void:
 func expand(on: bool) -> void:
 	expanded = on
 	_full.visible = on
-	_latest.visible = not on
+	_latest.visible = _lit or not on
 	custom_minimum_size = BIG if on else SMALL
 	if on:
 		fill()
@@ -106,7 +150,8 @@ func fill() -> void:
 	if _game.chronicle == null:
 		return
 	var list := _game.chronicle.shown(hidden_kinds, whole_world)
-	_latest.text = "Nothing yet." if list.is_empty() else list[0].text
+	if not _lit:
+		_latest.text = "Nothing yet." if list.is_empty() else list[0].text
 	if not expanded:
 		return
 	for child in _lines.get_children():

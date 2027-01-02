@@ -344,7 +344,7 @@ func start_household() -> void:
 		if toolbar != null:
 			toolbar.say(text))
 	war.terms_asked.connect(func(army: Dictionary) -> void:
-		clock.set_speed(0)
+		clock.stop_for("%s demands terms of %s." % [war.town(army.home).title, war.town(army.target).title])
 		TermsWindow.demanded(self, army))
 	war.intruder.connect(_on_intruder)
 	war.conquered.connect(func(army: Dictionary) -> void: WarTalk.conquered(self, army))
@@ -367,8 +367,8 @@ func start_household() -> void:
 
 ## Stops the clock and says who has crossed into your lands.
 func _on_intruder(army: Dictionary) -> void:
-	clock.set_speed(0)
 	var from := war.town(army.home)
+	clock.stop_for("An army of %s has entered your lands." % from.title)
 	var aim := war.town(army.target)
 	var window := EventWindow.new("Enemy in your lands", "war")
 	window.kind = "intruder"

@@ -23,6 +23,13 @@ var _resume := NORMAL          ## speed to go back to after a pause
 var _timer := 0.0
 ## Seconds of game time still to run before pausing, after "advance"; else 0.
 var left := 0.0
+## Why an event has stopped the clock, newest last; empty if none has.
+var stopped_by: PackedStringArray = []
+## The frames it happened in: windows that open in those frames belong to the
+## event, and answering them starts time again.
+var stop_frames := {}
+## [speed, seconds left] to go back to once the event is answered.
+var _held: Array = []
 
 ## The time in days, for things that happen part way through a week.
 func day() -> float:
@@ -56,6 +63,26 @@ func advance_weeks(count: int) -> void:
 	_resume = was
 	left = count * Config.SECONDS_PER_WEEK
 
+## Stops the clock because something has happened, remembering how fast it ran.
+## Does nothing if you had stopped it yourself.
+func stop_for(why: String) -> void:
+	if speed > 0:
+		var was := [speed, left]
+		set_speed(0)
+		_held = was
+	elif stopped_by.is_empty():
+		return
+	stopped_by.append(why)
+	stop_frames[Engine.get_process_frames()] = true
+
+## Starts time again after an event, as it was running before.
+func carry_on() -> void:
+	if stopped_by.is_empty():
+		return
+	var was := _held
+	set_speed(was[0])
+	left = was[1]
+
 ## How far through the week it is, from 0 to 1, for running a week unseen.
 func set_part(part: float) -> void:
 	_timer = clampf(part, 0.0, 0.999) * Config.SECONDS_PER_WEEK
@@ -69,6 +96,8 @@ func step() -> void:
 func set_speed(value: int) -> void:
 	var was := speed
 	left = 0.0
+	stopped_by.clear()  # once you touch the clock, no event is holding it
+	stop_frames.clear()
 	speed = clampi(value, 0, SPEEDS.size() - 1)
 	if speed != was:
 		GameLog.write("ACTION", "Time %s" % ("paused" if speed == 0 else "at " + NAMES[speed]))

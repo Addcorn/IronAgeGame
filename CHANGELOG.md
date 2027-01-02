@@ -19,6 +19,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.04A - 2 January 2027
+- When an event stops the clock the event log flashes, stays lit and says why.
+- Answering the event starts time again; Ctrl+click the answer to stay paused.
+- Who an army fights is shown on the map, in the army list and in its window; selecting an army draws a line to its target.
+- Army markers: blue yours, red against you, green friends, grey other wars.
+
 ## 0.100.03A - 2 January 2027
 - 8x and 16x speeds.
 - Advance a week button: runs one week and pauses. Ctrl+click advances a month.

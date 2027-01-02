@@ -336,17 +336,41 @@ func popup(window: EventWindow) -> EventWindow:
 				cancel_pick()
 			other.show()
 			other.move_to_front()
+			other.opened = Engine.get_process_frames()
 			window.free()
 			return other
 		place = other.position
 		other.close()
 	var step := 28.0 * (_windows.get_child_count() % 6)
+	window.opened = EventWindow.answering if EventWindow.answering >= 0 else Engine.get_process_frames()
+	window.closed.connect(func() -> void:
+		# Looked at once the answer has done its work, which may open another window.
+		_answered.call_deferred(window.opened, _ctrl_held()))
 	_windows.add_child(window)
 	window.reset_size()
 	var room := game.get_viewport_rect().size
 	window.position = place if place != null else \
 		Vector2(room.x * 0.5 - EventWindow.WIDTH * 0.5 + step, TopBar.HEIGHT + 24.0 + step)
 	return window
+
+## Whether a window belongs to the event now holding the clock.
+func _of_event(opened: int) -> bool:
+	return game.clock.stop_frames.has(opened)
+
+## Whether any of that event's windows is still waiting for an answer.
+func event_waiting() -> bool:
+	return _windows.get_children().any(func(w: EventWindow) -> bool:
+		return not w.is_queued_for_deletion() and _of_event(w.opened))
+
+## When the last of an event's windows is answered time runs again, unless
+## Ctrl was held, which leaves it paused.
+func _answered(opened: int, stay: bool) -> void:
+	if not _of_event(opened) or event_waiting():
+		return
+	if stay:
+		game.clock.set_speed(0)
+	else:
+		game.clock.carry_on()
 
 ## Asks before doing something.
 func confirm(title: String, text: String, picture: Variant, yes: String, run: Callable) -> EventWindow:
@@ -719,8 +743,10 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 		var p: Vector2 = place.call(here)
 		if game.manager.at(Vector2i(here)) != null:
 			p.y -= 20.0  # clear of the town's name
-		var mine := game.war.is_mine(army)
+		var foe := ArmySides.foe(game.war, army, day)
 		if int(army.id) == selected:
+			if foe != null:  # a red dashed line to whom it is set against
+				canvas.draw_dashed_line(p, place.call(Vector2(foe.pos)), ArmySides.AGAINST_YOU, 2.5, 10.0)
 			if army.phase in ["march", "return"] and army.path.size() > 1:
 				var share := clampf((day - army.from) / maxf(army.until - army.from, 0.01), 0.0, 1.0)
 				var total := 0.0
@@ -744,13 +770,19 @@ func _draw_armies(canvas: Control, place: Callable) -> void:
 				canvas.draw_line(p + Vector2(-9 * side, -28), p + Vector2(9 * side, -11), Color.BLACK, 5.0)
 				canvas.draw_line(p + Vector2(-9 * side, -28), p + Vector2(9 * side, -11), Color.WHITE, 2.0)
 		var box := Rect2(p - Vector2(8, 8), Vector2(16, 16))
-		canvas.draw_rect(box, Color("5aa0ff") if mine else Color("e0554a"))
+		canvas.draw_rect(box, ArmySides.colour(game, army))
 		canvas.draw_rect(box, Color.BLACK, false, 2.0)
 		hits.append([box.grow(5.0), int(army.id)])
 		var font := canvas.get_theme_default_font()
 		var label := str(int(army.men))
 		canvas.draw_string_outline(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
 		canvas.draw_string(font, p + Vector2(11, 5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		# Whom it is fighting, under the numbers. The world map only says so for your own quarrels.
+		if foe != null and (canvas != _world_marks or int(army.id) == selected
+				or game.family == null or ArmySides.concerns_you(game, army)):
+			var against := "vs %s" % foe.title
+			canvas.draw_string_outline(font, p + Vector2(11, 19), against, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+			canvas.draw_string(font, p + Vector2(11, 19), against, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ffb4a8"))
 
 ## Your riders and ships: a pale diamond at where each one has got to.
 func _draw_messengers(canvas: Control, place: Callable) -> void:

@@ -324,7 +324,8 @@ static func doing(game: TerrainGame, force: Dictionary) -> String:
 ## Opens the window for an army.
 static func army(game: TerrainGame, chosen: Dictionary) -> EventWindow:
 	var war := game.war
-	var w := EventWindow.new("Army of %s" % war.town(chosen.home).title, "war")
+	var against := ArmySides.words(war, chosen, game.clock.day())
+	var w := EventWindow.new(("Army of %s %s" % [war.town(chosen.home).title, against]).strip_edges(), "war")
 	w.kind = "army"
 	w.key = str(chosen.id)
 	var lines := PackedStringArray(["%s men%s" % [Settlement.commas(int(chosen.men)),

@@ -224,7 +224,7 @@ func _passing(entry: Dictionary, day: float) -> void:
 		var text := "%s hears from a passing herald: %s is declaring war on %s." % [town.title,
 			_game.settlements[entry.from].title, _game.settlements[entry.to].title]
 		if _game.family != null and town == _game.family.home:
-			_game.clock.set_speed(0)
+			_game.clock.stop_for(text)
 			_game.war.news.emit(text, true)
 		else:
 			GameLog.write("WAR", text)

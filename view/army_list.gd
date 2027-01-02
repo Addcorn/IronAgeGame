@@ -57,7 +57,8 @@ func refresh() -> void:
 		return
 	var list := groups()
 	var now := str(list.map(func(g: Array) -> Array: return g[1].map(func(a: Dictionary) -> String:
-		return "%d %d %s %d" % [a.id, a.men, _state(a), int(_game.hud.selected == int(a.id))]))) \
+		return "%d %d %s %s %d" % [a.id, a.men, _state(a), ArmySides.words(_game.war, a, _game.clock.day()),
+			int(_game.hud.selected == int(a.id))]))) \
 		+ str(_game.fleets.mine().map(func(f: Dictionary) -> String: return "%d %d %s" % [f.id, f.ships, f.order]))
 	if now == _shown:
 		return
@@ -110,6 +111,9 @@ func _row(army: Dictionary) -> Button:
 	var row := Button.new()
 	row.text = Ours.mark("%s: %s, %s" % [_game.war.town(army.home).title, Settlement.commas(int(army.men)), _state(army)],
 		_game.war.town(army.home))
+	var against := ArmySides.words(_game.war, army, _game.clock.day())
+	if against != "":
+		row.text += "\n      " + against
 	row.tooltip_text = "Click to go to it. Ctrl+click for a quick view."
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.clip_text = true
@@ -138,6 +142,9 @@ func quick(id: int) -> void:
 		return
 	var war := _game.war
 	var lines := PackedStringArray(["%s men" % Settlement.commas(int(army.men))])
+	var against := ArmySides.words(war, army, _game.clock.day())
+	if against != "":
+		lines.append("Fighting " + against)
 	if army.leader != "":
 		lines.append("Led by %s, %s" % [army.leader, army.leader_title])
 	if army.command != "":

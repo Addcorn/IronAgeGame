@@ -308,6 +308,12 @@ made from 0.1900A on keep their own copy of the world, so later changes to world
 them. Each world copy takes about 23 MB.
 
 ## The map screen
+When an event stops the clock, the event log (bottom right) lights up and says why. Answering the
+window that came with it starts time again at the same speed; Ctrl+click the answer to stay paused.
+
+Army markers are blue for yours, red for those against you, green for friends and grey for other
+people's wars. "vs" under an army names whom it is fighting, and selecting it draws a red line there.
+
 
 - **Pausing news**: the Orders screen picks which kinds of report stop the clock. Allies joining or refusing
   your war are reported without stopping it. With debug marks on, the log notes a `PAUSE` line whenever the clock
