@@ -230,6 +230,11 @@ var _room := PackedFloat64Array()  ## storehouse units per cubic metre of share
 ## Herds' produce being worked out this week.
 var _herds: Array = []
 
+## Towns shop around every this many weeks; goods are made and used every week.
+const TRADE_EVERY := 2
+## Whether this is one of those weeks.
+var _trading := true
+
 ## The week's market work is split into this many parts.
 const SLICES := 10
 ## Longest a single part has taken, in milliseconds.
@@ -256,12 +261,14 @@ func tick(network: TradeNetwork, week := 0, spread := false) -> void:
 		_herds.append(info.get("herd", {}))
 	_spare.clear()
 	_missing.clear()
+	_trading = week % TRADE_EVERY == 0
 	for k in SLICES:
 		_queue.append(_produce.bind(k))
-	_queue.append(_relink.bind(network, week))
-	_queue.append(_trace.bind(week))
-	for k in SLICES:
-		_queue.append(_haggle.bind(k))
+	if _trading:
+		_queue.append(_relink.bind(network, week))
+		_queue.append(_trace.bind(week))
+		for k in SLICES:
+			_queue.append(_haggle.bind(k))
 	_queue.append(_abroad.bind(week))
 	if week % 13 == 0:
 		last_season = season
@@ -299,8 +306,9 @@ func _produce(slice: int) -> void:
 		var s := _list[n]
 		if s.gone:
 			continue
-		s.deals.clear()
-		s.relay = {}
+		if _trading:  # the deals shown are those since the last time round
+			s.deals.clear()
+			s.relay = {}
 		var staff := _count_industry_use(s)
 		var workers := _hands(s)
 		var thousands := s.population / 1000.0
@@ -350,7 +358,7 @@ func _relink(network: TradeNetwork, week: int) -> void:
 ## Word of shortages passes along those links.
 func _trace(week: int) -> void:
 	var _p := Profiler.fn("Market._trace")
-	_pass_on(_links_cache, _use, week)
+	_pass_on(_links_cache, _use, week / TRADE_EVERY)  # goods take turns by trading week
 
 ## Each place short of something shops around those it deals with.
 func _haggle(slice: int) -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 ## Kept in settlement.government.aim: {kind, target, since, tries}; a grievance
 ## in settlement.government.grudge is the index of whoever last attacked.
 
-const THINK_EVERY := 6      ## weeks between looking at the aim again
+const THINK_EVERY := 10     ## weeks between looking at the aim again
 const PATIENCE := 52        ## weeks before an aim is abandoned
 ## Furthest a city will look for a neighbour, in metres.
 const REACH_METRES := 45000.0
@@ -13,7 +13,8 @@ const PEACE_WEEKS := 52     ## no wars while the world settles
 const HOME_GRACE := 104     ## nor against the player's city before this
 const MAX_ARMIES := 8       ## computer armies on the road at once
 const SURE_ENOUGH := 0.65   ## odds wanted before marching
-const DUES := 5.0           ## per thousand people, into the public fund each look
+## Per thousand people, into the public fund at each look: 5 for every 6 weeks.
+const DUES := 5.0 * THINK_EVERY / 6.0
 
 ## Words for each kind of aim.
 const AIMS := {"stores": "lay up stores", "craft": "build up its crafts", "people": "keep its people content",

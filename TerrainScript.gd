@@ -666,8 +666,10 @@ func _queue_week() -> void:
 		_week_jobs.append(["  town sizes", func() -> void:
 			if economy.reclassify():
 				_zones_dirty = true])
-		_week_jobs.append(["  towns spreading", func() -> void: Growth.spread(self)])
 		_week_jobs.append(["  towns shrinking", func() -> void: Growth.shrink(self)])
+	# Streets are laid out once a season.
+	if week % 13 == 0:
+		_week_jobs.append(["  towns spreading", func() -> void: Growth.spread(self)])
 	_week_jobs.append(["  screen updates", _end_week.bind(week)])
 
 ## Passes the week's news on to you and the record.

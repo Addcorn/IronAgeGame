@@ -909,10 +909,14 @@ func run() -> void:
 		check(seller.goods.get(Goods.MONEY, 0.0) > coins or game.caravans.list.size() > 0, "no takings")
 	check(cheap < Goods.info("Timber").value, "a glut is not cheap")
 	game.caravans._next = 0.0
+	var sent_before: int = game.caravans._id
 	for d in 200:
 		game.caravans.advance(game.clock.day() + d * 0.25)
 	print("  merchants on the way: %d" % game.caravans.list.size())
-	check(game.caravans.list.size() > 2, "few merchants")  # no harvests here to restock
+	check(game.caravans._id - sent_before > 2, "few merchants")  # no harvests here to restock
+	game.caravans._sent[game.settlements.find(seller)] = [1000.0, -1, 1e12]
+	check(not game.caravans.due(seller, 1000.0 + Caravans.LEAST_DAYS + 1.0), "a merchant with nothing new to do")
+	check(game.caravans.due(seller, 1000.0 + Caravans.QUIET_DAYS), "no merchant after a long quiet")
 	_route_thread()
 	# Walls: a town fills the room inside them before building beyond.
 	var walled_cities := game.settlements.filter(func(s: Settlement) -> bool: return not s.walled.is_empty())

@@ -20,7 +20,7 @@ const AT_HOME_KM := 2.0      ## an army this near a friendly town eats there
 const BLOCKERS := 0.25       ## an army must be this share of yours to cut your line
 const TRIED := 3             ## friendly towns and ports tried for a line
 const MOST_LOOKS := 2         ## lines sought afresh in one step
-const LOOK_EVERY := 6        ## days between fresh looks for a line
+const LOOK_EVERY := 7        ## days between fresh looks for a line
 const SHARED_TILES := 8.0    ## armies this close together share a way
 
 const WAYS_KEPT := 26         ## weeks a way found is remembered
@@ -181,7 +181,7 @@ static func _open_port(war: War, s: Settlement) -> Settlement:
 	var port := Siege.port(war, s)
 	return null if port == null or port.blockaded or s.blockaded else port
 
-## Works out an army's supply line: {path, sea, from, why}. "path" runs from the
+## Works out an army's supply line: {path, sea, from, why, spots when cut}. "path" runs from the
 ## army to its source and "sea" from the port it uses to the source's; "from" is
 ## the source's number, or -1 if the line is cut, when "why" says what by.
 static func line(war: War, army: Dictionary, day: float) -> Dictionary:
@@ -229,7 +229,12 @@ static func line(war: War, army: Dictionary, day: float) -> Dictionary:
 				if not crossing.is_empty():
 					return {"path": entry[1], "sea": crossing.path.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])),
 						"from": war._index(source), "why": ""}
-	return {"path": shown, "sea": [], "from": -1, "why": why}
+	# Where the things in the way stood, for the supply map.
+	var spots: Array = []
+	for bar: Dictionary in bars:
+		if bar.why == why:
+			spots.append([bar.at.x, bar.at.y])
+	return {"path": shown, "sea": [], "from": -1, "why": why, "spots": spots}
 
 ## Days of bread an army has left.
 static func stock(army: Dictionary) -> float:

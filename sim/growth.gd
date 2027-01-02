@@ -8,7 +8,7 @@ extends RefCounted
 
 const MIN_TYPE := 2          ## hamlets and outposts don't spread
 const ABSORB_TYPE := 4       ## large towns and cities swallow their neighbours
-const MOST_AT_ONCE := 4000   ## hectares one place can add in a month
+const MOST_AT_ONCE := 12000  ## hectares one place can add in a season
 const LEAST := 4             ## not worth laying out fewer than this
 const EMPTY_SHARE := 0.85    ## streets are abandoned once need falls below this share
 const LEAST_KEPT := 0.3      ## share of its first size a place never shrinks below

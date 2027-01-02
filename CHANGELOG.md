@@ -19,6 +19,11 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.02A - 2 January 2027
+- Quicker weeks: towns shop around every other week, computer cities think again every 10 weeks, new streets are laid out each season and supply lines are checked weekly.
+- Merchants set out far less often (a shut road, a sudden glut, or a long quiet) and carry much more each trip.
+- The supply map shows what cut a line as it stood at the last check.
+
 ## 0.100.01D - 2 January 2027
 - Smoother play: the weekly update is spread over several frames instead of landing in one.
 - War spikes are smaller: looking for a way round city walls is about three times quicker, with the same routes.

@@ -15,8 +15,17 @@ extends RefCounted
 const SEEN_ZOOM := 0.05
 ## Most merchants on the road and at sea at once.
 const MOST := 60
-## Days between attempts to fit out another.
+## Days between looking in on the next town, to see whether it has reason to send.
 const EVERY := 0.25
+## A town that has sent none for this many days sends one. (There are near 300
+## towns, which already send only about every three months each.)
+const QUIET_DAYS := 150.0
+## However much changes, a town waits this long between merchants.
+const LEAST_DAYS := 60.0
+## A major change: what a town has to spare is worth this many times what it was.
+const SURGE := 2.0
+## Merchants go out seldom, so each takes this many times the load.
+const CONVOY := 6.0
 ## What a train of carts carries, in kilograms.
 const CART_KG := 8000.0
 ## What a merchant ship carries, in kilograms.
@@ -65,6 +74,10 @@ var _asked := {}
 var _courses := {}
 ## Town number -> [day listed, the markets within reach of it].
 var _near := {}
+## Town number -> [day it last looked to send, town sent to or -1, worth of its spare goods then].
+var _sent := {}
+## Whose turn it is to be looked in on.
+var _turn := 0
 ## The day the next one may set out.
 var _next := 0.0
 ## Number for the next merchant.
@@ -212,7 +225,7 @@ func _cargo(home: Settlement, other: Settlement, offers: Array, room: float) -> 
 		if kept <= offer[1] * 1.2:
 			continue
 		var units := floorf(minf(offer[2], room / offer[3]))
-		units = minf(units, ceilf(need * Config.RESERVE_WEEKS))
+		units = minf(units, ceilf(need * Config.RESERVE_WEEKS * 2.0))
 		units = minf(units, floorf(coin / there))
 		var profit: float = units * (kept - offer[1]) - units * rough * Config.CART_LOSS_PER_KM * 0.1
 		if profit > 0.0:
@@ -237,10 +250,32 @@ func _cargo(home: Settlement, other: Settlement, offers: Array, room: float) -> 
 		coin -= units * choice[3]
 	return {"load": cargo, "gain": gain}
 
+## What everything a town has to spare is worth.
+func _spare_worth(home: Settlement) -> float:
+	var total := 0.0
+	for good in Goods.traded():
+		total += floorf(Market.surplus(home, good)) * Goods.info(good).value
+	return total
+
+## Whether a town has reason to send a merchant: it has been a long while, the
+## road it last used is shut, or it suddenly has far more to sell.
+func due(home: Settlement, day: float) -> bool:
+	var last: Array = _sent.get(_game.settlements.find(home), [])
+	if last.is_empty() or day - float(last[0]) >= QUIET_DAYS:
+		return true
+	if day - float(last[0]) < LEAST_DAYS:
+		return false
+	if int(last[1]) >= 0:
+		var there: Settlement = _game.settlements[int(last[1])]
+		if there.gone or not Diplomacy.will_trade(home, there):
+			return true  # the old road is shut
+	return _spare_worth(home) > maxf(float(last[2]) * SURGE, MIN_PROFIT)
+
 ## Sends a merchant out from a town if there is money to be made. True if one
 ## went at once; false too when it must wait for its route to be found.
 func start(home: Settlement, day: float) -> bool:
 	var _p := Profiler.fn("Caravans.start")
+	_sent[_game.settlements.find(home)] = [day, -1, _spare_worth(home)]
 	var offers := _offers(home)
 	if offers.is_empty():
 		return false
@@ -251,7 +286,7 @@ func start(home: Settlement, day: float) -> bool:
 		var other: Settlement = others[_rng.randi_range(0, others.size() - 1)]
 		if other.gone or not Diplomacy.will_trade(home, other):
 			continue
-		var cargo := _cargo(home, other, offers, SHIP_KG)
+		var cargo := _cargo(home, other, offers, SHIP_KG * CONVOY)
 		var draw: float = cargo.gain * (1.15 if other.market_hall else 1.0)
 		if draw > gain:
 			gain = draw
@@ -267,13 +302,14 @@ func start(home: Settlement, day: float) -> bool:
 func _send(home: Settlement, to: Settlement, route: Dictionary, offers: Array, day: float) -> bool:
 	if route.is_empty():
 		return false
-	var room := (SHIP_KG if route.by == "ship" else CART_KG) * (1.5 if home.market_hall else 1.0)
+	var room := (SHIP_KG if route.by == "ship" else CART_KG) * CONVOY * (1.5 if home.market_hall else 1.0)
 	var goods: Dictionary = _cargo(home, to, offers, room).load
 	if goods.is_empty():
 		return false
 	for good: String in goods:
 		home.goods[good] = home.goods.get(good, 0.0) - goods[good]
 	Profiler.count("Merchants set out")
+	_sent[_game.settlements.find(home)] = [day, _game.settlements.find(to), _spare_worth(home)]
 	list.append({"id": _id, "home": _game.settlements.find(home), "to": _game.settlements.find(to),
 		"load": goods, "unsold": {}, "back": {}, "coin": 0.0,
 		"phase": "out", "from": day, "until": day + route.days, "by": route.by, "km": route.km, "path": route.path})
@@ -307,7 +343,7 @@ func _sell(c: Dictionary) -> void:
 			if worth > 1.3:
 				choices.append([worth, good])
 	choices.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
-	var left := SHIP_KG if c.by == "ship" else CART_KG
+	var left := (SHIP_KG if c.by == "ship" else CART_KG) * CONVOY
 	for choice: Array in choices:
 		if c.back.size() >= KINDS:
 			break
@@ -421,15 +457,21 @@ func advance(day: float) -> void:
 	_next = maxf(_next, day - 1.0)
 	var tries := 0
 	var began := Time.get_ticks_usec()
+	var towns: Array = []
 	while day >= _next and tries < 4 and Time.get_ticks_usec() - began < BUDGET:
 		_next += EVERY
 		tries += 1
 		if list.size() + _waiting.size() >= MOST:
 			continue
-		var towns := _game.settlements.filter(func(s: Settlement) -> bool:
-			return not s.gone and s.type >= Config.TOWN_TYPE)
-		if not towns.is_empty():
-			start(towns[_rng.randi_range(0, towns.size() - 1)], day)
+		if towns.is_empty():
+			towns = _game.settlements.filter(func(s: Settlement) -> bool:
+				return not s.gone and s.type >= Config.TOWN_TYPE)
+		if towns.is_empty():
+			continue
+		var home: Settlement = towns[_turn % towns.size()]
+		_turn += 1
+		if due(home, day):
+			start(home, day)
 
 ## Where a merchant is, in tiles.
 func position_of(c: Dictionary, day: float) -> Vector2:
@@ -482,7 +524,7 @@ func about(s: Settlement) -> Array:
 
 ## For the save file.
 func to_data() -> Dictionary:
-	var packed := {"list": list, "next": _next, "id": _id}
+	var packed := {"list": list, "next": _next, "id": _id, "sent": _sent, "turn": _turn}
 	packed.merge(_pack_ways())
 	return packed
 
@@ -539,5 +581,10 @@ func from_data(data: Dictionary) -> void:
 			c["back"] = {c.back_good: c.back_units} if c.back_good != "" else {}
 			for old: String in ["good", "units", "back_good", "back_units"]:
 				c.erase(old)
+	_sent.clear()
+	var sent: Dictionary = data.get("sent", {})
+	for key: Variant in sent:
+		_sent[int(key)] = sent[key]
+	_turn = int(data.get("turn", 0))
 	_next = data.get("next", 0.0)
 	_id = int(data.get("id", 1))

@@ -39,10 +39,9 @@ static func draw(game: TerrainGame, on: CanvasItem) -> void:
 		on.draw_string(font, at + Vector2(width * 3.0, -width * 2.0), "%s: %d days" % [home.title, int(Supply.stock(army))],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, int(15.0 / zoom), Color.WHITE)
 		if cut and war.is_mine(army):
-			for bar: Dictionary in Supply.blockers(war, army, day):
-				if bar.why != supply.why:
-					continue  # only what stands in this line's way
-				var spot := game.map_to_local(Vector2i(bar.at))
+			# As they stood when the line was last looked for.
+			for at_tile: Array in supply.get("spots", []):
+				var spot := game.map_to_local(Vector2i(int(at_tile[0]), int(at_tile[1])))
 				var radius := maxf(Supply.BLOCK_KM * 1000.0 / Config.TILE_METRES * Config.TILE, width * 4.0)
 				on.draw_arc(spot, radius, 0.0, TAU, 32, FOE, width)
 

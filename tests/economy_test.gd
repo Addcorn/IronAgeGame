@@ -36,6 +36,9 @@ func _init() -> void:
 			ms.append((Time.get_ticks_usec() - t) / 1000.0)
 			for s in list:
 				for d in s.deals:
+					if d.has("counted"):  # deals stay listed until the town next shops
+						continue
+					d["counted"] = true
 					if d.text.begins_with("Bought") and not "foreign" in d.text:
 						deals += 1
 						if not d.text.ends_with("drachmas") or " and " in d.text: swaps += 1

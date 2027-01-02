@@ -296,6 +296,10 @@ vassal or lord is attacked you are told, and raising help is your choice.
 Goods cost more where they are short (Stores tab). Merchants carry them from cheap towns to dear ones
 by cart or ship and bring a load home; zoom in to see them. Routes are searched for on a spare
 processor core and saved with the game. Your own purchases pay the seller's price.
+A town sends a merchant when the road it last used shuts or it suddenly has far more to sell, and
+otherwise about every five months, with a large convoy. Towns shop around every other week, computer
+cities think again about their aims every ten weeks, new streets are laid out each season, and army
+supply lines are checked weekly.
 
 ## Saving
 Old saves can be deleted from the load window. Six named slots, a quick save (F5), and three rotating autosaves, every season unless changed. Saves
