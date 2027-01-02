@@ -2198,6 +2198,14 @@ func _units_and_building() -> void:
 
 ## Plans, ground, phases, aftermath, hired bands, duties and levies.
 func _war_and_taxes() -> void:
+	game.clock.week += 1
+	game._queue_week()
+	check(game._week_jobs.size() >= 12, "the week is not cut into parts")
+	game._run_week_job()
+	check(SaveGame.save(game, SaveGame.folder.path_join("mid_week.json")) and game._week_jobs.is_empty(),
+		"saving left half a week undone")
+	var road := [Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(9, 0), Vector2(9.5, 0)]
+	check(SupplyView._thin(road, 5.0) == [Vector2(0, 0), Vector2(9, 0), Vector2(9.5, 0)], "a thinned line loses its ends")
 	var leagues := game.leagues
 	var third: Array = game.towns().filter(func(t: Settlement) -> bool: return not t.gone)
 	var wars := leagues.wars.duplicate(true)

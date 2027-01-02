@@ -7,6 +7,8 @@ const FED := Color("3fd46a")     ## a line that holds
 const SHORT := Color("f0b429")   ## holding, or not, with little bread left
 const CUT := Color("e5484d")     ## a line that is cut
 const FOE := Color("9b6bd6")     ## what cuts lines
+const REDRAW_MS := 250           ## how often lines are redrawn while time runs
+const STEP_PIXELS := 6.0         ## points of a line closer than this on screen are skipped
 
 ## Draws every line of your armies and of those fighting beside you.
 static func draw(game: TerrainGame, on: CanvasItem) -> void:
@@ -25,7 +27,7 @@ static func draw(game: TerrainGame, on: CanvasItem) -> void:
 		var cut: bool = int(supply.get("from", army.home)) < 0
 		var colour := CUT if cut else (SHORT if Supply.stock(army) < Supply.SHORT_DAYS else FED)
 		for leg: Array in [[supply.get("path", []), false], [supply.get("sea", []), true]]:
-			var path: Array = leg[0]
+			var path: Array = _thin(leg[0], STEP_PIXELS / zoom / Config.TILE)
 			for i in path.size() - 1:
 				var a := game.map_to_local(Vector2i(path[i]))
 				var b := game.map_to_local(Vector2i(path[i + 1]))
@@ -43,3 +45,15 @@ static func draw(game: TerrainGame, on: CanvasItem) -> void:
 				var spot := game.map_to_local(Vector2i(bar.at))
 				var radius := maxf(Supply.BLOCK_KM * 1000.0 / Config.TILE_METRES * Config.TILE, width * 4.0)
 				on.draw_arc(spot, radius, 0.0, TAU, 32, FOE, width)
+
+## A way has hundreds of points, each a separate stroke to draw. Keeps those far
+## enough apart to be seen, and both ends.
+static func _thin(path: Array, apart: float) -> Array:
+	if path.size() < 3:
+		return path
+	var found: Array = [path[0]]
+	for i in range(1, path.size() - 1):
+		if Vector2(path[i]).distance_to(Vector2(found[-1])) >= apart:
+			found.append(path[i])
+	found.append(path[-1])
+	return found

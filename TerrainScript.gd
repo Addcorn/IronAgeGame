@@ -392,6 +392,7 @@ func _set_playing(playing: bool) -> void:
 
 ## Builds everything at once. (The loading screen uses begin_loading instead.)
 func start_game(type: int, chosen_seed: int) -> void:
+	drop_week()
 	_generate(type, chosen_seed)
 	_finish_setup()
 
@@ -562,31 +563,116 @@ func walls_changed() -> void:
 ## Set when the week just run calls for an autosave.
 var _autosave_due := false
 
-## Runs everything that happens once a week.
+## Time a frame gives to the weekly work before leaving the rest for later.
+const WEEK_BUDGET_MS := 8.0
+## The parts of the current week still to be run: [name for the timings, job].
+var _week_jobs: Array = []
+## Milliseconds spent on the current week so far.
+var _week_ms := 0.0
+
+## Runs everything that happens once a week. While the game is playing it is
+## done a part a frame, so no single frame carries the whole week; paused, in a
+## fast test run or called by hand, it is all done at once.
 func _on_week() -> void:
+	finish_week()  # the last one, if a slow machine has not got through it
+	_queue_week()
+	if not (is_processing() and clock.speed > 0 and clock.fast <= 0.0):
+		finish_week()
+
+## Runs whatever is left of the week. Saving calls this.
+func finish_week() -> void:
+	while not _week_jobs.is_empty():
+		_run_week_job()
+
+## Forgets what is left of the week, when the world it belongs to is replaced.
+func drop_week() -> void:
+	_week_jobs.clear()
+
+## One frame's share of the weekly work: the week's parts first, then the
+## market's. It keeps going while there is time left, and does more than that
+## when the next week is close, so no week is left to be finished in a rush.
+func _work_on_week() -> void:
+	var market := economy.market if economy != null else null
+	var waiting := _week_jobs.size() + (market.pending() if market != null else 0)
+	if waiting == 0:
+		return
+	var must := 1
+	if clock.speed > 0:
+		var seconds: float = (Config.SECONDS_PER_WEEK - clock._timer) / float(GameClock.SPEEDS[clock.speed])
+		var frames := maxf(1.0, 0.8 * seconds / maxf(get_process_delta_time(), 0.001))
+		must = maxi(1, ceili(waiting / frames))
+	var until := Time.get_ticks_usec() + int(WEEK_BUDGET_MS * 1000.0)
+	var done := 0
+	while done < must or Time.get_ticks_usec() < until:
+		if not _week_jobs.is_empty():
+			_run_week_job()
+		elif market != null and market.pending() > 0:
+			market.step()
+		else:
+			return
+		done += 1
+
+## Runs the next part of the week.
+func _run_week_job() -> void:
+	var next: Array = _week_jobs.pop_front()
 	var started := Time.get_ticks_usec()
-	economy.tick(clock.week)
-	var after_economy := Time.get_ticks_usec()
+	(next[1] as Callable).call()
+	var ms := (Time.get_ticks_usec() - started) / 1000.0
+	_week_ms += ms
+	perf.add_time(next[0], ms)
+
+## Lines up the parts of a week, in the order they must happen.
+func _queue_week() -> void:
+	var week := clock.week
+	var news: Array = []
+	_week_ms = 0.0
 	Profiler.count("Weeks passed")
-	diplomacy.war = war
-	var news := diplomacy.tick(clock.week, influence)
-	director.review(clock.week)
-	var part := Time.get_ticks_usec()
+	for job in economy.jobs(week):
+		_week_jobs.append(["Weekly economy", job])
+	_week_jobs.append(["Weekly diplomacy", func() -> void:
+		diplomacy.war = war
+		news.append_array(diplomacy.tick(week, influence))
+		director.review(week)])
+	_week_jobs.append(["  leagues and objectives", func() -> void:
+		if household != null:
+			leagues.week(week)
+			war_story.week(week)
+			repute.week()
+			omens.week()
+			institutions.week()
+			objectives.week(week)
+			Taxes.week(self, week)])
+	_week_jobs.append(["  walls and sieges", func() -> void:
+		Walls.week(self, week)
+		Armoury.week(self)
+		Siege.build_week(self, week)])
 	if household != null:
-		leagues.week(clock.week)
-		war_story.week(clock.week)
-		repute.week()
-		omens.week()
-		institutions.week()
-		objectives.week(clock.week)
-		Taxes.week(self, clock.week)
-	Walls.week(self, clock.week)
-	Armoury.week(self)
-	Siege.build_week(self, clock.week)
-	part = Profiler.lap("  leagues and walls", part)
+		for job in household.jobs(week):
+			_week_jobs.append(["  households, rulers, AI", job])
+	_week_jobs.append(["  news and records", _tell_week.bind(week, news)])
+	_week_jobs.append(["  city bills", func() -> void:
+		if war != null and fleets != null:
+			Bills.week(self, week)
+			Mercenaries.week(self)])
+	_week_jobs.append(["  opinions", func() -> void:
+		if opinions != null:
+			opinions.week(week)])
+	if nature != null:
+		_week_jobs.append(["  plague and weather", func() -> void: nature.week(week)])
+		_week_jobs.append(["  roads and colonies", func() -> void: works.week(week)])
+		_week_jobs.append(["  regions", func() -> void: territories.week(week)])
+	# Once a month, see whether any place has changed size.
+	if week % 4 == 0:
+		_week_jobs.append(["  town sizes", func() -> void:
+			if economy.reclassify():
+				_zones_dirty = true])
+		_week_jobs.append(["  towns spreading", func() -> void: Growth.spread(self)])
+		_week_jobs.append(["  towns shrinking", func() -> void: Growth.shrink(self)])
+	_week_jobs.append(["  screen updates", _end_week.bind(week)])
+
+## Passes the week's news on to you and the record.
+func _tell_week(week: int, news: Array) -> void:
 	if household != null:
-		household.week_passed(clock.week)
-		part = Profiler.lap("  households, rulers, AI", part)
 		for item in economy.news:
 			household.note(item, family.home in economy.blighted, "city")
 		for item: Array in economy.shop_news:
@@ -597,48 +683,25 @@ func _on_week() -> void:
 			var s: Settlement = item[0]
 			if s == family.home or s.overlord == family.home or s.suzerain == family.home:
 				household.note(item[1], true, "city")
-	perf.add_time("Weekly economy", (after_economy - started) / 1000.0)
-	perf.add_time("Weekly diplomacy", (Time.get_ticks_usec() - after_economy) / 1000.0)
 	if chronicle != null and household != null:
 		chronicle.watch()
-	part = Profiler.lap("  news and records", part)
-	for item in news:
-		GameLog.write("NEWS", "week %d: %s" % [clock.week, item])
+	for item: String in news:
+		GameLog.write("NEWS", "week %d: %s" % [week, item])
 	if not news.is_empty():
 		var more := "" if news.size() == 1 else "  (and %d more)" % (news.size() - 1)
 		toolbar.say(news[0] + more)
 		_vassals_changed()
 		_zones_dirty = true  # gaps between allies may open or close
-	part = Time.get_ticks_usec()
-	if war != null and fleets != null:
-		Bills.week(self, clock.week)
-		Mercenaries.week(self)
-		part = Profiler.lap("  city bills", part)
-	if opinions != null:
-		opinions.week(clock.week)
-		part = Profiler.lap("  opinions", part)
-	if nature != null:
-		nature.week(clock.week)
-		part = Profiler.lap("  plague and weather", part)
-		works.week(clock.week)
-		part = Profiler.lap("  roads and colonies", part)
-		territories.week(clock.week)
-		part = Profiler.lap("  regions", part)
-	# Once a month, see whether any place has changed size.
-	if clock.week % 4 == 0:
-		if economy.reclassify():
-			_zones_dirty = true
-		Growth.spread(self)
-		Growth.shrink(self)
-		part = Profiler.lap("  town growth", part)
+
+## Redraws what shows the week's changes, and closes the books on it.
+func _end_week(week: int) -> void:
 	paint_blocs()
-	hud.panel.refresh_if_open(clock.week)
+	hud.panel.refresh_if_open(week)
 	hud.screens.refresh()
 	if hud.page.visible:
 		hud.page.refresh()
-	Profiler.lap("  screen updates", part)
 	_last_view = []  # names and numbers on the map may have changed
-	var ms := (Time.get_ticks_usec() - started) / 1000.0
+	var ms := _week_ms
 	perf.add_time("Whole weekly update", ms)
 	_week_costs.append(ms)
 	if clock.week % 52 == 0 and family != null:
@@ -1071,7 +1134,7 @@ func _zoom_camera(factor: float) -> void:
 
 ## Advances time, movement and background work each frame.
 func _process(delta: float) -> void:
-	if _autosave_due:
+	if _autosave_due and _week_jobs.is_empty():
 		_autosave_due = false
 		SaveGame.autosave(self)
 	_pan_camera(delta)
@@ -1090,8 +1153,7 @@ func _process(delta: float) -> void:
 		var merchants_seen: bool = not caravans.list.is_empty() and _camera.zoom.x >= Caravans.SEEN_ZOOM and clock.speed > 0
 		if not household.orders.is_empty() or not war.armies.is_empty() or not fleets.list.is_empty() or merchants_seen:
 			hud.redraw()  # messengers and armies on the move
-	if economy != null and economy.market != null:
-		economy.market.step()
+	_work_on_week()
 	t = perf.lap("Market", Time.get_ticks_usec())
 	_update_zones()
 	t = perf.lap("Zones", t)
@@ -1108,10 +1170,15 @@ func _process(delta: float) -> void:
 		_last_view = state
 		hud.redraw()
 		_overlay.queue_redraw()
-	elif renderer.mode == MapRenderer.SUPPLY and clock.speed > 0:
+	elif renderer.mode == MapRenderer.SUPPLY and clock.speed > 0 \
+			and Time.get_ticks_msec() - _supply_drawn >= SupplyView.REDRAW_MS:
+		_supply_drawn = Time.get_ticks_msec()
 		_overlay.queue_redraw()  # the armies are moving
 	router.update()
 	perf.lap("Routes", t)
+
+## When the supply lines were last redrawn for moving armies.
+var _supply_drawn := 0
 
 ## Marks the tile under the mouse.
 func _draw_overlay() -> void:

@@ -11,6 +11,10 @@ const WATER := [TerrainData.DEEP_WATER, TerrainData.SHALLOW_WATER, TerrainData.L
 ## The wall map last measured, and the box round each town's cells in it.
 static var _measured := {}
 static var _boxes := {}  ## town number -> the box round its walled cells
+static var _held := {}   ## town number -> its walled cells
+## Map row -> where its water starts and stops, read as rows are first wanted
+## and thrown away with the wall map (which also changes with a new world).
+static var _water := {}
 
 ## Coarse cell number -> number of the settlement whose wall holds it.
 static func cells_of(settlements: Array[Settlement]) -> Dictionary:
@@ -32,11 +36,54 @@ static func _box_of(walls: Dictionary, town: int) -> Rect2i:
 	if not is_same(walls, _measured):
 		_measured = walls
 		_boxes = {}
+		_held = {}
+		_water = {}
 		var w := Config.COARSE_SIZE.x
 		for i: int in walls:
 			var cell := Rect2i(i % w, i / w, 1, 1)
 			_boxes[walls[i]] = cell if not _boxes.has(walls[i]) else (_boxes[walls[i]] as Rect2i).merge(cell)
+			if not _held.has(walls[i]):
+				_held[walls[i]] = []
+			_held[walls[i]].append(cell.position)
 	return _boxes.get(town, Rect2i())
+
+## The runs of water along one row of the map: [start, end, start, end...].
+static func _water_row(overview: GridMap2D, y: int) -> PackedInt32Array:
+	var found: Variant = _water.get(y)
+	if found == null:
+		var runs := PackedInt32Array()
+		var w := Config.COARSE_SIZE.x
+		var wet := false
+		for x in w:
+			if (overview.tiles[y * w + x] in WATER) != wet:
+				wet = not wet
+				runs.append(x)
+		if wet:
+			runs.append(w)
+		_water[y] = runs
+		return runs
+	return found
+
+## Marks water and closed walls as no way through. Whole runs and only the
+## walled cells are visited: asking every cell in turn stalled the game.
+static func _block(grid: AStarGrid2D, overview: GridMap2D, open: Callable,
+		known: Dictionary) -> void:
+	var area := grid.region
+	for y in range(area.position.y, area.end.y):
+		var runs := _water_row(overview, y)
+		for k in range(0, runs.size(), 2):
+			var from := maxi(runs[k], area.position.x)
+			var to := mini(runs[k + 1], area.end.x)
+			if to > from:
+				grid.fill_solid_region(Rect2i(from, y, to - from, 1))
+	for t: int in _held:
+		if not (_boxes[t] as Rect2i).intersects(area):
+			continue
+		for cell: Vector2i in _held[t]:
+			if area.has_point(cell):
+				if _let_in(t, open, known):
+					break
+				grid.set_point_solid(cell)
 
 ## Whether a town's gates are open, remembering what has been asked before.
 static func _let_in(t: int, open: Callable, known: Dictionary) -> bool:
@@ -105,7 +152,6 @@ static func _straightened(points: Array) -> Array:
 ## The way round one town's wall between two tile positions just outside it.
 static func _round(overview: GridMap2D, walls: Dictionary, from: Vector2, to: Vector2, town: int,
 		open: Callable, known: Dictionary) -> Array:
-	var w := Config.COARSE_SIZE.x
 	var a := Vector2i(from) / Config.DETAIL
 	var b := Vector2i(to) / Config.DETAIL
 	var box := Rect2i(a, Vector2i.ONE).merge(Rect2i(b, Vector2i.ONE))
@@ -117,11 +163,7 @@ static func _round(overview: GridMap2D, walls: Dictionary, from: Vector2, to: Ve
 		grid.region = box.grow(margin).intersection(Rect2i(Vector2i.ZERO, Config.COARSE_SIZE))
 		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		grid.update()
-		for y in range(grid.region.position.y, grid.region.end.y):
-			for x in range(grid.region.position.x, grid.region.end.x):
-				var t: int = walls.get(y * w + x, -1)
-				if (t >= 0 and not _let_in(t, open, known)) or overview.tiles[y * w + x] in WATER:
-					grid.set_point_solid(Vector2i(x, y))
+		_block(grid, overview, open, known)
 		grid.set_point_solid(a, false)
 		grid.set_point_solid(b, false)
 		var cells := grid.get_id_path(a, b)

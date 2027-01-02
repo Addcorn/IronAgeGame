@@ -87,6 +87,9 @@ static func link(game: TerrainGame) -> void:
 	for s: Settlement in towns:
 		for i in s.walled:
 			holder[i] = s
+	var boxes := {}  # town -> the box round its wall
+	for s: Settlement in towns:
+		boxes[s] = _box(s.walled, w)
 	for a: Settlement in towns:
 		var reach := JOIN_GAP
 		var partner := ""
@@ -94,6 +97,10 @@ static func link(game: TerrainGame) -> void:
 			if a.title == pair[0]:
 				partner = pair[1]
 				reach = LONG_GAP
+		# Looking step by step is slow, and no use with no other wall that near.
+		var near: Rect2i = (boxes[a] as Rect2i).grow(reach)
+		if not towns.any(func(b: Settlement) -> bool: return b != a and near.intersects(boxes[b])):
+			continue
 		var from := {}
 		var edge: Array = Array(a.walled)
 		for i: int in edge:
@@ -130,8 +137,18 @@ static func link(game: TerrainGame) -> void:
 		var all := Array(a.walled) + added.keys()
 		all.sort()
 		a.walled = PackedInt32Array(all)
+		boxes[a] = _box(a.walled, w)
 		for n: int in added:
 			holder[n] = a
+
+## The smallest box holding these cells of a map this many cells wide.
+static func _box(cells: PackedInt32Array, w: int) -> Rect2i:
+	var low := Vector2i(w, 1 << 20)
+	var high := Vector2i.ZERO
+	for i in cells:
+		low = low.min(Vector2i(i % w, i / w))
+		high = high.max(Vector2i(i % w, i / w))
+	return Rect2i(low, high - low + Vector2i.ONE)
 
 ## Every cell inside any town's wall.
 static func all_walled(game: TerrainGame) -> Dictionary:

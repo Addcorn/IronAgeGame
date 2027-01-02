@@ -2,6 +2,13 @@
 
 Last tidied 1 January 2027. Ticked items are in the game; "partly" says what is still missing.
 
+
+## Smoothness (2 January 2027)
+- [x] The weekly update is done a part a frame while time runs.
+- [x] War spikes: filling the walled ground for route searches is about three times quicker.
+- [x] Supply lines are redrawn four times a second with fewer points.
+- [ ] Still single heavy steps: finishing walls (joining and redrawing them), word of shortages in the market, towns spreading.
+
 ## My list
 <!-- Add your own items here. -->
 - [ ] Give every town an invented festival date tied to its god, so holy days matter in the sandbox

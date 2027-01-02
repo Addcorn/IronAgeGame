@@ -136,6 +136,7 @@ static func _world_of(file: String) -> String:
 ## Writes the game to the save file.
 static func save(game: TerrainGame, to := "") -> bool:
 	var file_path := to if to != "" else path
+	game.finish_week()
 	game.economy.market.flush()  # no half-finished week in the file
 	var list := game.settlements
 	var places := []
@@ -214,6 +215,7 @@ static func read(from := "") -> Dictionary:
 ## Puts saved changes back onto a freshly built world. False if it doesn't fit,
 ## for example because the generator has changed since the game was saved.
 static func apply(game: TerrainGame, data: Dictionary) -> bool:
+	game.drop_week()
 	game.economy.market.flush()
 	var list := game.settlements
 	var places: Array = data.settlements

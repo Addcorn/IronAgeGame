@@ -258,7 +258,8 @@ func tick(network: TradeNetwork, week := 0, spread := false) -> void:
 	_missing.clear()
 	for k in SLICES:
 		_queue.append(_produce.bind(k))
-	_queue.append(_trace.bind(network, week))
+	_queue.append(_relink.bind(network, week))
+	_queue.append(_trace.bind(week))
 	for k in SLICES:
 		_queue.append(_haggle.bind(k))
 	_queue.append(_abroad.bind(week))
@@ -269,6 +270,10 @@ func tick(network: TradeNetwork, week := 0, spread := false) -> void:
 		_queue.append(_demand_tribute.bind(week))
 	if not spread:
 		flush()
+
+## How many slices of the week's work are still waiting.
+func pending() -> int:
+	return _queue.size()
 
 ## Does the next slice of the week's work, if any is waiting.
 func step() -> void:
@@ -337,10 +342,14 @@ func _produce(slice: int) -> void:
 		_mint(s)
 
 ## Refreshes the links if due and passes shortages along them.
-func _trace(network: TradeNetwork, week: int) -> void:
-	var _p := Profiler.fn("Market._trace")
+func _relink(network: TradeNetwork, week: int) -> void:
+	var _p := Profiler.fn("Market._relink")
 	if _links_cache.is_empty() or week % 8 == 0:
 		_links_cache = _links(network)
+
+## Word of shortages passes along those links.
+func _trace(week: int) -> void:
+	var _p := Profiler.fn("Market._trace")
 	_pass_on(_links_cache, _use, week)
 
 ## Each place short of something shops around those it deals with.

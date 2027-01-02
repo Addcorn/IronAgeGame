@@ -117,17 +117,37 @@ func _spend(amount: int, what: String) -> void:
 
 ## Runs everything about your house and the city for one week.
 func week_passed(week: int) -> void:
-	var _p := Profiler.fn("Household.week_passed")
+	for job in jobs(week):
+		job.call()
+
+## The week's business in parts, to be run in this order.
+func jobs(week: int) -> Array[Callable]:
+	return [_records_and_events.bind(week), _senates.bind(week), _computer_cities.bind(week), _own_week.bind(week)]
+
+## The books, then feasts and happenings.
+func _records_and_events(week: int) -> void:
 	var part := Time.get_ticks_usec()
 	Records.week(_game)
 	part = Profiler.lap("    records", part)
 	Events.week(_game, week, _rng)
-	part = Profiler.lap("    feasts and events", part)
+	Profiler.lap("    feasts and events", part)
+
+## Demes and the business before each government.
+func _senates(week: int) -> void:
+	var part := Time.get_ticks_usec()
 	Demes.week(_game, week)
 	Politics.week(_game, week, _rng)
-	part = Profiler.lap("    senates and demes", part)
+	Profiler.lap("    senates and demes", part)
+
+## What computer rulers decide.
+func _computer_cities(week: int) -> void:
+	var part := Time.get_ticks_usec()
 	CityAI.week(_game, week, _rng)
-	part = Profiler.lap("    computer cities", part)
+	Profiler.lap("    computer cities", part)
+
+## Your offices and purse, the families, and a share of the governments.
+func _own_week(week: int) -> void:
+	var part := Time.get_ticks_usec()
 	_check_posts(week)
 	last_change = balance()
 	treasury = maxf(treasury + last_change, 0.0)
@@ -135,7 +155,7 @@ func week_passed(week: int) -> void:
 		_rivalry()
 	Intrigue.week(_game, _rng)
 	Larder.week(_game)
-	part = Profiler.lap("    your house and intrigue", part)
+	Profiler.lap("    your house and intrigue", part)
 	for i in _game.families.size():
 		var house: Family = _game.families[i]
 		var mine := house == _game.family

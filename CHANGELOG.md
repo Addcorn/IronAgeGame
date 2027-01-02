@@ -19,6 +19,12 @@ minor entries can be deleted; the git history still has them.
 **Branches:** work goes to `dev`. `main` is updated from `dev` when a version is ready. Each major version
 is also kept as a backup branch (`release/0.100.00A`).
 
+## 0.100.01D - 2 January 2027
+- Smoother play: the weekly update is spread over several frames instead of landing in one.
+- War spikes are smaller: looking for a way round city walls is about three times quicker, with the same routes.
+- Joining town walls and working out trading partners no longer all happens in one step.
+- Supply lines are redrawn four times a second with fewer points.
+
 ## 0.100.01C - 2 January 2027
 - Much smoother at speed during big wars: checking whether two towns are at war no longer builds a list of enemies each time
 

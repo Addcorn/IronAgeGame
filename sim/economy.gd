@@ -54,7 +54,16 @@ func _blight(week: int) -> void:
 
 ## Runs one week of harvest, trade, eating and growth.
 func tick(week: int) -> void:
-	var _p := Profiler.fn("Economy.tick")
+	for job in jobs(week):
+		job.call()
+
+## The week's work in parts, to be run in this order. Together they are tick.
+func jobs(week: int) -> Array[Callable]:
+	return [_gather.bind(week), _trade, _eat_and_grow, _finish.bind(week)]
+
+## Blight, crops, herds and fish.
+func _gather(week: int) -> void:
+	var _p := Profiler.fn("Economy.gather")
 	news.clear()
 	_blight(week)
 	var produced := _harvest_share(week % 52)
@@ -85,10 +94,14 @@ func tick(week: int) -> void:
 		s.food += s.produced
 		if s.coastal and not s.blockaded:  # the boats go out all year
 			s.food += s.food_need() * (Config.FISH_AT_DOCKS if s.harbour else Config.FISH_FROM_SHORE)
+## Food moves by cart and ship.
+func _trade() -> void:
 	_trade_over_land()
 	_trade_between_towns()
 	_trade_by_sea()
-	_eat_and_grow()
+
+## The workshops, then the market.
+func _finish(week: int) -> void:
 	shop_news = Workshops.week(_list, week, _rng)
 	if market != null:
 		market.tick(network, week, spread_work)
